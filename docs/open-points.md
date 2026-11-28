@@ -28,7 +28,7 @@ Until they are clarified, sensible assumptions apply and are named with the resu
 | O-13 | Do players see the status of the others? | Assumption: yes, but no comments ([ANM-25](requirements/04-responses.md)). |
 | O-14 | Does a match day always belong to exactly one team? | Assumption: yes ([AUF-03](requirements/05-match-days-call-up.md)). |
 | O-15 | Does the user interface say «Spielerin» or «Spieler/in»? | «Spielerinnen» was used while working out the requirements, «Spieler/innen» in older documents. |
-| O-16 | Colours and symbols for the four response statuses | Proposal in [design-principles.md](design-principles.md#not-yet-defined). Implemented with F-04 as an assumption: attending `primary` with a check mark, declined `coral` with a cross, maybe `mustard` with a question mark, pending `muted` with a dashed circle, always also as text. |
+| O-16 | Colours and symbols for the four response statuses | Proposal in [design-principles.md](design-principles.md). Implemented with F-04 as an assumption: attending `primary` with a check mark, declined `coral` with a cross, maybe `mustard` with a question mark, pending `muted` with a dashed circle, always also as text. |
 | O-17 | Who is notified of a late cancellation if an event has several teams? | Assumption: only the coaches of the teams in which the person is a player ([BEN-02](requirements/08-notifications.md)). |
 | O-18 | When is the reminder sent? | Assumption: 12 hours before the response deadline ([states.md](states.md#event)). |
 | O-19 | What happens to series events that fall into a new series exception? | Assumption: removed if they have no responses, cancelled if they have responses ([states.md](states.md#series)). |

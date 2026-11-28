@@ -34,7 +34,7 @@ These rules are binding for every feature. The review agent checks them, the tes
 
 ### 3. States are machine-readable, not just colored
 
-Color alone carries no information (see also [design-principles.md](design-principles.md#not-yet-defined)).
+Color alone carries no information (see also [design-principles.md](design-principles.md)).
 
 | State | Markup |
 |---|---|
