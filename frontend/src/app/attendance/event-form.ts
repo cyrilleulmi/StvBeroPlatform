@@ -239,7 +239,11 @@ export class EventForm {
     // A new event or series starts with the defaults of its variant, again when type, team or variant change (E-164)
     effect(() => {
       const defaults = this.defaults();
-      if (defaults && this.mode() === 'new') untracked(() => this.values.update((w) => ({ ...w, ...JSON.parse(defaults) })));
+      if (!defaults || this.mode() !== 'new') return;
+      // What was set by hand stays, unless type or variant were chosen again since
+      const apply: Partial<FormValues> = JSON.parse(defaults);
+      this.touched.forEach((field) => delete apply[field]);
+      untracked(() => this.values.update((w) => ({ ...w, ...apply })));
     });
   }
 
@@ -273,8 +277,12 @@ export class EventForm {
 
   /** Choosing a variant for a new event fills in its defaults (VAR-09, see `defaults`). */
   protected selectVariant(id: string): void {
+    this.touched.clear();
     this.set('variantId', id);
   }
+
+  /** Defaults of the variant changed by hand (VAR-09, E-164). */
+  private readonly touched = new Set<'responseDeadline' | 'attendanceCheck'>();
 
   protected setParticipation(teamId: string, optional: boolean): void {
     const ids = this.values().optionalTeamIds.filter((id) => id !== teamId);
@@ -293,6 +301,7 @@ export class EventForm {
   protected set<F extends Field>(field: F, value: FormValues[F]): void {
     this.values.update((w) => ({ ...w, [field]: value }));
     this.seriesPreview.set(null);
+    if (field === 'responseDeadline' || field === 'attendanceCheck') this.touched.add(field);
     if (this.fieldErrors()[field]) {
       this.fieldErrors.update((f) => ({ ...f, [field]: undefined }));
     }
@@ -301,6 +310,7 @@ export class EventForm {
   protected selectType(type: EventType): void {
     const old = this.values();
     const defaultTitle = Object.values(TEXTS.events.type) as string[];
+    this.touched.clear();
     this.set('type', type);
     if (!old.title || defaultTitle.includes(old.title)) {
       this.set('title', TEXTS.events.type[type]);
