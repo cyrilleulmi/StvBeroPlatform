@@ -3721,10 +3721,10 @@ export interface components {
             items: components["schemas"]["TimelineItem"][];
         };
         /**
-         * @description NO_MATCHES the match day has no matches yet; MEETING_POINT_MISSING no meeting point, so no departure, arrival or return; DRIVE_TIME_UNKNOWN meeting point and venue are set but there is no driving time (no route found, service unavailable, kilometres entered by hand); ARRIVES_LATE with the set meeting time the team arrives later than its arrival lead wants
+         * @description NO_MATCHES the match day has no matches yet; MEETING_POINT_MISSING no meeting point, so no departure, arrival or return; VENUE_MISSING no venue, likewise; DRIVE_TIME_UNKNOWN meeting point and venue are set but the routing service is unavailable or has not answered yet; ROUTE_NOT_FOUND it found no route; DRIVE_TIME_MANUAL kilometres entered by hand without a driving time; ARRIVES_LATE with the set meeting time the team arrives later than its arrival lead wants
          * @enum {string}
          */
-        TimelineHint: "NO_MATCHES" | "MEETING_POINT_MISSING" | "DRIVE_TIME_UNKNOWN" | "ARRIVES_LATE";
+        TimelineHint: "NO_MATCHES" | "MEETING_POINT_MISSING" | "DRIVE_TIME_UNKNOWN" | "VENUE_MISSING" | "ROUTE_NOT_FOUND" | "DRIVE_TIME_MANUAL" | "ARRIVES_LATE";
         /** @description A line of the timeline. `end` and `minutes` only for spans; the match fields only for a match. */
         TimelineItem: {
             kind: components["schemas"]["TimelineKind"];
@@ -4158,6 +4158,10 @@ export interface components {
             defaultSeats: number;
             /** @description Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19) */
             needSeat: components["schemas"]["PersonSummary"][];
+            /** @description The meeting point is the venue (home match day), nobody has to drive; the page shows no missing places (DRV-30) */
+            noTrip: boolean;
+            /** @description Left out of the driver list of the season (DRV-35); the page shows no missing places */
+            ignored: boolean;
         };
         /** @description A car with its driver and passengers (DRV-02, DRV-03) */
         Car: {

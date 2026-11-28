@@ -29,7 +29,9 @@ public record DriverListDto(
         @Schema(description = "Members of the teams of the match day, by name; only when the caller can arrange the cars (DRV-32)") List<PersonSummary> members,
         @Schema(description = "People who travel on their own and need no seat, by name (DRV-20)") List<PersonSummary> individual,
         @Schema(description = "Seats for passengers the caller usually offers: her places minus herself (DRV-18)") int defaultSeats,
-        @Schema(description = "Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19)") List<PersonSummary> needSeat) {
+        @Schema(description = "Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19)") List<PersonSummary> needSeat,
+        @Schema(description = "The meeting point is the venue: nobody has to drive (DRV-30)") boolean noTrip,
+        @Schema(description = "Left out of the driver list of the season (DRV-35)") boolean ignored) {
 
     /** A car with its driver and passengers (DRV-02, DRV-03). */
     @Schema(name = "Car")

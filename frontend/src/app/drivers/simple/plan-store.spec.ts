@@ -710,9 +710,9 @@ describe('PlanStore', () => {
       const done = store.fill('e1');
       http
         .expectOne('/api/events/e1/driver-list/proposal')
-        .flush(proposal({ cars: [], withoutSeat: [person('p1'), person('p2')] }));
+        .flush(proposal({ cars: [], withoutSeat: [person('p1', 'Jana', 'Wyss'), person('p2', 'Kim', 'Baumann')] }));
       await done;
-      expect(store.success()).toBe(T.filledShort(2));
+      expect(store.success()).toBe(T.filledShort('Jana Wyss, Kim Baumann'));
     });
 
     it('reports an error and returns false', async () => {

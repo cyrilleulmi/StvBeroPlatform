@@ -123,6 +123,8 @@ import { Stepper } from './stepper';
           </ul>
         }
 
+        <!-- Result of «Alle verteilen» next to the button; the live region stays so it is announced (DRV-19) -->
+        <p class="secondary-text fill-result" aria-live="polite" data-testid="seat-fill-result">{{ fillResult() }}</p>
         @if (l.needSeat.length > 0) {
           <div class="waiting" data-testid="seat-waiting">
             <h4>
@@ -177,8 +179,8 @@ import { Stepper } from './stepper';
           </div>
         }
 
-        @if (l.canArrange && candidates(l).length > 0) {
-          <!-- One more car: anyone of the team (DRV-02, DRV-32) -->
+        @if (l.canArrange && candidates(l).length > 0 && (!l.ignored || l.canManage)) {
+          <!-- One more car: anyone of the team (DRV-02, DRV-32); on a match day left out only coaches (DRV-35) -->
           <form class="add" aria-labelledby="seat-add-title" data-testid="seat-add-driver" (submit)="add($event)">
             <h4 id="seat-add-title">{{ t.addTitle }}</h4>
             <div class="add-fields">
@@ -476,9 +478,16 @@ export class SeatBoard {
     if (p) await this.store.unseat(this.eventId(), car.id, p);
   }
 
+  /** What «Alle verteilen» did, shown at the board (DRV-19). */
+  protected readonly fillResult = signal<string | null>(null);
+
   protected async fill(): Promise<void> {
     this.selected.set(null);
-    await this.store.fill(this.eventId());
+    this.fillResult.set(null);
+    if (await this.store.fill(this.eventId())) {
+      this.fillResult.set(this.store.success());
+      this.store.success.set(null);
+    }
   }
 
   protected async individual(p: PersonSummary): Promise<void> {

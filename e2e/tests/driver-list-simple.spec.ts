@@ -60,7 +60,7 @@ test('DRV-03 DRV-19: right before the match the coach seats everyone with one ta
   await board(page).getByRole('button', { name: 'Jana aussteigen' }).click();
   await expect(board(page).getByTestId('seat-waiting')).toContainText('Jana');
   await board(page).getByTestId('seat-fill').click();
-  await expect(page.getByRole('status')).toContainText('Alle haben einen Platz');
+  await expect(board(page).getByTestId('seat-fill-result')).toContainText('Alle haben einen Platz');
   await expect(board(page).getByTestId('seat-waiting')).toHaveCount(0);
   await checkAccessibility(page);
 });

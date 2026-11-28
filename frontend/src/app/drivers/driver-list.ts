@@ -23,7 +23,7 @@ import { formatDecimal } from '../core/number';
 import { TEXTS } from '../core/texts';
 import { PlanStore } from './simple/plan-store';
 import { SeatBoard } from './simple/seat-board';
-import { declinedDrivers, routeInfoLines, seatSummary } from './driver-list-model';
+import { declinedDrivers, routeInfoLines, seatNote, seatSummary } from './driver-list-model';
 import { showModal } from '../core/dialog';
 
 /** «23.4» */
@@ -173,7 +173,7 @@ export function km(value: number | null | undefined): string {
               <strong>{{ s.seatSummary(summary().places, summary().people) }}</strong>
               <span class="secondary-text">
                 {{ s.seatCars(d.cars.length) }} ·
-                {{ summary().missing > 0 ? s.seatMissing(summary().missing) : s.seatEnough }}
+                {{ seatNote(d, summary()) }}
               </span>
             </p>
             <p class="secondary-text">{{ s.seatSummaryHint }}</p>
@@ -393,6 +393,7 @@ export class DriverListSection {
   /** Drivers who answered «nicht dabei» but still have a car entered (E-143). */
   protected readonly declinedDrivers = computed(() => declinedDrivers(this.data()));
   protected readonly summary = computed(() => seatSummary(this.data()));
+  protected readonly seatNote = seatNote;
 
   constructor() {
     effect(() => {
@@ -461,9 +462,11 @@ export class DriverListSection {
   // ------------------------------------------------------------------ Route (DRV-05 to DRV-08)
 
   protected recalculate(): void {
-    void this.run('recalculate', this.http.post<DriverList>(this.url('/route/recalculate'), {}), () =>
-      this.s.recalculated,
-    );
+    void this.run('recalculate', this.http.post<DriverList>(this.url('/route/recalculate'), {}), () => {
+      // Distance and driving time shape the timeline and the time bar (TML-01)
+      this.changed.emit();
+      return this.s.recalculated;
+    });
   }
 
   protected openKm(): void {
@@ -494,6 +497,8 @@ export class DriverListSection {
       this.store.put(await firstValueFrom(this.http.put<DriverList>(this.url('/route'), { distanceKm: value })));
       this.closeKm();
       this.message.set(this.s.kmSaved);
+      // Distance and driving time shape the timeline and the time bar (TML-01)
+      this.changed.emit();
     } catch (e) {
       const fields = fieldErrorsOf(e);
       if (fields['distanceKm']) {

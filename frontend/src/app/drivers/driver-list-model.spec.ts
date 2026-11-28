@@ -1,7 +1,8 @@
 import type { Car, DriverList, PersonSummary } from '../api/types';
-import { declinedDrivers, seatSummary } from './driver-list-model';
+import { declinedDrivers, seatNote, seatSummary } from './driver-list-model';
 
-const person = (firstName: string): PersonSummary => ({ id: firstName, firstName, lastName: 'Muster' }) as PersonSummary;
+const person = (firstName: string): PersonSummary =>
+  ({ id: firstName, firstName, lastName: 'Muster' }) as PersonSummary;
 
 const car = (driver: string, seats: number, passengers: string[], declined = false): Car =>
   ({
@@ -43,7 +44,21 @@ describe('seatSummary', () => {
 
 describe('declinedDrivers', () => {
   it('names the drivers who are not coming (E-143)', () => {
-    expect(declinedDrivers(list([car('Petra', 3, []), car('Sara', 3, [], true)]))).toBe('Sara Muster');
+    expect(declinedDrivers(list([car('Petra', 3, []), car('Sara', 3, [], true)]))).toBe(
+      'Sara Muster',
+    );
     expect(declinedDrivers(list([car('Petra', 3, [])]))).toBe('');
+  });
+});
+
+describe('seatNote', () => {
+  it('says nothing is missing on a home match day or one left out (DRV-30, DRV-35)', () => {
+    const home = { ...list([], ['Jana', 'Lea']), noTrip: true } as DriverList;
+    expect(seatSummary(home)).toEqual({ places: 0, people: 2, missing: 0, state: 'none' });
+    expect(seatNote(home, seatSummary(home))).toBe('Heimspiel: niemand muss fahren.');
+    const left = { ...list([], ['Jana']), ignored: true } as DriverList;
+    expect(seatNote(left, seatSummary(left))).toBe('In der Fahrerliste der Saison ausgelassen.');
+    const away = list([], ['Jana']);
+    expect(seatNote(away, seatSummary(away))).toBe('Es fehlt 1 Platz.');
   });
 });

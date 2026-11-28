@@ -488,7 +488,7 @@ export class PlanStore {
       const added = p.cars.filter((c) => !c.existing).map((c) => name(c.driver));
       this.success.set(
         p.withoutSeat.length > 0
-          ? this.t.filledShort(p.withoutSeat.length)
+          ? this.t.filledShort(p.withoutSeat.map(name).join(", "))
           : cars.length === 0
             ? this.t.filledNothing
             : added.length > 0

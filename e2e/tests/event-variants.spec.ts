@@ -313,7 +313,7 @@ test('DRV-19 DRV-32: «Alle verteilen» gives everyone a seat, for coaches and p
   await expect(board.getByTestId('seat-waiting')).toContainText('Jana Wyss');
   // Petra's car is full; Jana gets a seat in Sara's car, which is already entered
   await board.getByTestId('seat-fill').click();
-  await expect(driverList(page).getByRole('status')).toHaveText('Alle haben einen Platz.');
+  await expect(board.getByTestId('seat-fill-result')).toHaveText('Alle haben einen Platz.');
   await expect(board.getByTestId('seat-waiting')).toHaveCount(0);
   await expect(board.getByRole('listitem', { name: 'Auto von Sara Brun' })).toContainText('Jana Wyss');
   await checkAccessibility(page);

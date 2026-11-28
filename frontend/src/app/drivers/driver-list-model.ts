@@ -19,9 +19,17 @@ export function seatSummary(d: DriverList | null | undefined): SeatSummary {
   if (!d) return { places: 0, people: 0, missing: 0, state: 'none' };
   const places = d.cars.reduce((sum, car) => sum + (car.declined ? 0 : car.seats + 1), 0);
   const people =
-    d.cars.reduce((sum, car) => sum + (car.declined ? 0 : 1) + car.passengers.length, 0) + d.needSeat.length;
-  const missing = Math.max(0, people - places);
-  return { places, people, missing, state: people === 0 ? 'none' : missing > 0 ? 'short' : 'enough' };
+    d.cars.reduce((sum, car) => sum + (car.declined ? 0 : 1) + car.passengers.length, 0) +
+    d.needSeat.length;
+  // A home match day or one left out of the season plan needs no cars: nothing is missing (DRV-30, DRV-35)
+  const quiet = d.noTrip || d.ignored;
+  const missing = quiet ? 0 : Math.max(0, people - places);
+  return {
+    places,
+    people,
+    missing,
+    state: people === 0 || quiet ? 'none' : missing > 0 ? 'short' : 'enough',
+  };
 }
 
 /** Drivers who answered «nicht dabei» but still have a car entered, by name; empty without (E-143). */
@@ -49,4 +57,12 @@ export function routeInfoLines(r: Route): string[] {
     );
   }
   return lines;
+}
+
+/** The line below the places: missing places, enough, or why none are needed (DRV-30, DRV-35). */
+export function seatNote(d: DriverList, summary: SeatSummary): string {
+  const s = TEXTS.driverList;
+  if (d.noTrip) return s.seatNoTrip;
+  if (d.ignored) return s.seatIgnored;
+  return summary.missing > 0 ? s.seatMissing(summary.missing) : s.seatEnough;
 }

@@ -437,6 +437,14 @@ class DriverListTest {
     // ------------------------------------------------------------------ Route
 
     @Test
+    void drv30TheListKnowsAHomeMatchDayAndOneLeftOut() {
+        String petra = login("petra");
+        list(petra, T04).statusCode(200).body("noTrip", equalTo(false)).body("ignored", equalTo(false));
+        String home = createMatchDay(petra, "Sporthalle Seefeld", "Sporthalle Seefeld");
+        list(petra, home).statusCode(200).body("noTrip", equalTo(true));
+    }
+
+    @Test
     void drv07RecalculatingWhileTheServiceIsDownKeepsTheKnownDistance() {
         String petra = login("petra");
         list(petra, T04).statusCode(200).body("route.distanceKm", equalTo(23.4f));

@@ -344,7 +344,7 @@ public class DriverPlanService {
     }
 
     /** The meeting point is the venue: a home match day without a trip (DRV-30). */
-    private static boolean noTrip(Event event) {
+    static boolean noTrip(Event event) {
         return event.location != null && DriverDistributionRules.samePlace(event.meetingPointLocation,
                 event.location.name, event.location.address);
     }

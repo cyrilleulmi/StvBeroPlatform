@@ -110,6 +110,13 @@ class DriverPlanIgnoredTest {
         given().cookie("stv_session", petra).contentType(ContentType.JSON)
                 .body("{\"seats\":4,\"eventIds\":[\"" + december + "\"]}").post(PLAN + "/cars").then().statusCode(409);
         assertTrue(plan(petra).getList("matchDays.find { it.eventId == '" + december + "' }.cars").isEmpty());
+
+        // On the match day page a member enters no car either; a coach still may, it just does not count (E-144)
+        String carPath = "/api/events/" + december + "/driver-list/cars";
+        given().cookie("stv_session", login("anna")).contentType(ContentType.JSON).body("{\"seats\":3}")
+                .post(carPath).then().statusCode(409).body("rule", org.hamcrest.Matchers.equalTo("DRV-35"));
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{\"seats\":3}")
+                .post(carPath).then().statusCode(200).body("ignored", org.hamcrest.Matchers.equalTo(true));
     }
 
     @Test

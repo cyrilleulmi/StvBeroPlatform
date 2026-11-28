@@ -4598,10 +4598,11 @@ components:
       type: string
       description: >-
         NO_MATCHES the match day has no matches yet; MEETING_POINT_MISSING no meeting point, so no departure,
-        arrival or return; DRIVE_TIME_UNKNOWN meeting point and venue are set but there is no driving time (no
-        route found, service unavailable, kilometres entered by hand); ARRIVES_LATE with the set meeting time the
-        team arrives later than its arrival lead wants
-      enum: [NO_MATCHES, MEETING_POINT_MISSING, DRIVE_TIME_UNKNOWN, ARRIVES_LATE]
+        arrival or return; VENUE_MISSING no venue, likewise; DRIVE_TIME_UNKNOWN meeting point and venue are set but
+        the routing service is unavailable or has not answered yet; ROUTE_NOT_FOUND it found no route;
+        DRIVE_TIME_MANUAL kilometres entered by hand without a driving time; ARRIVES_LATE with the set meeting time
+        the team arrives later than its arrival lead wants
+      enum: [NO_MATCHES, MEETING_POINT_MISSING, DRIVE_TIME_UNKNOWN, VENUE_MISSING, ROUTE_NOT_FOUND, DRIVE_TIME_MANUAL, ARRIVES_LATE]
     TimelineItem:
       type: object
       description: A line of the timeline. `end` and `minutes` only for spans; the match fields only for a match.
@@ -5045,7 +5046,7 @@ components:
     DriverList:
       type: object
       description: Driver list of a match day (DRV-01 to DRV-10)
-      required: [eventId, ready, missing, cancelled, canJoin, canManage, canArrange, callUpPublished, cars, withoutSeat, individual, defaultSeats, needSeat]
+      required: [eventId, ready, missing, cancelled, canJoin, canManage, canArrange, callUpPublished, cars, withoutSeat, individual, defaultSeats, needSeat, noTrip, ignored]
       properties:
         eventId: { type: string, format: uuid }
         ready:
@@ -5097,6 +5098,12 @@ components:
           type: array
           description: 'Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19)'
           items: { $ref: '#/components/schemas/PersonSummary' }
+        noTrip:
+          type: boolean
+          description: The meeting point is the venue (home match day), nobody has to drive; the page shows no missing places (DRV-30)
+        ignored:
+          type: boolean
+          description: Left out of the driver list of the season (DRV-35); the page shows no missing places
 
     Car:
       type: object

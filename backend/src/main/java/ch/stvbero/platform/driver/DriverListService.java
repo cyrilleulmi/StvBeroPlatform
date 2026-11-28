@@ -131,6 +131,7 @@ public class DriverListService {
         DriverRules.checkMember(c.isMember(driver), "driverId");
         DriverRules.checkNotDriving(carOf(eventId, driver).isPresent(), name(person));
         DriverRules.checkSeats(input.seats(), 0);
+        IgnoredMatchDays.checkIncluded(c.event(), c.canManage());
         List<Message> messages = new ArrayList<>();
         String label = label(c.event());
         clearIndividual(eventId, driver);
@@ -641,7 +642,8 @@ public class DriverListService {
                 changeable && c.member(), changeable && c.canManage(), changeable && (c.member() || c.canManage()),
                 published, cars, withoutSeat, members,
                 individual, DriverProposalRules.freeSeats(me == null ? DrivingDto.DEFAULT_CAR_SEATS : me.carSeats),
-                needSeat(c, seated).stream().map(person).sorted(PersonSummary.ORDER).toList());
+                needSeat(c, seated).stream().map(person).sorted(PersonSummary.ORDER).toList(),
+                DriverPlanService.noTrip(event), event.ignoredInDriverPlan);
     }
 
     /** The route with how its driving time came about (DRV-21, DRV-22). */

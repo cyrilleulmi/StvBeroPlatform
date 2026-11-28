@@ -346,6 +346,9 @@ export const TEXTS = {
     seatCars: (cars: number) => (cars === 0 ? 'Noch kein Auto' : cars === 1 ? '1 Auto' : `${cars} Autos`),
     seatMissing: (n: number) => (n === 1 ? 'Es fehlt 1 Platz.' : `Es fehlen ${n} Plätze.`),
     seatEnough: 'Genug Plätze.',
+    /** DRV-30, DRV-35 */
+    seatNoTrip: 'Heimspiel: niemand muss fahren.',
+    seatIgnored: 'In der Fahrerliste der Saison ausgelassen.',
     /** E-143: the driver answered «nicht dabei», her car is still entered */
     declinedDrivers: (names: string) =>
       `${names}: nicht dabei, aber noch als Auto eingetragen. Diese Plätze zählen nicht.`,
@@ -426,7 +429,13 @@ export const TEXTS = {
       NO_MATCHES: 'Für diesen Spieltag sind noch keine Spiele erfasst.',
       MEETING_POINT_MISSING: 'Ohne Treffpunkt gibt es keine Abfahrt, Ankunft und Rückkehr.',
       DRIVE_TIME_UNKNOWN:
-        'Die Fahrzeit ist nicht bekannt. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+        'Die Fahrzeit liess sich noch nicht berechnen. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+      /** TML-07: why the driving time is missing */
+      VENUE_MISSING: 'Ohne Spielort gibt es keine Abfahrt, Ankunft und Rückkehr.',
+      ROUTE_NOT_FOUND:
+        'Zwischen Treffpunkt und Spielort ist keine Strecke gefunden worden. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+      DRIVE_TIME_MANUAL:
+        'Die Kilometer sind von Hand erfasst, eine Fahrzeit fehlt. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
       ARRIVES_LATE: (lead: number) =>
         `Mit dieser Treffpunkt-Zeit ist das Team weniger als ${lead} Minuten vor dem ersten Spiel in der Halle.`,
     },
@@ -490,8 +499,9 @@ export const TEXTS = {
     handedOver: (from: string, to: string, day: string) => `${to} fährt am ${day} statt ${from}.`,
     filled: 'Alle haben einen Platz.',
     filledWith: (drivers: string) => `Alle haben einen Platz. Neu fährt auch: ${drivers}.`,
-    filledShort: (n: number) =>
-      n === 1 ? '1 Person hat noch keinen Platz: Es fehlt ein Auto.' : `${n} Personen haben noch keinen Platz: Es fehlt ein Auto.`,
+    /** DRV-19: who is left without a seat, by name */
+    filledShort: (names: string) =>
+      `Noch ohne Platz: ${names}. Niemand sonst kann fahren: trag ein weiteres Auto ein.`,
     filledNothing: 'Es gibt nichts zu verteilen.',
     home: 'Heimspiel · keine Fahrt nötig',
     ignore: 'Spieltag auslassen',
