@@ -50,7 +50,7 @@ export class Start implements OnInit {
   /** The next practice and the next match day: filled with the colour of their kind (E-105). */
   protected readonly filled = computed(() => {
     const s = this.shown();
-    return new Set([s.firstPracticeId, s.matchDayId].filter((id): id is string => !!id));
+    return new Set([s.firstPracticeId, ...s.matchDayIds].filter((id): id is string => !!id));
   });
 
   /** «Diese Woche», «Nächste Woche» or «Woche vom 30.11.» above the first practice (TER-25). */
@@ -75,6 +75,8 @@ export class Start implements OnInit {
   /** Practices keep `start-practice-<id>`, the next match day `next-match-day`; pinned events `start-pinned-<id>`. */
   protected testId(t: EventSummary): string {
     if (t.id === this.shown().matchDayId) return 'next-match-day';
+    // The next match day of another own team on the same list (E-182)
+    if (this.shown().matchDayIds.includes(t.id)) return `next-match-day-${t.id}`;
     return t.type === 'PRACTICE' ? `start-practice-${t.id}` : `start-pinned-${t.id}`;
   }
 

@@ -348,7 +348,7 @@ Counter elements carry `data-counter="attending|declined|maybe|pending"`.
 | `driver-route-distance` | «23.4 km · etwa 26 Min. Fahrzeit» (with the chip «von Hand erfasst» for a manual value, «Fahrzeit angepasst» `driver-route-duration-manual` for an overwritten time) |
 | `driver-route-info` | Disclosure «So wird die Fahrzeit berechnet»: service, departure day and time taken into account or not, «Berechnet am …», and who overwrote it (DRV-22) |
 | `driver-route-duration`, `driver-route-duration-reset` | Coaches and admins: «Fahrzeit anpassen» (dialog «Fahrzeit anpassen», field «Fahrzeit in Minuten», «Fahrzeit speichern») and «Automatisch berechnen» (DRV-21) |
-| `next-match-day` | Card of the next match day in `start-events`, with «Nächster Spieltag» (AUF-35, TER-25) |
+| `next-match-day` | Card of the next match day in `start-events`, with «Nächster Spieltag» (AUF-35, TER-25). The next match day of a further own team (E-182) is `next-match-day-<eventId>`, also with «Nächster Spieltag» |
 | `tile-fahrerliste`, `tile-swissunihockey` | Start tiles «Fahrerliste» and «swiss unihockey» |
 | `driver-route-credit` | «Gutschrift pro Auto: 46.8 km (hin und zurück)»; missing without distance or if cancelled |
 | `driver-seat-summary` | On the match day: «<n> Plätze für <m> Personen» with the number of cars and «Genug Plätze.» or «Es fehlen <k> Plätze.» (`data-state` `enough`/`short`/`none`, `data-places`, `data-people`; DRV-23) |

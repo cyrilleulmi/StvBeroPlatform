@@ -54,7 +54,13 @@ describe('startEvents', () => {
   const all = [TUE, THU, SUN_MATCH, NEXT_TUE, NEXT_THU, NEXT_SAT_MATCH, DINNER];
 
   it('shows nothing without events', () => {
-    expect(startEvents([], NOW)).toEqual({ events: [], week: null, firstPracticeId: null, matchDayId: null });
+    expect(startEvents([], NOW)).toEqual({
+      events: [],
+      week: null,
+      firstPracticeId: null,
+      matchDayId: null,
+      matchDayIds: [],
+    });
   });
 
   it('shows the practices left this week, the next match day and the pinned event, by start', () => {
@@ -111,6 +117,23 @@ describe('startEvents', () => {
     const r = startEvents([TUE, THU, far, event('farther', 'MATCH_DAY', '2027-01-24T10:00')], NOW);
     expect(ids(r.events)).toEqual(['tue', 'thu', 'far-match']);
     expect(r.matchDayId).toBe('far-match');
+  });
+
+  it('shows the next match day of each own team, also on the same day (E-182)', () => {
+    const team = (id: string, myTeamRole: 'PLAYER' | 'COACH' | null = 'PLAYER') => ({ id, name: id, myTeamRole });
+    const one = event('match-1', 'MATCH_DAY', '2026-11-22T09:30', { teams: [team('t1')] } as Partial<EventSummary>);
+    const two = event('match-2', 'MATCH_DAY', '2026-11-22T13:00', { teams: [team('t2')] } as Partial<EventSummary>);
+    const later = event('match-1b', 'MATCH_DAY', '2026-11-29T09:30', { teams: [team('t1')] } as Partial<EventSummary>);
+    // A match day of the own team together with a team she is not in counts for her team only
+    const shared = event('match-3', 'MATCH_DAY', '2026-11-21T10:00', {
+      teams: [team('t1'), team('t9', null)],
+    } as Partial<EventSummary>);
+    let r = startEvents([TUE, one, two, later], NOW);
+    expect(ids(r.events)).toEqual(['tue', 'match-1', 'match-2']);
+    expect(r.matchDayIds).toEqual(['match-1', 'match-2']);
+    expect(r.matchDayId).toBe('match-1');
+    r = startEvents([shared, one, two], NOW);
+    expect(r.matchDayIds).toEqual(['match-3', 'match-2']);
   });
 
   it('shows the next match day before the practices when it comes first', () => {
