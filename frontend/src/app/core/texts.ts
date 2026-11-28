@@ -179,6 +179,15 @@ export const TEXTS = {
     schedule: 'Ablauf',
     until: (time: string) => `bis ${time}`,
     fact: (time: string, title: string) => `${time} · ${title}`,
+    /** For screen readers, where proposal C draws the times */
+    spoken: (title: string, start: string, practiceStart: string, end: string) =>
+      `Vortraining ${title} ab ${start}, Training ${practiceStart} bis ${end}`,
+    spokenCount: (n: number) => `, ${n} dabei`,
+    designs: { b: 'Ablauf', c: 'Zeitbalken' },
+    switch: 'Design-Vorschlag für das Vortraining',
+    switchLabel: (key: string, name: string) => `Design ${key} · ${name}`,
+    previous: 'Vorheriger Vorschlag',
+    next: 'Nächster Vorschlag',
   },
   /** Response to the pre-training (ANM-14 to ANM-17) */
   preTrainingResponse: {

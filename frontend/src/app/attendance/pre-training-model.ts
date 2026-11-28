@@ -22,9 +22,13 @@ export interface PreTrainingView {
   /** Minutes from the start of the pre-training to the start of the practice. */
   leadMinutes: number;
   practiceMinutes: number;
+  /** Width of the pre-training in the time bar (proposal C) in percent: to scale, but never too narrow to read. */
+  share: number;
 }
 
 const MINUTE = 60_000;
+const MIN_SHARE = 16;
+const MAX_SHARE = 50;
 
 /** `null` without a pre-training, or if it does not start before the practice (the API refuses that). */
 export function preTrainingView(event: WithPreTraining): PreTrainingView | null {
@@ -36,6 +40,7 @@ export function preTrainingView(event: WithPreTraining): PreTrainingView | null 
   const leadMinutes = Math.round((start - from) / MINUTE);
   const practiceMinutes = Math.round((end - start) / MINUTE);
   if (!(leadMinutes > 0) || !(practiceMinutes > 0)) return null;
+  const share = (leadMinutes / (leadMinutes + practiceMinutes)) * 100;
   return {
     title: pre.title,
     start: clockTime(pre.start),
@@ -43,6 +48,7 @@ export function preTrainingView(event: WithPreTraining): PreTrainingView | null 
     end: clockTime(event.end),
     leadMinutes,
     practiceMinutes,
+    share: Math.round(Math.min(MAX_SHARE, Math.max(MIN_SHARE, share))),
   };
 }
 
@@ -61,4 +67,18 @@ export function durationText(minutes: number): string {
   const rest = minutes % 60;
   if (hours === 0) return `${rest} Min.`;
   return rest === 0 ? `${hours} Std.` : `${hours} Std. ${rest} Min.`;
+}
+
+/** The two remaining design proposals (E-123), in the order of the switch bar. */
+export const DESIGNS = ['b', 'c'] as const;
+export type Design = (typeof DESIGNS)[number];
+
+export function isDesign(value: string | null | undefined): value is Design {
+  return (DESIGNS as readonly string[]).includes(value ?? '');
+}
+
+/** The proposal before or after this one; the ends wrap around. */
+export function neighbour(design: Design, step: 1 | -1): Design {
+  const i = DESIGNS.indexOf(design);
+  return DESIGNS[(i + step + DESIGNS.length) % DESIGNS.length];
 }

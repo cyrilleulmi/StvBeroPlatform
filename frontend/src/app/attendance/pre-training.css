@@ -3,6 +3,7 @@
 
 :host {
   --pt: var(--tag, var(--primary));
+  --pt-soft: var(--tag-soft, var(--primary-soft));
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -174,4 +175,105 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 4px;
+}
+
+/* ---- PROTOTYPE (E-123): proposal C «Zeitbalken», the evening to scale ---- */
+
+.c {
+  display: grid;
+  gap: 6px;
+}
+
+/* One grid for the times and the bar, so that each time stands where its part begins */
+.c-grid {
+  display: grid;
+  grid-template-columns: minmax(max-content, var(--pt-share)) minmax(0, 1fr);
+  gap: 3px;
+}
+
+.c-time {
+  padding-right: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-times {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 0;
+}
+
+.c-segment {
+  height: 12px;
+}
+
+.c-pre {
+  background:
+    repeating-linear-gradient(135deg, var(--pt) 0 2px, transparent 2px 6px),
+    var(--pt-soft);
+  box-shadow: inset 0 0 0 1.5px var(--pt);
+}
+
+.c-main {
+  background: var(--pt);
+}
+
+.c-segment.c-pre {
+  border-radius: 6px 2px 2px 6px;
+}
+
+.c-segment.c-main {
+  border-radius: 2px 6px 6px 2px;
+}
+
+.c-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.c-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.pc {
+  gap: 10px;
+}
+
+.pc .c-time {
+  font-size: 17px;
+}
+
+.pc .c-segment {
+  height: 18px;
+}
+
+.pc-legends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.pc .c-legend {
+  font-size: 15px;
+}
+
+.c-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.c-note {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
 }

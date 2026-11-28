@@ -1,6 +1,6 @@
 # Proposals: how the pre-training shows
 
-Status: **decided: B «Ablauf» (E-121)**. The other proposals and the switch bar are removed; this page stays as the record of the choice. Proposal C «Zeitbalken» can still be seen on commit `7b24ac7` with `?vortraining=c`. Cyrille asked for three to five designs of how the pre-training of a practice («Vortraining», TER-29) shows on the cards and on the event page (E-118). All five run in the app on the real pages with the real data; one is chosen, the others and the switch bar are removed.
+Status: **to decide between B «Ablauf» and C «Zeitbalken» (O-79, E-123)**. A, D and E are removed. B and C run in the app with the changes of E-121 (count with a person icon after the title, four buttons); switch with the bar at the bottom or `?vortraining=b` / `?vortraining=c`, without a choice B shows.
 
 ## Try them
 

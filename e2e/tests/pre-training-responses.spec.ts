@@ -226,4 +226,13 @@ test('ANM-18: Cards and event page show how many are at the pre-training, right 
   await expect(onPage).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await checkAccessibility(page);
+  // Both proposals still to choose from (E-123) carry the number, on the card and on the event page
+  for (const design of ['b', 'c']) {
+    await page.goto(`/termine?vortraining=${design}`);
+    await expect(page.getByTestId('pre-training-switch')).toBeVisible();
+    await expect(onCard).toHaveAttribute('data-count', '2');
+    await page.goto(`/termine/${id}?vortraining=${design}`);
+    await expect(onPage).toHaveText('2 dabei');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
 });
