@@ -186,6 +186,17 @@ public final class SyncRules {
                 + String.join("; ", changes) + ".";
     }
 
+    /**
+     * Notification when all matches of a match day moved to another, already existing match day (E-142): the
+     * responses and the call-up stay on the old one, so everyone is asked to answer for the new one.
+     */
+    public static String matchesMovedText(String title, Instant oldStart, String targetTitle, Instant targetStart,
+                                          List<String> changes) {
+        return NotificationRules.label(title, oldStart) + ": alle Spiele finden neu am "
+                + NotificationRules.label(targetTitle, targetStart) + " statt (" + String.join("; ", changes)
+                + "). Gib dort Bescheid, ob du dabei bist.";
+    }
+
     // ------------------------------------------------------------------ Helpers
 
     static String norm(String name) {

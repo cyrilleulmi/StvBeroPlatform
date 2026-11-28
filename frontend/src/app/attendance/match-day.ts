@@ -17,7 +17,7 @@ import type { Match, MatchInput, EventDetail } from '../api/types';
 import { fieldErrorsOf, errorText } from '../core/error-text';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
-import { clockTime } from '../core/time';
+import { clockTime, eventDate } from '../core/time';
 import { showModal } from '../core/dialog';
 
 const RESULT_PATTERN = /^\d{1,2}:\d{1,2}$/;
@@ -73,7 +73,14 @@ const RESULT_SEPARATOR = /^(\d{1,2})[.,](\d{1,2})$/;
       @if (error(); as m) {
         <p class="message-error" role="alert">{{ m }}</p>
       }
-      @if ((event().matches ?? []).length === 0) {
+      @if (event().matchesMovedTo; as moved) {
+        <p class="message-notice" role="status" data-testid="matches-moved">
+          {{ s.matchesMoved(moved.title, movedDay(moved.start)) }}
+          <a [routerLink]="['/termine', moved.eventId]" data-testid="matches-moved-link">{{
+            s.toMovedMatchDay
+          }}</a>
+        </p>
+      } @else if ((event().matches ?? []).length === 0) {
         <p class="empty">{{ s.noMatches }}</p>
       } @else {
         <ol class="list" data-testid="matches" aria-labelledby="match-day-matches-title">
@@ -202,6 +209,11 @@ export class MatchDay {
   private readonly http = inject(HttpClient);
   protected readonly texts = TEXTS;
   protected readonly s = TEXTS.matchDay;
+
+  /** «So 29.11.» of the match day the matches moved to (E-142). */
+  protected movedDay(iso: string): string {
+    return eventDate(iso, null);
+  }
   protected readonly time = clockTime;
 
   readonly event = input.required<EventDetail>();

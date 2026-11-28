@@ -143,4 +143,12 @@ class TimelineRulesTest {
         assertEquals(60, TimelineRules.longest(List.of(50, 60), 50));
         assertEquals(50, TimelineRules.longest(List.of(), 50));
     }
+
+    @Test
+    void tml07TheHintSaysWhyTheDrivingTimeIsMissing() {
+        assertEquals(TimelineDto.Hint.ROUTE_NOT_FOUND, TimelineRules.driveHint(RouteStatus.NOT_FOUND));
+        assertEquals(TimelineDto.Hint.DRIVE_TIME_MANUAL, TimelineRules.driveHint(RouteStatus.MANUAL));
+        assertEquals(TimelineDto.Hint.DRIVE_TIME_UNKNOWN, TimelineRules.driveHint(RouteStatus.UNAVAILABLE));
+        assertEquals(TimelineDto.Hint.DRIVE_TIME_UNKNOWN, TimelineRules.driveHint(null));
+    }
 }

@@ -29,12 +29,15 @@ public record DriverListDto(
         @Schema(description = "Members of the teams of the match day, by name; only when the caller can arrange the cars (DRV-32)") List<PersonSummary> members,
         @Schema(description = "People who travel on their own and need no seat, by name (DRV-20)") List<PersonSummary> individual,
         @Schema(description = "Seats for passengers the caller usually offers: her places minus herself (DRV-18)") int defaultSeats,
-        @Schema(description = "Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19)") List<PersonSummary> needSeat) {
+        @Schema(description = "Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19)") List<PersonSummary> needSeat,
+        @Schema(description = "The meeting point is the venue: nobody has to drive (DRV-30)") boolean noTrip,
+        @Schema(description = "Left out of the driver list of the season (DRV-35)") boolean ignored) {
 
     /** A car with its driver and passengers (DRV-02, DRV-03). */
     @Schema(name = "Car")
     public record CarDto(UUID id, PersonSummary driver, int seats, int freeSeats, List<PersonSummary> passengers,
-                         @Schema(description = "Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)") Double creditKm) {
+                         @Schema(description = "Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)") Double creditKm,
+                         @Schema(description = "The driver answered «nicht dabei» (or left the team): the car stays but its seats are not free (E-143)") boolean declined) {
     }
 
     /** Route from the meeting point to the venue (DRV-05, DRV-07). */

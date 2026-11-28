@@ -64,6 +64,7 @@ import { Stepper } from './simple/stepper';
               </label>
             }
           </div>
+          @if (d.routesPending > 0) { <p class="secondary-text" data-testid="plan-routes-pending">{{ b.routesPending(d.routesPending) }}</p> }
           @if (d.canManage) {
             <!-- Planning the season: one number and the proposal (DRV-29, DRV-30, DRV-33) -->
             <div class="planning" data-testid="planning">
@@ -508,6 +509,7 @@ import { Stepper } from './simple/stepper';
       min-height: 32px;
     }
     .scroll {
+      position: relative; /* holds the visually hidden labels: only the grid scrolls on a phone */
       overflow-x: auto;
       min-width: 0;
       border: 1.5px solid var(--border);

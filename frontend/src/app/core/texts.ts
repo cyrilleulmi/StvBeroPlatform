@@ -269,6 +269,10 @@ export const TEXTS = {
   matchDay: {
     matches: 'Spiele',
     noMatches: 'Für diesen Spieltag sind noch keine Spiele erfasst.',
+    /** E-142: all matches went to another match day that already existed */
+    matchesMoved: (title: string, day: string) =>
+      `swiss unihockey hat alle Spiele dieses Spieltags verschoben. Sie finden neu am ${title} vom ${day} statt. Gib dort Bescheid, ob du dabei bist.`,
+    toMovedMatchDay: 'Zum neuen Spieltag',
     home: 'Heim',
     away: 'Auswärts',
     pairing: (home: string, guest: string) => `${home} – ${guest}`,
@@ -361,6 +365,12 @@ export const TEXTS = {
     seatCars: (cars: number) => (cars === 0 ? 'Noch kein Auto' : cars === 1 ? '1 Auto' : `${cars} Autos`),
     seatMissing: (n: number) => (n === 1 ? 'Es fehlt 1 Platz.' : `Es fehlen ${n} Plätze.`),
     seatEnough: 'Genug Plätze.',
+    /** DRV-30, DRV-35 */
+    seatNoTrip: 'Heimspiel: niemand muss fahren.',
+    seatIgnored: 'In der Fahrerliste der Saison ausgelassen.',
+    /** E-143: the driver answered «nicht dabei», her car is still entered */
+    declinedDrivers: (names: string) =>
+      `${names}: nicht dabei, aber noch als Auto eingetragen. Diese Plätze zählen nicht.`,
     assignSeats: 'Plätze zuweisen',
     showCars: 'Autos zeigen',
     assignDone: 'Fertig',
@@ -438,7 +448,13 @@ export const TEXTS = {
       NO_MATCHES: 'Für diesen Spieltag sind noch keine Spiele erfasst.',
       MEETING_POINT_MISSING: 'Ohne Treffpunkt gibt es keine Abfahrt, Ankunft und Rückkehr.',
       DRIVE_TIME_UNKNOWN:
-        'Die Fahrzeit ist nicht bekannt. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+        'Die Fahrzeit liess sich noch nicht berechnen. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+      /** TML-07: why the driving time is missing */
+      VENUE_MISSING: 'Ohne Spielort gibt es keine Abfahrt, Ankunft und Rückkehr.',
+      ROUTE_NOT_FOUND:
+        'Zwischen Treffpunkt und Spielort ist keine Strecke gefunden worden. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+      DRIVE_TIME_MANUAL:
+        'Die Kilometer sind von Hand erfasst, eine Fahrzeit fehlt. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
       ARRIVES_LATE: (lead: number) =>
         `Mit dieser Treffpunkt-Zeit ist das Team weniger als ${lead} Minuten vor dem ersten Spiel in der Halle.`,
     },
@@ -502,8 +518,9 @@ export const TEXTS = {
     handedOver: (from: string, to: string, day: string) => `${to} fährt am ${day} statt ${from}.`,
     filled: 'Alle haben einen Platz.',
     filledWith: (drivers: string) => `Alle haben einen Platz. Neu fährt auch: ${drivers}.`,
-    filledShort: (n: number) =>
-      n === 1 ? '1 Person hat noch keinen Platz: Es fehlt ein Auto.' : `${n} Personen haben noch keinen Platz: Es fehlt ein Auto.`,
+    /** DRV-19: who is left without a seat, by name */
+    filledShort: (names: string) =>
+      `Noch ohne Platz: ${names}. Niemand sonst kann fahren: trag ein weiteres Auto ein.`,
     filledNothing: 'Es gibt nichts zu verteilen.',
     home: 'Heimspiel · keine Fahrt nötig',
     ignore: 'Spieltag auslassen',
@@ -531,6 +548,8 @@ export const TEXTS = {
     cannotFor: (day: string) => `Ich kann nicht fahren am ${day}`,
     board: {
       cars: 'Autos',
+      /** E-143 */
+      declined: 'Nicht dabei – Plätze zählen nicht',
       carOf: (driver: string) => `Auto von ${driver}`,
       noCars: 'Noch kein Auto.',
       occupied: (taken: number, seats: number) => `${taken} von ${seats} Plätzen besetzt`,
@@ -553,7 +572,7 @@ export const TEXTS = {
       spare: (driver: string) => `Alle haben Platz. Das Auto von ${driver} ist leer.`,
       allSeated: (free: number) =>
         free === 0 ? 'Alle haben Platz. Die Autos sind voll.' : `Alle haben Platz · ${free} ${free === 1 ? 'Platz' : 'Plätze'} frei`,
-      nobody: 'Noch niemand braucht einen Platz.',
+      nobody: 'Noch niemand mit «dabei» braucht einen Platz.',
       removeDriver: (driver: string) => `${driver} austragen`,
       removeTitle: (driver: string) => `${driver} austragen?`,
       removeText: (driver: string, n: number) =>
@@ -610,7 +629,8 @@ export const TEXTS = {
     legendProposed: 'Vorschlag',
     home: 'Heimspiel',
     ignored: 'ausgelassen',
-    places: 'Plätze',
+    /** Places of the cars and the people expected (DRV-29), not the responses: «12 / 13» */
+    places: 'Plätze / erwartet',
     of: (n: number) => ` / ${n}`,
     openDay: 'Autos zeigen',
     drives: (person: string, day: string) => `${person} fährt am ${day}`,
@@ -619,6 +639,11 @@ export const TEXTS = {
     legendEnough: 'genug Plätze',
     legendShort: 'zu wenig Plätze',
     nextDay: 'Nächster Spieltag',
+    /** DRV-05: the season page calculates a few routes per view */
+    routesPending: (n: number) =>
+      n === 1
+        ? 'Die Distanz eines Spieltags wird noch berechnet. Lade die Seite später neu.'
+        : `Die Distanzen von ${n} Spieltagen werden noch berechnet. Lade die Seite später neu.`,
     matchDay: 'Spieltag',
     expectedHere: 'Personen an diesem Spieltag',
     likeTeam: (n: number) => `Wieder ${n} wie sonst`,

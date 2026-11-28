@@ -62,7 +62,7 @@ public class SyncJob {
         int successful = 0;
         for (UUID team : sync.linkedTeams()) {
             try {
-                sync.sync(team);
+                sync.refreshDepartures(sync.sync(team));
                 successful++;
             } catch (DomainError e) {
                 LOG.warnf("Daily sync for team %s not possible: %s", team, e.getMessage());

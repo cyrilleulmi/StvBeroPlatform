@@ -1,6 +1,7 @@
 package ch.stvbero.platform.driver;
 
 import ch.stvbero.platform.core.clock.BackendClock;
+import ch.stvbero.platform.core.error.DomainError;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -87,8 +88,24 @@ public class Routes {
         return calculate(eventId, from, to);
     }
 
+    /** What «Strecke neu berechnen» says when the service is down and the known distance stays (DRV-07). */
+    static final String KEPT = "Der Routendienst ist gerade nicht erreichbar. Die bisherige Strecke bleibt; "
+            + "versuche es später wieder.";
+
     /** Asks the routing service and stores the result, also «not found» and «unavailable» (DRV-07). */
     public Stored calculate(UUID eventId, Place from, Place to) {
+        return calculate(eventId, from, to, false);
+    }
+
+    /**
+     * «Strecke neu berechnen» (DRV-07): asks the routing service again. If it is unavailable while a distance of
+     * these places is known (calculated or entered by hand), that distance stays and the caller learns it (503).
+     */
+    public Stored recalculate(UUID eventId, Place from, Place to) {
+        return calculate(eventId, from, to, true);
+    }
+
+    private Stored calculate(UUID eventId, Place from, Place to, boolean keepKnown) {
         Stored result;
         Instant now = clock.now();
         RouteProvider provider = routing.provider();
@@ -100,6 +117,10 @@ public class Routes {
         } catch (RoutingUnavailable e) {
             LOG.warnf("Route for match day %s not calculated: %s", eventId, e.getMessage());
             result = new Stored(places(from, to), RouteStatus.UNAVAILABLE, null, null, now, provider);
+            if (keepKnown && QuarkusTransaction.requiringNew().call(() -> stored(eventId))
+                    .filter(s -> s.places().equals(places(from, to)) && s.distanceMeters() != null).isPresent()) {
+                throw new DomainError(503, "Routendienst nicht erreichbar", KEPT, "DRV-07");
+            }
         }
         Stored toStore = result;
         QuarkusTransaction.requiringNew().run(() -> store(eventId, toStore));

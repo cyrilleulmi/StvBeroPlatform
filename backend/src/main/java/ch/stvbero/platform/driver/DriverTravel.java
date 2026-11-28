@@ -19,9 +19,14 @@ public class DriverTravel implements MatchDayTravel {
     @Inject
     TimelineService timeline;
 
+    @Inject
+    DriverDeclines declines;
+
     @Override
     public void individualFromResponse(CurrentUser user, Event event, UUID personId, boolean attending, Boolean wanted) {
         drivers.individualFromResponse(user, event, personId, attending, wanted);
+        // «nicht dabei» frees her seat or flags her car (E-143)
+        declines.afterResponse(user, event, personId);
     }
 
     @Override

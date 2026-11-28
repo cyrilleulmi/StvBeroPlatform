@@ -2197,7 +2197,8 @@ paths:
       summary: Calculate the route again with the routing service (DRV-07, coach)
       description: |
         Only coaches and admins (otherwise 403). Replaces kilometres entered by hand. If the service is unavailable
-        or finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200). Same 409 cases as `addCar`.
+        and no distance is known, or it finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200);
+        unavailable with a known distance keeps it (503). Same 409 cases as `addCar`.
       responses:
         '200':
           description: The driver list after the change
@@ -2207,6 +2208,13 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '503':
+          description: >-
+            The routing service is unavailable while a distance of the current places is known (calculated or entered
+            by hand): that distance stays, nothing is stored (rule DRV-07)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /api/events/{eventId}/driver-list/individual/{personId}:
     parameters:
       - $ref: '#/components/parameters/eventId'
@@ -4166,6 +4174,14 @@ components:
         end: { type: string, format: date-time }
         opponent: { type: string, examples: [UHC Musterdorf] }
         home: { type: boolean }
+    MatchesMovedTo:
+      type: object
+      description: The match day that all matches of an emptied imported match day moved to (E-142)
+      required: [eventId, title, start]
+      properties:
+        eventId: { type: string, format: uuid }
+        title: { type: string, examples: [Spieltag] }
+        start: { type: string, format: date-time }
     PreTrainingChoice:
       type: string
       description: What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
@@ -4322,6 +4338,11 @@ components:
             preTraining:
               $ref: '#/components/schemas/PreTraining'
               description: Pre-training before the practice (TER-29); missing if there is none
+            matchesMovedTo:
+              $ref: '#/components/schemas/MatchesMovedTo'
+              description: >-
+                Only for an imported MATCH_DAY without matches: swiss unihockey moved all of them to this other,
+                already existing match day (E-142). Responses and call-up stay here; missing otherwise.
     EventInput:
       type: object
       required: [type, title, start, end, teamIds]
@@ -4776,10 +4797,11 @@ components:
       type: string
       description: >-
         NO_MATCHES the match day has no matches yet; MEETING_POINT_MISSING no meeting point, so no departure,
-        arrival or return; DRIVE_TIME_UNKNOWN meeting point and venue are set but there is no driving time (no
-        route found, service unavailable, kilometres entered by hand); ARRIVES_LATE with the set meeting time the
-        team arrives later than its arrival lead wants
-      enum: [NO_MATCHES, MEETING_POINT_MISSING, DRIVE_TIME_UNKNOWN, ARRIVES_LATE]
+        arrival or return; VENUE_MISSING no venue, likewise; DRIVE_TIME_UNKNOWN meeting point and venue are set but
+        the routing service is unavailable or has not answered yet; ROUTE_NOT_FOUND it found no route;
+        DRIVE_TIME_MANUAL kilometres entered by hand without a driving time; ARRIVES_LATE with the set meeting time
+        the team arrives later than its arrival lead wants
+      enum: [NO_MATCHES, MEETING_POINT_MISSING, DRIVE_TIME_UNKNOWN, VENUE_MISSING, ROUTE_NOT_FOUND, DRIVE_TIME_MANUAL, ARRIVES_LATE]
     TimelineItem:
       type: object
       description: A line of the timeline. `end` and `minutes` only for spans; the match fields only for a match.
@@ -5223,7 +5245,7 @@ components:
     DriverList:
       type: object
       description: Driver list of a match day (DRV-01 to DRV-10)
-      required: [eventId, ready, missing, cancelled, canJoin, canManage, canArrange, callUpPublished, cars, withoutSeat, individual, defaultSeats, needSeat]
+      required: [eventId, ready, missing, cancelled, canJoin, canManage, canArrange, callUpPublished, cars, withoutSeat, individual, defaultSeats, needSeat, noTrip, ignored]
       properties:
         eventId: { type: string, format: uuid }
         ready:
@@ -5275,11 +5297,17 @@ components:
           type: array
           description: 'Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19)'
           items: { $ref: '#/components/schemas/PersonSummary' }
+        noTrip:
+          type: boolean
+          description: The meeting point is the venue (home match day), nobody has to drive; the page shows no missing places (DRV-30)
+        ignored:
+          type: boolean
+          description: Left out of the driver list of the season (DRV-35); the page shows no missing places
 
     Car:
       type: object
       description: A car with its driver and passengers (DRV-02, DRV-03)
-      required: [id, driver, seats, freeSeats, passengers]
+      required: [id, driver, seats, freeSeats, passengers, declined]
       properties:
         id: { type: string, format: uuid }
         driver: { $ref: '#/components/schemas/PersonSummary' }
@@ -5293,6 +5321,11 @@ components:
           type: [number, 'null']
           format: double
           description: Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)
+        declined:
+          type: boolean
+          description: >-
+            The driver answered «nicht dabei» (or left the team): the car stays until someone removes it, but it is
+            flagged and its seats are not free (`freeSeats` 0, not counted in the places of the season plan, E-143)
 
     Route:
       type: object
@@ -5362,7 +5395,7 @@ components:
     DriverPlan:
       type: object
       description: Driver plan of a team for a whole season (DRV-14, DRV-17)
-      required: [teamId, teamName, seasonId, seasonName, canJoin, canManage, matchDays, shares, drivers, totals, swaps, extraTrips, history, expected, expectedDefault, expectedManual]
+      required: [teamId, teamName, seasonId, seasonName, canJoin, canManage, matchDays, shares, drivers, totals, swaps, extraTrips, history, expected, expectedDefault, expectedManual, routesPending]
       properties:
         teamId: { type: string, format: uuid }
         teamName: { type: string }
@@ -5402,6 +5435,13 @@ components:
         expected: { type: integer, format: int32, description: People expected to travel to a match day of this team (DRV-29) }
         expectedDefault: { type: integer, format: int32, description: 'All players and coaches of the team: the number without a manual one (DRV-29)' }
         expectedManual: { type: boolean, description: The number of the team was set by hand (DRV-29) }
+        routesPending:
+          type: integer
+          format: int32
+          minimum: 0
+          description: >-
+            Match days whose distance is still being calculated. A view calculates at most three routes (the geocoder
+            is asked at most once per second); later views calculate the next ones (DRV-05, DRV-15)
     DriverPlanExpectedInput:
       type: object
       description: 'The assumed number of people who travel; `null` goes back to the default (DRV-29)'

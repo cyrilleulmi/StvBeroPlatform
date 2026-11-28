@@ -36,18 +36,29 @@ import java.util.Optional;
  */
 public class OsmApi {
 
+    /** Nominatim allows at most one request per second (usage policy): all geocoder calls of the app take turns. */
+    private static final Object GEOCODER_GATE = new Object();
+    private static long lastGeocoderCall = System.nanoTime() - Duration.ofSeconds(1).toNanos();
+
     private final URI geocoder;
     private final URI router;
     private final String userAgent;
     private final Duration timeout;
     private final HttpClient http;
     private final ObjectMapper json = new ObjectMapper();
+    private final Duration geocoderPause;
 
     /**
      * @param geocoder e.g. {@code https://nominatim.openstreetmap.org}
      * @param router   e.g. {@code https://router.project-osrm.org}
      */
     public OsmApi(URI geocoder, URI router, String userAgent, Duration timeout) {
+        this(geocoder, router, userAgent, timeout, Duration.ofSeconds(1));
+    }
+
+    /** @param geocoderPause the least time between two geocoder calls of the app (tests: zero) */
+    OsmApi(URI geocoder, URI router, String userAgent, Duration timeout, Duration geocoderPause) {
+        this.geocoderPause = geocoderPause;
         this.geocoder = geocoder;
         this.router = router;
         this.userAgent = userAgent;
@@ -84,6 +95,7 @@ public class OsmApi {
             return Optional.of(new double[] {place.latitude(), place.longitude()});
         }
         for (String search : searches(place.search())) {
+            pace();
             JsonNode answer = get(geocoder, "/search?q=" + URLEncoder.encode(search, StandardCharsets.UTF_8)
                     .replace("+", "%20") + "&format=jsonv2&limit=1&countrycodes=ch", false);
             if (!answer.isArray()) {
@@ -123,6 +135,25 @@ public class OsmApi {
         boolean singleShortWord = !search.contains(" ") && search.length() < 5;
         if (!search.isBlank() && !singleShortWord && !searches.contains(search)) {
             searches.add(search);
+        }
+    }
+
+    /** Waits until the geocoder may be asked again (Nominatim: one request per second). */
+    private void pace() {
+        if (geocoderPause.isZero()) {
+            return;
+        }
+        synchronized (GEOCODER_GATE) {
+            long wait = lastGeocoderCall + geocoderPause.toNanos() - System.nanoTime();
+            if (wait > 0) {
+                try {
+                    Thread.sleep(Duration.ofNanos(wait));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new RoutingUnavailable("Waiting for the geocoder interrupted", e);
+                }
+            }
+            lastGeocoderCall = System.nanoTime();
         }
     }
 

@@ -15,8 +15,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
-import type { DriverList, PersonSummary, Route } from '../api/types';
-import { dateTime } from '../core/format';
+import type { DriverList, PersonSummary } from '../api/types';
 import { Icon } from '../core/icon';
 import { errorText, fieldErrorsOf } from '../core/error-text';
 import { name } from '../core/format';
@@ -24,6 +23,7 @@ import { formatDecimal } from '../core/number';
 import { TEXTS } from '../core/texts';
 import { PlanStore } from './simple/plan-store';
 import { SeatBoard } from './simple/seat-board';
+import { declinedDrivers, routeInfoLines, seatNote, seatSummary } from './driver-list-model';
 import { showModal } from '../core/dialog';
 
 /** «23.4» */
@@ -173,10 +173,13 @@ export function km(value: number | null | undefined): string {
               <strong>{{ s.seatSummary(summary().places, summary().people) }}</strong>
               <span class="secondary-text">
                 {{ s.seatCars(d.cars.length) }} ·
-                {{ summary().missing > 0 ? s.seatMissing(summary().missing) : s.seatEnough }}
+                {{ seatNote(d, summary()) }}
               </span>
             </p>
             <p class="secondary-text">{{ s.seatSummaryHint }}</p>
+            @if (declinedDrivers(); as names) {
+              <p class="message-notice" data-testid="driver-declined">{{ s.declinedDrivers(names) }}</p>
+            }
             <button
               type="button"
               class="button button-small assign"
@@ -387,18 +390,10 @@ export class DriverListSection {
   protected readonly durationError = signal<string | null>(null);
   private readonly kmField = viewChild<ElementRef<HTMLInputElement>>('kmField');
 
-  /**
-   * Places of all cars (drivers included) and the people who travel together: drivers, passengers and everyone
-   * who still needs a seat; whoever travels on her own does not count (DRV-20, DRV-32).
-   */
-  protected readonly summary = computed(() => {
-    const d = this.data();
-    if (!d) return { places: 0, people: 0, missing: 0, state: 'none' };
-    const places = d.cars.reduce((sum, car) => sum + car.seats + 1, 0);
-    const people = d.cars.reduce((sum, car) => sum + 1 + car.passengers.length, 0) + d.needSeat.length;
-    const missing = Math.max(0, people - places);
-    return { places, people, missing, state: people === 0 ? 'none' : missing > 0 ? 'short' : 'enough' };
-  });
+  /** Drivers who answered «nicht dabei» but still have a car entered (E-143). */
+  protected readonly declinedDrivers = computed(() => declinedDrivers(this.data()));
+  protected readonly summary = computed(() => seatSummary(this.data()));
+  protected readonly seatNote = seatNote;
 
   constructor() {
     effect(() => {
@@ -467,9 +462,11 @@ export class DriverListSection {
   // ------------------------------------------------------------------ Route (DRV-05 to DRV-08)
 
   protected recalculate(): void {
-    void this.run('recalculate', this.http.post<DriverList>(this.url('/route/recalculate'), {}), () =>
-      this.s.recalculated,
-    );
+    void this.run('recalculate', this.http.post<DriverList>(this.url('/route/recalculate'), {}), () => {
+      // Distance and driving time shape the timeline and the time bar (TML-01)
+      this.changed.emit();
+      return this.s.recalculated;
+    });
   }
 
   protected openKm(): void {
@@ -500,6 +497,8 @@ export class DriverListSection {
       this.store.put(await firstValueFrom(this.http.put<DriverList>(this.url('/route'), { distanceKm: value })));
       this.closeKm();
       this.message.set(this.s.kmSaved);
+      // Distance and driving time shape the timeline and the time bar (TML-01)
+      this.changed.emit();
     } catch (e) {
       const fields = fieldErrorsOf(e);
       if (fields['distanceKm']) {
@@ -516,22 +515,7 @@ export class DriverListSection {
   // ------------------------------------------------------------------ Driving time (DRV-21, DRV-22)
 
   /** How the driving time came about, one sentence per line (DRV-22). */
-  protected infoLines(r: Route): string[] {
-    const lines: string[] = [];
-    lines.push(r.provider ? this.s.infoProvider(this.s.providers[r.provider]) : this.s.infoByHand);
-    lines.push(r.departureTimeUsed ? this.s.infoDepartureUsed : this.s.infoDepartureNotUsed);
-    lines.push(this.s.infoCalculatedAt(dateTime(r.calculatedAt)));
-    if (r.durationManual) {
-      lines.push(
-        this.s.infoManual(
-          r.durationChangedBy ? name(r.durationChangedBy) : '',
-          r.durationChangedAt ? dateTime(r.durationChangedAt) : '',
-          r.calculatedMinutes ?? null,
-        ),
-      );
-    }
-    return lines;
-  }
+  protected readonly infoLines = routeInfoLines;
 
   protected openDuration(): void {
     const r = this.data()?.route;

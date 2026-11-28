@@ -55,6 +55,10 @@ public class SuLink extends PanacheEntityBase {
     @Column(name = "last_sync_error")
     public String lastSyncError;
 
+    /** Matches delivered at the last successful sync (SUH-09); {@code null}: never synced since it was counted. */
+    @Column(name = "last_sync_matches")
+    public Integer lastSyncMatches;
+
     public static SuLink create(Team team, Season season, int suTeamId, String suTeamName, Instant now) {
         SuLink link = new SuLink();
         link.id = UUID.randomUUID();

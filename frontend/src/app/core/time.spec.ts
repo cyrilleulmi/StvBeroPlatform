@@ -1,5 +1,6 @@
 import {
   clockTime,
+  clockTimeOnDay,
   dayKey,
   dayLabel,
   eventDate,
@@ -243,5 +244,14 @@ describe('normalizeTime (E-125)', () => {
     expect(normalizeTime('18:60')).toBeNull();
     expect(normalizeTime('6pm')).toBeNull();
     expect(normalizeTime('12345')).toBeNull();
+  });
+});
+
+describe('clockTimeOnDay (TML-06)', () => {
+  it('names the day only when it is another one', () => {
+    expect(clockTimeOnDay('2026-11-22T18:00:00+01:00', '2026-11-22T10:00:00+01:00')).toBe('18:00');
+    expect(clockTimeOnDay('2026-11-23T00:30:00+01:00', '2026-11-22T20:00:00+01:00')).toBe(
+      'Mo 00:30',
+    );
   });
 });

@@ -202,6 +202,7 @@ describe('PlanStore', () => {
         driver: person(driver),
         seats: 4,
         freeSeats: 4,
+        declined: false,
         passengers: [],
       });
       store.plan.set(
@@ -292,7 +293,7 @@ describe('PlanStore', () => {
           matchDay('cancelled', { cancelled: true }),
           matchDay('locked', { changeable: false }),
           matchDay('taken', {
-            cars: [{ id: 'c', driver: person('anna'), seats: 4, freeSeats: 4, passengers: [] }],
+            cars: [{ id: 'c', driver: person('anna'), seats: 4, freeSeats: 4, passengers: [], declined: false }],
           }),
           matchDay('past', { over: true }),
         ],
@@ -709,9 +710,9 @@ describe('PlanStore', () => {
       const done = store.fill('e1');
       http
         .expectOne('/api/events/e1/driver-list/proposal')
-        .flush(proposal({ cars: [], withoutSeat: [person('p1'), person('p2')] }));
+        .flush(proposal({ cars: [], withoutSeat: [person('p1', 'Jana', 'Wyss'), person('p2', 'Kim', 'Baumann')] }));
       await done;
-      expect(store.success()).toBe(T.filledShort(2));
+      expect(store.success()).toBe(T.filledShort('Jana Wyss, Kim Baumann'));
     });
 
     it('reports an error and returns false', async () => {

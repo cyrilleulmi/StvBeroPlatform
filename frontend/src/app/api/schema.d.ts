@@ -1677,7 +1677,8 @@ export interface paths {
         /**
          * Calculate the route again with the routing service (DRV-07, coach)
          * @description Only coaches and admins (otherwise 403). Replaces kilometres entered by hand. If the service is unavailable
-         *     or finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200). Same 409 cases as `addCar`.
+         *     and no distance is known, or it finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200);
+         *     unavailable with a known distance keeps it (503). Same 409 cases as `addCar`.
          */
         post: operations["recalculateRoute"];
         delete?: never;
@@ -3366,6 +3367,15 @@ export interface components {
             opponent: string;
             home: boolean;
         };
+        /** @description The match day that all matches of an emptied imported match day moved to (E-142) */
+        MatchesMovedTo: {
+            /** Format: uuid */
+            eventId: string;
+            /** @example Spieltag */
+            title: string;
+            /** Format: date-time */
+            start: string;
+        };
         /**
          * @description What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
          * @enum {string}
@@ -3467,6 +3477,8 @@ export interface components {
             myGrant?: boolean;
             /** @description Pre-training before the practice (TER-29); missing if there is none */
             preTraining?: components["schemas"]["PreTraining"];
+            /** @description Only for an imported MATCH_DAY without matches: swiss unihockey moved all of them to this other, already existing match day (E-142). Responses and call-up stay here; missing otherwise. */
+            matchesMovedTo?: components["schemas"]["MatchesMovedTo"];
         };
         EventInput: {
             type: components["schemas"]["EventType"];
@@ -3856,10 +3868,10 @@ export interface components {
             items: components["schemas"]["TimelineItem"][];
         };
         /**
-         * @description NO_MATCHES the match day has no matches yet; MEETING_POINT_MISSING no meeting point, so no departure, arrival or return; DRIVE_TIME_UNKNOWN meeting point and venue are set but there is no driving time (no route found, service unavailable, kilometres entered by hand); ARRIVES_LATE with the set meeting time the team arrives later than its arrival lead wants
+         * @description NO_MATCHES the match day has no matches yet; MEETING_POINT_MISSING no meeting point, so no departure, arrival or return; VENUE_MISSING no venue, likewise; DRIVE_TIME_UNKNOWN meeting point and venue are set but the routing service is unavailable or has not answered yet; ROUTE_NOT_FOUND it found no route; DRIVE_TIME_MANUAL kilometres entered by hand without a driving time; ARRIVES_LATE with the set meeting time the team arrives later than its arrival lead wants
          * @enum {string}
          */
-        TimelineHint: "NO_MATCHES" | "MEETING_POINT_MISSING" | "DRIVE_TIME_UNKNOWN" | "ARRIVES_LATE";
+        TimelineHint: "NO_MATCHES" | "MEETING_POINT_MISSING" | "DRIVE_TIME_UNKNOWN" | "VENUE_MISSING" | "ROUTE_NOT_FOUND" | "DRIVE_TIME_MANUAL" | "ARRIVES_LATE";
         /** @description A line of the timeline. `end` and `minutes` only for spans; the match fields only for a match. */
         TimelineItem: {
             kind: components["schemas"]["TimelineKind"];
@@ -4293,6 +4305,10 @@ export interface components {
             defaultSeats: number;
             /** @description Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19) */
             needSeat: components["schemas"]["PersonSummary"][];
+            /** @description The meeting point is the venue (home match day), nobody has to drive; the page shows no missing places (DRV-30) */
+            noTrip: boolean;
+            /** @description Left out of the driver list of the season (DRV-35); the page shows no missing places */
+            ignored: boolean;
         };
         /** @description A car with its driver and passengers (DRV-02, DRV-03) */
         Car: {
@@ -4310,6 +4326,8 @@ export interface components {
              * @description Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)
              */
             creditKm?: number | null;
+            /** @description The driver answered «nicht dabei» (or left the team): the car stays until someone removes it, but it is flagged and its seats are not free (`freeSeats` 0, not counted in the places of the season plan, E-143) */
+            declined: boolean;
         };
         /** @description Route from the meeting point to the venue (DRV-05, DRV-07) */
         Route: {
@@ -4426,6 +4444,11 @@ export interface components {
             expectedDefault: number;
             /** @description The number of the team was set by hand (DRV-29) */
             expectedManual: boolean;
+            /**
+             * Format: int32
+             * @description Match days whose distance is still being calculated. A view calculates at most three routes (the geocoder is asked at most once per second); later views calculate the next ones (DRV-05, DRV-15)
+             */
+            routesPending: number;
         };
         /** @description The assumed number of people who travel; `null` goes back to the default (DRV-29) */
         DriverPlanExpectedInput: {
@@ -7651,6 +7674,15 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            /** @description The routing service is unavailable while a distance of the current places is known (calculated or entered by hand): that distance stays, nothing is stored (rule DRV-07) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     setIndividualTravel: {

@@ -214,6 +214,8 @@ public class DriverListResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     @APIResponse(responseCode = "409", description = "Conflicts with the current state",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "503", description = "Routing unavailable, the known distance stays (DRV-07)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public DriverListDto recalculate(@PathParam("eventId") UUID eventId) {
         drivers.recalculate(auth.person(), eventId);
         return drivers.get(auth.person(), eventId);

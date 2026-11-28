@@ -76,6 +76,11 @@ public class Match extends PanacheEntityBase {
         return list("event.id = ?1 order by startTime, opponent, id", eventId);
     }
 
+    /** The match day has matches and swiss unihockey delivers none of them any more (SUH-12). */
+    public static boolean allMissingAtSu(UUID eventId) {
+        return count("event.id", eventId) > 0 && count("event.id = ?1 and missingAtSu = false", eventId) == 0;
+    }
+
     public MatchDto dto() {
         return dto(null);
     }

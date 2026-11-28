@@ -31,8 +31,7 @@ class CodeSizeTest {
             "driver/DriverListService.java", 707,
             "testsupport/Seed.java", 691,
             "testsupport/ClubSeed.java", 661,
-            "driver/DriverPlanService.java", 623,
-            "swissunihockey/SuSync.java", 424);
+            "driver/DriverPlanService.java", 623);
 
     @Test
     void classesStayReadable() throws IOException {
