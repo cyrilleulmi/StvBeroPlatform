@@ -178,6 +178,8 @@ test('F-01 K6 SAI-04 SAI-06: create a new season with carry-over and make it the
 
   await page.goto('/verwaltung/saisons');
   await page.getByRole('listitem', { name: '2027/28' }).getByRole('button', { name: 'Zur aktuellen Saison machen' }).click();
+  await expect(page.getByTestId('season-activate-dialog')).toContainText('2026/27 kommt ins Archiv');
+  await page.getByTestId('season-activate-dialog-confirm').click();
   await expect(page.getByRole('status')).toHaveText('2027/28 ist jetzt die aktuelle Saison.');
   await expect(page.getByRole('listitem', { name: '2027/28' }).getByTestId('season-status')).toHaveText('aktuell');
   await expect(page.getByRole('listitem', { name: '2026/27' }).getByTestId('season-status')).toHaveText('Archiv');

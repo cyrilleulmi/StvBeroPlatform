@@ -1,10 +1,22 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { Season, NewSeason } from '../../api/types';
+import type { Season, NewSeason, SeasonInput } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmDialog } from '../../core/confirm-dialog';
 import { fieldErrorsOf, errorText } from '../../core/error-text';
+import { FEATURES } from '../../core/features';
 import { date, seasonStatus } from '../../core/format';
 import { TEXTS } from '../../core/texts';
 
@@ -19,12 +31,13 @@ function shiftDate(iso: string, days: number, years = 0): string {
 
 /**
  * Seasons (admin, SAI-06): list with status, create a new season with carry-over from the previous
- * season (SAI-04), switch the current season (SAI-03), view the archive (SAI-02).
+ * season (SAI-04), switch the current season (SAI-03) after asking (E-136), correct name and period of a season that
+ * is not archived (SAI-07), view the archive (SAI-02). Also shown on `/keine-saison` for admins (`embedded`, E-135).
  */
 @Component({
   selector: 'app-seasons',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, ConfirmDialog],
   templateUrl: './seasons.html',
   styleUrl: '../page.css',
   styles: `
@@ -53,6 +66,16 @@ function shiftDate(iso: string, days: number, years = 0): string {
     form .button {
       justify-self: start;
     }
+    .edit {
+      display: grid;
+      gap: 12px;
+      padding-top: 8px;
+    }
+    .edit-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
   `,
 })
 export class Seasons implements OnInit {
@@ -61,6 +84,15 @@ export class Seasons implements OnInit {
   protected readonly texts = TEXTS;
   protected readonly date = date;
   protected readonly status = seasonStatus;
+  /** Inside the notice `/keine-saison` (E-135): without the page header. */
+  readonly embedded = input(false);
+  /** A season became the current one. */
+  readonly activated = output<void>();
+  private readonly confirmDialog = viewChild.required(ConfirmDialog);
+
+  /** The season being corrected (SAI-07) and its values. */
+  protected readonly editing = signal<{ id: string; name: string; from: string; until: string } | null>(null);
+  protected readonly editErrors = signal<Record<string, string>>({});
 
   protected readonly seasons = signal<Season[]>([]);
   protected readonly loading = signal(true);
@@ -172,7 +204,66 @@ export class Seasons implements OnInit {
     }
   }
 
-  protected async activate(s: Season): Promise<void> {
+  protected startEdit(s: Season): void {
+    this.success.set(null);
+    this.error.set(null);
+    this.editErrors.set({});
+    this.editing.set({ id: s.id, name: s.name, from: s.startDate, until: s.endDate });
+  }
+
+  protected setEdit(field: Field, value: string): void {
+    this.editing.update((e) => (e ? { ...e, [field]: value } : e));
+  }
+
+  /** Correct name and period (SAI-07): the backend checks overlap, name and events outside the period. */
+  protected async saveEdit(domEvent: Event): Promise<void> {
+    domEvent.preventDefault();
+    const e = this.editing();
+    if (!e || this.saving()) return;
+    this.success.set(null);
+    this.error.set(null);
+    const errors: Record<string, string> = {};
+    if (!e.name.trim()) errors['name'] = TEXTS.seasons.nameRequired;
+    if (!e.from) errors['from'] = TEXTS.seasons.dateRequired;
+    if (!e.until) errors['until'] = TEXTS.seasons.dateRequired;
+    this.editErrors.set(errors);
+    const first = Object.keys(errors)[0];
+    if (first) {
+      document.getElementById(`season-edit-${first}`)?.focus();
+      return;
+    }
+    const input: SeasonInput = { name: e.name.trim(), startDate: e.from, endDate: e.until };
+    this.runningAction.set(`edit:${e.id}`);
+    try {
+      const season = await firstValueFrom(this.http.put<Season>(`/api/seasons/${e.id}`, input));
+      this.editing.set(null);
+      await Promise.all([this.load(false), season.current ? this.auth.load() : Promise.resolve(null)]);
+      this.success.set(TEXTS.seasons.saved(season.name));
+    } catch (err) {
+      this.editErrors.set(fieldErrorsOf(err, { startDate: 'from', endDate: 'until' }));
+      this.error.set(errorText(err));
+    } finally {
+      this.runningAction.set(null);
+    }
+  }
+
+  /** Asks first and names the consequences (E-136), then switches. */
+  protected activate(s: Season): void {
+    if (this.saving()) return;
+    if (!FEATURES.confirmActivateSeason) {
+      void this.switchTo(s);
+      return;
+    }
+    const current = this.seasons().find((c) => c.current);
+    this.confirmDialog().ask({
+      title: TEXTS.seasons.activateTitle(s.name),
+      text: TEXTS.seasons.activateText(s.name, current?.name ?? null, !!current && current.startDate < s.startDate),
+      confirm: TEXTS.seasons.activate,
+      action: () => this.switchTo(s),
+    });
+  }
+
+  private async switchTo(s: Season): Promise<void> {
     if (this.saving()) return;
     this.success.set(null);
     this.error.set(null);
@@ -181,6 +272,7 @@ export class Seasons implements OnInit {
       await firstValueFrom(this.http.post<void>(`/api/seasons/${s.id}/activate`, null));
       await Promise.all([this.load(false), this.auth.load()]);
       this.success.set(TEXTS.seasons.activated(s.name));
+      this.activated.emit();
     } catch (e) {
       this.error.set(errorText(e));
     } finally {

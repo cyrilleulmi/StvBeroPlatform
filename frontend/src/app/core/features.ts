@@ -5,4 +5,6 @@
 export const FEATURES = {
   /** E-131: «Entfernen» on the team page asks before taking a person out of the team (old: at once). */
   confirmTakeOut: true,
+  /** E-136: «Zur aktuellen Saison machen» asks first and names the consequences (old: at once). */
+  confirmActivateSeason: true,
 } as const;

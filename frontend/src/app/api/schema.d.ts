@@ -296,6 +296,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/seasons/{seasonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seasonId: components["parameters"]["seasonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct name and period of a season (SAI-07, admin)
+         * @description The same checks as creating: name already taken or period overlaps with another season: 409.
+         *     An archived season stays as it is (409, rule SAI-02). A period that would leave events of the
+         *     season outside of it: 409 with rule SAI-07.
+         */
+        put: operations["updateSeason"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/seasons/{seasonId}/activate": {
         parameters: {
             query?: never;
@@ -2922,6 +2946,14 @@ export interface components {
              */
             copyFrom?: string | null;
         };
+        SeasonInput: {
+            /** @example 2027/28 */
+            name: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+        };
         Team: {
             /** Format: uuid */
             id: string;
@@ -5279,6 +5311,36 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Season"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seasonId: components["parameters"]["seasonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -31,7 +31,7 @@ public final class SeasonRules {
         }
     }
 
-    /** New season: valid period, unique name, no overlap with another season. */
+    /** New or corrected season: valid period, unique name, no overlap with the other seasons ({@code existing}). */
     public static void checkNewSeason(Period candidate, Collection<Period> existing) {
         if (candidate.endDate().isBefore(candidate.startDate())) {
             throw DomainError.invalidField("endDate", "Das Ende muss nach dem Beginn liegen.");

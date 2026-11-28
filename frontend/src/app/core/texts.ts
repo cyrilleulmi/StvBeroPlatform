@@ -1662,6 +1662,20 @@ export const TEXTS = {
     viewTeams: 'Teams ansehen',
     activate: 'Zur aktuellen Saison machen',
     activated: (name: string) => `${name} ist jetzt die aktuelle Saison.`,
+    activateTitle: (name: string) => `${name} zur aktuellen Saison machen?`,
+    activateText: (name: string, current: string | null, later: boolean) =>
+      `Alle sehen dann ${name} als aktuelle Saison, mit ihren Teams, Linien und Terminen.` +
+      (current === null
+        ? ''
+        : later
+          ? ` ${current} kommt ins Archiv: Man kann sie noch ansehen, aber nicht mehr ändern.`
+          : ` ${current} gilt danach als geplante Saison.`) +
+      ' Du kannst das später wieder umstellen.',
+    edit: 'Bearbeiten',
+    editLabel: (name: string) => `Saison ${name} bearbeiten`,
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    saved: (name: string) => `Saison ${name} ist gespeichert.`,
     new: 'Neue Saison',
     name: 'Name',
     from: 'Beginn',

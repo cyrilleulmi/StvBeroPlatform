@@ -8,6 +8,7 @@ export type TestPerson = components['schemas']['TestPerson'];
 export type Problem = components['schemas']['Problem'];
 export type Season = components['schemas']['Season'];
 export type NewSeason = components['schemas']['NewSeason'];
+export type SeasonInput = components['schemas']['SeasonInput'];
 export type Team = components['schemas']['Team'];
 export type TeamDetail = components['schemas']['TeamDetail'];
 export type TeamMembership = components['schemas']['TeamMembership'];

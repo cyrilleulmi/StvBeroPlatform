@@ -421,6 +421,32 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/seasons/{seasonId}:
+    parameters:
+      - $ref: '#/components/parameters/seasonId'
+    put:
+      tags: [Seasons]
+      operationId: updateSeason
+      summary: Correct name and period of a season (SAI-07, admin)
+      description: |
+        The same checks as creating: name already taken or period overlaps with another season: 409.
+        An archived season stays as it is (409, rule SAI-02). A period that would leave events of the
+        season outside of it: 409 with rule SAI-07.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeasonInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Season' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/seasons/{seasonId}/activate:
     parameters:
       - $ref: '#/components/parameters/seasonId'
@@ -3607,6 +3633,13 @@ components:
           type: [string, 'null']
           format: uuid
           description: Season whose teams, memberships and lines are carried over (SAI-04)
+    SeasonInput:
+      type: object
+      required: [name, startDate, endDate]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 20, examples: [2027/28] }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
 
     Team:
       type: object
