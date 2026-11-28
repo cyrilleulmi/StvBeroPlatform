@@ -2018,7 +2018,8 @@ paths:
       summary: Calculate the route again with the routing service (DRV-07, coach)
       description: |
         Only coaches and admins (otherwise 403). Replaces kilometres entered by hand. If the service is unavailable
-        or finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200). Same 409 cases as `addCar`.
+        and no distance is known, or it finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200);
+        unavailable with a known distance keeps it (503). Same 409 cases as `addCar`.
       responses:
         '200':
           description: The driver list after the change
@@ -2028,6 +2029,13 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '503':
+          description: >-
+            The routing service is unavailable while a distance of the current places is known (calculated or entered
+            by hand): that distance stays, nothing is stored (rule DRV-07)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /api/events/{eventId}/driver-list/individual/{personId}:
     parameters:
       - $ref: '#/components/parameters/eventId'

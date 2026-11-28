@@ -1543,7 +1543,8 @@ export interface paths {
         /**
          * Calculate the route again with the routing service (DRV-07, coach)
          * @description Only coaches and admins (otherwise 403). Replaces kilometres entered by hand. If the service is unavailable
-         *     or finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200). Same 409 cases as `addCar`.
+         *     and no distance is known, or it finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200);
+         *     unavailable with a known distance keeps it (503). Same 409 cases as `addCar`.
          */
         post: operations["recalculateRoute"];
         delete?: never;
@@ -7316,6 +7317,15 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            /** @description The routing service is unavailable while a distance of the current places is known (calculated or entered by hand): that distance stays, nothing is stored (rule DRV-07) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     setIndividualTravel: {

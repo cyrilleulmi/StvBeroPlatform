@@ -437,6 +437,18 @@ class DriverListTest {
     // ------------------------------------------------------------------ Route
 
     @Test
+    void drv07RecalculatingWhileTheServiceIsDownKeepsTheKnownDistance() {
+        String petra = login("petra");
+        list(petra, T04).statusCode(200).body("route.distanceKm", equalTo(23.4f));
+        distance(petra, T04, 21.5).statusCode(200);
+        routing("{\"unavailable\":true}");
+        recalculate(petra, T04).statusCode(503).body("rule", equalTo("DRV-07"))
+                .body("detail", equalTo(Routes.KEPT));
+        list(petra, T04).statusCode(200).body("route.status", equalTo("MANUAL"))
+                .body("route.distanceKm", equalTo(21.5f));
+    }
+
+    @Test
     void drv07UnavailableRoutingStillWorksAndCoachesEnterKilometres() {
         routing("{\"unavailable\":true}");
         String petra = login("petra");

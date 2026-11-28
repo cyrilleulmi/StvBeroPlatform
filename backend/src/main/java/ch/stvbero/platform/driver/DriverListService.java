@@ -463,7 +463,7 @@ public class DriverListService {
                 user.personId());
     }
 
-    /** Ask the routing service again, coaches and admins (DRV-07). Replaces kilometres entered by hand. */
+    /** Ask the routing service again, coaches and admins (DRV-07). Replaces kilometres by hand unless it is down. */
     public void recalculate(CurrentUser user, UUID eventId) {
         Place[] places = QuarkusTransaction.requiringNew().call(() -> {
             Context c = context(user, eventId);
@@ -474,7 +474,7 @@ public class DriverListService {
             c.event().season.checkWritable();
             return places(c.event());
         });
-        routes.calculate(eventId, places[0], places[1]);
+        routes.recalculate(eventId, places[0], places[1]);
     }
 
     // ------------------------------------------------------------------ Helpers
