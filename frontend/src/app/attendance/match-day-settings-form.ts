@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, output, sign
 import { firstValueFrom } from 'rxjs';
 import type { MatchDaySettings } from '../api/types';
 import { errorText } from '../core/error-text';
+import { SavedFlash, SavedLabel } from '../core/saved-label';
 import { TEXTS } from '../core/texts';
 
 /**
@@ -12,6 +13,7 @@ import { TEXTS } from '../core/texts';
 @Component({
   selector: 'app-match-day-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SavedLabel],
   template: `
     <form class="form" (submit)="save($event)" novalidate [attr.aria-label]="t.title" data-testid="match-day-settings">
       @if (message(); as m) {
@@ -80,7 +82,7 @@ import { TEXTS } from '../core/texts';
         [disabled]="saving()"
         [attr.aria-busy]="saving() ? 'true' : null"
       >
-        {{ t.save }}
+        <app-saved-label [label]="t.save" [saved]="savedFlash.shown()" />
       </button>
     </form>
   `,
@@ -111,6 +113,8 @@ export class MatchDaySettingsForm {
   protected readonly leadError = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly message = signal<string | null>(null);
+  /** The button reads «Gespeichert» for a moment (E-175). */
+  protected readonly savedFlash = new SavedFlash();
   protected readonly error = signal<string | null>(null);
 
   constructor() {
@@ -148,6 +152,7 @@ export class MatchDaySettingsForm {
         }),
       );
       this.message.set(this.t.saved);
+      this.savedFlash.show();
       this.saved.emit(saved);
     } catch (e) {
       this.error.set(errorText(e));

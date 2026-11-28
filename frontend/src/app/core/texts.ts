@@ -1969,6 +1969,8 @@ export const TEXTS = {
     /** Loading failed because the device has no connection (status 0, E-172) */
     offline: 'Keine Verbindung zum Internet. Sobald du wieder online bist, versuche es nochmals.',
     retry: 'Nochmals versuchen',
+    /** On a save button for a moment after saving (E-175) */
+    saved: 'Gespeichert',
     back: 'Zurück',
     cancel: 'Abbrechen',
   },
