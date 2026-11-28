@@ -1,4 +1,5 @@
 import {
+  PreTrainingFollow,
   eventPreTraining,
   preTrainingErrors,
   seriesPreTraining,
@@ -85,5 +86,33 @@ describe('API values (TER-32)', () => {
     });
     expect(valuesOfEvent({}).preTraining).toBe(false);
     expect(valuesOfSeries({ preTraining: null }).preTraining).toBe(false);
+  });
+});
+
+describe('PreTrainingFollow (TER-32, E-179)', () => {
+  const on = { preTraining: true, preTrainingTitle: 'Joggen', preTrainingTime: '18:15' };
+
+  it('moves the pre-training with the start of the practice, keeping its length', () => {
+    const follow = new PreTrainingFollow();
+    follow.reset('18:30');
+    expect(follow.moved('19', on)).toBeNull();
+    expect(follow.moved('19:00', on)).toBe('18:45');
+    expect(follow.moved('17:45', { ...on, preTrainingTime: '18:45' })).toBe('17:30');
+  });
+
+  it('leaves a time the coach typed herself, and one without a pre-training', () => {
+    const follow = new PreTrainingFollow();
+    follow.reset('18:30');
+    expect(follow.moved('19:00', { ...on, preTraining: false })).toBeNull();
+    follow.edited();
+    expect(follow.moved('19:30', on)).toBeNull();
+    follow.reset('19:30');
+    expect(follow.moved('20:00', { ...on, preTrainingTime: '19:15' })).toBe('19:45');
+  });
+
+  it('never moves it before midnight', () => {
+    const follow = new PreTrainingFollow();
+    follow.reset('00:30');
+    expect(follow.moved('00:05', { ...on, preTrainingTime: '00:15' })).toBeNull();
   });
 });

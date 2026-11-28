@@ -1267,7 +1267,8 @@ paths:
       description: |
         A changed start time counts as rescheduling (`rescheduled`) and notifies all members of the teams involved (BEN-07).
         Responses are kept. For an event of a series, the change applies only to this event; it no longer takes over
-        later changes to the series (TER-06). Cancelled or past events: 409.
+        later changes to the series (TER-06). Cancelled or past events: 409. With `version` and the event changed
+        since it was loaded: 409, rule TER-35.
         Match day moved to another day: manually entered matches move with it. If it has matches from swiss unihockey,
         it can only be rescheduled on the same day (422 on field `start`, rule SUH-05, assumption O-48).
       requestBody:
@@ -1434,7 +1435,7 @@ paths:
       description: |
         Future events take over the new data. Individually changed and cancelled events stay unchanged.
         Events that no longer fit the series are removed, or cancelled («Serie geändert») if someone
-        has already responded.
+        has already responded. With `version` and the series changed since it was loaded: 409, rule TER-35.
       requestBody:
         required: true
         content:
@@ -1476,6 +1477,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/series/{seriesId}/end/preview:
     parameters:
       - $ref: '#/components/parameters/seriesId'
@@ -1685,7 +1687,8 @@ paths:
       summary: Add a match to a match day (AUF-14, coach)
       description: |
         Only for match days (otherwise 409, rule AUF-01), as long as the match day is neither cancelled nor over (409, TER-06).
-        The start time lies on the day of the match day (otherwise 400 on field `startTime`).
+        The start time lies on the day of the match day (otherwise 400 on field `startTime`). A result only once the
+        match has started (otherwise 409, rule AUF-15).
       requestBody:
         required: true
         content:
@@ -1710,7 +1713,9 @@ paths:
       operationId: updateMatch
       summary: Update a match, e.g. enter the result (AUF-15, coach). Imported fields are read-only (409).
       description: |
-        The result (home:away) can also be entered after the match day; only a cancelled match day gives 409 (TER-06).
+        The result (home:away) can be entered once the match has started, also after the match day; a new or changed
+        result of a match that has not started gives 409 (rule AUF-15, E-178), so does a cancelled match day (TER-06).
+        Keeping or removing the result always works.
         For matches from swiss unihockey, opponent, start time and home/away are read-only (409, rule SUH-06).
       requestBody:
         required: true
@@ -4292,6 +4297,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/EventSummary'
         - type: object
+          required: [version]
           properties:
             notes: { type: [string, 'null'], examples: [Weisse Trikots mitnehmen] }
             responseDeadlineHours: { type: integer, minimum: 0 }
@@ -4343,6 +4349,11 @@ components:
               description: >-
                 Only for an imported MATCH_DAY without matches: swiss unihockey moved all of them to this other,
                 already existing match day (E-142). Responses and call-up stay here; missing otherwise.
+            version:
+              type: string
+              description: >-
+                Version of what the event form edits (TER-35, E-177): it changes whenever one of these fields changes,
+                not with responses or pins. Sent back as `version` of `EventInput`
     EventInput:
       type: object
       required: [type, title, start, end, teamIds]
@@ -4389,6 +4400,11 @@ components:
           description: >-
             Pre-training before the practice (TER-29). Only for type PRACTICE (400 otherwise). Missing or `null`:
             none, an existing one is removed
+        version:
+          type: [string, 'null']
+          description: >-
+            `version` of the event as it was loaded (TER-35). If the event changed since, the change is refused with
+            409 (rule TER-35) instead of overwriting the other change. Missing: not checked
 
     Participation:
       type: string
@@ -4479,7 +4495,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/SeriesInput'
         - type: object
-          required: [id, teams, exceptions]
+          required: [id, teams, exceptions, version]
           properties:
             id: { type: string, format: uuid }
             teams:
@@ -4539,6 +4555,12 @@ components:
           description: >-
             Pre-training of every practice of the series (TER-30). Only for type PRACTICE (400 otherwise). Missing or
             `null`: none; on a change the upcoming events of the series lose theirs (not the individually changed ones)
+        version:
+          type: [string, 'null']
+          description: >-
+            In a change: `version` of the series as it was loaded (TER-35). If the series changed since, the change and
+            its preview are refused with 409 (rule TER-35). Missing: not checked. In `Series`: the current version, it
+            changes whenever a field of the series changes, not with its exceptions
     SeriesOverview:
       type: object
       description: A series of a team with its upcoming events (TER-18)

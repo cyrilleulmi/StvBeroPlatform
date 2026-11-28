@@ -33,6 +33,7 @@ import { PinAction, PinnedChip } from './pin';
 import { PreTrainingDisplay } from './pre-training';
 import { yearOf, eventDate, clockTime, periodText } from '../core/time';
 import { pinnedNow, teamsLine } from './event-markers';
+import { EventPlace } from './event-place';
 
 /** Sections of a match day if the variant names none; «Anmeldungen» first (VAR-07). */
 const DEFAULT_SECTIONS: EventSection[] = [
@@ -69,6 +70,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
     PinAction,
     PinnedChip,
     PreTrainingDisplay,
+    EventPlace,
   ],
   template: `
     <div class="header">
@@ -97,6 +99,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
           [period]="period()"
           [tag]="t.variant?.color ?? null"
         />
+        <app-event-place [location]="t.location" />
         <!-- Whoever may edit the event pins it to the start page of its teams (TER-26, TER-27) -->
         @if (t.canEdit) {
           <app-pin-action [event]="t" (changed)="pinned($event)" (failed)="fail($event)" />

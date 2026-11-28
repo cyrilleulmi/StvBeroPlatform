@@ -25,13 +25,13 @@
           [attr.data-pinned]="t.pinned ? 'true' : null"
           [attr.aria-label]="cardName(t)"
         >
-          @if (t.id === shown().firstPracticeId || t.id === shown().matchDayId || t.pinned) {
+          @if (t.id === shown().firstPracticeId || shown().matchDayIds.includes(t.id) || t.pinned) {
             <p class="card-top">
               @if (t.id === shown().firstPracticeId) {
                 <span class="eyebrow" data-testid="start-week" [attr.data-week]="shown().week?.kind">{{
                   weekLabel()
                 }}</span>
-              } @else if (t.id === shown().matchDayId) {
+              } @else if (shown().matchDayIds.includes(t.id)) {
                 <span class="eyebrow">{{ texts.start.nextMatchDay }}</span>
               }
               @if (t.pinned) {

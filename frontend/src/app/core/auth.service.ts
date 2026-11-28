@@ -87,6 +87,8 @@ export class AuthService {
       firstValueFrom(this.http.post<void>('/api/logout', { pushEndpoint })),
     );
     this.me.set(null);
+    // An admin who signs out while no season is current is no admin for the next person (E-135)
+    this.adminWithoutSeason.set(false);
   }
 
   /** Route of the login: /dev-login in test mode, otherwise /anmelden. */

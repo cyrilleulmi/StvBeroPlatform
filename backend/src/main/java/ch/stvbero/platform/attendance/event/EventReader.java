@@ -290,7 +290,7 @@ final class EventReader {
                 standing, base.optionalTeamIds(), base.myParticipation(), user.eventGrant() ? Boolean.TRUE : null,
                 base.pinned(), base.preTraining(), base.preTrainingCounts(), base.matchSlots(),
                 base.departure(), base.approximateReturn(),
-                matchDay && matches.isEmpty() ? SuWarnings.movedTo(event) : null);
+                matchDay && matches.isEmpty() ? SuWarnings.movedTo(event) : null, EditVersion.of(event));
     }
 
     /** Per event {@code [changed, missing, moved]} from the sync with swiss unihockey ({@link SuWarnings}). */

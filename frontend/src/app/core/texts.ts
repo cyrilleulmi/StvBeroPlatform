@@ -93,6 +93,8 @@ export const TEXTS = {
     yourComment: (comment: string) => `Dein Kommentar: ${comment}`,
     enteredBy: (name: string) => `eingetragen von ${name}`,
     lateCancellation: 'kurzfristig abgemeldet',
+    /** Under «dabei» once the deadline is over (ANM-10, E-180). */
+    lateCancellationAhead: 'Die Antwortfrist ist vorbei. Wer jetzt absagt, gilt als kurzfristig abgemeldet.',
     maybeTitle: 'Vielleicht – bitte kurz begründen',
     maybeText: 'Die Coaches deines Teams sehen den Kommentar, die anderen nicht.',
     comment: 'Kommentar',
@@ -298,6 +300,8 @@ export const TEXTS = {
     suChangeConfirmed: (pairing: string) => `Die Änderung bei ${pairing} ist als gesehen markiert.`,
     enterResult: 'Resultat erfassen',
     enterResultFor: (pairing: string) => `Resultat erfassen: ${pairing}`,
+    changeResult: 'Resultat ändern',
+    changeResultFor: (pairing: string) => `Resultat ändern: ${pairing}`,
     resultTitle: (pairing: string) => `Resultat: ${pairing}`,
     resultText:
       'Zuerst die Tore des Heimteams, dann die des Gastteams. Leer lassen, um es zu entfernen.',
@@ -917,6 +921,8 @@ export const TEXTS = {
     newTitle: 'Termin erfassen',
     editTitle: 'Termin bearbeiten',
     editSeriesTitle: 'Serie bearbeiten',
+    /** Someone changed the event or series in the meantime (TER-35); the sentence itself comes from the API. */
+    conflictReload: 'Aktuellen Stand laden',
     kind: 'Was möchtest du erfassen?',
     singleEvent: 'Einzelner Termin',
     series: 'Serie (jede Woche)',
@@ -1039,7 +1045,7 @@ export const TEXTS = {
     addException: 'Ausnahme hinzufügen',
     addExceptionTitle: 'Ausnahme hinzufügen?',
     exceptionHint:
-      'Termine der Serie in diesem Zeitraum fallen weg. Hat schon jemand geantwortet, wird der Termin stattdessen abgesagt.',
+      'Kommende Termine in dieser Zeit fallen weg. Hat schon jemand geantwortet, wird der Termin abgesagt, und alle bekommen eine Mitteilung.',
     from: 'Von',
     until: 'Bis',
     reason: 'Grund, z.B. Herbstferien',
@@ -1241,7 +1247,6 @@ export const TEXTS = {
     ended: 'beendet',
     view: 'Serie ansehen',
     change: 'Ändern',
-    holidays: 'Ferien eintragen',
     end: 'Serie beenden',
     cancel: 'Abbrechen',
     weekday: 'Wochentag',
@@ -1270,14 +1275,6 @@ export const TEXTS = {
           ? '1 einzeln geänderter oder abgesagter Termin bleibt, wie er ist.'
           : `${n} einzeln geänderte oder abgesagte Termine bleiben, wie sie sind.`,
     },
-    holidaysHint:
-      'Kommende Termine in dieser Zeit fallen weg. Hat schon jemand geantwortet, wird der Termin abgesagt, und alle bekommen eine Mitteilung.',
-    holidaysFrom: 'Von',
-    holidaysUntil: 'Bis',
-    holidaysReason: 'Grund, z.B. Herbstferien',
-    holidaysSave: 'Ferien eintragen',
-    holidaysSaved: (reason: string) => `«${reason}» ist eingetragen.`,
-    holidaysTitle: 'Ferien eintragen?',
     holidaysText: (reason: string, from: string, until: string, removed: number, cancelled: number) =>
       `«${reason}» vom ${from} bis ${until}. ${seriesGone(removed, cancelled)}`,
     endHint: 'Ab diesem Tag gibt es keine Termine der Serie mehr. Vergangene Termine bleiben.',
@@ -2003,7 +2000,7 @@ export const TEXTS = {
     placesInvalid: 'Bitte eine Zahl von 1 bis 10 eingeben.',
     place: (n: number) => `Platz ${n}`,
     label: (n: number) => `Position Platz ${n}`,
-    labelPlaceholder: 'Position (optional)',
+    labelPlaceholder: 'Position (freiwillig)',
     player: (n: number) => `Spielerin oder Spieler Platz ${n}`,
     noPlayer: '– frei –',
     emptyPlace: 'frei',

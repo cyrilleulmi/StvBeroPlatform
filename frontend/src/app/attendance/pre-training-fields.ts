@@ -62,7 +62,7 @@ import { Time24 } from '../core/time-field';
             [name]="idPrefix() + '-preTrainingTime'"
             [value]="time()"
             [disabled]="disabled()"
-            (input)="timeChange.emit($any($event.target).value)"
+            (input)="timeChange.emit($any($event.target).value); edited.emit()"
             [attr.aria-invalid]="timeError() ? 'true' : null"
             [attr.aria-describedby]="timeError() ? idPrefix() + '-preTrainingTime-error' : null"
           />
@@ -97,6 +97,8 @@ export class PreTrainingFields {
   readonly enabledChange = output<boolean>();
   readonly titleChange = output<string>();
   readonly timeChange = output<string>();
+  /** The time was typed, not suggested: it no longer moves with the practice (E-179). */
+  readonly edited = output<void>();
 
   protected toggle(on: boolean): void {
     this.enabledChange.emit(on);

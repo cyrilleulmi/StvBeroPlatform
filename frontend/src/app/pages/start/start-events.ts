@@ -17,8 +17,27 @@ export interface StartEvents {
   week: StartWeek | null;
   /** The first practice of the list: it carries the week as its eyebrow. */
   firstPracticeId: string | null;
-  /** The next match day, shown whenever there is one (AUF-35). */
+  /** The next match day, shown whenever there is one (AUF-35); the first of `matchDayIds`. */
   matchDayId: string | null;
+  /** The next match day of each own team (AUF-35, E-182), by start; one event once. */
+  matchDayIds: string[];
+}
+
+/**
+ * The next match day of each own team (AUF-35, E-182): a player in two teams sees both when they play on the same
+ * day. Own teams are those with a team role of the caller; without that information all teams of the event count.
+ */
+function nextMatchDays(matchDays: EventSummary[]): EventSummary[] {
+  const next = new Map<string, EventSummary>();
+  for (const e of matchDays) {
+    const teams = e.teams ?? [];
+    const own = teams.filter((t) => t.myTeamRole);
+    const keys = (own.length > 0 ? own : teams).map((t) => t.id);
+    for (const team of keys.length > 0 ? keys : ['']) {
+      if (!next.has(team)) next.set(team, e);
+    }
+  }
+  return [...new Set(next.values())];
 }
 
 const DAY = 86_400_000;
@@ -44,7 +63,7 @@ function weekKind(monday: string, nowMonday: string): StartWeekKind {
  *
  * 1. The practices of the week (Monday to Sunday, Europe/Zurich) of the next practice that is not over: this week's
  *    remaining practices, or, when they are all over, those of the next week that has practices.
- * 2. The next match day, whenever it is (AUF-35).
+ * 2. The next match day of each own team, whenever it is (AUF-35, E-182).
  * 3. Pinned events (TER-26).
  *
  * All in one list sorted by start, each event once.
@@ -57,17 +76,18 @@ export function startEvents(events: EventSummary[], now: string): StartEvents {
   const firstPractice = practices[0] ?? null;
   const monday = firstPractice ? mondayOf(firstPractice.start) : null;
   const ofWeek = monday ? practices.filter((e) => mondayOf(e.start) === monday) : [];
-  const matchDay = open.filter((e) => e.type === 'MATCH_DAY').sort(byStart)[0] ?? null;
+  const matchDays = nextMatchDays(open.filter((e) => e.type === 'MATCH_DAY').sort(byStart));
   const pinned = open.filter((e) => e.pinned);
 
   const chosen = new Map<string, EventSummary>();
-  for (const e of [...ofWeek, ...(matchDay ? [matchDay] : []), ...pinned]) chosen.set(e.id, e);
+  for (const e of [...ofWeek, ...matchDays, ...pinned]) chosen.set(e.id, e);
   // A stable sort keeps the order of the API for events with the same start
   const list = open.filter((e) => chosen.has(e.id)).sort(byStart);
   return {
     events: list,
     week: monday ? { kind: weekKind(monday, mondayOf(now)), monday } : null,
     firstPracticeId: firstPractice?.id ?? null,
-    matchDayId: matchDay?.id ?? null,
+    matchDayId: matchDays[0]?.id ?? null,
+    matchDayIds: matchDays.map((e) => e.id),
   };
 }

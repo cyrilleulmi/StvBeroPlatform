@@ -328,6 +328,8 @@ test.describe('Rescheduling an imported match day', () => {
     );
     await expect(page).toHaveURL(`/termine/${T04}/bearbeiten`);
 
+    // A result is entered once the match has started (AUF-15, E-178)
+    expect((await page.request.put('/api/test/clock', { data: { now: '2026-11-22T10:00:00+01:00' } })).ok()).toBeTruthy();
     await page.goto(`/termine/${T04}`);
     await page.getByRole('button', { name: 'Resultat erfassen: Team 1 – UHC Musterdorf' }).click();
     const dialog = page.getByRole('dialog', { name: 'Resultat: Team 1 – UHC Musterdorf' });
@@ -339,7 +341,11 @@ test.describe('Rescheduling an imported match day', () => {
 });
 
 test('F-05 K8 AUF-15: Enter a result per match', async ({ page }) => {
+  // Before the match has started there is no button (E-178)
   await login(page, 'petra');
+  await page.goto(`/termine/${T04}`);
+  await expect(page.getByRole('button', { name: 'Resultat erfassen: Team 1 – UHC Musterdorf' })).toHaveCount(0);
+  expect((await page.request.put('/api/test/clock', { data: { now: '2026-11-22T10:00:00+01:00' } })).ok()).toBeTruthy();
   await page.goto(`/termine/${T04}`);
   await page.getByRole('button', { name: 'Resultat erfassen: Team 1 – UHC Musterdorf' }).click();
   const dialog = page.getByRole('dialog', { name: 'Resultat: Team 1 – UHC Musterdorf' });
@@ -356,6 +362,7 @@ test('F-05 K8 AUF-15: Enter a result per match', async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('status')).toHaveText('Resultat für Team 1 – UHC Musterdorf gespeichert.');
   await expect(page.getByTestId(`match-${MATCH_01}`)).toContainText('Resultat 5:3');
+  await expect(page.getByRole('button', { name: 'Resultat ändern: Team 1 – UHC Musterdorf' })).toHaveText('Resultat ändern');
 
   await login(page, 'anna');
   await page.goto(`/termine/${T04}`);

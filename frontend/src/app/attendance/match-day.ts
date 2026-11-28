@@ -19,10 +19,16 @@ import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
 import { clockTime, eventDate } from '../core/time';
 import { showModal } from '../core/dialog';
+import { AuthService } from '../core/auth.service';
 
 const RESULT_PATTERN = /^\d{1,2}:\d{1,2}$/;
 /** The number pad of a phone has no colon (iOS), so «5.3» or «5,3» count as «5:3» («5-3» stays invalid, AUF-15). */
 const RESULT_SEPARATOR = /^(\d{1,2})[.,](\d{1,2})$/;
+
+/** A result is entered once the match has started (AUF-15, E-178); «now» is the backend's. */
+export function resultOpen(startTime: string, now: string | undefined): boolean {
+  return Date.parse(startTime) <= Date.parse(now ?? new Date().toISOString());
+}
 
 /**
  * Part of a match day in the event detail: own call-up status, or for coaches the state with a link to
@@ -130,15 +136,15 @@ const RESULT_SEPARATOR = /^(\d{1,2})[.,](\d{1,2})$/;
                   {{ s.confirmSuChange }}
                 </button>
               }
-              @if (canEnterResult()) {
+              @if (canEnterResult() && resultOpen(m.startTime, now())) {
                 <button
                   type="button"
                   class="button button-secondary button-small"
-                  [attr.aria-label]="s.enterResultFor(pairing(m))"
+                  [attr.aria-label]="m.result ? s.changeResultFor(pairing(m)) : s.enterResultFor(pairing(m))"
                   [disabled]="running()"
                   (click)="open(m)"
                 >
-                  {{ s.enterResult }}
+                  {{ m.result ? s.changeResult : s.enterResult }}
                 </button>
               }
             </li>
@@ -207,7 +213,10 @@ const RESULT_SEPARATOR = /^(\d{1,2})[.,](\d{1,2})$/;
 export class MatchDay {
   private readonly changes = inject(ChangeDetectorRef);
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
+  protected readonly resultOpen = resultOpen;
+  protected readonly now = computed(() => this.auth.me()?.now);
   protected readonly s = TEXTS.matchDay;
 
   /** «So 29.11.» of the match day the matches moved to (E-142). */
