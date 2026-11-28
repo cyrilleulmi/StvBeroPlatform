@@ -33,7 +33,7 @@ describe('timeBar (E-124, E-125)', () => {
     expect(bar?.labels.map((l) => l.time)).toEqual(['20:00', '20:20', '21:50']);
   });
 
-  it('reaches from the departure to the return, every match with a pattern of its own (TER-34)', () => {
+  it('reaches from the departure to the return, every match numbered (TER-34, E-127)', () => {
     const bar = timeBar({
       type: 'MATCH_DAY',
       start: day('10:00'),
@@ -43,10 +43,10 @@ describe('timeBar (E-124, E-125)', () => {
       matchSlots: [slot('10:00', '10:50', 'UHC Nord', true), slot('14:00', '14:50', 'UHC Süd')],
     });
     expect(bar?.kind).toBe('match-day');
-    expect(bar?.segments.map((s) => [s.kind, s.from, s.to, s.pattern])).toEqual([
+    expect(bar?.segments.map((s) => [s.kind, s.from, s.to, s.number])).toEqual([
       ['rest', 0, 100, undefined],
-      ['match', 20, 28.3, 0],
-      ['match', 60, 68.3, 1],
+      ['match', 20, 28.3, 1],
+      ['match', 60, 68.3, 2],
     ]);
     expect(bar?.labels.map((l) => [l.time, l.kind])).toEqual([
       ['08:00', 'departure'],
@@ -57,8 +57,8 @@ describe('timeBar (E-124, E-125)', () => {
     expect(bar?.crowded).toBe(false);
     expect(bar?.labels.map((l) => l.edge)).toEqual(['start', null, null, 'end']);
     expect(bar?.opponents).toEqual([
-      { name: 'UHC Nord', time: '10:00', home: true, pattern: 0, number: 1 },
-      { name: 'UHC Süd', time: '14:00', home: false, pattern: 1, number: 2 },
+      { name: 'UHC Nord', time: '10:00', home: true, number: 1 },
+      { name: 'UHC Süd', time: '14:00', home: false, number: 2 },
     ]);
     expect(bar?.departure).toBe('08:00');
     expect(bar?.approximateReturn).toBe('18:00');
@@ -80,8 +80,8 @@ describe('timeBar (E-124, E-125)', () => {
     expect(bar?.crowded).toBe(true);
     expect(bar?.labels.map((l) => l.time)).toEqual(['08:30', '09:00', '10:00', '11:00', '12:30']);
     expect(bar?.labels.every((l) => l.edge === null)).toBe(true);
-    // More matches than patterns would start over; three keep three patterns
-    expect(bar?.opponents.map((o) => o.pattern)).toEqual([0, 1, 2]);
+    // The matches are numbered in the order of time
+    expect(bar?.opponents.map((o) => o.number)).toEqual([1, 2, 3]);
   });
 
   it('reaches over the matches where departure and return are unknown', () => {

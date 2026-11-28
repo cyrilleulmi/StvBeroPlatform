@@ -68,17 +68,3 @@ export function durationText(minutes: number): string {
   if (hours === 0) return `${rest} Min.`;
   return rest === 0 ? `${hours} Std.` : `${hours} Std. ${rest} Min.`;
 }
-
-/** The two remaining design proposals (E-123), in the order of the switch bar. */
-export const DESIGNS = ['b', 'c'] as const;
-export type Design = (typeof DESIGNS)[number];
-
-export function isDesign(value: string | null | undefined): value is Design {
-  return (DESIGNS as readonly string[]).includes(value ?? '');
-}
-
-/** The proposal before or after this one; the ends wrap around. */
-export function neighbour(design: Design, step: 1 | -1): Design {
-  const i = DESIGNS.indexOf(design);
-  return DESIGNS[(i + step + DESIGNS.length) % DESIGNS.length];
-}

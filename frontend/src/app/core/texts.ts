@@ -173,18 +173,12 @@ export const TEXTS = {
   preTraining: {
     label: 'Vortraining',
     practice: 'Training',
-    end: 'Ende',
     /** After the number of players at the pre-training, for screen readers: «6 dabei» (ANM-18) */
     attending: 'dabei',
-    schedule: 'Ablauf',
-    until: (time: string) => `bis ${time}`,
     fact: (time: string, title: string) => `${time} · ${title}`,
-    /** For screen readers, where proposal C draws the times */
+    /** For screen readers, where the bar draws the times */
     spoken: (title: string, start: string, practiceStart: string, end: string) =>
       `Vortraining ${title} ab ${start}, Training ${practiceStart} bis ${end}`,
-    spokenCount: (n: number) => `, ${n} dabei`,
-    /** Proposal C: the filled parts of a match day are its matches (E-124) */
-    match: 'Spiel',
     timeBar: 'Zeitplan',
     /** «Abfahrt 08:00 · Rückkehr ca. 18:00» (TER-34) */
     trip: (departure: string | null, back: string | null) =>
@@ -194,11 +188,6 @@ export const TEXTS = {
     spokenMatches: (trip: string, matches: string[]) =>
       [trip, ...matches].filter(Boolean).join(', '),
     spokenMatch: (time: string, opponent: string) => `${time} gegen ${opponent}`,
-    designs: { b: 'Ablauf', c: 'Zeitbalken' },
-    switch: 'Design-Vorschlag für das Vortraining',
-    switchLabel: (key: string, name: string) => `Design ${key} · ${name}`,
-    previous: 'Vorheriger Vorschlag',
-    next: 'Nächster Vorschlag',
   },
   /** Response to the pre-training (ANM-14 to ANM-17) */
   preTrainingResponse: {

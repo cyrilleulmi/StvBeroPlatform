@@ -126,17 +126,17 @@ test('TER-30 TER-32: A series of practices with a pre-training gives it to its e
   await expect(preTraining).toContainText('Joggen');
 });
 
-test('TER-33 TER-34 E-124: Proposal C draws every event as a bar, a match day with its opponents', async ({ page }) => {
+test('TER-33 TER-34 E-124 E-127: Every event is a time bar, a match day with its numbered opponents', async ({ page }) => {
   const T01 = '40000000-0000-4000-8000-000000000001';
   const T04 = '40000000-0000-4000-8000-000000000004';
   await login(page, 'anna');
-  await page.goto('/termine?vortraining=c');
+  await page.goto('/termine');
 
   // A practice without a pre-training: one filled part from start to end
   const practice = page.getByTestId(`event-card-${T01}`).getByTestId('time-bar');
   await expect(practice).toHaveAttribute('data-kind', 'plain');
 
-  // A match day: every match with a pattern of its own, the legend names the opponents (TER-34)
+  // A match day: every match numbered, the legend names the opponent of every number (TER-34, E-127)
   const response = await page.request.get(`/api/events/${T04}`);
   const opponents = ((await response.json()).matchSlots as { opponent: string }[]).map((m) => m.opponent);
   expect(opponents.length).toBeGreaterThan(1);
@@ -145,14 +145,13 @@ test('TER-33 TER-34 E-124: Proposal C draws every event as a bar, a match day wi
   for (const opponent of opponents) {
     await expect(matchDay).toContainText(`gegen ${opponent}`);
   }
+  // Every match numbered, in the bar and before its opponent in the legend
+  await expect(matchDay.getByTestId('match-number')).toHaveCount(opponents.length * 2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
   // The event page draws it larger
-  await page.goto(`/termine/${T04}?vortraining=c`);
+  await page.goto(`/termine/${T04}`);
   await expect(page.getByTestId('time-bar')).toContainText(opponents[0]);
-  // Proposal B keeps the event page of a match day as before
-  await page.goto(`/termine/${T04}?vortraining=b`);
-  await expect(page.getByTestId('time-bar')).toHaveCount(0);
 });
 
 test('E-125: Time fields take 24 hours, whatever the language of the browser', async ({ page }) => {

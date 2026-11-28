@@ -500,7 +500,7 @@ The unihockey section of STV Beromünster as swiss unihockey lists it for «Eint
 | 01 | Herren KF 3. Liga | `428216` | **linked**; one upcoming match is stored 30 minutes too early, so that the next «Jetzt abgleichen» shows a change happening |
 | 02 | Herren KF 4. Liga II | `428649` | open; eight match days **entered by hand** (works without swiss unihockey) |
 | 03 | Damen KF 1. Liga | `428361` | **linked**; warnings already visible, cars on the next match day |
-| 04 | Damen KF 3. Liga II | `432100` | open |
+| 04 | Damen KF 3. Liga II | `432100` | **linked** (E-128); its matches are loaded from swiss unihockey like those of the other linked teams |
 | 05 | Junioren A | `428055` | **linked** |
 | 06 | Junioren B | `428960` | open (at swiss unihockey two of its matches are «Abgesagt») |
 | 07 | Junioren C | `428603` | open |
@@ -508,7 +508,7 @@ The unihockey section of STV Beromünster as swiss unihockey lists it for «Eint
 | 09 | Junioren E | `432685` | open |
 | 10 | Juniorinnen B | `430452` | open |
 
-Team IDs in the app are `10000000-0000-4000-8000-0000000000NN` with the number above. The seven open teams are there to try out the link dialog. In the archive 2025/26 «Herren KF 3. Liga» and «Damen KF 2. Liga» exist; the women were linked with another team at swiss unihockey then (`419730`), which shows that links belong to a season (SUH-11).
+Team IDs in the app are `10000000-0000-4000-8000-0000000000NN` with the number above. The six open teams are there to try out the link dialog. In the archive 2025/26 «Herren KF 3. Liga» and «Damen KF 2. Liga» exist; the women were linked with another team at swiss unihockey then (`419730`), which shows that links belong to a season (SUH-11).
 
 Every team has the usual meeting point «Oberstufenschulhaus Beromünster» (the home hall, AUF-32), a match duration of 50 minutes and an arrival lead of 70 minutes.
 

@@ -1,5 +1,5 @@
-/* The pre-training of a practice as an order of stops, «Ablauf» (TER-31, E-121). The colour of the kind of event
-   (`--tag`, VAR-04) comes from the card. */
+/* When an event takes place, as a bar to scale, «Zeitbalken» (TER-31, E-124, E-127). The colour of the kind of
+   event (`--tag`, VAR-04) comes from the card. */
 
 :host {
   --pt: var(--tag, var(--primary));
@@ -34,150 +34,6 @@
   /* The drawing sits on the baseline of the number */
   align-self: center;
 }
-
-/* ---- On a card ---- */
-
-.steps {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  padding-left: 20px;
-}
-
-/* The court line that joins the stops */
-.steps::before,
-.stops::before {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 0.8em;
-  bottom: 0.8em;
-  width: 2px;
-  background: var(--pt);
-}
-
-.step {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
-}
-
-.step::before,
-.stops li::before {
-  content: '';
-  position: absolute;
-  left: -20px;
-  top: 0.32em;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--pt);
-}
-
-/* The pre-training: a ring, so that the two stops differ by more than their place */
-.step[data-kind='pre']::before,
-.stops li[data-kind='pre']::before {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 2.5px var(--pt);
-}
-
-.time {
-  font-weight: 700;
-}
-
-.what {
-  overflow-wrap: anywhere;
-}
-
-.note {
-  margin-left: 2px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-/* ---- On the event page ---- */
-
-.schedule {
-  display: grid;
-  gap: 12px;
-}
-
-.schedule-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.stops {
-  position: relative;
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0 0 0 26px;
-  list-style: none;
-}
-
-.stops::before {
-  left: 6px;
-  top: 14px;
-  bottom: 12px;
-}
-
-.stops li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
-}
-
-.stops li::before {
-  left: -26px;
-  top: 6px;
-  width: 14px;
-  height: 14px;
-}
-
-.stops li[data-kind='end']::before {
-  left: -23px;
-  top: 9px;
-  width: 8px;
-  height: 8px;
-}
-
-.stop-time {
-  font-family: var(--font-display);
-  font-stretch: var(--display-stretch);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.stops li[data-kind='end'] .stop-time {
-  color: var(--muted);
-}
-
-.stop-what {
-  display: grid;
-  gap: 1px;
-  font-size: 17px;
-  overflow-wrap: anywhere;
-}
-
-.stop-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 4px;
-}
-
-/* ---- PROTOTYPE (E-123, E-124): proposal C «Zeitbalken», every event to scale ---- */
 
 :host:empty {
   display: none;
@@ -277,23 +133,6 @@
   border-radius: 3px;
 }
 
-/* Every match its own pattern, so that the opponents can be told apart (TER-34). Set 1 «Klassisch» (the default):
-   filled, stripes, dots, checks. The other sets at the end override it (E-126, PROTOTYPE). */
-:is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='1'] {
-  background: repeating-linear-gradient(45deg, var(--pt) 0 3px, var(--pt-soft) 3px 5px);
-  box-shadow: inset 0 0 0 1.5px var(--pt);
-}
-
-:is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='2'] {
-  background: radial-gradient(circle, var(--pt) 1.6px, var(--pt-soft) 2px) 0 0 / 5px 5px;
-  box-shadow: inset 0 0 0 1.5px var(--pt);
-}
-
-:is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='3'] {
-  background: repeating-conic-gradient(var(--pt) 0 25%, var(--pt-soft) 0 50%) 0 0 / 6px 6px;
-  box-shadow: inset 0 0 0 1.5px var(--pt);
-}
-
 .c-opponents {
   gap: 2px 12px;
 }
@@ -316,8 +155,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 6px;
+  min-width: 0;
   font-size: 14px;
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.c-legend strong {
+  min-width: 0;
 }
 
 .c-swatch {
@@ -362,60 +207,9 @@
   font-size: 15px;
 }
 
-/* ---- PROTOTYPE (E-126): four more sets of patterns, `?muster=2` to `?muster=5` ---- */
-
-/* Set 2 «Linien»: the same colour, the lines run in other directions */
-:host([data-patterns='2']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='1'] {
-  background: repeating-linear-gradient(90deg, var(--pt) 0 2px, var(--pt-soft) 2px 5px);
-}
-
-:host([data-patterns='2']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='2'] {
-  background: repeating-linear-gradient(0deg, var(--pt) 0 2px, var(--pt-soft) 2px 5px);
-}
-
-:host([data-patterns='2']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='3'] {
-  background:
-    repeating-linear-gradient(45deg, var(--pt) 0 1.5px, transparent 1.5px 5px),
-    repeating-linear-gradient(-45deg, var(--pt) 0 1.5px, var(--pt-soft) 1.5px 5px);
-}
-
-/* Set 3 «Abstufung»: no pattern, the colour gets lighter from match to match */
-:host([data-patterns='3']) :is(.tb-seg, .c-swatch)[data-kind='match'] {
-  box-shadow: inset 0 0 0 1.5px var(--pt);
-}
-
-:host([data-patterns='3']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='1'] {
-  background: color-mix(in srgb, var(--pt) 62%, var(--surface));
-}
-
-:host([data-patterns='3']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='2'] {
-  background: color-mix(in srgb, var(--pt) 35%, var(--surface));
-}
-
-:host([data-patterns='3']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='3'] {
-  background: color-mix(in srgb, var(--pt) 14%, var(--surface));
-}
-
-/* Set 4 «Trikot»: bold like shirts: filled, half, wide stripes, zigzag */
-:host([data-patterns='4']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='1'] {
-  background: linear-gradient(var(--pt) 0 50%, var(--pt-soft) 50% 100%);
-}
-
-:host([data-patterns='4']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='2'] {
-  background: repeating-linear-gradient(-60deg, var(--pt) 0 4px, var(--pt-soft) 4px 8px);
-}
-
-:host([data-patterns='4']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='3'] {
-  background:
-    linear-gradient(135deg, var(--pt) 25%, transparent 25%) -3px 0 / 6px 6px,
-    linear-gradient(225deg, var(--pt) 25%, transparent 25%) -3px 0 / 6px 6px,
-    linear-gradient(315deg, var(--pt) 25%, transparent 25%) 0 0 / 6px 6px,
-    linear-gradient(45deg, var(--pt) 25%, transparent 25%) 0 0 / 6px 6px,
-    var(--pt-soft);
-}
-
-/* Set 5 «Nummern»: all filled, each match carries its number, the legend the same number */
-:host([data-patterns='5']) :is(.tb-seg, .c-swatch)[data-kind='match'] {
+/* The matches of a match day: all filled, each with its number, the legend the same number before the opponent
+   (TER-34, E-127) */
+:is(.tb-seg, .c-swatch)[data-kind='match'] {
   display: grid;
   place-items: center;
   background: var(--pt);
@@ -426,23 +220,23 @@
   line-height: 1;
 }
 
-:host([data-patterns='5']) :is(.tb-seg, .c-swatch)[data-kind='match']::after {
+:is(.tb-seg, .c-swatch)[data-kind='match']::after {
   content: attr(data-number);
 }
 
-:host([data-patterns='5']) .tb-bar {
+.tb-bar {
   height: 16px;
 }
 
-:host([data-patterns='5']) .c-swatch[data-kind='match'] {
+.c-swatch[data-kind='match'] {
   width: 15px;
   height: 15px;
 }
 
-:host([data-patterns='5']) .pc .tb-bar {
+.pc .tb-bar {
   height: 20px;
 }
 
-:host([data-patterns='5']) .pc .tb-seg[data-kind='match'] {
+.pc .tb-seg[data-kind='match'] {
   font-size: 13px;
 }

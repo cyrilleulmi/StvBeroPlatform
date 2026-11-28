@@ -66,7 +66,7 @@ public class ClubSeed {
             new ClubTeam(1, "Herren KF 3. Liga", 428216, true, true, false),
             new ClubTeam(2, "Herren KF 4. Liga II", 428649, false, true, false),
             new ClubTeam(3, "Damen KF 1. Liga", 428361, true, true, true),
-            new ClubTeam(4, "Damen KF 3. Liga II", 432100, false, true, true),
+            new ClubTeam(4, "Damen KF 3. Liga II", 432100, true, true, true),
             new ClubTeam(5, "Junioren A", 428055, true, false, false),
             new ClubTeam(6, "Junioren B", 428960, false, false, false),
             new ClubTeam(7, "Junioren C", 428603, false, false, false),

@@ -115,9 +115,10 @@ class DataSetsTest {
         assertThat(teams.getList("name"), containsInAnyOrder("Herren KF 3. Liga", "Herren KF 4. Liga II",
                 "Damen KF 1. Liga", "Damen KF 3. Liga II", "Junioren A", "Junioren B", "Junioren C", "Junioren D",
                 "Junioren E", "Juniorinnen B"));
-        // Three teams are linked, the others are left open to try out the link dialog
+        // Four teams are linked, the others are left open to try out the link dialog
         Map<String, Object> linked = teams.getMap("findAll { it.suTeamId != null }.collectEntries { [it.name, it.suTeamId] }");
-        assertEquals(Map.of("Herren KF 3. Liga", 428216, "Damen KF 1. Liga", 428361, "Junioren A", 428055), linked);
+        assertEquals(Map.of("Herren KF 3. Liga", 428216, "Damen KF 1. Liga", 428361, "Damen KF 3. Liga II", 432100,
+                "Junioren A", 428055), linked);
 
         // Coaches of the test mode login: Reto coaches both men's teams, Petra also plays
         JsonPath persons = given().get("/api/test/persons").then().statusCode(200).extract().jsonPath();

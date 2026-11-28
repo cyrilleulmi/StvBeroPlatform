@@ -1,14 +1,6 @@
 # Proposals: how the pre-training shows
 
-Status: **to decide between B «Ablauf» and C «Zeitbalken» (O-79, E-123)**. A, D and E are removed. B and C run in the app with the changes of E-121 (count with a person icon after the title, four buttons); switch with the bar at the bottom or `?vortraining=b` / `?vortraining=c`, without a choice B shows. C draws every event as a bar: a practice without a pre-training filled, a match day with its matches filled and the rest light (E-124, `time-bar.ts`).
-
-## Try them
-
-1. Start the app with the club data set and sign in as someone of the women's teams, e.g. Petra Keller (`/dev-login`).
-2. Open the start page, `/termine` or a practice with a pre-training (Thursday «Joggen», Friday «Kraft & Stabilität»).
-3. Switch with the dark bar at the bottom («Design B · Ablauf», arrows or the arrow keys), or with the address: `?vortraining=a` to `?vortraining=e`. The choice stays while moving through the app.
-
-The bar exists in test mode only and only while a pre-training is on the page. Without a choice proposal A shows.
+Status: **decided: C «Zeitbalken» for every event, the matches of a match day numbered (E-127)**. The other proposals, the other sets of patterns and the switch bar are removed; this page stays as the record of the choice. What was tried can be seen on commit `d75f7b3` with `?vortraining=b` / `?vortraining=c` and `?muster=1` to `?muster=5`.
 
 ## The question
 
@@ -44,4 +36,11 @@ Keep the chosen `@case` of both places in `pre-training.html` and its rules in `
 
 ## Chosen
 
-B «Ablauf» (Cyrille, 28.11.2026, E-121), with three changes: the word «Vortraining» under the title of the pre-training is gone on the card; the number of players at it sits right after its title with a person icon in the colour of the «dabei» count, without a word; the separate question «Auch beim Vortraining?» is replaced by four response buttons in a square (ANM-14). Code: `frontend/src/app/attendance/pre-training.html`, `pre-training.css`, `pre-training.ts`; the buttons in `my-response.ts` and `response-choice.ts`.
+C «Zeitbalken» (Cyrille, 28.11.2026, E-127), grown in several steps:
+
+- Every event is a bar to scale, not only a practice with a pre-training (E-124): a practice without one is filled from start to end, the pre-training is hatched before the practice.
+- A match day reaches from the departure to the approximate return of its timeline (TER-34, E-125). Every match is filled and carries its number; the legend right below the bar gives «Abfahrt … · Rückkehr ca. …» and the opponent of every number (pattern set 5 «Nummern» of E-126).
+- The times stand above the bar where their part begins; if two would overlap, all of them stand at 60 degrees.
+- The count of the pre-training sits right after its title with a person icon in the colour of the «dabei» count (E-121). The response buttons are the square of four (ANM-14).
+
+Code: `frontend/src/app/attendance/pre-training.html`, `pre-training.css`, `pre-training.ts`, `time-bar.ts` (unit tested).

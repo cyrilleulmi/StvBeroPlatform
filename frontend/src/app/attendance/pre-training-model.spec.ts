@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { durationText, isDesign, neighbour, preTrainingAttending, preTrainingView } from './pre-training-model';
+import { durationText, preTrainingAttending, preTrainingView } from './pre-training-model';
 
-const practice = (pre: string | null, start = '2026-12-03T20:20:00+01:00', end = '2026-12-03T21:50:00+01:00') => ({
+const practice = (
+  pre: string | null,
+  start = '2026-12-03T20:20:00+01:00',
+  end = '2026-12-03T21:50:00+01:00',
+) => ({
   start,
   end,
   preTraining: pre ? { title: 'Joggen', start: pre } : null,
@@ -10,7 +14,9 @@ const practice = (pre: string | null, start = '2026-12-03T20:20:00+01:00', end =
 describe('preTrainingView (TER-29, TER-31)', () => {
   it('has nothing to show without a pre-training', () => {
     expect(preTrainingView(practice(null))).toBeNull();
-    expect(preTrainingView({ start: '2026-12-03T20:20:00+01:00', end: '2026-12-03T21:50:00+01:00' })).toBeNull();
+    expect(
+      preTrainingView({ start: '2026-12-03T20:20:00+01:00', end: '2026-12-03T21:50:00+01:00' }),
+    ).toBeNull();
   });
 
   it('gives the three times and the two durations', () => {
@@ -51,9 +57,14 @@ describe('preTrainingAttending (ANM-18)', () => {
   const counts = { attending: 6, declined: 3, maybe: 2, pending: 5 };
 
   it('is the number of players who are at the pre-training', () => {
-    expect(preTrainingAttending({ ...practice('2026-12-03T20:00:00+01:00'), preTrainingCounts: counts })).toBe(6);
     expect(
-      preTrainingAttending({ ...practice('2026-12-03T20:00:00+01:00'), preTrainingCounts: { ...counts, attending: 0 } }),
+      preTrainingAttending({ ...practice('2026-12-03T20:00:00+01:00'), preTrainingCounts: counts }),
+    ).toBe(6);
+    expect(
+      preTrainingAttending({
+        ...practice('2026-12-03T20:00:00+01:00'),
+        preTrainingCounts: { ...counts, attending: 0 },
+      }),
     ).toBe(0);
   });
 
@@ -66,20 +77,5 @@ describe('preTrainingAttending (ANM-18)', () => {
         status: 'CANCELLED',
       }),
     ).toBeNull();
-  });
-});
-
-describe('design proposals (E-123)', () => {
-  it('knows its two keys', () => {
-    expect(isDesign('b')).toBe(true);
-    expect(isDesign('c')).toBe(true);
-    expect(isDesign('a')).toBe(false);
-    expect(isDesign(null)).toBe(false);
-  });
-
-  it('switches between the two', () => {
-    expect(neighbour('b', 1)).toBe('c');
-    expect(neighbour('c', 1)).toBe('b');
-    expect(neighbour('b', -1)).toBe('c');
   });
 });

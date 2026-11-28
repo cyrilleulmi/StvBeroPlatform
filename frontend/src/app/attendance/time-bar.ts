@@ -2,10 +2,10 @@ import { clockTime } from '../core/time';
 import { preTrainingView, WithPreTraining } from './pre-training-model';
 
 /**
- * PROTOTYPE (proposal C «Zeitbalken», E-123 to E-125): every event as a bar to scale. A practice with a pre-training
+ * Every event as a bar to scale, «Zeitbalken» (E-124, E-125, E-127). A practice with a pre-training
  * has the pre-training hatched before the practice; a practice without one, and every other event, is filled from
- * start to end. A match day reaches from the departure to the approximate return: each match filled with a pattern
- * of its own, so that the opponents can be told apart, the rest light (TER-33, TER-34).
+ * start to end. A match day reaches from the departure to the approximate return: each match filled and numbered, the
+ * legend names the opponent of every number, the rest light (TER-33, TER-34).
  */
 
 /** What the bar needs of an event. */
@@ -16,9 +16,6 @@ export interface WithTimes extends WithPreTraining {
   approximateReturn?: string;
 }
 
-/** The patterns that tell the matches of a match day apart, in this order (CSS `data-pattern`). */
-export const PATTERNS = 4;
-
 /** A part of the bar in percent of its width. `pre` hatched, `main` and `match` filled, `rest` light. */
 export interface BarSegment {
   kind: 'pre' | 'main' | 'match' | 'rest';
@@ -26,9 +23,7 @@ export interface BarSegment {
   to: number;
   /** A small gap before the next part, where two parts meet. */
   gap: boolean;
-  /** Matches: which pattern (0 filled, 1 stripes, 2 dots, 3 checks). */
-  pattern?: number;
-  /** Matches: 1 for the first, 2 for the second … (pattern set «Nummern»). */
+  /** Matches: 1 for the first, 2 for the second …, the same number as in the legend (E-127). */
   number?: number;
 }
 
@@ -42,12 +37,11 @@ export interface BarLabel {
   kind: 'time' | 'departure' | 'match' | 'return';
 }
 
-/** An opponent of a match day, with the pattern of its match. */
+/** An opponent of a match day, with the number of its match. */
 export interface BarOpponent {
   name: string;
   time: string;
   home: boolean;
-  pattern: number;
   number: number;
 }
 
@@ -120,7 +114,6 @@ function matchDay(
   const matches = slots.map((s, i) => ({
     from: at(Date.parse(s.start)),
     to: at(Date.parse(s.end)),
-    pattern: i % PATTERNS,
     number: i + 1,
   }));
   const iso = (t: number) => new Date(t).toISOString();
@@ -149,7 +142,6 @@ function matchDay(
       name: s.opponent,
       time: clockTime(s.start),
       home: s.home,
-      pattern: i % PATTERNS,
       number: i + 1,
     })),
     departure: departure === null ? null : clockTime(iso(departure)),
