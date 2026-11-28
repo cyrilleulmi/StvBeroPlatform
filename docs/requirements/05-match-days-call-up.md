@@ -38,7 +38,7 @@ A team decides per [event variant](16-event-variants.md) whether its match days 
 | ID | Requirement | Status |
 |---|---|---|
 | AUF-20 | Responding to a match day works the same as for a practice. | Accepted |
-| AUF-21 | The coach selects the players for the call-up. The selection list is grouped by the standard lines (lines, goalies, no line). Gaps caused by cancellations are visible immediately. | Accepted |
+| AUF-21 | The coach selects the players for the call-up. The selection list is grouped by the standard lines (lines, goalies, no line). Gaps caused by cancellations are visible immediately. A change touches only the players changed, so two coaches working on the call-up at the same time do not undo each other (E-151). | Accepted |
 | AUF-22 | The coach may call up any player of the team, regardless of their response. The response status is shown next to them. This way she can also select someone with «vielleicht» or without a response. | Decided |
 | AUF-23 | The call-up is published explicitly. Before that, only the coaches see it. | Assumption |
 | AUF-24 | On publishing, all players of the team are notified. Each sees «aufgeboten» (called up) or «nicht aufgeboten» (not called up) for herself. | Accepted |

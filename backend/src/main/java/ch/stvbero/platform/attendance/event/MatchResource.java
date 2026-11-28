@@ -145,6 +145,27 @@ public class MatchResource {
     }
 
     @POST
+    @Path("/call-up/change")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "changeCallUp", summary = "Add and remove players, everyone else stays (coach, AUF-21, AUF-27, E-151)")
+    @APIResponse(responseCode = "200", description = "Saved",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CallUpDto.class)))
+    @APIResponse(responseCode = "400", description = "Invalid request",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "403", description = "Forbidden (RR-07)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "404", description = "Not found",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "Conflicts with the current state",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "422", description = "Domain rule violated",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public CallUpDto changeCallUp(@PathParam("eventId") UUID eventId, @Valid @NotNull CallUpChange input) {
+        return callUps.change(auth.person(), eventId, input);
+    }
+
+    @POST
     @Path("/call-up/publish")
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(operationId = "publishCallUp", summary = "Publish the call-up and notify all players of the team (AUF-23, AUF-24, coach)")

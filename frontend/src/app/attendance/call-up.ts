@@ -266,19 +266,17 @@ export class CallUpPage {
       return;
     }
     const yes = field.checked;
-    const ids = a.groups
-      .flatMap((g) => g.entries)
-      .filter((e) => (e.person.id === person.id ? yes : e.calledUp))
-      .map((e) => e.person.id);
     this.running.set(true);
     this.runningPerson.set(person.id);
     this.message.set(null);
     this.error.set(null);
     try {
+      // Only this player changes, so two coaches do not undo each other (E-151)
       const updated = await firstValueFrom(
-        this.http.put<CallUpData>(`/api/events/${this.eventId()}/call-up`, {
-          personIds: [...new Set(ids)],
-        }),
+        this.http.post<CallUpData>(
+          `/api/events/${this.eventId()}/call-up/change`,
+          { add: yes ? [person.id] : [], remove: yes ? [] : [person.id] },
+        ),
       );
       this.callUp.set(updated);
       this.message.set(this.t.saved(this.name(person), yes));

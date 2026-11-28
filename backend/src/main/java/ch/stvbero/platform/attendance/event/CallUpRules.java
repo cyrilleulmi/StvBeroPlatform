@@ -13,7 +13,8 @@ public final class CallUpRules {
     public static final String ONLY_MATCH_DAY = "Nur ein Spieltag hat ein Aufgebot.";
     public static final String ONLY_PLAYERS = "Aufbieten lassen sich nur Spielerinnen des Teams. Coaches gehören nicht zum Aufgebot.";
     public static final String ALREADY_PUBLISHED = "Das Aufgebot ist schon veröffentlicht.";
-    public static final String EMPTY = "Wähle zuerst mindestens eine Spielerin aus.";
+    public static final String BOTH_ADDED_AND_REMOVED = "Eine Spielerin lässt sich nicht gleichzeitig aufbieten und streichen.";
+    public static final String EMPTY ="Wähle zuerst mindestens eine Spielerin aus.";
 
     private CallUpRules() {
     }
@@ -41,8 +42,20 @@ public final class CallUpRules {
      * (AUF-28) and nobody outside the team: 422.
      */
     public static void checkCanBeCalledUp(Collection<UUID> selection, Set<UUID> players) {
+        checkCanBeCalledUp("personIds", selection, players);
+    }
+
+    /** As above, the error names {@code field} (E-151: {@code add} of a change). */
+    public static void checkCanBeCalledUp(String field, Collection<UUID> selection, Set<UUID> players) {
         if (!players.containsAll(selection)) {
-            throw DomainError.ruleViolation("personIds", "Nicht aufbietbar", ONLY_PLAYERS, "AUF-28");
+            throw DomainError.ruleViolation(field, "Nicht aufbietbar", ONLY_PLAYERS, "AUF-28");
+        }
+    }
+
+    /** A change names a player either to add or to remove, not both (E-151): otherwise 422. */
+    public static void checkChange(Collection<UUID> add, Collection<UUID> remove) {
+        if (add.stream().anyMatch(remove::contains)) {
+            throw DomainError.ruleViolation("add", "Widersprüchliche Änderung", BOTH_ADDED_AND_REMOVED, "AUF-21");
         }
     }
 
