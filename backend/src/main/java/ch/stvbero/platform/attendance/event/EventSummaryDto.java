@@ -31,5 +31,9 @@ public record EventSummaryDto(UUID id, EventType type, String title, OffsetDateT
                             @Schema(description = "Responses to the pre-training of the players in counts (ANM-17); missing without one")
                             CountsDto preTrainingCounts,
                             @Schema(description = "Only for MATCH_DAY: when its matches are played, for the time bar of the card (TER-33)")
-                            List<MatchSlotDto> matchSlots) {
+                            List<MatchSlotDto> matchSlots,
+                            @Schema(description = "Only for MATCH_DAY: meeting time or suggested departure (TER-34, TML-04)")
+                            OffsetDateTime departure,
+                            @Schema(description = "Only for MATCH_DAY: approximate return (TER-34, TML-06)")
+                            OffsetDateTime approximateReturn) {
 }

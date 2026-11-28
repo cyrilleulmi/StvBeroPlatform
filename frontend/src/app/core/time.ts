@@ -90,7 +90,7 @@ export function monthKey(iso: string): string {
   return `${t.year}-${two(t.month)}`;
 }
 
-/** Values for `<input type="date">` and `<input type="time">`: «2026-11-17», «18:30». */
+/** Values for `<input type="date">` and the 24-hour time field (`appTime24`): «2026-11-17», «18:30». */
 export function inputParts(iso: string): { date: string; time: string } {
   const t = parts(iso);
   return {
@@ -137,4 +137,28 @@ export function dayLabel(key: string, currentYear: number | null): string {
   const [year, m, d] = key.split('-').map(Number);
   const suffix = currentYear !== null && year !== currentYear ? String(year) : '';
   return `${weekday({ year, month: m, day: d, hour: 0, minute: 0 })} ${two(d)}.${two(m)}.${suffix}`;
+}
+
+/**
+ * A time as typed into a 24-hour field (E-125): «17:30», «17.30», «1730», «930», «9:5» or «9» become «17:30»,
+ * «09:30», «09:05», «09:00». `null` for anything that is not a time of day; an empty field stays empty.
+ */
+export function normalizeTime(text: string): string | null {
+  const value = text.trim();
+  if (value === '') return '';
+  let hours: number;
+  let minutes: number;
+  const split = /^(\d{1,2})\s*[:.,h ]\s*(\d{1,2})$/.exec(value);
+  if (split) {
+    hours = Number(split[1]);
+    minutes = Number(split[2]);
+  } else if (/^\d{1,4}$/.test(value)) {
+    // Only digits: «9» and «17» are full hours, «930» and «1730» hours and minutes
+    hours = Number(value.length <= 2 ? value : value.slice(0, value.length - 2));
+    minutes = value.length <= 2 ? 0 : Number(value.slice(-2));
+  } else {
+    return null;
+  }
+  if (hours > 23 || minutes > 59) return null;
+  return `${two(hours)}:${two(minutes)}`;
 }

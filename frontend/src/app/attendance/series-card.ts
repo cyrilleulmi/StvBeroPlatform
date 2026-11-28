@@ -13,6 +13,7 @@ import { TEXTS } from '../core/texts';
 import { eventDate, yearOf } from '../core/time';
 import { PreTrainingFields } from './pre-training-fields';
 import { NO_PRE_TRAINING, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
+import { Time24 } from '../core/time-field';
 
 type Overview = components['schemas']['SeriesOverview'];
 type Preview = components['schemas']['SeriesPreview'];
@@ -28,7 +29,7 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
 @Component({
   selector: 'app-series-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, ConfirmDialog, PreTrainingFields],
+  imports: [RouterLink, Icon, ConfirmDialog, PreTrainingFields, Time24],
   template: `
     @let s = overview().series;
     <article class="series" [attr.aria-labelledby]="'series-' + s.id + '-title'" [attr.data-testid]="'series-card-' + s.id">
@@ -107,12 +108,12 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
               </div>
               <div class="field">
                 <label [for]="id('start')">{{ c.start }}</label>
-                <input [id]="id('start')" [name]="id('start')" type="time" [value]="draft().startTime"
+                <input [id]="id('start')" [name]="id('start')" type="text" appTime24 [value]="draft().startTime"
                        (input)="edit('startTime', $any($event.target).value)" />
               </div>
               <div class="field">
                 <label [for]="id('end')">{{ c.endTime }}</label>
-                <input [id]="id('end')" [name]="id('end')" type="time" [value]="draft().endTime"
+                <input [id]="id('end')" [name]="id('end')" type="text" appTime24 [value]="draft().endTime"
                        [attr.aria-invalid]="fieldError() ? 'true' : null"
                        (input)="edit('endTime', $any($event.target).value)" />
               </div>

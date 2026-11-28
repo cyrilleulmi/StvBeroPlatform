@@ -97,6 +97,7 @@ Each pair reaches at least 4.5:1 for the full colour on its soft background, on 
 - Buttons and tiles give under a press (scale 0.97, tiles 0.98). Colours change in 150ms.
 - Dialogs: 200ms in from scale 0.96, 150ms out; the backdrop fades.
 - Status messages slide in 4px. «Lädt …» shows only after 300ms. Disabled dimming and the busy spinner start after 200ms, so fast saves do not flicker.
+- Time fields always show 24 hours: a text field «hh:mm» with the number keyboard (`appTime24`, E-125), never `<input type="time">`.
 - A changed count flips like a card of a hall scoreboard (E-122): down when it grows (the old upper half falls forward, the new lower half lands) and up when it shrinks (the old lower half swings up, the new upper half comes down), 420ms (`app-flip-number`); never on the first render, not with reduced motion.
 - Never animated: navigation, route changes, the focus ring, list entrances.
 - With `prefers-reduced-motion: reduce` nothing moves.

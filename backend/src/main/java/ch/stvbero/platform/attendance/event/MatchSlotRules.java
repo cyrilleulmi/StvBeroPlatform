@@ -13,8 +13,12 @@ import java.util.List;
  */
 final class MatchSlotRules {
 
-    /** One match, from start to end. */
-    record Slot(Instant start, Instant end) {
+    /** One match, from start to end, against whom. */
+    record Slot(Instant start, Instant end, String opponent, boolean home) {
+    }
+
+    /** A match as stored: when it starts and against whom. */
+    record Stored(Instant start, String opponent, boolean home) {
     }
 
     private MatchSlotRules() {
@@ -27,9 +31,9 @@ final class MatchSlotRules {
     }
 
     /** The matches by start; a match without a start time is left out. */
-    static List<Slot> slots(Collection<Instant> starts, int minutes) {
+    static List<Slot> slots(Collection<Stored> matches, int minutes) {
         Duration length = Duration.ofMinutes(minutes);
-        return starts.stream().filter(java.util.Objects::nonNull).sorted()
-                .map(start -> new Slot(start, start.plus(length))).toList();
+        return matches.stream().filter(m -> m.start() != null).sorted(java.util.Comparator.comparing(Stored::start))
+                .map(m -> new Slot(m.start(), m.start().plus(length), m.opponent(), m.home())).toList();
     }
 }

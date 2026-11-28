@@ -60,9 +60,11 @@ export class PreTrainingDisplay {
     const v = this.view();
     if (v) return this.t.spoken(v.title, v.start, v.practiceStart, v.end);
     const b = this.bar();
-    return b?.kind === 'match-day'
-      ? this.t.spokenMatches(this.period(), b.matchTimes)
-      : this.period();
+    if (b?.kind !== 'match-day') return this.period();
+    return this.t.spokenMatches(
+      this.t.trip(b.departure, b.approximateReturn),
+      b.opponents.map((o) => this.t.spokenMatch(o.time, o.name)),
+    );
   });
   /** Players who are «dabei» at the pre-training; `null` where no count shows. */
   protected readonly count = computed(() => preTrainingAttending(this.event()));

@@ -186,8 +186,14 @@ export const TEXTS = {
     /** Proposal C: the filled parts of a match day are its matches (E-124) */
     match: 'Spiel',
     timeBar: 'Zeitplan',
-    spokenMatches: (period: string, times: string[]) =>
-      `${period}, ${times.length === 1 ? 'Spiel' : 'Spiele'} ${times.join(', ')}`,
+    /** «Abfahrt 08:00 · Rückkehr ca. 18:00» (TER-34) */
+    trip: (departure: string | null, back: string | null) =>
+      [departure ? `Abfahrt ${departure}` : null, back ? `Rückkehr ca. ${back}` : null]
+        .filter(Boolean)
+        .join(' · '),
+    spokenMatches: (trip: string, matches: string[]) =>
+      [trip, ...matches].filter(Boolean).join(', '),
+    spokenMatch: (time: string, opponent: string) => `${time} gegen ${opponent}`,
     designs: { b: 'Ablauf', c: 'Zeitbalken' },
     switch: 'Design-Vorschlag für das Vortraining',
     switchLabel: (key: string, name: string) => `Design ${key} · ${name}`,
@@ -1872,6 +1878,8 @@ export const TEXTS = {
     stateNo: 'Fährt nicht',
   },
   common: {
+    /** A 24-hour time field with something that is no time (E-125) */
+    timeInvalid: 'Bitte die Zeit als hh:mm angeben, zum Beispiel 18:30.',
     loading: 'Wird geladen …',
     noPermission: 'Keine Berechtigung',
     notFound: 'Diese Seite gibt es nicht.',

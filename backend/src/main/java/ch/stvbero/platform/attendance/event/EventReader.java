@@ -56,8 +56,10 @@ final class EventReader {
     private final Map<UUID, Map<UUID, Integer>> suTeamIds = new HashMap<>();
     /** Per event: the teams invited without obligation (TER-15). */
     private final Map<UUID, Set<UUID>> optionalTeams = new HashMap<>();
-    /** Per match day: the start times of its matches (TER-33). */
-    private final Map<UUID, List<Instant>> matchStarts = new HashMap<>();
+    /** Per match day: its matches, when and against whom (TER-33, TER-34). */
+    private final Map<UUID, List<MatchSlotRules.Stored>> matchStarts = new HashMap<>();
+    /** Departure and return of match days, from the timeline of the driver list (TER-34). */
+    private final MatchDayTimes.Source times;
     /** Per event: who travels on her own (ANM-13). */
     private final Map<UUID, Set<UUID>> individual = new HashMap<>();
     /** Finds the variant of every event (VAR-03). */
@@ -69,8 +71,10 @@ final class EventReader {
     /** Per season whether it is archived: asked once per season, not once per event (SAI-02). */
     private final Map<UUID, Boolean> archived = new HashMap<>();
 
-    EventReader(EntityManager em, CurrentUser user, Collection<Event> events, Instant now, Standings.Source league) {
+    EventReader(EntityManager em, CurrentUser user, Collection<Event> events, Instant now, Standings.Source league,
+                MatchDayTimes.Source times) {
         this.user = user;
+        this.times = times;
         this.now = now;
         this.league = league;
         this.variants = Variants.of(events);
@@ -124,10 +128,11 @@ final class EventReader {
             if (!matchDays.isEmpty()) {
                 @SuppressWarnings("unchecked")
                 List<Object[]> starts = em.createNativeQuery(
-                                "select event_id, start_time from match where event_id in (:ids)")
+                                "select event_id, start_time, opponent, home from match"
+                                        + " where event_id in (:ids) and not missing_at_su")
                         .setParameter("ids", matchDays).getResultList();
                 starts.forEach(row -> matchStarts.computeIfAbsent((UUID) row[0], key -> new ArrayList<>())
-                        .add(instant(row[1])));
+                        .add(new MatchSlotRules.Stored(instant(row[1]), (String) row[2], Boolean.TRUE.equals(row[3]))));
             }
         }
     }
@@ -175,7 +180,8 @@ final class EventReader {
                 counts(event, false), event.series == null ? null : event.series.id, warningCount(event),
                 variants.resolve(event).dto(), optional(event).stream().sorted().toList(), myParticipation(event),
                 canEdit(event), event.isPinned(), PreTrainingRules.dto(event),
-                event.preTrainingTitle == null ? null : counts(event, true), matchSlots(event));
+                event.preTrainingTitle == null ? null : counts(event, true), matchSlots(event),
+                time(matchDayTimes(event).departure()), time(matchDayTimes(event).approximateReturn()));
     }
 
     /** Only for match days: when the matches are played (TER-33, TML-02). */
@@ -185,7 +191,13 @@ final class EventReader {
         }
         int minutes = MatchSlotRules.duration(event.teams.stream().map(team -> team.matchDurationMinutes).toList());
         return MatchSlotRules.slots(matchStarts.getOrDefault(event.id, List.of()), minutes).stream()
-                .map(slot -> new MatchSlotDto(time(slot.start()), time(slot.end()))).toList();
+                .map(slot -> new MatchSlotDto(time(slot.start()), time(slot.end()), slot.opponent(), slot.home()))
+                .toList();
+    }
+
+    /** Only for match days: departure and approximate return (TER-34). */
+    private MatchDayTimes matchDayTimes(Event event) {
+        return event.type == EventType.MATCH_DAY ? times.of(event) : MatchDayTimes.NONE;
     }
 
     private Set<UUID> optional(Event event) {
@@ -287,7 +299,8 @@ final class EventReader {
                 event.notes, event.responseDeadlineHours, meetingPoint, matches, callUpStatus, myCallUp, base.canEdit(),
                 event.attendanceCheck, attendanceRecorded, canRecordAttendance, myAttendance, base.variant(),
                 standing, base.optionalTeamIds(), base.myParticipation(), user.eventGrant() ? Boolean.TRUE : null,
-                base.pinned(), base.preTraining(), base.preTrainingCounts(), base.matchSlots());
+                base.pinned(), base.preTraining(), base.preTrainingCounts(), base.matchSlots(),
+                base.departure(), base.approximateReturn());
     }
 
     /**

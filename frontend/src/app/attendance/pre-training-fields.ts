@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TEXTS } from '../core/texts';
 import { PRE_TRAINING_TITLE_MAX, suggestedTime } from './pre-training-form';
+import { Time24 } from '../core/time-field';
 
 /**
  * The fields of a pre-training («Vortraining», TER-32): the switch «Mit Vortraining» and, when it is on,
@@ -11,6 +12,7 @@ import { PRE_TRAINING_TITLE_MAX, suggestedTime } from './pre-training-form';
 @Component({
   selector: 'app-pre-training-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Time24],
   template: `
     <div class="field">
       <label class="checkbox">
@@ -53,7 +55,8 @@ import { PRE_TRAINING_TITLE_MAX, suggestedTime } from './pre-training-form';
         <div class="field">
           <label [for]="idPrefix() + '-preTrainingTime'">{{ t.start }}</label>
           <input
-            type="time"
+            type="text"
+            appTime24
             data-testid="pre-training-time"
             [id]="idPrefix() + '-preTrainingTime'"
             [name]="idPrefix() + '-preTrainingTime'"

@@ -43,6 +43,7 @@ import {
 } from './event-form-model';
 import { PreTrainingFields } from './pre-training-fields';
 import { eventPreTraining, preTrainingErrors, seriesPreTraining, valuesOfEvent, valuesOfSeries } from './pre-training-form';
+import { Time24 } from '../core/time-field';
 
 type FormMode = 'new' | 'event' | 'series';
 
@@ -55,7 +56,7 @@ type FormMode = 'new' | 'event' | 'series';
 @Component({
   selector: 'app-event-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PreTrainingFields],
+  imports: [RouterLink, PreTrainingFields, Time24],
   templateUrl: './event-form.html',
   styleUrl: './event-form.css',
 })

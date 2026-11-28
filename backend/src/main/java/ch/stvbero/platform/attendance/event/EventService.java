@@ -45,6 +45,9 @@ public class EventService {
     Instance<Standings.Source> league;
 
     @Inject
+    Instance<MatchDayTimes.Source> matchDayTimes;
+
+    @Inject
     BackendClock clock;
 
     @Inject
@@ -100,13 +103,15 @@ public class EventService {
         TypedQuery<Event> query = em.createQuery(jpql.toString(), Event.class);
         parameters.forEach(query::setParameter);
         List<Event> events = query.getResultList();
-        EventReader reader = new EventReader(em, user, events, now, Standings.sourceOf(league));
+        EventReader reader = new EventReader(em, user, events, now, Standings.sourceOf(league),
+                MatchDayTimes.sourceOf(matchDayTimes));
         return events.stream().map(reader::summary).toList();
     }
 
     public EventDto get(CurrentUser user, UUID eventId) {
         Event event = find(eventId);
-        EventReader reader = new EventReader(em, user, List.of(event), clock.now(), Standings.sourceOf(league));
+        EventReader reader = new EventReader(em, user, List.of(event), clock.now(), Standings.sourceOf(league),
+                MatchDayTimes.sourceOf(matchDayTimes));
         Set<TeamRole> mine = reader.myTeamRoles(event);
         EventRules.checkCanView(user.allTeams(), mine);
         return reader.full(event, clock.now());

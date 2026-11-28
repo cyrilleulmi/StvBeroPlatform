@@ -10,10 +10,16 @@
 
 <!-- C «Zeitbalken»: the times above the bar, each where its part begins; the parts to scale (E-124) -->
 <ng-template #drawing let-b>
-  <span class="tb" aria-hidden="true">
+  <span class="tb" aria-hidden="true" [attr.data-crowded]="b.crowded ? 'true' : null">
     <span class="tb-times">
       @for (l of b.labels; track l.at) {
-        <span class="tb-time" [attr.data-edge]="l.edge" [style.left.%]="l.at">{{ l.time }}</span>
+        <span
+          class="tb-time"
+          [attr.data-kind]="l.kind"
+          [attr.data-edge]="l.edge"
+          [style.left.%]="l.at"
+          >{{ l.time }}</span
+        >
       }
     </span>
     <span class="tb-bar">
@@ -21,6 +27,7 @@
         <span
           class="tb-seg"
           [attr.data-kind]="s.kind"
+          [attr.data-pattern]="s.pattern ?? null"
           [style.left.%]="s.from"
           [style.width]="'calc(' + (s.to - s.from) + '% - ' + (s.gap ? 3 : 0) + 'px)'"
         ></span>
@@ -52,9 +59,17 @@
           <span class="c-note" aria-hidden="true">{{ lead() }}</span></span
         >
       } @else if (b.kind === 'match-day') {
-        <span class="c-legend" aria-hidden="true"
-          ><span class="c-swatch" data-kind="match"></span>{{ t.match }}</span
-        >
+        <span class="c-legend c-opponents" aria-hidden="true">
+          @if (b.departure || b.approximateReturn) {
+            <span class="c-trip">{{ t.trip(b.departure, b.approximateReturn) }}</span>
+          }
+          @for (o of b.opponents; track $index) {
+            <span class="c-opponent"
+              ><span class="c-swatch" data-kind="match" [attr.data-pattern]="o.pattern"></span
+              >{{ o.name }}</span
+            >
+          }
+        </span>
       }
     </span>
   } @else {
@@ -82,9 +97,15 @@
             >
           }
           @if (b.kind === 'match-day') {
-            <span class="c-legend" aria-hidden="true"
-              ><span class="c-swatch" data-kind="match"></span><strong>{{ t.match }}</strong></span
-            >
+            @if (b.departure || b.approximateReturn) {
+              <span class="c-legend c-trip">{{ t.trip(b.departure, b.approximateReturn) }}</span>
+            }
+            @for (o of b.opponents; track $index) {
+              <span class="c-legend" aria-hidden="true"
+                ><span class="c-swatch" data-kind="match" [attr.data-pattern]="o.pattern"></span
+                ><strong>{{ o.name }}</strong> <span class="quiet">{{ o.time }}</span></span
+              >
+            }
           } @else {
             <span class="c-legend" aria-hidden="true"
               ><span class="c-swatch" data-kind="main"></span><strong>{{ name() }}</strong>

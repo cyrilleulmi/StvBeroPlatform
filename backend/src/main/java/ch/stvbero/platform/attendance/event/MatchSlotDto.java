@@ -4,7 +4,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import java.time.OffsetDateTime;
 
-/** When one match of a match day is played, for the time bar of the card (TER-33, TML-02). */
+/** When one match of a match day is played and against whom, for the time bar of the card (TER-33, TER-34). */
 @Schema(name = "MatchSlot")
-public record MatchSlotDto(OffsetDateTime start, OffsetDateTime end) {
+public record MatchSlotDto(OffsetDateTime start, OffsetDateTime end, String opponent, boolean home) {
 }

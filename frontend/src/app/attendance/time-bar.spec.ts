@@ -2,13 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { timeBar } from './time-bar';
 
 const day = (time: string) => `2026-11-22T${time}:00+01:00`;
+const slot = (start: string, end: string, opponent: string, home = false) => ({
+  start: day(start),
+  end: day(end),
+  opponent,
+  home,
+});
 
-describe('timeBar (E-124)', () => {
+describe('timeBar (E-124, E-125)', () => {
   it('fills a practice without a pre-training from start to end', () => {
     const bar = timeBar({ type: 'PRACTICE', start: day('19:00'), end: day('20:30') });
     expect(bar?.kind).toBe('plain');
     expect(bar?.segments).toEqual([{ kind: 'main', from: 0, to: 100, gap: false }]);
     expect(bar?.labels.map((l) => l.time)).toEqual(['19:00', '20:30']);
+    expect(bar?.crowded).toBe(false);
   });
 
   it('hatches the pre-training before the practice', () => {
@@ -26,62 +33,75 @@ describe('timeBar (E-124)', () => {
     expect(bar?.labels.map((l) => l.time)).toEqual(['20:00', '20:20', '21:50']);
   });
 
-  it('fills only the matches of a match day, the rest stays light', () => {
+  it('reaches from the departure to the return, every match with a pattern of its own (TER-34)', () => {
     const bar = timeBar({
       type: 'MATCH_DAY',
-      start: day('08:00'),
-      end: day('13:00'),
-      matchSlots: [
-        { start: day('09:30'), end: day('10:20') },
-        { start: day('11:45'), end: day('12:35') },
-      ],
+      start: day('10:00'),
+      end: day('14:50'),
+      departure: day('08:00'),
+      approximateReturn: day('18:00'),
+      matchSlots: [slot('10:00', '10:50', 'UHC Nord', true), slot('14:00', '14:50', 'UHC Süd')],
     });
     expect(bar?.kind).toBe('match-day');
-    expect(bar?.segments.map((s) => [s.kind, s.from, s.to])).toEqual([
-      ['rest', 0, 100],
-      ['match', 30, 46.7],
-      ['match', 75, 91.7],
+    expect(bar?.segments.map((s) => [s.kind, s.from, s.to, s.pattern])).toEqual([
+      ['rest', 0, 100, undefined],
+      ['match', 20, 28.3, 0],
+      ['match', 60, 68.3, 1],
     ]);
-    // «13:00» would touch «11:45»: the start of a match counts more
-    expect(bar?.labels.map((l) => l.time)).toEqual(['08:00', '09:30', '11:45']);
-    expect(bar?.matchTimes).toEqual(['09:30', '11:45']);
+    expect(bar?.labels.map((l) => [l.time, l.kind])).toEqual([
+      ['08:00', 'departure'],
+      ['10:00', 'match'],
+      ['14:00', 'match'],
+      ['18:00', 'return'],
+    ]);
+    expect(bar?.crowded).toBe(false);
+    expect(bar?.labels.map((l) => l.edge)).toEqual(['start', null, null, 'end']);
+    expect(bar?.opponents).toEqual([
+      { name: 'UHC Nord', time: '10:00', home: true, pattern: 0 },
+      { name: 'UHC Süd', time: '14:00', home: false, pattern: 1 },
+    ]);
+    expect(bar?.departure).toBe('08:00');
+    expect(bar?.approximateReturn).toBe('18:00');
   });
 
-  it('reaches over all matches and leaves out times that would overlap', () => {
+  it('stands the times upright instead of leaving one out when they would overlap (E-125)', () => {
+    const bar = timeBar({
+      type: 'MATCH_DAY',
+      start: day('09:00'),
+      end: day('11:50'),
+      departure: day('08:30'),
+      approximateReturn: day('12:30'),
+      matchSlots: [
+        slot('09:00', '09:50', 'A'),
+        slot('10:00', '10:50', 'B'),
+        slot('11:00', '11:50', 'C'),
+      ],
+    });
+    expect(bar?.crowded).toBe(true);
+    expect(bar?.labels.map((l) => l.time)).toEqual(['08:30', '09:00', '10:00', '11:00', '12:30']);
+    expect(bar?.labels.every((l) => l.edge === null)).toBe(true);
+    // More matches than patterns would start over; three keep three patterns
+    expect(bar?.opponents.map((o) => o.pattern)).toEqual([0, 1, 2]);
+  });
+
+  it('reaches over the matches where departure and return are unknown', () => {
     const bar = timeBar({
       type: 'MATCH_DAY',
       start: day('09:00'),
       end: day('09:50'),
-      matchSlots: [
-        { start: day('09:15'), end: day('10:05') },
-        { start: day('11:00'), end: day('11:50') },
-      ],
+      matchSlots: [slot('09:00', '09:50', 'A'), slot('11:00', '11:50', 'B')],
     });
-    // «09:00» is too close to the first match and the end «11:50» to the last one: both go
-    expect(bar?.labels.map((l) => l.time)).toEqual(['09:15', '11:00']);
-    expect(bar?.labels[0].edge).toBe(null);
+    expect(bar?.labels.map((l) => [l.time, l.kind])).toEqual([
+      ['09:00', 'match'],
+      ['11:00', 'match'],
+    ]);
+    expect(bar?.departure).toBeNull();
+    expect(bar?.approximateReturn).toBeNull();
   });
 
   it('fills a match day without matches like any other event', () => {
     expect(
       timeBar({ type: 'MATCH_DAY', start: day('09:00'), end: day('17:00'), matchSlots: [] })?.kind,
     ).toBe('plain');
-  });
-
-  it('puts a time near the end of the bar to the left of its place', () => {
-    const bar = timeBar({
-      type: 'MATCH_DAY',
-      start: day('09:00'),
-      end: day('10:40'),
-      matchSlots: [
-        { start: day('09:00'), end: day('09:50') },
-        { start: day('10:20'), end: day('10:40') },
-      ],
-    });
-    // «10:20» stands at 80 %: room for it to the right, but the end time «10:40» would overlap it
-    expect(bar?.labels.map((l) => [l.time, l.edge])).toEqual([
-      ['09:00', 'start'],
-      ['10:20', null],
-    ]);
   });
 });

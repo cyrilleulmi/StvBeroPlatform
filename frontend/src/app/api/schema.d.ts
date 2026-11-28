@@ -3208,12 +3208,15 @@ export interface components {
              */
             start: string;
         };
-        /** @description When one match of a match day is played (TER-33, TML-02) */
+        /** @description When one match of a match day is played and against whom (TER-33, TER-34, TML-02) */
         MatchSlot: {
             /** Format: date-time */
             start: string;
             /** Format: date-time */
             end: string;
+            /** @example UHC Musterdorf */
+            opponent: string;
+            home: boolean;
         };
         /**
          * @description What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
@@ -3278,8 +3281,18 @@ export interface components {
             preTraining?: components["schemas"]["PreTraining"];
             /** @description Responses to the pre-training of the players counted in `counts` (ANM-17); missing if there is no pre-training */
             preTrainingCounts?: components["schemas"]["Counts"];
-            /** @description Only for MATCH_DAY: when its matches are played, by start, for the time bar of the card (TER-33). The end is the start plus the match duration of the team (the longest of its teams, TML-02). Missing for other events, empty for a match day without matches */
+            /** @description Only for MATCH_DAY: when its matches are played and against whom, by start, for the time bar of the card (TER-33, TER-34). The end is the start plus the match duration of the team (the longest of its teams, TML-02). Matches swiss unihockey no longer delivers are left out, as in the timeline. Missing for other events, empty for a match day without matches */
             matchSlots?: components["schemas"]["MatchSlot"][];
+            /**
+             * Format: date-time
+             * @description Only for MATCH_DAY: when the team leaves, as in the timeline (TML-01, TML-04): the meeting time, or the suggested departure while there is none. Missing if neither is known (TER-34)
+             */
+            departure?: string;
+            /**
+             * Format: date-time
+             * @description Only for MATCH_DAY: the approximate return of the timeline (TML-06). Missing without a driving time (TER-34)
+             */
+            approximateReturn?: string;
         };
         Event: components["schemas"]["EventSummary"] & {
             /** @example Weisse Trikots mitnehmen */

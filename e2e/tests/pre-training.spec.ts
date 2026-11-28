@@ -126,7 +126,7 @@ test('TER-30 TER-32: A series of practices with a pre-training gives it to its e
   await expect(preTraining).toContainText('Joggen');
 });
 
-test('TER-33 E-124: Proposal C draws every event as a bar, a match day fills only its matches', async ({ page }) => {
+test('TER-33 TER-34 E-124: Proposal C draws every event as a bar, a match day with its opponents', async ({ page }) => {
   const T01 = '40000000-0000-4000-8000-000000000001';
   const T04 = '40000000-0000-4000-8000-000000000004';
   await login(page, 'anna');
@@ -136,17 +136,51 @@ test('TER-33 E-124: Proposal C draws every event as a bar, a match day fills onl
   const practice = page.getByTestId(`event-card-${T01}`).getByTestId('time-bar');
   await expect(practice).toHaveAttribute('data-kind', 'plain');
 
-  // A match day: the matches filled, the legend says what is filled
+  // A match day: every match with a pattern of its own, the legend names the opponents (TER-34)
+  const response = await page.request.get(`/api/events/${T04}`);
+  const opponents = ((await response.json()).matchSlots as { opponent: string }[]).map((m) => m.opponent);
+  expect(opponents.length).toBeGreaterThan(1);
   const matchDay = page.getByTestId(`event-card-${T04}`).getByTestId('time-bar');
   await expect(matchDay).toHaveAttribute('data-kind', 'match-day');
-  await expect(matchDay).toContainText('Spiel');
-  await expect(matchDay).toContainText(/Spiele \d\d:\d\d, \d\d:\d\d/);
+  for (const opponent of opponents) {
+    await expect(matchDay).toContainText(`gegen ${opponent}`);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
   // The event page draws it larger
   await page.goto(`/termine/${T04}?vortraining=c`);
-  await expect(page.getByTestId('time-bar')).toContainText('Spiel');
+  await expect(page.getByTestId('time-bar')).toContainText(opponents[0]);
   // Proposal B keeps the event page of a match day as before
   await page.goto(`/termine/${T04}?vortraining=b`);
   await expect(page.getByTestId('time-bar')).toHaveCount(0);
 });
+
+test('E-125: Time fields take 24 hours, whatever the language of the browser', async ({ page }) => {
+  await login(page, 'petra');
+  await fillPractice(page);
+  // «Beginn» of the event is such a field as well
+  await expect(page.getByLabel('Beginn', { exact: true })).toHaveValue('18:00');
+  await page.getByRole('checkbox', { name: 'Mit Vortraining' }).check();
+  const time = page.getByTestId('pre-training-time');
+  await expect(time).toHaveAttribute('type', 'text');
+  await expect(time).toHaveAttribute('inputmode', 'numeric');
+  await expect(time).toHaveAttribute('placeholder', 'hh:mm');
+  // Digits only, a dot or a single hour become a time with two digits each
+  for (const [typed, shown] of [
+    ['1730', '17:30'],
+    ['9.5', '09:05'],
+    ['20', '20:00'],
+  ]) {
+    await time.fill(typed);
+    await time.blur();
+    await expect(time).toHaveValue(shown);
+  }
+  // Something that is no time stays as typed and is marked
+  await time.fill('6pm');
+  await time.blur();
+  await expect(time).toHaveValue('6pm');
+  expect(await time.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe(
+    'Bitte die Zeit als hh:mm angeben, zum Beispiel 18:30.',
+  );
+});
+

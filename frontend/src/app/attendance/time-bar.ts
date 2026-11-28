@@ -2,16 +2,22 @@ import { clockTime } from '../core/time';
 import { preTrainingView, WithPreTraining } from './pre-training-model';
 
 /**
- * PROTOTYPE (proposal C «Zeitbalken», E-123, E-124): every event as a bar to scale. A practice with a pre-training
+ * PROTOTYPE (proposal C «Zeitbalken», E-123 to E-125): every event as a bar to scale. A practice with a pre-training
  * has the pre-training hatched before the practice; a practice without one, and every other event, is filled from
- * start to end; a match day fills only its matches, the rest of the day stays light (TER-33).
+ * start to end. A match day reaches from the departure to the approximate return: each match filled with a pattern
+ * of its own, so that the opponents can be told apart, the rest light (TER-33, TER-34).
  */
 
 /** What the bar needs of an event. */
 export interface WithTimes extends WithPreTraining {
   type?: string;
-  matchSlots?: { start: string; end: string }[];
+  matchSlots?: { start: string; end: string; opponent: string; home: boolean }[];
+  departure?: string;
+  approximateReturn?: string;
 }
+
+/** The patterns that tell the matches of a match day apart, in this order (CSS `data-pattern`). */
+export const PATTERNS = 4;
 
 /** A part of the bar in percent of its width. `pre` hatched, `main` and `match` filled, `rest` light. */
 export interface BarSegment {
@@ -20,6 +26,8 @@ export interface BarSegment {
   to: number;
   /** A small gap before the next part, where two parts meet. */
   gap: boolean;
+  /** Matches: which pattern (0 filled, 1 stripes, 2 dots, 3 checks). */
+  pattern?: number;
 }
 
 /** A time above the bar, at the place where its part begins. */
@@ -28,14 +36,29 @@ export interface BarLabel {
   at: number;
   /** `start` and `end` stand at the edges, so that they do not stick out of the bar. */
   edge: 'start' | 'end' | null;
+  /** Departure and return are quieter than the start of a match. */
+  kind: 'time' | 'departure' | 'match' | 'return';
+}
+
+/** An opponent of a match day, with the pattern of its match. */
+export interface BarOpponent {
+  name: string;
+  time: string;
+  home: boolean;
+  pattern: number;
 }
 
 export interface TimeBar {
   kind: 'pre-training' | 'match-day' | 'plain';
   segments: BarSegment[];
   labels: BarLabel[];
-  /** Match days: «09:30, 11:45» for screen readers. */
-  matchTimes: string[];
+  /** The times would overlap side by side: they stand almost upright (E-125). */
+  crowded: boolean;
+  opponents: BarOpponent[];
+  /** Match days: «10:35», `null` if unknown. */
+  departure: string | null;
+  /** Match days: «19:40», `null` without a driving time. */
+  approximateReturn: string | null;
 }
 
 /** About the width of «09:30» in percent of the bar on a phone; two times need this much room plus a little. */
@@ -46,81 +69,106 @@ export function timeBar(event: WithTimes): TimeBar | null {
   const start = Date.parse(event.start);
   const end = Date.parse(event.end);
   if (!(end > start)) return null;
+  const empty = { crowded: false, opponents: [], departure: null, approximateReturn: null };
 
   const pre = preTrainingView(event);
   if (pre) {
     return {
+      ...empty,
       kind: 'pre-training',
       segments: [
         { kind: 'pre', from: 0, to: pre.share, gap: true },
         { kind: 'main', from: pre.share, to: 100, gap: false },
       ],
       labels: [
-        { time: pre.start, at: 0, edge: 'start' },
-        { time: pre.practiceStart, at: pre.share, edge: null },
-        { time: pre.end, at: 100, edge: 'end' },
+        { time: pre.start, at: 0, edge: 'start', kind: 'time' },
+        { time: pre.practiceStart, at: pre.share, edge: null, kind: 'time' },
+        { time: pre.end, at: 100, edge: 'end', kind: 'time' },
       ],
-      matchTimes: [],
     };
   }
 
   const slots = event.type === 'MATCH_DAY' ? (event.matchSlots ?? []) : [];
-  if (slots.length > 0) {
-    // The day reaches from its start to its end, and at least over all matches
-    const from = Math.min(start, ...slots.map((s) => Date.parse(s.start)));
-    const to = Math.max(end, ...slots.map((s) => Date.parse(s.end)));
-    const at = (t: number) => round(((t - from) / (to - from)) * 100);
-    const matches = slots.map((s) => ({
-      from: at(Date.parse(s.start)),
-      to: at(Date.parse(s.end)),
-    }));
-    return {
-      kind: 'match-day',
-      segments: [
-        { kind: 'rest', from: 0, to: 100, gap: false },
-        ...matches.map((m) => ({ kind: 'match' as const, ...m, gap: false })),
-      ],
-      labels: spread([
-        // The matches first: when they are played matters more than when the day begins and ends
-        ...slots.map((s, i) => ({ time: clockTime(s.start), at: matches[i].from, edge: null })),
-        { time: clockTime(new Date(from).toISOString()), at: 0, edge: 'start' as const },
-        { time: clockTime(new Date(to).toISOString()), at: 100, edge: 'end' as const },
-      ]),
-      matchTimes: slots.map((s) => clockTime(s.start)),
-    };
-  }
+  if (slots.length > 0) return matchDay(event, slots, start, end);
 
   return {
+    ...empty,
     kind: 'plain',
     segments: [{ kind: 'main', from: 0, to: 100, gap: false }],
     labels: [
-      { time: clockTime(event.start), at: 0, edge: 'start' },
-      { time: clockTime(event.end), at: 100, edge: 'end' },
+      { time: clockTime(event.start), at: 0, edge: 'start', kind: 'time' },
+      { time: clockTime(event.end), at: 100, edge: 'end', kind: 'time' },
     ],
-    matchTimes: [],
+  };
+}
+
+/** From the departure to the return, or over the matches where those are unknown (TER-34). */
+function matchDay(
+  event: WithTimes,
+  slots: NonNullable<WithTimes['matchSlots']>,
+  start: number,
+  end: number,
+): TimeBar {
+  const departure = event.departure ? Date.parse(event.departure) : null;
+  const back = event.approximateReturn ? Date.parse(event.approximateReturn) : null;
+  const from = Math.min(departure ?? start, start, ...slots.map((s) => Date.parse(s.start)));
+  const to = Math.max(back ?? end, end, ...slots.map((s) => Date.parse(s.end)));
+  const at = (t: number) => round(((t - from) / (to - from)) * 100);
+  const matches = slots.map((s, i) => ({
+    from: at(Date.parse(s.start)),
+    to: at(Date.parse(s.end)),
+    pattern: i % PATTERNS,
+  }));
+  const iso = (t: number) => new Date(t).toISOString();
+  const labels: BarLabel[] = [];
+  if (departure !== null) {
+    labels.push({
+      time: clockTime(iso(departure)),
+      at: at(departure),
+      edge: null,
+      kind: 'departure',
+    });
+  }
+  slots.forEach((s, i) =>
+    labels.push({ time: clockTime(s.start), at: matches[i].from, edge: null, kind: 'match' }),
+  );
+  if (back !== null)
+    labels.push({ time: clockTime(iso(back)), at: at(back), edge: null, kind: 'return' });
+  return {
+    kind: 'match-day',
+    segments: [
+      { kind: 'rest', from: 0, to: 100, gap: false },
+      ...matches.map((m) => ({ kind: 'match' as const, ...m, gap: false })),
+    ],
+    ...place(labels),
+    opponents: slots.map((s, i) => ({
+      name: s.opponent,
+      time: clockTime(s.start),
+      home: s.home,
+      pattern: i % PATTERNS,
+    })),
+    departure: departure === null ? null : clockTime(iso(departure)),
+    approximateReturn: back === null ? null : clockTime(iso(back)),
   };
 }
 
 /**
- * Keeps the labels in the order given (most important first) as long as they do not overlap. A time stands to the
- * right of its place, at the end of the bar to its left, so that none sticks out.
+ * Side by side, a time stands to the right of its place, at the end of the bar to its left. If two would overlap,
+ * all of them stand almost upright instead, so that none has to be left out (E-125).
  */
-function spread(candidates: BarLabel[]): BarLabel[] {
-  const kept: BarLabel[] = [];
+function place(labels: BarLabel[]): { labels: BarLabel[]; crowded: boolean } {
+  const sorted = [...labels].sort((a, b) => a.at - b.at);
+  const flat = sorted.map((l) => ({
+    ...l,
+    edge: l.at === 0 ? ('start' as const) : l.at + LABEL > 100 ? ('end' as const) : null,
+  }));
   const span = (l: BarLabel): [number, number] =>
     l.edge === 'end' ? [l.at - LABEL, l.at] : [l.at, l.at + LABEL];
-  for (const candidate of candidates) {
-    const label: BarLabel =
-      candidate.edge === null && candidate.at + LABEL > 100
-        ? { ...candidate, edge: 'end' }
-        : candidate;
-    const [from, to] = span(label);
-    if (kept.every((k) => to + PADDING <= span(k)[0] || span(k)[1] + PADDING <= from))
-      kept.push(label);
-  }
-  return kept
-    .map((l) => (l.at === 0 && !l.edge ? { ...l, edge: 'start' as const } : l))
-    .sort((a, b) => a.at - b.at);
+  const crowded = flat.some((l, i) => i > 0 && span(flat[i - 1])[1] + PADDING > span(l)[0]);
+  // Upright, every time stands at its own place
+  return crowded
+    ? { labels: sorted.map((l) => ({ ...l, edge: null })), crowded }
+    : { labels: flat, crowded };
 }
 
 function round(value: number): number {
