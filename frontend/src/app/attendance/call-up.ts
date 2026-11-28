@@ -448,6 +448,11 @@ export class CallUpPage implements KeepsUnsavedChanges {
         this.error.set(this.t.matchDayOnly);
         return;
       }
+      // A match day whose variant makes no call-up works with the responses alone (VAR-06, AUF-33)
+      if (event.variant?.callUp === false) {
+        this.error.set(this.t.noCallUp);
+        return;
+      }
       const coach = event.teams.some((t) => t.myTeamRole === 'COACH');
       // Coach rights also come from a special permission for this event (RR-09)
       if (!coach && !this.auth.canManage() && !event.myGrant) {
@@ -461,9 +466,8 @@ export class CallUpPage implements KeepsUnsavedChanges {
       const status = errorStatus(e);
       if (status === 404 || status === 400) {
         this.error.set(TEXTS.events.notFound);
-      } else if (status === 409) {
-        this.error.set(this.t.matchDayOnly);
       } else {
+        // 409 says why: not a match day, or no call-up in the variant (VAR-06)
         this.error.set(errorText(e));
       }
     } finally {

@@ -740,6 +740,8 @@ export const TEXTS = {
     empty: 'Wähle zuerst mindestens eine Spielerin aus.',
     noPlayers: 'Dieses Team hat noch keine Spielerinnen.',
     matchDayOnly: 'Nur ein Spieltag hat ein Aufgebot.',
+    /** The variant of the match day makes no call-up (VAR-06), as the backend says it */
+    noCallUp: 'Für diese Terminvariante gibt es kein Aufgebot. Es zählen die An- und Abmeldungen.',
     notEditable:
       'Der Spieltag ist abgesagt oder vorbei. Das Aufgebot lässt sich nicht mehr ändern.',
     /** Published call-up, changes saved together (E-152) */
