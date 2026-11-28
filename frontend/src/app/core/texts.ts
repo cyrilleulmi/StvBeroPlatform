@@ -543,7 +543,7 @@ export const TEXTS = {
       spare: (driver: string) => `Alle haben Platz. Das Auto von ${driver} ist leer.`,
       allSeated: (free: number) =>
         free === 0 ? 'Alle haben Platz. Die Autos sind voll.' : `Alle haben Platz · ${free} ${free === 1 ? 'Platz' : 'Plätze'} frei`,
-      nobody: 'Noch niemand braucht einen Platz.',
+      nobody: 'Noch niemand mit «dabei» braucht einen Platz.',
       removeDriver: (driver: string) => `${driver} austragen`,
       removeTitle: (driver: string) => `${driver} austragen?`,
       removeText: (driver: string, n: number) =>
@@ -600,7 +600,8 @@ export const TEXTS = {
     legendProposed: 'Vorschlag',
     home: 'Heimspiel',
     ignored: 'ausgelassen',
-    places: 'Plätze',
+    /** Places of the cars and the people expected (DRV-29), not the responses: «12 / 13» */
+    places: 'Plätze / erwartet',
     of: (n: number) => ` / ${n}`,
     openDay: 'Autos zeigen',
     drives: (person: string, day: string) => `${person} fährt am ${day}`,
