@@ -5196,7 +5196,7 @@ components:
     DriverPlan:
       type: object
       description: Driver plan of a team for a whole season (DRV-14, DRV-17)
-      required: [teamId, teamName, seasonId, seasonName, canJoin, canManage, matchDays, shares, drivers, totals, swaps, extraTrips, history, expected, expectedDefault, expectedManual]
+      required: [teamId, teamName, seasonId, seasonName, canJoin, canManage, matchDays, shares, drivers, totals, swaps, extraTrips, history, expected, expectedDefault, expectedManual, routesPending]
       properties:
         teamId: { type: string, format: uuid }
         teamName: { type: string }
@@ -5236,6 +5236,13 @@ components:
         expected: { type: integer, format: int32, description: People expected to travel to a match day of this team (DRV-29) }
         expectedDefault: { type: integer, format: int32, description: 'All players and coaches of the team: the number without a manual one (DRV-29)' }
         expectedManual: { type: boolean, description: The number of the team was set by hand (DRV-29) }
+        routesPending:
+          type: integer
+          format: int32
+          minimum: 0
+          description: >-
+            Match days whose distance is still being calculated. A view calculates at most three routes (the geocoder
+            is asked at most once per second); later views calculate the next ones (DRV-05, DRV-15)
     DriverPlanExpectedInput:
       type: object
       description: 'The assumed number of people who travel; `null` goes back to the default (DRV-29)'

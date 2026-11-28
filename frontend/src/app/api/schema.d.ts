@@ -4297,6 +4297,11 @@ export interface components {
             expectedDefault: number;
             /** @description The number of the team was set by hand (DRV-29) */
             expectedManual: boolean;
+            /**
+             * Format: int32
+             * @description Match days whose distance is still being calculated. A view calculates at most three routes (the geocoder is asked at most once per second); later views calculate the next ones (DRV-05, DRV-15)
+             */
+            routesPending: number;
         };
         /** @description The assumed number of people who travel; `null` goes back to the default (DRV-29) */
         DriverPlanExpectedInput: {

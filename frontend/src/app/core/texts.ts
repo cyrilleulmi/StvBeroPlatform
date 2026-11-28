@@ -620,6 +620,11 @@ export const TEXTS = {
     legendEnough: 'genug Plätze',
     legendShort: 'zu wenig Plätze',
     nextDay: 'Nächster Spieltag',
+    /** DRV-05: the season page calculates a few routes per view */
+    routesPending: (n: number) =>
+      n === 1
+        ? 'Die Distanz eines Spieltags wird noch berechnet. Lade die Seite später neu.'
+        : `Die Distanzen von ${n} Spieltagen werden noch berechnet. Lade die Seite später neu.`,
     matchDay: 'Spieltag',
     expectedHere: 'Personen an diesem Spieltag',
     likeTeam: (n: number) => `Wieder ${n} wie sonst`,

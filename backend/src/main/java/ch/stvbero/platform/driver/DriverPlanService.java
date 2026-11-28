@@ -43,7 +43,7 @@ import java.util.UUID;
 public class DriverPlanService {
 
     /** Routes calculated per view of the plan, so that a first view never asks the routing service too often. */
-    static final int ROUTES_PER_VIEW = 12;
+    static final int ROUTES_PER_VIEW = 3;
 
     @Inject
     EntityManager em;
@@ -82,19 +82,14 @@ public class DriverPlanService {
     private record Car(UUID id, UUID eventId, UUID driver, int seats) {
     }
 
-    /** The plan. Calculates missing routes first (DRV-05), outside of a transaction. */
+    /**
+     * The plan. Calculates a few missing routes first (DRV-05), outside of a transaction: at most
+     * {@link #ROUTES_PER_VIEW} per view, the rest on later views ({@code routesPending}), so that the page does not
+     * wait for every route and the free geocoder is not asked in a burst (DRV-15).
+     */
     public DriverPlanDto get(CurrentUser user, UUID teamId, UUID seasonId) {
-        Map<UUID, Place[]> toEnsure = QuarkusTransaction.requiringNew().call(() -> {
-            Context c = context(user, teamId, seasonId);
-            Map<UUID, Place[]> map = new LinkedHashMap<>();
-            for (Event event : matchDays(c)) {
-                if (map.size() < ROUTES_PER_VIEW && event.status != EventStatus.CANCELLED
-                        && MatchDayRoutes.missing(event).isEmpty() && matchDayRoutes.current(event).isEmpty()) {
-                    map.put(event.id, matchDayRoutes.places(event));
-                }
-            }
-            return map;
-        });
+        Map<UUID, Place[]> toEnsure = QuarkusTransaction.requiringNew().call(() -> matchDayRoutes.toCalculate(
+                matchDays(context(user, teamId, seasonId)), ROUTES_PER_VIEW, clock.now()));
         toEnsure.forEach((id, places) -> routes.ensure(id, places[0], places[1]));
         return QuarkusTransaction.requiringNew().call(() -> dto(context(user, teamId, seasonId)));
     }
@@ -340,7 +335,8 @@ public class DriverPlanService {
                 c.member() && writable, c.canManage() && writable, matchDays, shares, members, drivers, sum,
                 swaps.visible(c.user(), c.team().id, c.season().id), others,
                 history.of(c.team().id, c.season().id, ids),
-                DriverDistributionRules.expected(null, ofTeam, memberCount), Math.max(1, memberCount), ofTeam != null);
+                DriverDistributionRules.expected(null, ofTeam, memberCount), Math.max(1, memberCount), ofTeam != null,
+                (int) events.stream().filter(event -> matchDayRoutes.pending(event, now)).count());
     }
 
     /** The meeting point is the venue: a home match day without a trip (DRV-30). */

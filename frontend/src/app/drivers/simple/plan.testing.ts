@@ -71,5 +71,6 @@ export const plan = (over: Partial<DriverPlan> = {}): DriverPlan =>
     expected: 8,
     expectedDefault: 8,
     expectedManual: false,
+    routesPending: 0,
     ...over,
   }) as DriverPlan;
