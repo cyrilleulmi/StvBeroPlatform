@@ -288,7 +288,7 @@ final class EventReader {
                 event.attendanceCheck, attendanceRecorded, canRecordAttendance, myAttendance, base.variant(),
                 standing, base.optionalTeamIds(), base.myParticipation(), user.eventGrant() ? Boolean.TRUE : null,
                 base.pinned(), base.preTraining(), base.preTrainingCounts(), base.matchSlots(),
-                base.departure(), base.approximateReturn());
+                base.departure(), base.approximateReturn(), EditVersion.of(event));
     }
 
     /**

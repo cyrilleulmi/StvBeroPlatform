@@ -887,6 +887,8 @@ export const TEXTS = {
     newTitle: 'Termin erfassen',
     editTitle: 'Termin bearbeiten',
     editSeriesTitle: 'Serie bearbeiten',
+    /** Someone changed the event or series in the meantime (TER-35); the sentence itself comes from the API. */
+    conflictReload: 'Aktuellen Stand laden',
     kind: 'Was möchtest du erfassen?',
     singleEvent: 'Einzelner Termin',
     series: 'Serie (jede Woche)',

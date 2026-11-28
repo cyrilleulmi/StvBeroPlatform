@@ -82,6 +82,7 @@ public class SeriesService {
         Series s = find(seriesId);
         EventRules.checkCanCreate(user.allTeams(), EventService.teamRoles(user, s.teams, s.season));
         checkNotLeftBehind(s);
+        EditVersion.check(input.version(), s);
         Set<Team> teams = EventService.teams(input.teamIds());
         EventRules.checkCanCreate(user.allTeams(), EventService.teamRoles(user, teams, s.season));
         checkInput(input, teams, s.season);
@@ -169,6 +170,7 @@ public class SeriesService {
         Series s = find(seriesId);
         EventRules.checkCanCreate(user.allTeams(), EventService.teamRoles(user, s.teams, s.season));
         checkNotLeftBehind(s);
+        EditVersion.check(input.version(), s);
         Set<Team> teams = EventService.teams(input.teamIds());
         checkInput(input, teams, s.season);
         Instant now = clock.now();

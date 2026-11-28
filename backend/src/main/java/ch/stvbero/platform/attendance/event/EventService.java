@@ -145,6 +145,7 @@ public class EventService {
         Event event = find(eventId);
         EventRules.checkCanCreate(user.allTeams(), teamRoles(user, event.teams, event.season));
         EventRules.checkChangeable(event.status, event.end, clock.now());
+        EditVersion.check(input.version(), event);
         Instant start = input.start().toInstant();
         Instant end = input.end().toInstant();
         Set<Team> teams = teams(input.teamIds());

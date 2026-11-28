@@ -89,6 +89,8 @@ public class SeriesResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     @APIResponse(responseCode = "404", description = "Not found",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "The series changed since it was loaded (TER-35)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public SeriesPlanDto.Preview preview(@PathParam("seriesId") UUID seriesId, @Valid @NotNull SeriesInput input) {
         return series.preview(auth.person(), seriesId, input);
     }

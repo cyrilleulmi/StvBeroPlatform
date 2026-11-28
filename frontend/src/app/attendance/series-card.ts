@@ -6,7 +6,7 @@ import type { components } from '../api/schema';
 import type { SeriesInput } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { ConfirmDialog } from '../core/confirm-dialog';
-import { errorText, fieldErrorsOf } from '../core/error-text';
+import { errorRule, errorText, fieldErrorsOf } from '../core/error-text';
 import { date } from '../core/format';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
@@ -56,6 +56,11 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
       }
       @if (error(); as m) {
         <p class="message-error" role="alert">{{ m }}</p>
+        @if (conflict()) {
+          <button type="button" class="button button-secondary button-small" data-testid="series-conflict-reload" (click)="reloadCurrent()">
+            {{ texts.eventForm.conflictReload }}
+          </button>
+        }
       }
       <div class="actions">
         @if (showView()) {
@@ -281,6 +286,8 @@ export class SeriesCard {
   protected readonly message = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly fieldError = signal<string | null>(null);
+  /** Someone else changed the series since it was loaded (TER-35). */
+  protected readonly conflict = signal(false);
   protected readonly draft = signal({ weekday: 'MONDAY' as Weekday, startTime: '', endTime: '', location: '', validUntil: '', ...NO_PRE_TRAINING });
   protected readonly preErrors = signal<{ preTrainingTitle?: string; preTrainingTime?: string }>({});
   protected readonly preview = signal<Preview | null>(null);
@@ -365,6 +372,7 @@ export class SeriesCard {
       attendanceCheck: s.attendanceCheck,
       optionalTeamIds: s.optionalTeamIds,
       preTraining: seriesPreTraining({ ...d, type: s.type, date: '', start: d.startTime }),
+      version: s.version,
     };
   }
 
@@ -467,11 +475,20 @@ export class SeriesCard {
     });
   }
 
+  /** «Aktuellen Stand laden» (TER-35): the page loads the series again, the draft goes. */
+  protected reloadCurrent(): void {
+    this.error.set(null);
+    this.conflict.set(false);
+    this.panel.set(null);
+    this.changed.emit();
+  }
+
   private async run(key: string, action: () => Promise<string | null>): Promise<boolean> {
     if (this.busy()) return false;
     this.busy.set(key);
     this.error.set(null);
     this.fieldError.set(null);
+    this.conflict.set(false);
     this.message.set(null);
     try {
       const text = await action();
@@ -481,6 +498,7 @@ export class SeriesCard {
       const fields = Object.values(fieldErrorsOf(e));
       if (fields.length > 0) this.fieldError.set(fields.join(' '));
       else this.error.set(errorText(e));
+      this.conflict.set(errorRule(e) === 'TER-35');
       return false;
     } finally {
       this.busy.set(null);

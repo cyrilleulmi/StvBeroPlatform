@@ -53,6 +53,8 @@ import { eventPreTraining, seriesPreTraining } from './pre-training-form';
 import { Time24 } from '../core/time-field';
 
 type FormMode = 'new' | 'event' | 'series';
+/** After saving, the form leaves the history: «Zurück» does not lead into it again (review B9). */
+const DONE = { replaceUrl: true };
 
 /**
  * Create an event (`/termine/neu`, `?art=serie` for a series), edit and cancel an event
@@ -107,6 +109,8 @@ export class EventForm {
   protected readonly teams = signal<Team[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** Someone else changed the event or series since it was loaded (TER-35): what was typed stays until reloaded. */
+  protected readonly conflict = signal<string | null>(null);
   protected readonly fieldErrors = signal<Partial<Record<Field | 'reason', string>>>({});
   /** `save` or `cancelEvent`: aria-busy only there, `disabled` for all. */
   protected readonly runningAction = signal<string | null>(null);
@@ -420,14 +424,14 @@ export class EventForm {
           if (this.asSeries()) {
             const s = await firstValueFrom(this.http.post<Series>('/api/series', this.seriesData()));
             this.feedback.set(TEXTS.eventForm.seriesCreated);
-            await this.router.navigate(['/serien', s.id]);
+            await this.router.navigate(['/serien', s.id], DONE);
           } else {
             const t = await firstValueFrom(
               this.http.post<EventDetail>('/api/events', this.eventData()),
             );
             const matchErrors = await this.saveMatches(t, null);
             this.feedback.set(matchErrors ?? TEXTS.eventForm.created);
-            await this.router.navigate(['/termine', t.id]);
+            await this.router.navigate(['/termine', t.id], DONE);
           }
           break;
         case 'event': {
@@ -441,7 +445,7 @@ export class EventForm {
             matchErrors ??
               (rescheduled ? TEXTS.eventForm.rescheduled : TEXTS.eventForm.saved),
           );
-          await this.router.navigate(['/termine', t.id]);
+          await this.router.navigate(['/termine', t.id], DONE);
           break;
         }
         case 'series': {
@@ -455,7 +459,7 @@ export class EventForm {
             this.http.put<Series>(`/api/series/${this.series()!.id}`, this.seriesData()),
           );
           this.feedback.set(TEXTS.eventForm.saved);
-          await this.router.navigate(['/serien', s.id]);
+          await this.router.navigate(['/serien', s.id], DONE);
           break;
         }
       }
@@ -491,7 +495,7 @@ export class EventForm {
       await firstValueFrom(this.http.post<EventDetail>(`/api/events/${id}/cancel`, { reason: reason }));
       this.closeCancel();
       this.feedback.set(TEXTS.eventForm.cancelled);
-      await this.router.navigate(['/termine', id]);
+      await this.router.navigate(['/termine', id], DONE);
     } catch (e) {
       this.closeCancel();
       this.showErrors(e);
@@ -512,7 +516,7 @@ export class EventForm {
           await firstValueFrom(this.http.delete<void>(`/api/events/${id}`));
           // The series page says so; the list of events simply no longer has it
           if (seriesId) this.feedback.set(TEXTS.eventForm.deleted);
-          await this.router.navigate(seriesId ? ['/serien', seriesId] : ['/termine']);
+          await this.router.navigate(seriesId ? ['/serien', seriesId] : ['/termine'], DONE);
         } catch (e) {
           this.showErrors(e);
         }
@@ -540,6 +544,7 @@ export class EventForm {
         : null,
       optionalTeamIds: this.optionalTeams(),
       preTraining: eventPreTraining(w),
+      version: before?.version ?? null,
     };
   }
 
@@ -613,6 +618,7 @@ export class EventForm {
       attendanceCheck: w.attendanceCheck,
       optionalTeamIds: this.optionalTeams(),
       preTraining: seriesPreTraining(w),
+      version: this.series()?.version ?? null,
     };
   }
 
@@ -655,7 +661,14 @@ export class EventForm {
     return true;
   }
 
+  /** «Aktuellen Stand laden» after a conflict (TER-35): the values typed are replaced by the stored ones. */
+  protected reloadCurrent(): void {
+    this.seriesPreview.set(null);
+    void this.load(this.eventId(), this.seriesId());
+  }
+
   private showErrors(e: unknown): void {
+    if (errorRule(e) === 'TER-35') return this.conflict.set(errorText(e));
     const fields = fieldErrorsOf(e);
     const assigned: Partial<Record<Field, string>> = {};
     // Match day with matches from swiss unihockey: can only be moved within the same day, the message belongs to the date (SUH-05).
@@ -678,6 +691,7 @@ export class EventForm {
   private async load(eventId: string | undefined, seriesId: string | undefined): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    this.conflict.set(null);
     this.fieldErrors.set({});
     this.event.set(null);
     this.series.set(null);

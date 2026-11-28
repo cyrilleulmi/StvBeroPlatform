@@ -886,7 +886,8 @@ export interface paths {
          * Update or reschedule an event (TER-06, TER-12, coach)
          * @description A changed start time counts as rescheduling (`rescheduled`) and notifies all members of the teams involved (BEN-07).
          *     Responses are kept. For an event of a series, the change applies only to this event; it no longer takes over
-         *     later changes to the series (TER-06). Cancelled or past events: 409.
+         *     later changes to the series (TER-06). Cancelled or past events: 409. With `version` and the event changed
+         *     since it was loaded: 409, rule TER-35.
          *     Match day moved to another day: manually entered matches move with it. If it has matches from swiss unihockey,
          *     it can only be rescheduled on the same day (422 on field `start`, rule SUH-05, assumption O-48).
          */
@@ -1011,7 +1012,7 @@ export interface paths {
          * Update a series. Applies to future events; given responses are kept (TER-08, coach).
          * @description Future events take over the new data. Individually changed and cancelled events stay unchanged.
          *     Events that no longer fit the series are removed, or cancelled («Serie geändert») if someone
-         *     has already responded.
+         *     has already responded. With `version` and the series changed since it was loaded: 409, rule TER-35.
          */
         put: operations["updateSeries"];
         post?: never;
@@ -3467,6 +3468,8 @@ export interface components {
             myGrant?: boolean;
             /** @description Pre-training before the practice (TER-29); missing if there is none */
             preTraining?: components["schemas"]["PreTraining"];
+            /** @description Version of what the event form edits (TER-35, E-177): it changes whenever one of these fields changes, not with responses or pins. Sent back as `version` of `EventInput` */
+            version: string;
         };
         EventInput: {
             type: components["schemas"]["EventType"];
@@ -3492,6 +3495,8 @@ export interface components {
             optionalTeamIds?: string[] | null;
             /** @description Pre-training before the practice (TER-29). Only for type PRACTICE (400 otherwise). Missing or `null`: none, an existing one is removed */
             preTraining?: components["schemas"]["PreTraining"] | null;
+            /** @description `version` of the event as it was loaded (TER-35). If the event changed since, the change is refused with 409 (rule TER-35) instead of overwriting the other change. Missing: not checked */
+            version?: string | null;
         };
         /**
          * @description How a person takes part in an event (TER-15): EXPECTED if she belongs to a team that is expected, OPTIONAL if all her teams of the event are invited without obligation
@@ -3613,6 +3618,8 @@ export interface components {
             optionalTeamIds?: string[] | null;
             /** @description Pre-training of every practice of the series (TER-30). Only for type PRACTICE (400 otherwise). Missing or `null`: none; on a change the upcoming events of the series lose theirs (not the individually changed ones) */
             preTraining?: components["schemas"]["SeriesPreTraining"] | null;
+            /** @description In a change: `version` of the series as it was loaded (TER-35). If the series changed since, the change and its preview are refused with 409 (rule TER-35). Missing: not checked. In `Series`: the current version, it changes whenever a field of the series changes, not with its exceptions */
+            version?: string | null;
         };
         /** @description A series of a team with its upcoming events (TER-18) */
         SeriesOverview: {
@@ -6779,6 +6786,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     previewSeriesEnd: {
