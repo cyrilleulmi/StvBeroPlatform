@@ -482,6 +482,7 @@ export class EventPage {
       this.event.set(event);
       this.overview.set(overview);
       this.version.update((v) => v + 1);
+      this.error.set(null);
     } catch (e) {
       this.error.set(errorText(e));
     }

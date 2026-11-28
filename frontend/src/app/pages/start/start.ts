@@ -100,6 +100,7 @@ export class Start implements OnInit {
     try {
       const updated = await firstValueFrom(this.http.get<EventSummary>(`/api/events/${id}`));
       this.events.update((list) => list.map((t) => (t.id === id ? updated : t)));
+      this.eventError.set(null);
     } catch (e) {
       this.eventError.set(errorText(e));
     }
