@@ -1001,7 +1001,15 @@ paths:
       tags: [Persons]
       operationId: createPerson
       summary: Create a person (admin, coach)
-      description: Only admins may set `admin` to true; a coach doing so gets 403 (RR-04, E-69).
+      description: |
+        Only admins may set `admin` to true; a coach doing so gets 403 (RR-04, E-69).
+        A year of birth after the current year: 400 (PTF-15). Someone with the same first and last name or
+        the same e-mail exists: 409 with rule PTF-01, unless `allowDuplicate=true` (E-134).
+      parameters:
+        - name: allowDuplicate
+          in: query
+          schema: { type: boolean, default: false }
+          description: Create her even though someone with the same name or e-mail exists (PTF-01)
       requestBody:
         required: true
         content:
@@ -1014,6 +1022,26 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Person' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/persons/duplicates:
+    get:
+      tags: [Persons]
+      operationId: listPersonDuplicates
+      summary: People with the same first and last name or the same e-mail (PTF-01, admin, coach)
+      description: Asked before creating a person, so that nobody is entered twice by mistake (E-134).
+      parameters:
+        - { name: firstName, in: query, schema: { type: string } }
+        - { name: lastName, in: query, schema: { type: string } }
+        - { name: email, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Person' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /api/persons/{personId}:
     parameters:
@@ -1037,6 +1065,7 @@ paths:
       description: |
         The admin permission cannot be taken away from the last person who has it (409, RR-04).
         Only admins change `admin`. For a coach a missing `admin` keeps the flag, a different value gives 403 (E-69).
+        A year of birth after the current year: 400 (PTF-15).
       requestBody:
         required: true
         content:
@@ -1049,6 +1078,18 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Person' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Persons]
+      operationId: deletePerson
+      summary: Delete a person entered by mistake (PTF-18, RR-08, admin)
+      description: |
+        Only while nothing hangs on her: a team membership in any season, a login or entries such as
+        responses, attendance, call-ups or absences give 409 with rule PTF-18. The last admin stays (409, RR-04).
+      responses:
+        '204': { description: Deleted }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }

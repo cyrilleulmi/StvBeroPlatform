@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import static ch.stvbero.platform.core.auth.AuthTest.login;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -94,6 +95,70 @@ class PersonsTest {
         given().cookie("stv_session", alex).contentType(ContentType.JSON)
                 .body("{\"firstName\":\"Nico\",\"lastName\":\"Lang\",\"gender\":\"OTHER\"}")
                 .put("/api/persons/" + id).then().statusCode(400);
+    }
+
+    private static io.restassured.response.ValidatableResponse create(String session, String body, String query) {
+        return given().cookie("stv_session", session).contentType(ContentType.JSON).body(body)
+                .post("/api/persons" + query).then();
+    }
+
+    /** E-134: someone with the same name or the same e-mail asks first. */
+    @Test
+    void ptf01SameNameOrEmailAsksFirst() {
+        create(alex, "{\"firstName\":\" petra \",\"lastName\":\"KELLER\"}", "").statusCode(409)
+                .body("rule", equalTo("PTF-01")).body("detail", containsString("Petra Keller"));
+        create(alex, "{\"firstName\":\"Paul\",\"lastName\":\"Keller\",\"email\":\"Petra@example.ch\"}", "")
+                .statusCode(409).body("rule", equalTo("PTF-01"));
+        given().cookie("stv_session", alex).queryParam("firstName", "Paul").queryParam("lastName", "Keller")
+                .queryParam("email", "petra@example.ch").get("/api/persons/duplicates").then().statusCode(200)
+                .body("id", contains(PETRA));
+        given().cookie("stv_session", alex).queryParam("firstName", "Paul").queryParam("lastName", "Keller")
+                .get("/api/persons/duplicates").then().statusCode(200).body("", hasSize(0));
+        // Confirmed as someone else: created; families may share an e-mail
+        create(alex, "{\"firstName\":\"Paul\",\"lastName\":\"Keller\",\"email\":\"petra@example.ch\"}",
+                "?allowDuplicate=true").statusCode(201);
+        given().cookie("stv_session", login("anna")).get("/api/persons/duplicates").then().statusCode(403);
+    }
+
+    /** PTF-15: the year of birth is at most the current year of the backend clock (2026 in the seed). */
+    @Test
+    void ptf15YearOfBirthNotInTheFuture() {
+        create(alex, "{\"firstName\":\"Nico\",\"lastName\":\"Lang\",\"birthYear\":2027}", "").statusCode(400)
+                .body("fields.field", contains("birthYear"));
+        given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"firstName\":\"Petra\",\"lastName\":\"Keller\",\"birthYear\":2030}")
+                .put("/api/persons/" + PETRA).then().statusCode(400).body("fields.field", contains("birthYear"));
+        create(alex, "{\"firstName\":\"Nico\",\"lastName\":\"Lang\",\"birthYear\":2026}", "").statusCode(201);
+    }
+
+    /** PTF-18: an admin deletes a person entered by mistake, as long as nothing hangs on her. */
+    @Test
+    void ptf18DeleteAPersonEnteredByMistake() {
+        String nora = create(alex, "{\"firstName\":\"Nora\",\"lastName\":\"Lang\"}", "").statusCode(201)
+                .extract().path("id");
+        // Coaches do not delete (RR-08)
+        given().cookie("stv_session", login("petra")).delete("/api/persons/" + nora).then().statusCode(403);
+        given().cookie("stv_session", alex).delete("/api/persons/" + nora).then().statusCode(204);
+        given().cookie("stv_session", alex).get("/api/persons/" + nora).then().statusCode(404);
+        given().cookie("stv_session", alex).delete("/api/persons/" + nora).then().statusCode(404);
+
+        // In a team (also only in an earlier season, Vera): 409
+        given().cookie("stv_session", alex).delete("/api/persons/20000000-0000-4000-8000-000000000017").then()
+                .statusCode(409).body("rule", equalTo("PTF-18"));
+        // Out of the team, but with a response: 409
+        String team1 = "10000000-0000-4000-8000-000000000001";
+        String lia = create(alex, "{\"firstName\":\"Lia\",\"lastName\":\"Lang\"}", "").statusCode(201)
+                .extract().path("id");
+        given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"personId\":\"" + lia + "\",\"teamRole\":\"PLAYER\"}")
+                .post("/api/teams/" + team1 + "/members").then().statusCode(201);
+        given().cookie("stv_session", alex).contentType(ContentType.JSON).body("{\"status\":\"ATTENDING\"}")
+                .put("/api/events/40000000-0000-4000-8000-000000000001/responses/" + lia).then().statusCode(200);
+        given().cookie("stv_session", alex).delete("/api/teams/" + team1 + "/members/" + lia).then().statusCode(204);
+        given().cookie("stv_session", alex).delete("/api/persons/" + lia).then().statusCode(409)
+                .body("rule", equalTo("PTF-18"));
+        // With a login (Alex, no team): 409
+        given().cookie("stv_session", alex).delete("/api/persons/" + ALEX).then().statusCode(409);
     }
 
     @Test

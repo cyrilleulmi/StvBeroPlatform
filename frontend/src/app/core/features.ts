@@ -7,4 +7,6 @@ export const FEATURES = {
   confirmTakeOut: true,
   /** E-136: «Zur aktuellen Saison machen» asks first and names the consequences (old: at once). */
   confirmActivateSeason: true,
+  /** E-134: creating a person with the name or e-mail of someone who exists asks first (old: created at once). */
+  duplicateCheck: true,
 } as const;

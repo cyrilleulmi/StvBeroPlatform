@@ -1043,6 +1043,14 @@ export const TEXTS = {
     title: 'Neue Person erfassen',
     save: (role: string) => `Erfassen und als ${role} aufnehmen`,
   },
+  personDuplicates: {
+    title: 'Gibt es diese Person schon?',
+    text: 'Es gibt schon jemanden mit diesem Namen oder dieser E-Mail-Adresse. Ist es dieselbe Person?',
+    take: 'Diese nehmen',
+    takeLabel: (name: string) => `${name} nehmen`,
+    born: (year: number) => `Jahrgang ${year}`,
+    createAnyway: 'Nein, trotzdem neu erfassen',
+  },
   teamWizard: {
     title: 'Neues Team',
     intro:
@@ -1550,6 +1558,7 @@ export const TEXTS = {
     genderMale: 'männlich',
     birthYear: 'Jahrgang (freiwillig)',
     birthYearInvalid: 'Bitte einen Jahrgang wie 2008 eingeben.',
+    birthYearFuture: (year: number) => `Der Jahrgang kann nicht nach ${year} liegen.`,
     email: 'E-Mail (freiwillig)',
     adminPermission: 'Admin: darf Personen, Teams und Saisons verwalten',
     save: 'Speichern',
@@ -1560,6 +1569,14 @@ export const TEXTS = {
     notFound: 'Diese Person gibt es nicht.',
     required: (field: string) => `Bitte ${field} eingeben.`,
     all: 'Alle Personen',
+    toExisting: 'Zu dieser Person',
+    toExistingLabel: (name: string) => `Zu ${name}`,
+    delete: 'Person löschen',
+    deleteTitle: (name: string) => `${name} löschen?`,
+    deleteText: (name: string) =>
+      `${name} wird ganz gelöscht. Das geht nur bei Personen, die aus Versehen erfasst wurden und noch in keinem Team sind.`,
+    deleteConfirm: 'Löschen',
+    deleted: (name: string) => `${name} ist gelöscht.`,
   },
   teamAdmin: {
     title: 'Alle Teams',
