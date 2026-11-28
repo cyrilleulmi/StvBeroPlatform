@@ -240,6 +240,19 @@ test('RR-08 E-168: An admin deletes an event entered by mistake, a coach cannot'
   await expect(page.getByTestId('event-delete')).toHaveCount(0);
 });
 
+test('TER-20 E-169: A series is ended on its own page', async ({ page }) => {
+  await login(page, 'petra');
+  await page.goto(`/serien/${SERIES_1}`);
+  await page.getByTestId('series-end').click();
+  await page.getByLabel('Keine Termine mehr ab').fill('2026-12-01');
+  await page.getByTestId('series-end-check').click();
+  const dialog = page.getByRole('dialog', { name: 'Serie beenden?' });
+  await expect(dialog).toContainText('Ab 01.12.2026 gibt es keine Termine dieser Serie mehr.');
+  await dialog.getByTestId('series-dialog-confirm').click();
+  await expect(page.getByRole('status')).toHaveText('Die Serie ist beendet.');
+  await expect(page.getByText('– 30.11.2026')).toBeVisible();
+});
+
 test('F-03 K5 TER-07: A series exception without reason is not saved', async ({ page }) => {
   await login(page, 'petra');
   await page.goto(`/serien/${SERIES_1}`);

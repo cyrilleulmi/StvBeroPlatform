@@ -65,6 +65,10 @@ type ExceptionField = 'from' | 'until' | 'reason';
             }
             <dt>{{ texts.series.period }}</dt>
             <dd>{{ texts.series.periodText(date(s.validFrom), s.validUntil ? date(s.validUntil) : null) }}</dd>
+            @if (s.eventsUntil && (!s.validUntil || s.eventsUntil < s.validUntil)) {
+              <dt>{{ texts.series.eventsUntilLabel }}</dt>
+              <dd data-testid="series-events-until">{{ texts.series.eventsUntil(date(s.eventsUntil)) }}</dd>
+            }
             <dt>{{ texts.events.teams }}</dt>
             <dd>{{ teams() }}</dd>
             @if (s.location) {
@@ -75,11 +79,30 @@ type ExceptionField = 'from' | 'until' | 'reason';
             <dd>{{ s.responseDeadlineHours ?? 24 }} Stunden vor Beginn</dd>
           </dl>
           @if (canEdit()) {
-            <a
-              class="button button-secondary button-small"
-              [routerLink]="['/serien', s.id, 'bearbeiten']"
-              >{{ texts.series.edit }}</a
-            >
+            <div class="buttons">
+              <a
+                class="button button-secondary button-small"
+                [routerLink]="['/serien', s.id, 'bearbeiten']"
+                >{{ texts.series.edit }}</a
+              >
+              @if (!s.validUntil || s.validUntil >= today()) {
+                <!-- «Serie beenden» as on «Termine überarbeiten» (TER-20, E-169) -->
+                <button type="button" class="button button-secondary button-small button-destructive" data-testid="series-end"
+                        [attr.aria-expanded]="ending()" (click)="ending.set(!ending())">{{ texts.seriesCard.end }}</button>
+              }
+            </div>
+            @if (ending()) {
+              <form class="form exception" (submit)="askEnd($event)" novalidate [attr.aria-label]="texts.seriesCard.end">
+                <p class="secondary-text">{{ texts.seriesCard.endHint }}</p>
+                <div class="field">
+                  <label for="series-end-from">{{ texts.seriesCard.endFrom }}</label>
+                  <input id="series-end-from" name="series-end-from" type="date" [value]="endFrom() || today()"
+                         (input)="endFrom.set($any($event.target).value)" />
+                </div>
+                <button type="submit" class="button button-primary button-small" data-testid="series-end-check"
+                        [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ texts.seriesCard.endCheck }}</button>
+              </form>
+            }
           }
         </section>
 
@@ -187,6 +210,11 @@ type ExceptionField = 'from' | 'until' | 'reason';
     .row {
       justify-content: space-between;
     }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
   `,
 })
 export class SeriesPage {
@@ -211,6 +239,10 @@ export class SeriesPage {
   protected readonly success = signal<string | null>(null);
   protected readonly fieldErrors = signal<Partial<Record<ExceptionField, string>>>({});
   protected readonly newException = signal<Record<ExceptionField, string>>({ from: '', until: '', reason: '' });
+  /** The form «Serie beenden» is open. */
+  protected readonly ending = signal(false);
+  protected readonly today = computed(() => (this.auth.me()?.now ?? new Date().toISOString()).slice(0, 10));
+  protected readonly endFrom = signal('');
 
   protected readonly rule = computed(() => {
     const s = this.series();
@@ -286,6 +318,27 @@ export class SeriesPage {
         this.series.set(s);
         this.newException.set({ from: '', until: '', reason: '' });
         this.success.set(TEXTS.series.exceptionCreated(h.reason));
+      },
+    });
+  }
+
+  /** «Serie beenden»: first what goes, then the question, as on the series card (TER-20, E-169). */
+  protected async askEnd(domEvent: Event): Promise<void> {
+    domEvent.preventDefault();
+    const from = this.endFrom() || this.today();
+    const url = `/api/series/${this.seriesId()}/end`;
+    const p = await this.run(() => firstValueFrom(this.http.post<SeriesPreview>(`${url}/preview`, { from })));
+    if (!p) return;
+    this.confirm()?.ask({
+      title: TEXTS.seriesCard.endTitle,
+      text: TEXTS.seriesCard.endText(date(from), p.removed, p.cancelled),
+      confirm: TEXTS.seriesCard.endConfirm,
+      action: async () => {
+        const s = await this.run(() => firstValueFrom(this.http.post<SeriesData>(url, { from })));
+        if (!s) return;
+        this.series.set(s);
+        this.ending.set(false);
+        this.success.set(TEXTS.seriesCard.endDone);
       },
     });
   }

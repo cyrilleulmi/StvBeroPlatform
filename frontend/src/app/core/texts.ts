@@ -960,6 +960,7 @@ export const TEXTS = {
     period: 'Zeitraum',
     periodText: (from: string, until: string | null) => (until ? `${from} – ${until}` : `ab ${from}, ohne Enddatum`),
     eventsUntil: (day: string) => `Termine angelegt bis ${day}. Die App legt laufend neue an, immer ein Jahr im Voraus.`,
+    eventsUntilLabel: 'Termine',
     edit: 'Serie bearbeiten',
     exceptions: 'Ausnahmen',
     noExceptions: 'Keine Ausnahmen.',
