@@ -40,12 +40,16 @@ import { Stepper } from './stepper';
                 [attr.aria-label]="t.carOf(name(car.driver))"
                 [attr.data-testid]="'seat-car-' + car.driver.id"
                 [attr.data-free]="car.freeSeats"
+                [attr.data-declined]="car.declined ? 'true' : null"
                 [attr.data-target]="canEnter(car) ? 'true' : null"
               >
                 <div class="car-head">
                   <app-icon name="car" [size]="18" />
                   <span class="driver">{{ name(car.driver) }}</span>
                   <span class="secondary-text">{{ t.occupied(car.passengers.length, car.seats) }}</span>
+                  @if (car.declined) {
+                    <span class="declined" data-testid="seat-car-declined">{{ t.declined }}</span>
+                  }
                 </div>
                 <div class="people">
                   @for (p of car.passengers; track p.id) {
@@ -277,6 +281,11 @@ import { Stepper } from './stepper';
       align-items: center;
       gap: 4px 8px;
     }
+    .declined {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--mustard);
+    }
     .driver {
       font-weight: 800;
     }
@@ -407,7 +416,7 @@ export class SeatBoard {
     const waiting = l.needSeat.length;
     if (waiting > free) return { state: 'short', text: this.t.short(waiting - free, waiting) };
     if (waiting > 0) return { state: 'open', text: this.t.open(waiting, free) };
-    const spare = l.cars.find((car) => car.passengers.length === 0 && l.cars.length > 1);
+    const spare = l.cars.find((car) => !car.declined && car.passengers.length === 0 && l.cars.length > 1);
     if (spare) return { state: 'open', text: this.t.spare(name(spare.driver)) };
     return { state: 'ok', text: l.cars.length === 0 ? this.t.nobody : this.t.allSeated(free) };
   });

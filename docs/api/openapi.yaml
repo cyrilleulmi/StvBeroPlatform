@@ -5093,7 +5093,7 @@ components:
     Car:
       type: object
       description: A car with its driver and passengers (DRV-02, DRV-03)
-      required: [id, driver, seats, freeSeats, passengers]
+      required: [id, driver, seats, freeSeats, passengers, declined]
       properties:
         id: { type: string, format: uuid }
         driver: { $ref: '#/components/schemas/PersonSummary' }
@@ -5107,6 +5107,11 @@ components:
           type: [number, 'null']
           format: double
           description: Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)
+        declined:
+          type: boolean
+          description: >-
+            The driver answered «nicht dabei» (or left the team): the car stays until someone removes it, but it is
+            flagged and its seats are not free (`freeSeats` 0, not counted in the places of the season plan, E-143)
 
     Route:
       type: object

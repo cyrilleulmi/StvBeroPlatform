@@ -4174,6 +4174,8 @@ export interface components {
              * @description Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)
              */
             creditKm?: number | null;
+            /** @description The driver answered «nicht dabei» (or left the team): the car stays until someone removes it, but it is flagged and its seats are not free (`freeSeats` 0, not counted in the places of the season plan, E-143) */
+            declined: boolean;
         };
         /** @description Route from the meeting point to the venue (DRV-05, DRV-07) */
         Route: {

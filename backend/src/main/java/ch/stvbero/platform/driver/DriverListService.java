@@ -68,6 +68,9 @@ public class DriverListService {
     @Inject
     ExtraTrips extraTrips;
 
+    @Inject
+    DriverDeclines declines;
+
     /** Match day with its members and the caller's position. */
     private record Context(Event event, List<TeamMembership> members, boolean member, boolean canManage,
                            List<DriverRules.Missing> missing) {
@@ -347,14 +350,17 @@ public class DriverListService {
                 .sorted(Comparator.comparing(car -> summary.apply(car.driver()), PersonSummary.ORDER)).toList();
         Set<UUID> seated = new HashSet<>();
         List<DriverProposalRules.ExistingCar> existing = new ArrayList<>();
+        Set<UUID> declined = declines.declinedCars(List.of(event.id));
         for (Car car : cars) {
             List<UUID> passengers = passengers(car.id()).stream()
                     .sorted(Comparator.comparing(summary, PersonSummary.ORDER)).toList();
             seated.add(car.driver());
             seated.addAll(passengers);
-            existing.add(new DriverProposalRules.ExistingCar(car.driver(), car.seats(), passengers));
+            // A car whose driver is not coming takes nobody else (E-143)
+            existing.add(new DriverProposalRules.ExistingCar(car.driver(),
+                    declined.contains(car.id()) ? passengers.size() : car.seats(), passengers));
         }
-        Map<UUID, Integer> trips = tripsInSeason(event);
+        Map<UUID, Integer> trips = SeasonTrips.of(em, event);
         List<DriverProposalRules.Traveller> travellers = needSeat(c, seated).stream()
                 .sorted(Comparator.comparing(summary, PersonSummary.ORDER))
                 .map(id -> {
@@ -426,19 +432,6 @@ public class DriverListService {
                         "select person_id from response where event_id = ? and status = 'ATTENDING'")
                 .setParameter(1, eventId).getResultList();
         return new LinkedHashSet<>(rows);
-    }
-
-    /** Trips per driver in the season, without this match day, cancelled and left out ones (DRV-17, DRV-35). */
-    private Map<UUID, Integer> tripsInSeason(Event event) {
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("""
-                        select c.driver_id, count(*) from car c join event e on e.id = c.event_id
-                        where e.season_id = ? and e.status <> 'CANCELLED' and e.id <> ? and not e.ignored_in_driver_plan
-                        group by c.driver_id""")
-                .setParameter(1, event.season.id).setParameter(2, event.id).getResultList();
-        Map<UUID, Integer> trips = new HashMap<>();
-        rows.forEach(row -> trips.put((UUID) row[0], ((Number) row[1]).intValue()));
-        return trips;
     }
 
     // ------------------------------------------------------------------ Route
@@ -620,12 +613,14 @@ public class DriverListService {
             seated.add((UUID) row[1]);
         }
         List<DriverListDto.CarDto> cars = new ArrayList<>();
+        Set<UUID> declined = declines.declinedCars(List.of(event.id));
         for (Car car : cars(event.id)) {
             seated.add(car.driver());
             List<PersonSummary> passengers = passengersPerCar.getOrDefault(car.id(), List.of()).stream()
                     .sorted(PersonSummary.ORDER).toList();
+            boolean off = declined.contains(car.id());
             cars.add(new DriverListDto.CarDto(car.id(), person.apply(car.driver()), car.seats(),
-                    Math.max(0, car.seats() - passengers.size()), passengers, creditKm));
+                    off ? 0 : Math.max(0, car.seats() - passengers.size()), passengers, creditKm, off));
         }
         cars.sort(Comparator.comparing(DriverListDto.CarDto::driver, PersonSummary.ORDER));
 

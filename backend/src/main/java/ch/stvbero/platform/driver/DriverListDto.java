@@ -34,7 +34,8 @@ public record DriverListDto(
     /** A car with its driver and passengers (DRV-02, DRV-03). */
     @Schema(name = "Car")
     public record CarDto(UUID id, PersonSummary driver, int seats, int freeSeats, List<PersonSummary> passengers,
-                         @Schema(description = "Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)") Double creditKm) {
+                         @Schema(description = "Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)") Double creditKm,
+                         @Schema(description = "The driver answered «nicht dabei» (or left the team): the car stays but its seats are not free (E-143)") boolean declined) {
     }
 
     /** Route from the meeting point to the venue (DRV-05, DRV-07). */

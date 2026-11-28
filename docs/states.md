@@ -260,6 +260,7 @@ stateDiagram-v2
 |---|---|
 | Not a match day: 409 (rule DRV-01). Meeting point or venue missing: the list shows what is missing; every change gives 409 (rule DRV-01). | DRV-01 |
 | Every change locks the match day (`select … for update`): two concurrent requests for the last seat give one 200 and one 409, never a 500 and never an overfull car. A person never ends up in two cars. | DRV-02, DRV-03 |
+| A passenger who answers «nicht dabei» leaves her seat and her driver is told (like someone who travels on her own). A driver who answers «nicht dabei» keeps her car, flagged (`declined` of the car, `car.driver_declined_at`): its seats are not free (`freeSeats` 0, no places in the season plan, «Alle verteilen» puts nobody in it), the driver list says «<Name>: nicht dabei, aber noch als Auto eingetragen. Diese Plätze zählen nicht.» and the seat board «Nicht dabei – Plätze zählen nicht»; her passengers and the coaches of the team are told once. Any other answer takes the flag off. A coach removes the car if it really does not drive (E-143). | DRV-11, DRV-20 |
 | Entering the same passenger into the same car again changes nothing and notifies nobody. Leaving a car one does not sit in: 404. | DRV-03 |
 | A passenger who becomes driver leaves her seat; a driver cannot ride along (422). A car removed takes its passengers out. | DRV-02, DRV-03 |
 | After the end of the match day members get 409 (rule DRV-02), coaches and admins can still correct the list. Cancelled: 409 for everyone (rule DRV-10). Archived season: 409. | DRV-02, DRV-10 |

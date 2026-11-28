@@ -347,6 +347,7 @@ Counter elements carry `data-counter="attending|declined|maybe|pending"`.
 | `tile-fahrerliste`, `tile-swissunihockey` | Start tiles «Fahrerliste» and «swiss unihockey» |
 | `driver-route-credit` | «Gutschrift pro Auto: 46.8 km (hin und zurück)»; missing without distance or if cancelled |
 | `driver-seat-summary` | On the match day: «<n> Plätze für <m> Personen» with the number of cars and «Genug Plätze.» or «Es fehlen <k> Plätze.» (`data-state` `enough`/`short`/`none`, `data-places`, `data-people`; DRV-23) |
+| `driver-declined`, `seat-car-declined` | On the match day: «<Namen>: nicht dabei, aber noch als Auto eingetragen. Diese Plätze zählen nicht.» below the seat summary; on the car in the seat board «Nicht dabei – Plätze zählen nicht» (the car `seat-car-<driverId>` has `data-declined="true"`, E-143) |
 | `driver-assign` | Button «Plätze zuweisen» (or «Autos zeigen» without changes, «Fertig» when open; `aria-expanded`) that opens the cars as bubbles (DRV-32) |
 | `seat-board-<eventId>` | The cars of a match day as bubbles: `seat-status`, cars `seat-car-<driverId>` (`li` «Auto von <Name>», `data-free`), `seat-enter-<driverId>` («<Vorname> hier einsteigen»), `seat-remove-<driverId>` («<Name> austragen», dialog `seat-remove-dialog`), `seat-waiting` («Noch ohne Platz»), `seat-fill` («Alle verteilen»), `seat-individual` («<Vorname> reist individuell an», coaches and admins), form `seat-add-driver` («Fahrerin oder Fahrer hinzufügen», button `seat-add`) |
 | `driver-summary-link` | Link «Fahrten der Saison» to `/fahrten` |

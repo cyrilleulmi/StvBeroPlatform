@@ -346,6 +346,9 @@ export const TEXTS = {
     seatCars: (cars: number) => (cars === 0 ? 'Noch kein Auto' : cars === 1 ? '1 Auto' : `${cars} Autos`),
     seatMissing: (n: number) => (n === 1 ? 'Es fehlt 1 Platz.' : `Es fehlen ${n} Plätze.`),
     seatEnough: 'Genug Plätze.',
+    /** E-143: the driver answered «nicht dabei», her car is still entered */
+    declinedDrivers: (names: string) =>
+      `${names}: nicht dabei, aber noch als Auto eingetragen. Diese Plätze zählen nicht.`,
     assignSeats: 'Plätze zuweisen',
     showCars: 'Autos zeigen',
     assignDone: 'Fertig',
@@ -516,6 +519,8 @@ export const TEXTS = {
     cannotFor: (day: string) => `Ich kann nicht fahren am ${day}`,
     board: {
       cars: 'Autos',
+      /** E-143 */
+      declined: 'Nicht dabei – Plätze zählen nicht',
       carOf: (driver: string) => `Auto von ${driver}`,
       noCars: 'Noch kein Auto.',
       occupied: (taken: number, seats: number) => `${taken} von ${seats} Plätzen besetzt`,

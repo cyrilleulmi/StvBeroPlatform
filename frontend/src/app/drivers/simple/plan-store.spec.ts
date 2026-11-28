@@ -202,6 +202,7 @@ describe('PlanStore', () => {
         driver: person(driver),
         seats: 4,
         freeSeats: 4,
+        declined: false,
         passengers: [],
       });
       store.plan.set(
@@ -292,7 +293,7 @@ describe('PlanStore', () => {
           matchDay('cancelled', { cancelled: true }),
           matchDay('locked', { changeable: false }),
           matchDay('taken', {
-            cars: [{ id: 'c', driver: person('anna'), seats: 4, freeSeats: 4, passengers: [] }],
+            cars: [{ id: 'c', driver: person('anna'), seats: 4, freeSeats: 4, passengers: [], declined: false }],
           }),
           matchDay('past', { over: true }),
         ],

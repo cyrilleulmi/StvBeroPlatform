@@ -72,6 +72,9 @@ public class DriverPlanService {
     @Inject
     Notifications notifications;
 
+    @Inject
+    DriverDeclines declines;
+
     record Context(Team team, Season season, List<TeamMembership> members, boolean member,
                            boolean canManage, UUID caller, CurrentUser user) {
     }
@@ -258,6 +261,7 @@ public class DriverPlanService {
         Integer ofTeam = c.team().in(c.season()).map(ts -> ts.expectedTravellers).orElse(null);
         int memberCount = (int) c.members().stream().map(m -> m.person.id).distinct().count();
         Map<UUID, Integer> attending = attending(ids);
+        Set<UUID> declined = declines.declinedCars(ids);
 
         List<DriverPlanDto.MatchDay> matchDays = new ArrayList<>();
         List<DriverPlanRules.Trip> trips = new ArrayList<>();
@@ -275,10 +279,11 @@ public class DriverPlanService {
             for (Car car : carsPerEvent.getOrDefault(event.id, List.of())) {
                 List<PersonSummary> passengers = passengersPerCar.getOrDefault(car.id(), List.of()).stream()
                         .sorted(PersonSummary.ORDER).toList();
-                int free = Math.max(0, car.seats() - passengers.size());
+                boolean off = declined.contains(car.id());
+                int free = off ? 0 : Math.max(0, car.seats() - passengers.size());
                 freeSeats += free;
                 cars.add(new DriverListDto.CarDto(car.id(), person.apply(car.driver()), car.seats(), free,
-                        passengers, creditKm));
+                        passengers, creditKm, off));
                 boolean counts = IgnoredMatchDays.counts(cancelled, ignored);
                 trips.add(new DriverPlanRules.Trip(car.driver(), !counts, over, distance));
             }
@@ -293,7 +298,8 @@ public class DriverPlanService {
                     DriverRules.minutes(route.map(Routes.Stored::effectiveDurationSeconds).orElse(null)), changeable, cars,
                     freeSeats, DriverDistributionRules.expected(event.expectedTravellers, ofTeam, memberCount),
                     event.expectedTravellers != null,
-                    DriverDistributionRules.places(cars.stream().map(DriverListDto.CarDto::seats).toList()),
+                    DriverDistributionRules.places(cars.stream().filter(car -> !car.declined())
+                            .map(DriverListDto.CarDto::seats).toList()),
                     attending.getOrDefault(event.id, 0), noTrip(event), ignored));
         }
 
