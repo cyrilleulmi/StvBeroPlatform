@@ -339,6 +339,27 @@ class DriverListTest {
         assertThat(list(sara, T04).extract().jsonPath().getList("cars.declined"), contains(false, false));
     }
 
+    @Test
+    void e143PassengerTakenOutOfTheTeamLosesHerSeat() {
+        given().cookie("stv_session", login("petra")).delete("/api/teams/" + TEAM_1 + "/members/" + ANNA).then()
+                .statusCode(204);
+        JsonPath json = list(login("petra"), T04).statusCode(200).extract().jsonPath();
+        assertThat(passengers(json, CAR_PETRA), contains("Mia", "Lea"));
+        assertThat(textsFor("Petra"), contains("Anna Muster fährt am Spieltag So 22.11. nicht mehr bei dir mit."));
+    }
+
+    @Test
+    void e143DriverTakenOutOfTheTeamKeepsAFlaggedCar() {
+        given().cookie("stv_session", login("petra")).delete("/api/teams/" + TEAM_1 + "/members/" + SARA).then()
+                .statusCode(204);
+        JsonPath json = list(login("petra"), T04).statusCode(200).extract().jsonPath();
+        assertThat(json.getList("cars.driver.firstName"), contains("Sara", "Petra"));
+        assertThat(json.getList("cars.declined"), contains(true, false));
+        // A person who drove is not deleted, her car counts for the season (PTF-18)
+        given().cookie("stv_session", login("alex")).delete("/api/persons/" + SARA).then()
+                .statusCode(409).body("rule", equalTo("PTF-18"));
+    }
+
     // ------------------------------------------------------------------ Passengers
 
     @Test

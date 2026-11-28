@@ -521,6 +521,7 @@ export class SeatBoard {
       title: this.t.removeTitle(name(car.driver)),
       text: this.t.removeText(name(car.driver), car.passengers.length),
       confirm: this.t.removeConfirm,
+      destructive: true,
       action: () => this.store.dropDriver(this.eventId(), car.id, car.driver),
     });
   }

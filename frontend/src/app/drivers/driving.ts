@@ -11,6 +11,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import type { Driving } from '../api/types';
 import { errorText } from '../core/error-text';
+import { SavedFlash, SavedLabel } from '../core/saved-label';
 import { TEXTS } from '../core/texts';
 
 /**
@@ -21,6 +22,7 @@ import { TEXTS } from '../core/texts';
 @Component({
   selector: 'app-my-driving',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SavedLabel],
   template: `
     <section class="card driving" [attr.aria-label]="s.section" data-testid="my-driving">
       <p class="secondary-text">{{ s.intro }}</p>
@@ -69,7 +71,7 @@ import { TEXTS } from '../core/texts';
             [disabled]="running()"
             [attr.aria-busy]="running() ? 'true' : null"
           >
-            {{ s.save }}
+            <app-saved-label [label]="s.save" [saved]="savedFlash.shown()" />
           </button>
         </form>
       }
@@ -105,6 +107,7 @@ export class MyDrivingSection {
 
   readonly personId = input.required<string>();
 
+  protected readonly savedFlash = new SavedFlash();
   protected readonly loaded = signal(false);
   protected readonly running = signal(false);
   protected readonly canDrive = signal(true);
@@ -141,6 +144,7 @@ export class MyDrivingSection {
       );
       this.apply(saved);
       this.message.set(this.s.saved);
+      this.savedFlash.show();
     } catch (e) {
       this.error.set(errorText(e));
     } finally {

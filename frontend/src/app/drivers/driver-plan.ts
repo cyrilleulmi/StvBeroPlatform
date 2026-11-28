@@ -506,7 +506,7 @@ import { Stepper } from './simple/stepper';
       font: 600 14px/1.3 var(--font);
       text-decoration: underline;
       cursor: pointer;
-      min-height: 32px;
+      min-height: var(--touch);
     }
     .scroll {
       position: relative; /* holds the visually hidden labels: only the grid scrolls on a phone */
@@ -637,10 +637,6 @@ import { Stepper } from './simple/stepper';
       .day {
         min-width: 58px;
       }
-      .toggle {
-        width: 40px;
-        height: 38px;
-      }
       .total {
         min-width: 52px;
         padding: 0 6px;
@@ -715,7 +711,7 @@ import { Stepper } from './simple/stepper';
       display: inline-grid;
       place-items: center;
       width: 44px;
-      height: 40px;
+      height: 44px;
       border-radius: var(--radius-icon);
       border: 1.5px dashed var(--border);
       background: transparent;
@@ -964,6 +960,7 @@ export class DriverPlanPage {
       title: board.removeTitle(name(car.driver)),
       text: board.removeText(name(car.driver), car.passengers.length),
       confirm: board.removeConfirm,
+      destructive: true,
       action: () => this.store.removeCar(m, car.id, car.driver),
     });
   }
@@ -976,6 +973,7 @@ export class DriverPlanPage {
       title: this.t.removeAllTitle,
       text: this.t.removeAllText(trips, days.length),
       confirm: this.t.removeAll,
+      destructive: true,
       action: () => this.store.removeAll(),
     });
   }
