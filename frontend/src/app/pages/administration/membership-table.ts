@@ -569,10 +569,9 @@ const key = (personId: string, teamId: string) => `${personId}|${teamId}`;
       border-radius: 5px;
       font-size: 11px;
       cursor: default;
-      margin-left: 8px;
     }
-    .toggle.small:first-child {
-      margin-left: 0;
+    .toggle.small + .toggle.small {
+      margin-left: 8px;
     }
     .legend {
       margin: 0;
