@@ -20,9 +20,8 @@ import { date } from '../core/format';
 import { FeedbackService } from '../core/feedback.service';
 import { TEXTS } from '../core/texts';
 import { ConfirmDialog } from '../core/confirm-dialog';
-import { holidaysText, type Holidays, type SeriesPreview } from './series-preview';
+import { exceptionErrors, holidaysText, type ExceptionField, type Holidays, type SeriesPreview } from './series-preview';
 
-type ExceptionField = 'from' | 'until' | 'reason';
 
 /**
  * Series (`/serien/:seriesId`): rule, teams, period and series exceptions (TER-05, TER-07). Coaches of a
@@ -292,11 +291,7 @@ export class SeriesPage {
     domEvent.preventDefault();
     if (this.saving()) return;
     const n = this.newException();
-    const f: Partial<Record<ExceptionField, string>> = {};
-    if (!n.from) f.from = TEXTS.eventForm.required('ein Datum');
-    if (!n.until) f.until = TEXTS.eventForm.required('ein Datum');
-    else if (n.from && n.until < n.from) f.until = TEXTS.series.untilBeforeFrom;
-    if (!n.reason.trim()) f.reason = TEXTS.eventForm.reasonRequired;
+    const f = exceptionErrors(n);
     this.fieldErrors.set(f);
     const first = Object.keys(f)[0];
     if (first) {

@@ -18,6 +18,19 @@ export function holidaysText(h: Holidays, p: SeriesPreview): string {
   return TEXTS.seriesCard.holidaysText(h.reason, date(h.startDate), date(h.endDate), p.removed, p.cancelled);
 }
 
+/** The fields of a series exception (TER-07) as both forms have them: series page and series card (E-183). */
+export type ExceptionField = 'from' | 'until' | 'reason';
+
+/** Errors at the fields of a series exception; empty when it can be sent. Same words in both forms (E-183). */
+export function exceptionErrors(e: Record<ExceptionField, string>): Partial<Record<ExceptionField, string>> {
+  const f: Partial<Record<ExceptionField, string>> = {};
+  if (!e.from) f.from = TEXTS.eventForm.required('ein Datum');
+  if (!e.until) f.until = TEXTS.eventForm.required('ein Datum');
+  else if (e.from && e.until < e.from) f.until = TEXTS.series.untilBeforeFrom;
+  if (!e.reason.trim()) f.reason = TEXTS.eventForm.reasonRequired;
+  return f;
+}
+
 /** The preview changes at least one upcoming event. */
 export function changesSomething(p: SeriesPreview | null): boolean {
   return !!p && p.adjusted + p.created + p.removed + p.cancelled > 0;

@@ -1015,7 +1015,7 @@ export const TEXTS = {
     addException: 'Ausnahme hinzufügen',
     addExceptionTitle: 'Ausnahme hinzufügen?',
     exceptionHint:
-      'Termine der Serie in diesem Zeitraum fallen weg. Hat schon jemand geantwortet, wird der Termin stattdessen abgesagt.',
+      'Kommende Termine in dieser Zeit fallen weg. Hat schon jemand geantwortet, wird der Termin abgesagt, und alle bekommen eine Mitteilung.',
     from: 'Von',
     until: 'Bis',
     reason: 'Grund, z.B. Herbstferien',
@@ -1218,7 +1218,6 @@ export const TEXTS = {
     ended: 'beendet',
     view: 'Serie ansehen',
     change: 'Ändern',
-    holidays: 'Ferien eintragen',
     end: 'Serie beenden',
     cancel: 'Abbrechen',
     weekday: 'Wochentag',
@@ -1247,14 +1246,6 @@ export const TEXTS = {
           ? '1 einzeln geänderter oder abgesagter Termin bleibt, wie er ist.'
           : `${n} einzeln geänderte oder abgesagte Termine bleiben, wie sie sind.`,
     },
-    holidaysHint:
-      'Kommende Termine in dieser Zeit fallen weg. Hat schon jemand geantwortet, wird der Termin abgesagt, und alle bekommen eine Mitteilung.',
-    holidaysFrom: 'Von',
-    holidaysUntil: 'Bis',
-    holidaysReason: 'Grund, z.B. Herbstferien',
-    holidaysSave: 'Ferien eintragen',
-    holidaysSaved: (reason: string) => `«${reason}» ist eingetragen.`,
-    holidaysTitle: 'Ferien eintragen?',
     holidaysText: (reason: string, from: string, until: string, removed: number, cancelled: number) =>
       `«${reason}» vom ${from} bis ${until}. ${seriesGone(removed, cancelled)}`,
     endHint: 'Ab diesem Tag gibt es keine Termine der Serie mehr. Vergangene Termine bleiben.',
@@ -1923,7 +1914,7 @@ export const TEXTS = {
     placesInvalid: 'Bitte eine Zahl von 1 bis 10 eingeben.',
     place: (n: number) => `Platz ${n}`,
     label: (n: number) => `Position Platz ${n}`,
-    labelPlaceholder: 'Position (optional)',
+    labelPlaceholder: 'Position (freiwillig)',
     player: (n: number) => `Spielerin oder Spieler Platz ${n}`,
     noPlayer: '– frei –',
     emptyPlace: 'frei',

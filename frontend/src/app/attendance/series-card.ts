@@ -15,7 +15,7 @@ import { PreTrainingFields } from './pre-training-fields';
 import { NO_PRE_TRAINING, PreTrainingFollow, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
 import { Time24 } from '../core/time-field';
 import { checkTimes } from './event-form-checks';
-import { changesSomething, holidaysText, SeriesPreviewBox, type Holidays, type SeriesPreview as Preview } from './series-preview';
+import { changesSomething, exceptionErrors, holidaysText, SeriesPreviewBox, type ExceptionField, type Holidays, type SeriesPreview as Preview } from './series-preview';
 
 type Overview = components['schemas']['SeriesOverview'];
 type Weekday = SeriesInput['weekday'];
@@ -84,7 +84,7 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
               [attr.data-testid]="'series-holidays-' + s.id"
               (click)="open('holidays')"
             >
-              {{ c.holidays }}
+              {{ x.addException }}
             </button>
             <button
               type="button"
@@ -176,29 +176,37 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
           </form>
         }
         @case ('holidays') {
-          <form class="panel form" (submit)="holidays($event)" novalidate [attr.aria-label]="c.holidays">
-            <p class="secondary-text">{{ c.holidaysHint }}</p>
+          <form class="panel form" (submit)="holidays($event)" novalidate [attr.aria-label]="x.addException">
+            <p class="secondary-text">{{ x.exceptionHint }}</p>
             <div class="field-row">
               <div class="field">
-                <label [for]="id('h-from')">{{ c.holidaysFrom }}</label>
-                <input [id]="id('h-from')" [name]="id('h-from')" type="date" [value]="hFrom()" (input)="hFrom.set($any($event.target).value)" />
+                <label [for]="id('h-from')">{{ x.from }}</label>
+                <input [id]="id('h-from')" [name]="id('h-from')" type="date" [value]="hFrom()" (input)="setHoliday('from', $any($event.target).value)"
+                       [attr.aria-invalid]="hErrors().from ? 'true' : null" [attr.aria-describedby]="hErrors().from ? id('h-from-error') : null" />
+                @if (hErrors().from; as m) {
+                  <p class="field-error" [id]="id('h-from-error')">{{ m }}</p>
+                }
               </div>
               <div class="field">
-                <label [for]="id('h-until')">{{ c.holidaysUntil }}</label>
-                <input [id]="id('h-until')" [name]="id('h-until')" type="date" [value]="hUntil()" (input)="hUntil.set($any($event.target).value)" />
+                <label [for]="id('h-until')">{{ x.until }}</label>
+                <input [id]="id('h-until')" [name]="id('h-until')" type="date" [value]="hUntil()" (input)="setHoliday('until', $any($event.target).value)"
+                       [attr.aria-invalid]="hErrors().until ? 'true' : null" [attr.aria-describedby]="hErrors().until ? id('h-until-error') : null" />
+                @if (hErrors().until; as m) {
+                  <p class="field-error" [id]="id('h-until-error')">{{ m }}</p>
+                }
               </div>
               <div class="field">
-                <label [for]="id('h-reason')">{{ c.holidaysReason }}</label>
-                <input [id]="id('h-reason')" [name]="id('h-reason')" type="text" maxlength="200" autocomplete="off"
-                       [value]="hReason()" (input)="hReason.set($any($event.target).value)" />
+                <label [for]="id('h-reason')">{{ x.reason }}</label>
+                <input [id]="id('h-reason')" [name]="id('h-reason')" type="text" maxlength="200" autocomplete="off" [value]="hReason()" (input)="setHoliday('reason', $any($event.target).value)"
+                       [attr.aria-invalid]="hErrors().reason ? 'true' : null" [attr.aria-describedby]="hErrors().reason ? id('h-reason-error') : null" />
+                @if (hErrors().reason; as m) {
+                  <p class="field-error" [id]="id('h-reason-error')">{{ m }}</p>
+                }
               </div>
             </div>
-            @if (fieldError(); as m) {
-              <p class="field-error">{{ m }}</p>
-            }
             <div class="buttons">
               <button type="submit" class="button button-primary button-small" [disabled]="busy()"
-                      [attr.aria-busy]="busy() === 'holidays' ? 'true' : null">{{ c.holidaysSave }}</button>
+                      [attr.aria-busy]="busy() === 'holidays' ? 'true' : null">{{ x.addException }}</button>
               <button type="button" class="button button-secondary button-small" (click)="open(null)">{{ c.cancel }}</button>
             </div>
           </form>
@@ -272,6 +280,8 @@ export class SeriesCard {
   private readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
   protected readonly c = TEXTS.seriesCard;
+  /** Series exceptions use the words of the series page (E-183). */
+  protected readonly x = TEXTS.series;
   protected readonly date = date;
   protected readonly weekdays = WEEKDAYS;
   private readonly confirm = viewChild(ConfirmDialog);
@@ -299,6 +309,7 @@ export class SeriesCard {
   protected readonly hFrom = signal('');
   protected readonly hUntil = signal('');
   protected readonly hReason = signal('');
+  protected readonly hErrors = signal<Partial<Record<ExceptionField, string>>>({});
   protected readonly endFrom = signal('');
 
   private readonly today = computed(() => (this.auth.me()?.now ?? new Date().toISOString()).slice(0, 10));
@@ -341,7 +352,13 @@ export class SeriesCard {
     this.hFrom.set(this.today());
     this.hUntil.set(this.today());
     this.hReason.set('');
+    this.hErrors.set({});
     this.endFrom.set(this.today());
+  }
+
+  protected setHoliday(field: ExceptionField, value: string): void {
+    ({ from: this.hFrom, until: this.hUntil, reason: this.hReason })[field].set(value);
+    this.hErrors.update((e) => ({ ...e, [field]: undefined }));
   }
 
   protected edit(field: 'weekday' | 'startTime' | 'endTime' | 'location' | 'validUntil', value: string): void {
@@ -418,8 +435,11 @@ export class SeriesCard {
   protected async holidays(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
     const reason = this.hReason().trim();
-    if (!this.hFrom() || !this.hUntil() || !reason) {
-      this.fieldError.set(TEXTS.seriesNew.required);
+    // The same check and words as on the series page (E-183)
+    this.hErrors.set(exceptionErrors({ from: this.hFrom(), until: this.hUntil(), reason }));
+    const first = Object.keys(this.hErrors())[0];
+    if (first) {
+      document.getElementById(this.id(`h-${first}`))?.focus();
       return;
     }
     // First what the holidays take away, then the question (TER-07, E-167)
@@ -432,13 +452,13 @@ export class SeriesCard {
     });
     if (!p) return;
     this.confirm()?.ask({
-      title: this.c.holidaysTitle,
+      title: this.x.addExceptionTitle,
       text: holidaysText(h, p),
-      confirm: this.c.holidaysSave,
+      confirm: this.x.addException,
       action: async () => {
         const done = await this.run('holidays', async () => {
           await firstValueFrom(this.http.post(url, h));
-          return this.c.holidaysSaved(reason);
+          return this.x.exceptionCreated(reason);
         });
         if (done) {
           this.panel.set(null);
