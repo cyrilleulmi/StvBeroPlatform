@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { PersonSummary, Season, TeamDetail, WarningMinimums } from '../../api/types';
@@ -241,6 +242,8 @@ import { TEXTS } from '../../core/texts';
 })
 export class Team {
   private readonly http = inject(HttpClient);
+  /** The browser title names the loaded one (F14). */
+  private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
   protected readonly name = name;
@@ -384,9 +387,11 @@ export class Team {
     }
     try {
       const params: Record<string, string> = seasonId ? { season: seasonId } : {};
-      this.team.set(
-        await firstValueFrom(this.http.get<TeamDetail>(`/api/teams/${teamId}`, { params })),
+      const team = await firstValueFrom(
+        this.http.get<TeamDetail>(`/api/teams/${teamId}`, { params }),
       );
+      this.team.set(team);
+      this.pageTitle.setTitle(TEXTS.pageTitles.of(team.name));
       if (seasonId) {
         const seasons = await firstValueFrom(this.http.get<Season[]>('/api/seasons'));
         this.seasonData.set(seasons.find((s) => s.id === seasonId) ?? null);

@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { PersonStatistics } from '../api/types';
@@ -214,6 +215,8 @@ import { StatisticsFilter } from './statistics-filter';
 })
 export class PersonStatisticsPage {
   private readonly http = inject(HttpClient);
+  /** The browser title names the loaded one (F14). */
+  private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
   protected readonly t = TEXTS.statistics;
@@ -279,7 +282,11 @@ export class PersonStatisticsPage {
       const data = await firstValueFrom(
         this.http.get<PersonStatistics>(`/api/statistics/persons/${person}`, { params }),
       );
-      if (nr === this.request) this.data.set(data);
+      if (nr === this.request) {
+        this.data.set(data);
+        // «Meine Statistik» stays; someone else's statistics carry her name (F14)
+        if (this.personId()) this.pageTitle.setTitle(TEXTS.pageTitles.of(name(data.person)));
+      }
     } catch (e) {
       if (nr === this.request) {
         this.data.set(null);

@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -375,6 +376,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
 })
 export class EventPage {
   private readonly http = inject(HttpClient);
+  /** The browser title names the loaded one (F14). */
+  private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
@@ -512,6 +515,7 @@ export class EventPage {
       ]);
       this.event.set(event);
       this.overview.set(overview);
+      this.pageTitle.setTitle(TEXTS.pageTitles.of(event.title));
     } catch (e) {
       const status = errorStatus(e);
       this.error.set(status === 404 || status === 400 ? TEXTS.events.notFound : errorText(e));
