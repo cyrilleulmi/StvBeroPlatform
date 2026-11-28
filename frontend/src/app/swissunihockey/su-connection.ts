@@ -19,6 +19,7 @@ import { eventDate, clockTime } from '../core/time';
 import { errorText, fieldErrorsOf } from '../core/error-text';
 import { TEXTS } from '../core/texts';
 import { showModal } from '../core/dialog';
+import { ConfirmDialog } from '../core/confirm-dialog';
 
 /**
  * Links of a team to swiss unihockey (SUH-02, SUH-11): the linked teams with the state of their last sync
@@ -28,6 +29,7 @@ import { showModal } from '../core/dialog';
 @Component({
   selector: 'app-su-connection',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ConfirmDialog],
   template: `
     @if (!dialogOnly()) {
     <section class="card form" aria-labelledby="su-title" data-testid="swiss-unihockey">
@@ -66,7 +68,7 @@ import { showModal } from '../core/dialog';
                   [attr.aria-label]="s.unlinkFor(label(link))"
                   [disabled]="busy()"
                   [attr.aria-busy]="running() === 'unlink:' + link.id ? 'true' : null"
-                  (click)="unlink(link)"
+                  (click)="askUnlink(link)"
                 >
                   {{ s.unlink }}
                 </button>
@@ -98,6 +100,7 @@ import { showModal } from '../core/dialog';
       </div>
     </section>
     }
+    <app-confirm-dialog testId="su-unlink-dialog" />
 
     <dialog
       #dialog
@@ -290,6 +293,7 @@ export class SuConnectionSection {
   protected readonly fieldError = signal<string | null>(null);
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly confirmUnlink = viewChild.required(ConfirmDialog);
 
   constructor() {
     effect(() => {
@@ -384,7 +388,18 @@ export class SuConnectionSection {
     }
   }
 
-  protected async unlink(link: SuLink): Promise<void> {
+  /** Asks first: the matches stop coming from swiss unihockey (F8). */
+  protected askUnlink(link: SuLink): void {
+    this.confirmUnlink().ask({
+      title: this.s.unlinkTitle(this.label(link)),
+      text: this.s.unlinkText,
+      confirm: this.s.unlink,
+      destructive: true,
+      action: () => this.unlink(link),
+    });
+  }
+
+  private async unlink(link: SuLink): Promise<void> {
     await this.run(`unlink:${link.id}`, async () => {
       await firstValueFrom(
         this.http.delete(`/api/teams/${this.teamId()}/swiss-unihockey/links/${link.id}`),

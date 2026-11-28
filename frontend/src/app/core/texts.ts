@@ -1691,6 +1691,9 @@ export const TEXTS = {
       `Verknüpft mit ${name}. swiss unihockey war aber nicht erreichbar: Die Spiele werden beim nächsten Abgleich geladen.`,
     unlink: 'Verknüpfung lösen',
     unlinkFor: (name: string) => `Verknüpfung lösen: ${name}`,
+    unlinkTitle: (name: string) => `Verknüpfung mit ${name} lösen?`,
+    unlinkText:
+      'Spiele und Resultate dieses Teams kommen danach nicht mehr von swiss unihockey. Bisherige Spieltage bleiben.',
     unlinked: 'Die Verknüpfung ist gelöst. Bisherige Spieltage bleiben.',
     statusFailed: (teams: string, time: string) =>
       `swiss unihockey war beim letzten Abgleich nicht erreichbar (${teams}, ${time}). Die Spiele sind vielleicht nicht aktuell. Die App funktioniert weiter.`,
@@ -1797,6 +1800,8 @@ export const TEXTS = {
     editFor: (name: string) => `Variante «${name}» bearbeiten`,
     remove: 'Löschen',
     removeFor: (name: string) => `Variante «${name}» löschen`,
+    removeTitle: (name: string) => `Variante «${name}» löschen?`,
+    removeText: 'Termine mit dieser Variante zeigen danach die Standardvariante ihrer Art.',
     dialogNew: 'Neue Terminvariante',
     dialogEdit: (name: string) => `Terminvariante «${name}»`,
     name: 'Name',

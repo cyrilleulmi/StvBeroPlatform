@@ -16,6 +16,8 @@ export interface Confirmation {
   title: string;
   text: string;
   confirm: string;
+  /** Deletes, removes, ends or cancels something: the button looks like it (E-173). */
+  destructive?: boolean;
   action: () => Promise<unknown>;
 }
 
@@ -44,7 +46,9 @@ let next = 0;
         <div class="dialog-buttons">
           <button
             type="button"
-            class="button button-primary button-small"
+            class="button button-small"
+            [class.button-primary]="!q.destructive"
+            [class.button-destructive]="q.destructive"
             [attr.data-testid]="testId() + '-confirm'"
             [disabled]="running()"
             [attr.aria-busy]="running() ? 'true' : null"

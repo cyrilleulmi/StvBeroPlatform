@@ -386,6 +386,7 @@ export class PersonForm {
       title: TEXTS.people.deleteTitle(name(d)),
       text: TEXTS.people.deleteText(name(d)),
       confirm: TEXTS.people.deleteConfirm,
+      destructive: true,
       action: async () => {
         try {
           await firstValueFrom(this.http.delete(`/api/persons/${d.id}`));

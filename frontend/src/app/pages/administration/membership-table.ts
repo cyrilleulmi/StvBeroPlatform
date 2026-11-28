@@ -929,6 +929,7 @@ export class MembershipTable {
       title: this.t.bulkRemoveTitle(people.length, target.name),
       text: this.t.bulkRemoveText,
       confirm: this.t.bulkRemoveConfirm,
+      destructive: true,
       action: () =>
         this.batch({ remove: people.map((r) => ({ teamId: target.id, personId: r.person.id })) }, (result) =>
           this.t.bulkRemoved(result.removed, target.name),
