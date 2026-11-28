@@ -245,6 +245,27 @@ class DriverPlanSimpleTest {
     }
 
     @Test
+    void drv31SomeoneAwayOnTheMatchDayIsNotNextInLine() {
+        String petra = login("petra");
+        JsonPath json = given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{}")
+                .post(PLAN + "/match-days/" + december + "/next").then().statusCode(200).extract().jsonPath();
+        String first = drivers(json, december).get(0);
+        String car = json.getString("matchDays.find { it.eventId == '" + december + "' }.cars[0].id");
+        given().cookie("stv_session", petra).delete("/api/events/" + december + "/driver-list/cars/" + car)
+                .then().statusCode(200);
+        // She is on holiday that weekend: her match day response stays open, but she is not proposed (ABS-03)
+        given().cookie("stv_session", login(first.toLowerCase())).contentType(ContentType.JSON)
+                .body("{\"from\":\"2026-12-05\",\"to\":\"2026-12-06\",\"reason\":\"VACATION\"}")
+                .post("/api/me/absences").then().statusCode(201);
+        json = given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{}")
+                .post(PLAN + "/match-days/" + december + "/next").then().statusCode(200).extract().jsonPath();
+        assertFalse(drivers(json, december).contains(first));
+        JsonPath preview = preview(petra).statusCode(200).extract().jsonPath();
+        assertFalse(preview.getList("trips.findAll { it.eventId == '" + december + "' }.driver.firstName")
+                .contains(first));
+    }
+
+    @Test
     void drv31NextInLineTakesOverOrAddsACar() {
         String petra = login("petra");
         // One more car in December: the first by name who has no trip yet

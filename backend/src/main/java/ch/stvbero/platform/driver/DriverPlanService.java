@@ -364,12 +364,19 @@ public class DriverPlanService {
         return counts;
     }
 
-    /** People who responded «nicht dabei», per match day. */
+    /**
+     * People who are not coming, per match day: they responded «nicht dabei», or an absence covers a day of the
+     * match day (ABS-03 declines only practices; here it only keeps her out of the proposals and is never shown).
+     */
     private Map<UUID, Set<UUID>> declined(Set<UUID> eventIds) {
         Map<UUID, Set<UUID>> result = new HashMap<>();
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(
-                        "select event_id, person_id from response where event_id in (:ids) and status = 'DECLINED'")
+        List<Object[]> rows = em.createNativeQuery("""
+                        select event_id, person_id from response where event_id in (:ids) and status = 'DECLINED'
+                        union select e.id, a.person_id from event e join absence a
+                        on a.first_day <= cast(e.ends_at at time zone 'Europe/Zurich' as date)
+                        and a.last_day >= cast(e.starts_at at time zone 'Europe/Zurich' as date)
+                        where e.id in (:ids)""")
                 .setParameter("ids", eventIds).getResultList();
         rows.forEach(row -> result.computeIfAbsent((UUID) row[0], k -> new HashSet<>()).add((UUID) row[1]));
         return result;
