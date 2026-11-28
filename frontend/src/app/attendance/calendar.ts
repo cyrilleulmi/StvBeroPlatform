@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import type { Absence, CalendarView, EventSummary } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { errorText } from '../core/error-text';
+import { LoadError } from '../core/load-error';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
 import { isDayKey, isMonthKey, monthGrid, shiftMonth } from './calendar-dates';
@@ -41,7 +42,7 @@ const VISIBLE_PER_DAY = 3;
 @Component({
   selector: 'app-calendar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, LoadError],
   template: `
     <div class="title-row">
       <h1>{{ s.title }}</h1>
@@ -111,7 +112,7 @@ const VISIBLE_PER_DAY = 3;
     }
 
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      <app-load-error [message]="message" (retry)="attempt.update((n) => n + 1)" />
     }
 
     <div class="layout">
@@ -311,6 +312,8 @@ export class CalendarPage {
   protected readonly data = signal<CalendarView | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** «Nochmals versuchen» loads the same month again (E-172). */
+  protected readonly attempt = signal(0);
 
   /** Today in Zurich, from the backend clock (docs/testability.md rule 8). */
   private readonly today = computed(() => {
@@ -392,6 +395,7 @@ export class CalendarPage {
       const month = this.monthKey();
       const teams = this.chosenTeams();
       const all = this.allParam() === 'ja';
+      this.attempt();
       untracked(() => void this.load(month, teams, all));
     });
   }

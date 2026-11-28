@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -19,6 +20,7 @@ import type {
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
 import { FeedbackService } from '../core/feedback.service';
+import { LoadError } from '../core/load-error';
 import { TEXTS } from '../core/texts';
 import { Grants } from './grants';
 import { MyResponse } from './my-response';
@@ -56,6 +58,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
+    LoadError,
     Grants,
     MyResponse,
     MatchDay,
@@ -104,7 +107,15 @@ const DEFAULT_SECTIONS: EventSection[] = [
       <p class="message-success" role="status">{{ message }}</p>
     }
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      @if (event() || loading()) {
+        <p class="message-error" role="alert">{{ message }}</p>
+      } @else {
+        <app-load-error
+          [message]="message"
+          [retryable]="message !== texts.events.notFound"
+          (retry)="load(eventId())"
+        />
+      }
     }
     <div class="sections" [attr.aria-busy]="loading() ? 'true' : null">
       @if (loading()) {
@@ -112,8 +123,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
       } @else if (event(); as t) {
         @if (t.status === 'CANCELLED') {
           <div class="message-error status" data-testid="event-status">
+            <!-- That responses are closed says «Meine Antwort» below (B16) -->
             <strong>{{ texts.events.cancelledWithReason(t.cancellationReason ?? '') }}</strong>
-            <span>{{ texts.events.cancelledNotice }}</span>
           </div>
         } @else if (t.rescheduled) {
           <p class="message-notice" data-testid="event-status">
@@ -365,6 +376,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
 })
 export class EventPage {
   private readonly http = inject(HttpClient);
+  /** The browser title names the loaded one (F14). */
+  private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
@@ -490,7 +503,7 @@ export class EventPage {
     }
   }
 
-  private async load(id: string): Promise<void> {
+  protected async load(id: string): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     this.event.set(null);
@@ -502,6 +515,7 @@ export class EventPage {
       ]);
       this.event.set(event);
       this.overview.set(overview);
+      this.pageTitle.setTitle(TEXTS.pageTitles.of(event.title));
     } catch (e) {
       const status = errorStatus(e);
       this.error.set(status === 404 || status === 400 ? TEXTS.events.notFound : errorText(e));

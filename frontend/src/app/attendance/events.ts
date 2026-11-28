@@ -15,6 +15,7 @@ import type { EventSummary, Team } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { errorText } from '../core/error-text';
 import { Icon } from '../core/icon';
+import { LoadError } from '../core/load-error';
 import { Scoreboard } from '../core/scoreboard';
 import { TEXTS } from '../core/texts';
 import { MyResponse } from './my-response';
@@ -45,7 +46,7 @@ interface Month {
 @Component({
   selector: 'app-events',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, MyResponse, Scoreboard, EventMarkers, PreTrainingDisplay],
+  imports: [RouterLink, Icon, LoadError, MyResponse, Scoreboard, EventMarkers, PreTrainingDisplay],
   template: `
     <div class="title-row">
       <h1>{{ texts.events.title }}</h1>
@@ -144,117 +145,117 @@ interface Month {
     </div>
 
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
-    }
-
-    <section aria-labelledby="events-list-title" [attr.aria-busy]="loading() ? 'true' : null">
-      <h2 id="events-list-title" class="visually-hidden">
-        {{ past() ? texts.events.pastEvents : texts.events.upcomingEvents }}
-      </h2>
-      @if (loading()) {
-        <p class="card empty">{{ texts.common.loading }}</p>
-      } @else if (shown().length === 0) {
-        <div class="card">
-          <p class="empty">{{ past() ? texts.events.emptyPast : texts.events.empty }}</p>
+      <app-load-error [message]="message" (retry)="load(apiTeams(), view())" />
+    } @else {
+      <section aria-labelledby="events-list-title" [attr.aria-busy]="loading() ? 'true' : null">
+        <h2 id="events-list-title" class="visually-hidden">
+          {{ past() ? texts.events.pastEvents : texts.events.upcomingEvents }}
+        </h2>
+        @if (loading()) {
+          <p class="card empty">{{ texts.common.loading }}</p>
+        } @else if (shown().length === 0) {
+          <div class="card">
+            <p class="empty">{{ past() ? texts.events.emptyPast : texts.events.empty }}</p>
+            @if (hiddenCount(); as n) {
+              <p class="secondary-text" data-testid="optional-hidden">
+                {{ texts.participation.hidden(n) }}
+              </p>
+            }
+          </div>
+        } @else {
           @if (hiddenCount(); as n) {
             <p class="secondary-text" data-testid="optional-hidden">
               {{ texts.participation.hidden(n) }}
             </p>
           }
-        </div>
-      } @else {
-        @if (hiddenCount(); as n) {
-          <p class="secondary-text" data-testid="optional-hidden">
-            {{ texts.participation.hidden(n) }}
-          </p>
+          @for (m of months(); track m.key) {
+            <h3 class="month" [id]="'month-' + m.key">{{ m.name }}</h3>
+            <!-- Every event as a card like on the start screen, in the colour of its kind (VAR-05, TER-14) -->
+            <ul class="cards" [attr.aria-labelledby]="'month-' + m.key">
+              @for (t of m.events; track t.id) {
+                <li
+                  class="card event-card event-tint"
+                  [attr.data-filled]="filled().has(t.id) ? 'true' : null"
+                  [attr.data-testid]="'event-card-' + t.id"
+                  [attr.aria-label]="cardName(t)"
+                  [attr.data-status]="t.status"
+                  [attr.data-variant]="t.variant?.kind"
+                  [attr.data-tag]="t.status === 'CANCELLED' ? null : (t.variant?.color ?? null)"
+                  [attr.data-participation]="t.myParticipation ?? null"
+                >
+                  <a class="event-link" [routerLink]="['/termine', t.id]">
+                    <span class="event-title" [class.struck-through]="t.status === 'CANCELLED'">{{ t.title }}</span>
+                    <!-- When and where lead (they decide whether one can come), the teams follow quietly -->
+                    <app-pre-training class="when-where" [event]="t" [day]="date(t.start)" [period]="period(t)" />
+                    @if (t.location) {
+                      <span class="place">{{ t.location.name }}</span>
+                    }
+                    <span class="secondary-text">{{ teams(t) }}</span>
+                    <app-icon class="chevron" name="chevron-right" [size]="22" />
+                  </a>
+                  <!-- One row of markers: kind of event (VAR-05, TER-14), voluntary, status, warnings -->
+                  <span class="status-row">
+                    <!-- The same markers as on the start page (E-160) -->
+                    <app-event-markers [event]="t" />
+                    <!-- Only coaches and admins get a warning count from the API (F-16) -->
+                    @if (t.status !== 'CANCELLED' && t.warningCount; as n) {
+                      <span
+                        class="chip warning-chip"
+                        data-kind="warning"
+                        data-testid="event-warnings"
+                        [attr.data-warning-count]="n"
+                      >
+                        <app-icon name="triangle-alert" [size]="14" />
+                        {{ texts.warnings.count(n) }}
+                      </span>
+                    }
+                    <!-- Coaches, admins and people with a special permission edit right from the list (E-111, RR-09) -->
+                    @if (t.canEdit) {
+                      <a
+                        class="edit-link"
+                        [routerLink]="['/termine', t.id, 'bearbeiten']"
+                        [attr.data-testid]="'event-edit-' + t.id"
+                        [attr.aria-label]="texts.events.editFor(cardName(t))"
+                        [title]="texts.events.edit"
+                      >
+                        <app-icon name="pencil" [size]="18" />
+                      </a>
+                    }
+                  </span>
+                  @if (t.status === 'CANCELLED') {
+                    @if (t.cancellationReason) {
+                      <p class="secondary-text reason">{{ t.cancellationReason }}</p>
+                    }
+                  } @else if (t.counts; as z) {
+                    <!-- The counts as on the start screen: big digits, «8 dabei · 3 nicht dabei …» for screen readers -->
+                    <p class="scoreboard counter" data-testid="event-counter">
+                      <app-scoreboard [counts]="z" />
+                    </p>
+                  }
+                  @if (past() && isMember(t)) {
+                    <p class="secondary-text" [attr.data-response]="t.myResponse.status">{{
+                      texts.response.yourResponse(texts.response.status[t.myResponse.status])
+                    }}</p>
+                  }
+                  @if (!past() && isMember(t)) {
+                    <app-my-response
+                      class="card-response"
+                      [eventId]="t.id"
+                      [response]="t.myResponse"
+                      [reasonRequired]="!!t.variant?.declineReasonRequired"
+                      [deadline]="t.responseDeadline"
+                      [name]="texts.response.myResponseFor(cardName(t))"
+                      [locked]="t.status === 'CANCELLED' ? texts.response.cancelled : null"
+                      (changed)="reload(t.id)"
+                    />
+                  }
+                </li>
+              }
+            </ul>
+          }
         }
-        @for (m of months(); track m.key) {
-          <h3 class="month" [id]="'month-' + m.key">{{ m.name }}</h3>
-          <!-- Every event as a card like on the start screen, in the colour of its kind (VAR-05, TER-14) -->
-          <ul class="cards" [attr.aria-labelledby]="'month-' + m.key">
-            @for (t of m.events; track t.id) {
-              <li
-                class="card event-card event-tint"
-                [attr.data-filled]="filled().has(t.id) ? 'true' : null"
-                [attr.data-testid]="'event-card-' + t.id"
-                [attr.aria-label]="cardName(t)"
-                [attr.data-status]="t.status"
-                [attr.data-variant]="t.variant?.kind"
-                [attr.data-tag]="t.status === 'CANCELLED' ? null : (t.variant?.color ?? null)"
-                [attr.data-participation]="t.myParticipation ?? null"
-              >
-                <a class="event-link" [routerLink]="['/termine', t.id]">
-                  <span class="event-title" [class.struck-through]="t.status === 'CANCELLED'">{{ t.title }}</span>
-                  <!-- When and where lead (they decide whether one can come), the teams follow quietly -->
-                  <app-pre-training class="when-where" [event]="t" [day]="date(t.start)" [period]="period(t)" />
-                  @if (t.location) {
-                    <span class="place">{{ t.location.name }}</span>
-                  }
-                  <span class="secondary-text">{{ teams(t) }}</span>
-                  <app-icon class="chevron" name="chevron-right" [size]="22" />
-                </a>
-                <!-- One row of markers: kind of event (VAR-05, TER-14), voluntary, status, warnings -->
-                <span class="status-row">
-                  <!-- The same markers as on the start page (E-160) -->
-                  <app-event-markers [event]="t" />
-                  <!-- Only coaches and admins get a warning count from the API (F-16) -->
-                  @if (t.status !== 'CANCELLED' && t.warningCount; as n) {
-                    <span
-                      class="chip warning-chip"
-                      data-kind="warning"
-                      data-testid="event-warnings"
-                      [attr.data-warning-count]="n"
-                    >
-                      <app-icon name="triangle-alert" [size]="14" />
-                      {{ texts.warnings.count(n) }}
-                    </span>
-                  }
-                  <!-- Coaches, admins and people with a special permission edit right from the list (E-111, RR-09) -->
-                  @if (t.canEdit) {
-                    <a
-                      class="edit-link"
-                      [routerLink]="['/termine', t.id, 'bearbeiten']"
-                      [attr.data-testid]="'event-edit-' + t.id"
-                      [attr.aria-label]="texts.events.editFor(cardName(t))"
-                      [title]="texts.events.edit"
-                    >
-                      <app-icon name="pencil" [size]="18" />
-                    </a>
-                  }
-                </span>
-                @if (t.status === 'CANCELLED') {
-                  @if (t.cancellationReason) {
-                    <p class="secondary-text reason">{{ t.cancellationReason }}</p>
-                  }
-                } @else if (t.counts; as z) {
-                  <!-- The counts as on the start screen: big digits, «8 dabei · 3 nicht dabei …» for screen readers -->
-                  <p class="scoreboard counter" data-testid="event-counter">
-                    <app-scoreboard [counts]="z" />
-                  </p>
-                }
-                @if (past() && isMember(t)) {
-                  <p class="secondary-text" [attr.data-response]="t.myResponse.status">{{
-                    texts.response.yourResponse(texts.response.status[t.myResponse.status])
-                  }}</p>
-                }
-                @if (!past() && isMember(t)) {
-                  <app-my-response
-                    class="card-response"
-                    [eventId]="t.id"
-                    [response]="t.myResponse"
-                    [reasonRequired]="!!t.variant?.declineReasonRequired"
-                    [deadline]="t.responseDeadline"
-                    [name]="texts.response.myResponseFor(cardName(t))"
-                    [locked]="t.status === 'CANCELLED' ? texts.response.cancelled : null"
-                    (changed)="reload(t.id)"
-                  />
-                }
-              </li>
-            }
-          </ul>
-        }
-      }
-    </section>
+      </section>
+    }
   `,
   styleUrl: './events.css',
 })
@@ -307,7 +308,7 @@ export class Events {
   protected readonly locked = computed(() => lockedTeam(this.selected(), this.defaults()));
   /** «Überarbeiten» hands over the team if exactly one is on (TER-21). */
   protected readonly singleTeam = computed(() => (this.selected().length === 1 ? this.selected()[0] : null));
-  private readonly apiTeams = computed(() => teamsForApi(this.selected(), this.defaults()).join(','));
+  protected readonly apiTeams = computed(() => teamsForApi(this.selected(), this.defaults()).join(','));
 
   /**
    * The chips: the own teams; coaches and admins choose from all teams and then see that team's events even
@@ -425,16 +426,15 @@ export class Events {
     try {
       const updated = await firstValueFrom(this.http.get<EventSummary>(`/api/events/${id}`));
       this.events.update((list) => list.map((t) => (t.id === id ? updated : t)));
-      this.error.set(null);
-    } catch (e) {
-      this.error.set(errorText(e));
+    } catch {
+      // The response is saved; the card keeps its counters until the next load instead of the list going away.
     }
   }
 
   /** Counts the loads: a slow answer to an earlier filter must not replace the answer to the latest one. */
   private request = 0;
 
-  private async load(teams: string, view: string | undefined): Promise<void> {
+  protected async load(teams: string, view: string | undefined): Promise<void> {
     const nr = ++this.request;
     this.loading.set(true);
     this.error.set(null);

@@ -108,7 +108,8 @@ export const TEXTS = {
       'Gib kurz an, warum du nicht dabei bist. Den Grund sehen die Coaches und wer den Termin organisiert.',
     reasonRequiredLabel: 'Grund',
     reasonRequired: 'Bitte gib einen Grund an.',
-    declineWithReason: 'Abmelden',
+    /** Not «Abmelden»: that is logging out of the app (F7, E-174) */
+    declineWithReason: 'Nicht dabei speichern',
     saveReason: 'Grund speichern',
     skip: 'Überspringen',
     save: 'Speichern',
@@ -146,7 +147,11 @@ export const TEXTS = {
       n === 0
         ? `Keine Feldspielerinnen ${verb}`
         : `Nur ${n} ${n === 1 ? 'Feldspielerin' : 'Feldspielerinnen'} ${verb}`,
-    line: (line: string, n: number) => `${line} nur zu ${n}`,
+    /** «In Linie 2 nur 2 aufgeboten» (B16; before «Linie 2 nur zu 2») */
+    line: (line: string, n: number, verb: string) =>
+      line
+        ? `In ${line} ${n === 0 ? 'niemand' : `nur ${n}`} ${verb}`
+        : `${n === 0 ? 'Niemand' : `Nur ${n}`} ${verb}`,
     /** SUH-12 */
     matchChanged: (n: number) =>
       n === 1
@@ -179,6 +184,7 @@ export const TEXTS = {
       'Diese Personen verwalten alle Termine der Serie wie Coaches: bearbeiten, verschieben, absagen, für andere antworten und die Gründe sehen.',
     mine: 'Du hast für diesen Termin eine Sonderberechtigung.',
     none: 'Niemand. Den Termin verwalten die Coaches.',
+    noneSeries: 'Niemand. Die Serie verwalten die Coaches.',
     viaSeries: 'über die Serie',
     change: 'Personen wählen',
     dialogTitle: 'Sonderberechtigungen',
@@ -228,7 +234,6 @@ export const TEXTS = {
     cancelled: 'abgesagt',
     rescheduled: 'verschoben',
     cancelledWithReason: (reason: string) => `Abgesagt: ${reason}`,
-    cancelledNotice: 'Antworten ist nicht mehr möglich.',
     rescheduledNotice: 'Dieser Termin wurde verschoben.',
     notFound: 'Diesen Termin gibt es nicht.',
     card: (title: string, date: string, time: string) => `${title} ${date} ${time}`,
@@ -412,7 +417,7 @@ export const TEXTS = {
     mine: 'Deine Fahrten',
     myTitle: 'Meine Fahrten',
     myHint:
-      'Wie oft du an Spieltage gefahren bist und wie viele Kilometer dir gutgeschrieben sind.',
+      'Wie oft du an Spieltagen gefahren bist und wie viele Kilometer dir gutgeschrieben sind.',
     myLink: 'Fahrten ansehen',
     toProfile: 'Zum Profil',
   },
@@ -1409,7 +1414,7 @@ export const TEXTS = {
     toProfile: 'Zum Profil',
     calendarState: 'Deine Termine im Kalender deines Handys',
     notificationsFallback: 'E-Mail und Push',
-    drivingFallback: 'Kannst du an Spieltage fahren?',
+    drivingFallback: 'Kannst du an Spieltagen fahren?',
     theme: 'Darstellung',
     light: 'Hell',
     dark: 'Dunkel',
@@ -1469,6 +1474,8 @@ export const TEXTS = {
     noteMissing: 'Bei «Anderes» braucht es eine Bemerkung.',
     fromMissing: 'Bitte den ersten Tag wählen.',
     toMissing: 'Bitte den letzten Tag wählen.',
+    /** Checked in the form before sending (B12), the same sentence as the backend */
+    toBeforeFrom: 'Der letzte Tag liegt vor dem ersten.',
     create: 'Eintragen',
     save: 'Speichern',
     cancel: 'Abbrechen',
@@ -1654,7 +1661,9 @@ export const TEXTS = {
     memberships: 'Teamzugehörigkeiten',
     noMemberships: 'In keinem Team.',
     notFound: 'Diese Person gibt es nicht.',
-    required: (field: string) => `Bitte ${field} eingeben.`,
+    firstNameRequired: 'Bitte einen Vornamen eingeben.',
+    lastNameRequired: 'Bitte einen Nachnamen eingeben.',
+    emailInvalid: 'Bitte eine gültige E-Mail-Adresse eingeben.',
     all: 'Alle Personen',
     toExistingLabel: (name: string) => `Zu ${name}`,
     delete: 'Person löschen',
@@ -1667,6 +1676,7 @@ export const TEXTS = {
   teamAdmin: {
     title: 'Alle Teams',
     pageTitle: 'Team verwalten',
+    renameForm: 'Team umbenennen',
     areas: 'Bereich',
     areaMembers: 'Mitglieder',
     areaEvents: 'Termine',
@@ -1735,6 +1745,9 @@ export const TEXTS = {
       `Verknüpft mit ${name}. swiss unihockey war aber nicht erreichbar: Die Spiele werden beim nächsten Abgleich geladen.`,
     unlink: 'Verknüpfung lösen',
     unlinkFor: (name: string) => `Verknüpfung lösen: ${name}`,
+    unlinkTitle: (name: string) => `Verknüpfung mit ${name} lösen?`,
+    unlinkText:
+      'Spiele und Resultate dieses Teams kommen danach nicht mehr von swiss unihockey. Bisherige Spieltage bleiben.',
     unlinked: 'Die Verknüpfung ist gelöst. Bisherige Spieltage bleiben.',
     statusFailed: (teams: string, time: string) =>
       `swiss unihockey war beim letzten Abgleich nicht erreichbar (${teams}, ${time}). Die Spiele sind vielleicht nicht aktuell. Die App funktioniert weiter.`,
@@ -1806,6 +1819,54 @@ export const TEXTS = {
     retry: 'Nochmals versuchen',
     logout: 'Abmelden',
   },
+  /** Page when the backend or a part of the app cannot be loaded (E-171) */
+  unreachable: {
+    title: 'Gerade nicht erreichbar',
+    server: 'Die App bekommt im Moment keine Antwort vom Server. Bitte versuche es gleich nochmals.',
+  },
+  /** Browser titles of the routes (F15); the loaded event, team or person replaces the name (F14) */
+  pageTitles: {
+    of: (page: string) => `${page} · STV Bero`,
+    absences: 'Abwesenheiten',
+    administration: 'Verwaltung',
+    allTeams: 'Alle Teams',
+    attendanceCheck: 'Präsenz erfassen',
+    calendar: 'Kalender',
+    calendarSubscription: 'Kalender abonnieren',
+    callUp: 'Aufgebot',
+    createEvent: 'Termin erfassen',
+    createPerson: 'Person erfassen',
+    driverPlan: 'Fahrerliste',
+    driving: 'Fahren',
+    editEvent: 'Termin bearbeiten',
+    editPerson: 'Person bearbeiten',
+    editSeries: 'Serie bearbeiten',
+    event: 'Termin',
+    events: 'Termine',
+    league: 'Liga',
+    lines: 'Linien',
+    login: 'Anmelden',
+    manageTeam: 'Team verwalten',
+    myStatistics: 'Meine Statistik',
+    newTeam: 'Neues Team',
+    noSeason: 'Keine aktuelle Saison',
+    notFound: 'Nicht gefunden',
+    notifications: 'Benachrichtigungen',
+    people: 'Personen',
+    profile: 'Profil',
+    reworkEvents: 'Termine überarbeiten',
+    seasons: 'Saisons',
+    series: 'Serie',
+    start: 'Start',
+    statistics: 'Statistik',
+    swissUnihockey: 'swiss unihockey',
+    team: 'Team',
+    teamAssignment: 'Teamzuteilung',
+    teams: 'Teams',
+    testMode: 'Testmodus',
+    trips: 'Fahrten',
+    unreachable: 'Nicht erreichbar',
+  },
   devLogin: {
     title: 'Anmelden als …',
     notice: 'Testmodus',
@@ -1836,6 +1897,8 @@ export const TEXTS = {
     editFor: (name: string) => `Variante «${name}» bearbeiten`,
     remove: 'Löschen',
     removeFor: (name: string) => `Variante «${name}» löschen`,
+    removeTitle: (name: string) => `Variante «${name}» löschen?`,
+    removeText: 'Termine mit dieser Variante zeigen danach die Standardvariante ihrer Art.',
     dialogNew: 'Neue Terminvariante',
     dialogEdit: (name: string) => `Terminvariante «${name}»`,
     name: 'Name',
@@ -1973,7 +2036,7 @@ export const TEXTS = {
   driving: {
     section: 'Fahren',
     intro:
-      'Für den Vorschlag der Fahrerliste: Kannst du an Spieltage fahren, und wie viele Plätze hat dein Auto?',
+      'Für den Vorschlag der Fahrerliste: Kannst du an Spieltagen fahren, und wie viele Plätze hat dein Auto?',
     planSection: 'Wer kann fahren',
     planIntro: 'Diese Angaben nutzt «Vorschlag erarbeiten» in der Fahrerliste eines Spieltags.',
     canDrive: 'Kann fahren',
@@ -1999,6 +2062,11 @@ export const TEXTS = {
     notFound: 'Diese Seite gibt es nicht.',
     toStartPage: 'Zur Startseite',
     loadError: 'Das hat nicht geklappt. Bitte versuche es nochmals.',
+    /** Loading failed because the device has no connection (status 0, E-172) */
+    offline: 'Keine Verbindung zum Internet. Sobald du wieder online bist, versuche es nochmals.',
+    retry: 'Nochmals versuchen',
+    /** On a save button for a moment after saving (E-175) */
+    saved: 'Gespeichert',
     back: 'Zurück',
     cancel: 'Abbrechen',
   },

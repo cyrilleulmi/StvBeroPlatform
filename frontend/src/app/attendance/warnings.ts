@@ -21,7 +21,7 @@ export function warningText(w: Warning, calledUp: boolean, withTeam: boolean): s
     case 'MATCH_MISSING':
       return t.matchMissing(w.count);
     default:
-      text = t.line(w.groupName ?? '', w.count);
+      text = t.line(w.groupName ?? '', w.count, verb);
   }
   return withTeam ? t.withTeam(w.team.name, text) : text;
 }

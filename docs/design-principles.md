@@ -134,7 +134,7 @@ Rules:
 - Every theme sets all color tokens of the table above and the 18 tokens of the event variants (`--tag-*`). Components use only the tokens, never fixed colors.
 - The meaning of the tokens stays: `primary` main action and «dabei», `coral` cancellation and «nicht dabei» (reddish), `mustard` «vielleicht» (yellowish), `blue` coaches. `primary` is never red, orange or yellow.
 - Contrast at least 4.5:1 (WCAG AA) for text and accent colors on `bg`, `surface`, `board` and the `*-soft` areas, and for `on-primary` on `primary`. Control boundaries at least 3:1.
-- «Dunkel» applies regardless of the system setting. The choice is stored in the browser (`localStorage`, key `stv-theme`), not in the account. A stored value that no longer exists falls back to «System», without an error: the German values from before F-11 (`hell`, `duene`) and the themes removed by E-90 (`dune`, `github-dark`). They are not migrated.
+- «Dunkel» applies regardless of the system setting. The choice is stored in the browser (`localStorage`, key `stv-theme`), not in the account. A stored value that no longer exists falls back to «Hell» (E-100), without an error: the German values from before F-11 (`hell`, `duene`) and the themes removed by E-90 (`dune`, `github-dark`). They are not migrated.
 - The color of the browser or status bar follows the theme (`meta[name="theme-color"]`, `manifest.webmanifest`).
 - In the switcher, each choice is shown in its own colors (background, font and the four accent colors as dots).
 - Another theme needs: a block `[data-theme='<id>']` in `styles.css`, an entry in `theme.service.ts`, in the inline script of `index.html` and in the switcher (`pages/profile/profile.ts`), and a test in `e2e/tests/themes.spec.ts`.

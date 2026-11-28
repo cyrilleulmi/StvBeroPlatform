@@ -19,6 +19,7 @@ import { fieldErrorsOf, errorStatus, errorText } from '../../core/error-text';
 import { FEATURES } from '../../core/features';
 import { teamRoleText, name } from '../../core/format';
 import { FeedbackService } from '../../core/feedback.service';
+import { SavedFlash, SavedLabel } from '../../core/saved-label';
 import { TEXTS } from '../../core/texts';
 import { yearOf } from '../../core/time';
 import { PersonDuplicates, birthYearError, findDuplicates } from './person-duplicates';
@@ -33,7 +34,7 @@ type Field = 'firstName' | 'lastName' | 'email';
 @Component({
   selector: 'app-person-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, PersonDuplicates, ConfirmDialog],
+  imports: [ReactiveFormsModule, RouterLink, PersonDuplicates, ConfirmDialog, SavedLabel],
   template: `
     <div class="header">
       <a class="back" routerLink="/verwaltung/personen">{{ texts.people.all }}</a>
@@ -137,7 +138,7 @@ type Field = 'firstName' | 'lastName' | 'email';
             [disabled]="saving()"
             [attr.aria-busy]="saving() ? 'true' : null"
           >
-            {{ texts.people.save }}
+            <app-saved-label [label]="texts.people.save" [saved]="savedFlash.shown()" />
           </button>
         </form>
         @if (canDelete()) {
@@ -197,6 +198,8 @@ export class PersonForm {
   private readonly feedback = inject(FeedbackService);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
+  /** The button reads «Gespeichert» for a moment (E-175). */
+  protected readonly savedFlash = new SavedFlash();
   protected readonly teamRole = teamRoleText;
 
   /** Route `/verwaltung/personen/:personId`; missing for «neu». */
@@ -296,10 +299,9 @@ export class PersonForm {
     this.error.set(null);
     const f = this.form.getRawValue();
     const error: Record<string, string> = {};
-    if (!f.firstName.trim()) error['firstName'] = TEXTS.people.required('einen Vornamen');
-    if (!f.lastName.trim()) error['lastName'] = TEXTS.people.required('einen Nachnamen');
-    if (this.form.controls.email.invalid)
-      error['email'] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
+    if (!f.firstName.trim()) error['firstName'] = TEXTS.people.firstNameRequired;
+    if (!f.lastName.trim()) error['lastName'] = TEXTS.people.lastNameRequired;
+    if (this.form.controls.email.invalid) error['email'] = TEXTS.people.emailInvalid;
     const year = String(f.birthYear ?? '').trim();
     const yearError = birthYearError(year, this.maxBirthYear());
     if (yearError) error['birthYear'] = yearError;
@@ -322,6 +324,7 @@ export class PersonForm {
       this.success.set(TEXTS.people.saved);
       await this.load(id);
       this.success.set(TEXTS.people.saved);
+      this.savedFlash.show();
       if (id === this.auth.me()?.id) {
         await this.auth.load();
       }
@@ -385,6 +388,7 @@ export class PersonForm {
       title: TEXTS.people.deleteTitle(name(d)),
       text: TEXTS.people.deleteText(name(d)),
       confirm: TEXTS.people.deleteConfirm,
+      destructive: true,
       action: async () => {
         try {
           await firstValueFrom(this.http.delete(`/api/persons/${d.id}`));

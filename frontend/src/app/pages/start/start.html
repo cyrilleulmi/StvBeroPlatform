@@ -9,7 +9,7 @@
 <section class="upcoming" aria-labelledby="start-events-title" [attr.aria-busy]="eventLoading() ? 'true' : null">
   <h2 id="start-events-title" class="visually-hidden">{{ texts.start.eventsTitle }}</h2>
   @if (eventError(); as message) {
-    <p class="message-error" role="alert">{{ message }}</p>
+    <app-load-error [message]="message" (retry)="loadEvents()" />
   } @else if (eventLoading()) {
     <p class="empty card">{{ texts.common.loading }}</p>
   } @else if (shown().events.length === 0) {
@@ -92,7 +92,7 @@
 <section class="tiles" aria-labelledby="tiles-title" [attr.aria-busy]="loading() ? 'true' : null">
   <h2 id="tiles-title">{{ texts.start.tilesTitle }}</h2>
   @if (error(); as message) {
-    <p class="message-error" role="alert">{{ message }}</p>
+    <app-load-error [message]="message" (retry)="loadTiles()" />
   } @else if (loading()) {
     <p class="empty">{{ texts.common.loading }}</p>
   } @else if (tiles().length === 0) {

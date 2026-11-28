@@ -322,7 +322,8 @@ test('F-03 K7 S13 TER-06: A cancelled event is recognizable, with reason', async
   await card(page, T03).getByRole('link').click();
   await expect(page).toHaveURL(`/termine/${T03}`);
   await expect(page.getByTestId('event-status')).toContainText('Abgesagt: Halle besetzt');
-  await expect(page.getByTestId('event-status')).toContainText('Antworten ist nicht mehr möglich.');
+  // Said once, in «Meine Antwort», not again in the status (B16)
+  await expect(page.getByTestId('my-response')).toContainText('Antworten sind nicht mehr möglich.');
   await expect(page.getByRole('link', { name: 'Termin bearbeiten' })).toHaveCount(0);
   await checkAccessibility(page);
 });

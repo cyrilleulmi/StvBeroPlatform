@@ -248,6 +248,7 @@ export class TeamAdmin {
       title: t.removeTitle(name(m.person)),
       text: t.removeText(name(m.person), this.team()?.name ?? ''),
       confirm: t.removeConfirm,
+      destructive: true,
       action: () => this.takeOut(m),
     });
   }

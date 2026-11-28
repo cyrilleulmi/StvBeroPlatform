@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { PersonStatistics } from '../api/types';
@@ -16,6 +17,7 @@ import { responseKey } from '../attendance/response';
 import { clockTime, eventDate, yearOf } from '../core/time';
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
+import { LoadError } from '../core/load-error';
 import { date, name } from '../core/format';
 import { TEXTS } from '../core/texts';
 import { COLUMNS, apiParams, playerValue } from './statistics-common';
@@ -29,7 +31,7 @@ import { StatisticsFilter } from './statistics-filter';
 @Component({
   selector: 'app-person-statistics',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, StatisticsFilter],
+  imports: [RouterLink, LoadError, StatisticsFilter],
   template: `
     <div class="header">
       @if (own()) {
@@ -51,7 +53,11 @@ import { StatisticsFilter } from './statistics-filter';
       }
     </div>
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      <app-load-error
+        [message]="message"
+        [retryable]="message !== texts.statistics.personNotPlaying"
+        (retry)="attempt.update((n) => n + 1)"
+      />
     }
     @if (data(); as d) {
       @if (d.teams.length > 0) {
@@ -209,6 +215,8 @@ import { StatisticsFilter } from './statistics-filter';
 })
 export class PersonStatisticsPage {
   private readonly http = inject(HttpClient);
+  /** The browser title names the loaded one (F14). */
+  private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
   protected readonly t = TEXTS.statistics;
@@ -233,6 +241,8 @@ export class PersonStatisticsPage {
   protected readonly data = signal<PersonStatistics | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** «Nochmals versuchen» loads the same statistics again (E-172). */
+  protected readonly attempt = signal(0);
   protected readonly own = computed(() => !this.personId());
   private readonly year = computed(() => yearOf(this.auth.me()?.now));
 
@@ -251,6 +261,7 @@ export class PersonStatisticsPage {
     effect(() => {
       const person = this.personId() ?? this.myId();
       const params = apiParams(this.team(), this.from(), this.to(), this.type());
+      this.attempt();
       untracked(() => void this.load(person, params));
     });
   }
@@ -271,7 +282,11 @@ export class PersonStatisticsPage {
       const data = await firstValueFrom(
         this.http.get<PersonStatistics>(`/api/statistics/persons/${person}`, { params }),
       );
-      if (nr === this.request) this.data.set(data);
+      if (nr === this.request) {
+        this.data.set(data);
+        // «Meine Statistik» stays; someone else's statistics carry her name (F14)
+        if (this.personId()) this.pageTitle.setTitle(TEXTS.pageTitles.of(name(data.person)));
+      }
     } catch (e) {
       if (nr === this.request) {
         this.data.set(null);

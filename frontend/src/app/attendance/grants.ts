@@ -56,7 +56,9 @@ import { showModal } from '../core/dialog';
               }
             </ul>
           } @else {
-            <p class="secondary-text" data-testid="grants-empty">{{ t.none }}</p>
+            <p class="secondary-text" data-testid="grants-empty">
+              {{ kind() === 'series' ? t.noneSeries : t.none }}
+            </p>
           }
           @if (d.canManage && editable()) {
             <button

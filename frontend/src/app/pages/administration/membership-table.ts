@@ -534,8 +534,8 @@ const key = (personId: string, teamId: string) => `${personId}|${teamId}`;
     .toggle {
       display: inline-grid;
       place-items: center;
-      width: 44px;
-      height: 40px;
+      width: var(--touch);
+      height: var(--touch);
       padding: 0;
       border-radius: var(--radius-icon);
       border: 1.5px dashed var(--border);
@@ -545,9 +545,11 @@ const key = (personId: string, teamId: string) => `${personId}|${teamId}`;
       cursor: pointer;
       vertical-align: middle;
     }
-    .toggle:hover:not(:disabled)[data-role='none'] {
-      border-color: var(--primary);
-      background: var(--primary-soft);
+    @media (hover: hover) {
+      .toggle:hover:not(:disabled)[data-role='none'] {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
     }
     .toggle[data-role='PLAYER'] {
       border: 0;
@@ -567,10 +569,9 @@ const key = (personId: string, teamId: string) => `${personId}|${teamId}`;
       border-radius: 5px;
       font-size: 11px;
       cursor: default;
-      margin-left: 8px;
     }
-    .toggle.small:first-child {
-      margin-left: 0;
+    .toggle.small + .toggle.small {
+      margin-left: 8px;
     }
     .legend {
       margin: 0;
@@ -929,6 +930,7 @@ export class MembershipTable {
       title: this.t.bulkRemoveTitle(people.length, target.name),
       text: this.t.bulkRemoveText,
       confirm: this.t.bulkRemoveConfirm,
+      destructive: true,
       action: () =>
         this.batch({ remove: people.map((r) => ({ teamId: target.id, personId: r.person.id })) }, (result) =>
           this.t.bulkRemoved(result.removed, target.name),

@@ -1,9 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TEXTS } from './texts';
 
-/** Displayable text for an error from the backend (Problem Details, field `detail`). */
+/**
+ * Displayable text for an error from the backend (Problem Details, field `detail`). No answer at all (status 0:
+ * the device is offline or the network failed) has its own sentence (E-172).
+ */
 export function errorText(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
+    if (error.status === 0) {
+      return TEXTS.common.offline;
+    }
     if (error.status === 403) {
       return TEXTS.common.noPermission;
     }

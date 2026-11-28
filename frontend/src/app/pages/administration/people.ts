@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import type { Person } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
+import { LoadError } from '../../core/load-error';
 import { FeedbackService } from '../../core/feedback.service';
 import { name } from '../../core/format';
 import { Icon } from '../../core/icon';
@@ -26,7 +27,7 @@ import { TEXTS } from '../../core/texts';
 @Component({
   selector: 'app-people',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, LoadError],
   template: `
     <div class="header">
       <a class="back" routerLink="/verwaltung">{{ texts.administration.toAdministration }}</a>
@@ -56,34 +57,36 @@ import { TEXTS } from '../../core/texts';
         <p class="message-success" role="status">{{ message }}</p>
       }
       @if (error(); as message) {
-        <p class="message-error" role="alert">{{ message }}</p>
+        <app-load-error [message]="message" (retry)="load(searchQuery())" />
       }
-      <section class="list-section" aria-labelledby="people-list" [attr.aria-busy]="loading() ? 'true' : null">
-        <h2 id="people-list" class="visually-hidden">{{ texts.people.title }}</h2>
-        <p class="secondary-text count-line" data-testid="people-count">{{ countText() }}</p>
-        <div class="card links">
-          @if (loading() && people().length === 0) {
-            <p class="empty">{{ texts.common.loading }}</p>
-          } @else if (people().length === 0) {
-            <p class="empty">{{ texts.people.empty }}</p>
-          } @else {
-            <ul class="list" [attr.aria-label]="texts.people.title">
-              @for (p of people(); track p.id) {
-                <li [attr.data-testid]="'person-' + p.id">
-                  <a class="row-link" [routerLink]="['/verwaltung/personen', p.id]">
-                    <span class="icon-field"><app-icon name="user" [size]="20" /></span>
-                    <span class="row-title">{{ name(p) }}</span>
-                    @if (p.admin) {
-                      <span class="chip" data-kind="admin">{{ texts.people.admin }}</span>
-                    }
-                    <app-icon name="chevron-right" [size]="20" />
-                  </a>
-                </li>
-              }
-            </ul>
-          }
-        </div>
-      </section>
+      @if (!error() || people().length > 0) {
+        <section class="list-section" aria-labelledby="people-list" [attr.aria-busy]="loading() ? 'true' : null">
+          <h2 id="people-list" class="visually-hidden">{{ texts.people.title }}</h2>
+          <p class="secondary-text count-line" data-testid="people-count">{{ countText() }}</p>
+          <div class="card links">
+            @if (loading() && people().length === 0) {
+              <p class="empty">{{ texts.common.loading }}</p>
+            } @else if (people().length === 0) {
+              <p class="empty">{{ texts.people.empty }}</p>
+            } @else {
+              <ul class="list" [attr.aria-label]="texts.people.title">
+                @for (p of people(); track p.id) {
+                  <li [attr.data-testid]="'person-' + p.id">
+                    <a class="row-link" [routerLink]="['/verwaltung/personen', p.id]">
+                      <span class="icon-field"><app-icon name="user" [size]="20" /></span>
+                      <span class="row-title">{{ name(p) }}</span>
+                      @if (p.admin) {
+                        <span class="chip" data-kind="admin">{{ texts.people.admin }}</span>
+                      }
+                      <app-icon name="chevron-right" [size]="20" />
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      }
     }
   `,
   styleUrls: ['../page.css', '../rows.css'],
@@ -190,7 +193,7 @@ export class People {
     });
   }
 
-  private async load(searchQuery: string | undefined): Promise<void> {
+  protected async load(searchQuery: string | undefined): Promise<void> {
     const nr = ++this.request;
     this.loading.set(true);
     try {

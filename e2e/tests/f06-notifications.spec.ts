@@ -209,7 +209,7 @@ test('E-156 BEN-04: The reason asked before the decline is in the notification o
   // Nothing is saved before the answer in the dialog
   await expect(page.getByTestId('my-response')).not.toHaveAttribute('data-response', 'DECLINED');
   await dialog.getByRole('textbox', { name: 'Grund (freiwillig)' }).fill('Krank');
-  await dialog.getByRole('button', { name: 'Abmelden' }).click();
+  await dialog.getByRole('button', { name: 'Nicht dabei speichern' }).click();
   await expect(page.getByTestId('my-response')).toHaveAttribute('data-response', 'DECLINED');
 
   const created = await newNotifications(request, 'CALLED_UP_PLAYER_DECLINED', T05);

@@ -2,28 +2,37 @@ import { Routes } from '@angular/router';
 import { environment } from '../environments/environment';
 import { authGuard } from './core/auth.guard';
 import { noSeasonGuard } from './core/no-season.guard';
+import { Unreachable } from './pages/unreachable/unreachable';
 import { Shell } from './shell/shell';
+import { TEXTS } from './core/texts';
 
-const title = (page: string) => `${page} · STV Bero`;
+const page = TEXTS.pageTitles;
+const title = page.of;
 
 /** Routes according to docs/ui/navigation.md. */
 export const routes: Routes = [
   {
     path: 'anmelden',
-    title: title('Anmelden'),
+    title: title(page.login),
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
     path: 'keine-saison',
-    title: title('Keine aktuelle Saison'),
+    title: title(page.noSeason),
     canActivate: [noSeasonGuard],
     loadComponent: () => import('./pages/no-season/no-season').then((m) => m.NoSeason),
+  },
+  {
+    // Eager, not lazy: it must open when the backend or a part of the app cannot be loaded (E-171)
+    path: 'nicht-erreichbar',
+    title: title(page.unreachable),
+    component: Unreachable,
   },
   ...(environment.testMode
     ? [
         {
           path: 'dev-login',
-          title: title('Testmodus'),
+          title: title(page.testMode),
           loadComponent: () => import('./pages/dev-login/dev-login').then((m) => m.DevLogin),
         },
       ]
@@ -36,12 +45,12 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: title('Start'),
+        title: title(page.start),
         loadComponent: () => import('./pages/start/start').then((m) => m.Start),
       },
       {
         path: 'termine/ueberarbeiten',
-        title: title('Termine überarbeiten'),
+        title: title(page.reworkEvents),
         loadComponent: () =>
           import('./pages/administration/events-rework').then((m) => m.EventsRework),
       },
@@ -61,81 +70,81 @@ export const routes: Routes = [
       },
       {
         path: 'fahrten',
-        title: title('Fahrten'),
+        title: title(page.trips),
         loadComponent: () => import('./drivers/trips').then((m) => m.TripsPage),
       },
       {
         path: 'fahrerliste',
-        title: title('Fahrerliste'),
+        title: title(page.driverPlan),
         loadComponent: () => import('./drivers/driver-plan-entry').then((m) => m.DriverPlanEntry),
       },
       {
         path: 'swissunihockey',
-        title: title('swiss unihockey'),
+        title: title(page.swissUnihockey),
         loadComponent: () =>
           import('./swissunihockey/swiss-unihockey').then((m) => m.SwissUnihockeyPage),
       },
       {
         path: 'teams',
-        title: title('Teams'),
+        title: title(page.teams),
         loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams),
       },
       {
         path: 'teams/:teamId',
-        title: title('Team'),
+        title: title(page.team),
         loadComponent: () => import('./pages/teams/team').then((m) => m.Team),
       },
       {
         path: 'teams/:teamId/linien',
-        title: title('Linien'),
+        title: title(page.lines),
         loadComponent: () => import('./pages/teams/lines').then((m) => m.Lines),
       },
       {
         path: 'teams/:teamId/fahrerliste',
-        title: title('Fahrerliste'),
+        title: title(page.driverPlan),
         loadComponent: () => import('./drivers/driver-plan').then((m) => m.DriverPlanPage),
       },
       {
         path: 'teams/:teamId/liga',
-        title: title('Liga'),
+        title: title(page.league),
         loadComponent: () => import('./swissunihockey/league').then((m) => m.League),
       },
       {
         path: 'benachrichtigungen',
-        title: title('Benachrichtigungen'),
+        title: title(page.notifications),
         loadComponent: () => import('./notifications/notifications').then((m) => m.Notifications),
       },
       {
         path: 'profil',
-        title: title('Profil'),
+        title: title(page.profile),
         loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
       },
       {
         path: 'profil/abwesenheiten',
-        title: title('Abwesenheiten'),
+        title: title(page.absences),
         loadComponent: () => import('./attendance/absences').then((m) => m.AbsencesPage),
       },
       {
         path: 'profil/benachrichtigungen',
-        title: title('Benachrichtigungen'),
+        title: title(page.notifications),
         loadComponent: () =>
           import('./pages/profile/profile-notifications').then((m) => m.ProfileNotificationsPage),
       },
       {
         path: 'profil/kalender',
-        title: title('Kalender abonnieren'),
+        title: title(page.calendarSubscription),
         loadComponent: () =>
           import('./pages/profile/profile-calendar').then((m) => m.ProfileCalendarPage),
       },
       {
         path: 'profil/fahren',
-        title: title('Fahren'),
+        title: title(page.driving),
         loadComponent: () =>
           import('./pages/profile/profile-driving').then((m) => m.ProfileDrivingPage),
       },
       {
         path: 'profil/statistik',
-        title: title('Meine Statistik'),
+        title: title(page.myStatistics),
         loadComponent: () =>
           import('./statistics/person-statistics').then((m) => m.PersonStatisticsPage),
       },
@@ -148,7 +157,7 @@ export const routes: Routes = [
       },
       {
         path: '**',
-        title: title('Nicht gefunden'),
+        title: title(page.notFound),
         loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),
       },
     ],
