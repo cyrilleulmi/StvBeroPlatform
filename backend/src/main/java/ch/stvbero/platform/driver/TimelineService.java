@@ -202,8 +202,10 @@ public class TimelineService implements MatchDayTimes.Source {
         }
         if (event.meetingPointLocation == null || event.meetingPointLocation.isBlank()) {
             hints.add(TimelineDto.Hint.MEETING_POINT_MISSING);
+        } else if (event.location == null || event.location.name == null) {
+            hints.add(TimelineDto.Hint.VENUE_MISSING);
         } else if (drive == null && event.status != EventStatus.CANCELLED) {
-            hints.add(TimelineDto.Hint.DRIVE_TIME_UNKNOWN);
+            hints.add(TimelineRules.driveHint(route.map(Routes.Stored::status).orElse(null)));
         }
         if (plan.arrivesLate()) {
             hints.add(TimelineDto.Hint.ARRIVES_LATE);
