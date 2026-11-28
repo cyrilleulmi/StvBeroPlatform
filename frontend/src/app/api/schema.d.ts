@@ -2685,7 +2685,7 @@ export interface components {
             to: string;
             /** @description Teams to choose from: own teams, for coaches and admins all teams of the current season */
             teams: components["schemas"]["CalendarTeam"][];
-            /** @description Teams shown without a choice: coaches their coached teams, everyone else all own teams (KAL-03, KAL-04) */
+            /** @description Teams shown without a choice: all own teams, an admin without a team all teams (KAL-03, KAL-04, E-157) */
             defaultTeamIds: string[];
             /** @description Teams shown now */
             teamIds: string[];

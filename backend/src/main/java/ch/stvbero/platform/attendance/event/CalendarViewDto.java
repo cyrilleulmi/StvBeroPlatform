@@ -17,7 +17,7 @@ import java.util.UUID;
 public record CalendarViewDto(LocalDate from, LocalDate to,
                               @Schema(description = "Teams to choose from: own teams, for coaches and admins all teams of the current season")
                               List<Team> teams,
-                              @Schema(description = "Teams shown without a choice: coaches their coached teams, everyone else all own teams (KAL-03, KAL-04)")
+                              @Schema(description = "Teams shown without a choice: all own teams, an admin without a team all teams (KAL-03, KAL-04, E-157)")
                               List<UUID> defaultTeamIds,
                               @Schema(description = "Teams shown now")
                               List<UUID> teamIds,

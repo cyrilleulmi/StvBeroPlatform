@@ -41,10 +41,12 @@ class CalendarRulesTest {
     }
 
     @Test
-    void kal04CoachStartsWithHerCoachedTeams() {
+    void kal04CoachStartsWithAllHerTeams() {
         Map<UUID, TeamRole> petra = new LinkedHashMap<>();
         petra.put(T1, TeamRole.COACH);
         petra.put(T2, TeamRole.PLAYER);
+        assertEquals(List.of(T1, T2), CalendarRules.defaults(petra, false, ALL));
+        // The switch of E-157 brings back the start with the coached teams only
         assertEquals(List.of(T1), CalendarRules.defaults(petra, true, ALL));
     }
 
