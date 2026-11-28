@@ -150,4 +150,22 @@ class SeriesPlanTest {
         post(login("petra"), "/api/series/" + SERIES_2 + "/end", "{}").statusCode(400);
         assertFalse(upcoming(anna) == 0);
     }
+
+    @Test
+    void e162APracticeLaterTodaySurvivesAnEarlierSeriesTime() {
+        String petra = login("petra");
+        // Thu 19.11.2026 10:00: event 02 tonight at 19:00 has Anna's response
+        given().contentType(ContentType.JSON).body("{\"now\":\"2026-11-19T10:00:00+01:00\"}").put("/api/test/clock")
+                .then().statusCode(204);
+        JsonPath preview = post(petra, "/api/series/" + SERIES_2 + "/preview", input("THURSDAY", "09:00", "10:30"))
+                .statusCode(200).extract().jsonPath();
+        assertEquals(0, preview.getInt("cancelled"));
+        assertTrue(preview.getInt("keptAsTheyAre") >= 1);
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body(input("THURSDAY", "09:00", "10:30"))
+                .put("/api/series/" + SERIES_2).then().statusCode(200);
+        JsonPath tonight = given().cookie("stv_session", petra).get("/api/events/40000000-0000-4000-8000-000000000002")
+                .then().statusCode(200).extract().jsonPath();
+        assertEquals("PLANNED", tonight.getString("status"));
+        assertTrue(tonight.getString("start").startsWith("2026-11-19T19:00"));
+    }
 }

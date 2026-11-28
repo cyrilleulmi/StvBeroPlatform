@@ -170,4 +170,18 @@ class EventRulesTest {
         assertEquals(new CountsDto(2, 1, 0, 3), EventRules.count(List.of(ResponseStatus.ATTENDING, ResponseStatus.PENDING,
                 ResponseStatus.DECLINED, ResponseStatus.ATTENDING, ResponseStatus.PENDING, ResponseStatus.PENDING)));
     }
+
+    @Test
+    void e162APracticeLaterTodayIsLeftAloneWhenItsNewTimeHasPassed() {
+        LocalDate today = LocalDate.of(2026, 11, 16);
+        Instant now = EventRules.instant(today, LocalTime.of(10, 0));
+        Instant tonight = EventRules.instant(today, LocalTime.of(18, 30));
+        // Moved to 09:00: already over today, so the practice tonight stays as it is
+        assertFalse(EventRules.followsSeriesChange(tonight, today, LocalTime.of(9, 0), now));
+        // Moved to 19:00: still ahead, the practice takes it over
+        assertTrue(EventRules.followsSeriesChange(tonight, today, LocalTime.of(19, 0), now));
+        // A practice that has already started never changes
+        assertFalse(EventRules.followsSeriesChange(EventRules.instant(today, LocalTime.of(9, 30)), today,
+                LocalTime.of(19, 0), now));
+    }
 }

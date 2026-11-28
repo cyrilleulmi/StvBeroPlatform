@@ -219,6 +219,15 @@ public final class EventRules {
     }
 
     /**
+     * An upcoming event of the series takes part in a change of the series (TER-08) only while the new start on its
+     * day is still ahead. A practice later today whose new time has already passed stays as it is: it is neither
+     * moved into the past nor cancelled (E-162).
+     */
+    public static boolean followsSeriesChange(Instant eventStart, LocalDate day, LocalTime newStart, Instant now) {
+        return eventStart.isAfter(now) && instant(day, newStart).isAfter(now);
+    }
+
+    /**
      * Sync after a change of the series (TER-08). Only future dates are considered.
      * Individually changed or cancelled events stay as they are (TER-06). A date that already has an event
      * (even a cancelled one) does not get a second one.

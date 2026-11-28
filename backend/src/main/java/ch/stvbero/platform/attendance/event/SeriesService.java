@@ -92,7 +92,7 @@ public class SeriesService {
         Map<LocalDate, EventRules.Existing> future = new HashMap<>();
         for (Event event : SeriesEvents.of(s)) {
             all.put(event.seriesDate, event);
-            if (event.start.isAfter(now)) {
+            if (EventRules.followsSeriesChange(event.start, event.seriesDate, s.startTime, now)) {
                 future.put(event.seriesDate, new EventRules.Existing(event.status == EventStatus.PLANNED, event.individuallyChanged));
             }
         }
@@ -199,9 +199,12 @@ public class SeriesService {
         Map<LocalDate, Event> all = new HashMap<>();
         Map<LocalDate, EventRules.Existing> future = new HashMap<>();
         int kept = 0;
+        java.time.LocalTime start = EventRules.time(input.startTime());
         for (Event event : SeriesEvents.of(s)) {
             all.put(event.seriesDate, event);
-            if (event.start.isAfter(now)) {
+            if (event.start.isAfter(now) && !EventRules.followsSeriesChange(event.start, event.seriesDate, start, now)) {
+                kept++;
+            } else if (event.start.isAfter(now)) {
                 boolean planned = event.status == EventStatus.PLANNED;
                 future.put(event.seriesDate, new EventRules.Existing(planned, event.individuallyChanged));
                 if (!planned || event.individuallyChanged) {
@@ -209,7 +212,6 @@ public class SeriesService {
                 }
             }
         }
-        java.time.LocalTime start = EventRules.time(input.startTime());
         List<LocalDate> target = EventRules.dates(input.weekday().day, input.validFrom(),
                         EventRules.seriesCap(input.validUntil(), today()), s.exceptionPeriods()).stream()
                 .filter(day -> EventRules.instant(day, start).isAfter(now))
