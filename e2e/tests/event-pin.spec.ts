@@ -86,8 +86,9 @@ test('TER-26: a pinned event that is cancelled leaves the start page', async ({ 
   await page.goto('/');
   await expect(page.getByTestId('start-events')).toBeVisible();
   await expect(page.getByTestId(`start-pinned-${T06}`)).toHaveCount(0);
-  // The event page keeps the marker but offers no action any more
+  // The event page no longer says «Angeheftet» (E-160) and offers no action any more
   await page.goto(`/termine/${T06}`);
-  await expect(page.getByTestId('event-pinned')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Teamessen' })).toBeVisible();
+  await expect(page.getByTestId('event-pinned')).toHaveCount(0);
   await expect(page.getByTestId('event-pin')).toHaveCount(0);
 });

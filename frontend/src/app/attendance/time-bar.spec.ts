@@ -18,6 +18,13 @@ describe('timeBar (E-124, E-125)', () => {
     expect(bar?.crowded).toBe(false);
   });
 
+  it('names the day of the end of an event over several days (E-158)', () => {
+    const camp = timeBar({ type: 'OTHER', start: '2026-11-20T18:00:00+01:00', end: day('14:00') });
+    expect(camp?.labels.map((l) => l.time)).toEqual(['18:00', 'So 14:00']);
+    const late = timeBar({ type: 'OTHER', start: day('22:00'), end: '2026-11-23T00:00:00+01:00' });
+    expect(late?.labels.map((l) => l.time)).toEqual(['22:00', '00:00']);
+  });
+
   it('hatches the pre-training before the practice', () => {
     const bar = timeBar({
       type: 'PRACTICE',

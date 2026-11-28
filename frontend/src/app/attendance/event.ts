@@ -29,7 +29,8 @@ import { EventLineupsSection } from './event-lineups';
 import { OverviewSection } from './overview';
 import { PinAction, PinnedChip } from './pin';
 import { PreTrainingDisplay } from './pre-training';
-import { yearOf, eventDate, clockTime } from '../core/time';
+import { yearOf, eventDate, clockTime, periodText } from '../core/time';
+import { pinnedNow, teamsLine } from './event-markers';
 
 /** Sections of a match day if the variant names none; «Anmeldungen» first (VAR-07). */
 const DEFAULT_SECTIONS: EventSection[] = [
@@ -74,14 +75,14 @@ const DEFAULT_SECTIONS: EventSection[] = [
         <p class="secondary-text">
           <span class="when">{{ date(t.start) }} · {{ period() }}</span> · {{ teams() }}
         </p>
-        @if (t.variant || t.pinned) {
+        @if (t.variant || pinnedNow()) {
           <p class="chips">
             @if (t.variant; as v) {
               <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{
                 v.name
               }}</span>
             }
-            @if (t.pinned) {
+            @if (pinnedNow()) {
               <app-pinned-chip [title]="texts.events.pinnedNote" />
             }
           </p>
@@ -369,7 +370,13 @@ export class EventPage {
 
   protected readonly period = computed(() => {
     const t = this.event();
-    return t ? TEXTS.events.period(clockTime(t.start), clockTime(t.end)) : '';
+    return t ? periodText(t.start, t.end) : '';
+  });
+
+  /** «Angeheftet» only while it is true: planned and not over (TER-26, E-160). */
+  protected readonly pinnedNow = computed(() => {
+    const t = this.event();
+    return !!t && pinnedNow(t, this.auth.me()?.now);
   });
 
   /** Sections in the order of the event variant (VAR-07); «Angaben» is always among them. */
@@ -422,12 +429,7 @@ export class EventPage {
   /** Teams of the event; the ones invited without obligation are named as such (TER-17). */
   protected readonly teams = computed(() => {
     const t = this.event();
-    const optional = t?.optionalTeamIds ?? [];
-    return TEXTS.events.joinTeams(
-      (t?.teams ?? []).map((x) =>
-        optional.includes(x.id) ? TEXTS.participation.optionalTeam(x.name) : x.name,
-      ),
-    );
+    return t ? teamsLine(t) : '';
   });
 
   constructor() {

@@ -1348,6 +1348,8 @@ export const TEXTS = {
     absent: (reason: string) => `Du bist abwesend: ${reason}`,
     absentShort: 'abwesend',
     shown: (teams: string) => `Angezeigt: ${teams}`,
+    /** An event over several days, on the days after its first (E-158): «bis 14:00», «bis So 14:00» */
+    until: (time: string) => `bis ${time}`,
   },
   /** ABS */
   absences: {

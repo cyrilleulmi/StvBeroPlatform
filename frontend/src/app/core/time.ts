@@ -126,6 +126,33 @@ export function dayKey(iso: string): string {
   return `${t.year}-${two(t.month)}-${two(t.day)}`;
 }
 
+/**
+ * Day of the last moment of a period (calendar view, KAL): an event that ends at midnight does not touch the next
+ * day. Never before the day of the start.
+ */
+export function lastDayKey(startIso: string, endIso: string): string {
+  const last = Math.max(Date.parse(startIso), Date.parse(endIso) - 1);
+  return dayKey(new Date(last).toISOString());
+}
+
+/** Seven days or more between start and end: the end names its date, a weekday alone would be ambiguous. */
+const WEEK = 7 * 86_400_000;
+
+/**
+ * When an event takes place: «18:30–20:00» on one day. An event that ends on another day (over midnight, a weekend)
+ * names the day of the end, and so of the start too (E-158): «Fr 18:00 – So 14:00»; a week or more apart with the
+ * dates, «Fr 27.11. 18:00 – Sa 05.12. 14:00». Ending at midnight stays on the day: «22:00–00:00».
+ */
+export function periodText(startIso: string, endIso: string): string {
+  const from = clockTime(startIso);
+  const to = clockTime(endIso);
+  if (lastDayKey(startIso, endIso) === dayKey(startIso)) return `${from}–${to}`;
+  if (Date.parse(endIso) - Date.parse(startIso) >= WEEK) {
+    return `${eventDate(startIso, null)} ${from} – ${eventDate(endIso, null)} ${to}`;
+  }
+  return `${weekday(parts(startIso))} ${from} – ${weekday(parts(endIso))} ${to}`;
+}
+
 /** «November 2026» for a month key «2026-11». */
 export function monthName(key: string): string {
   const [year, m] = key.split('-').map(Number);

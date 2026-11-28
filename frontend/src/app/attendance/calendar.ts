@@ -17,7 +17,8 @@ import { errorText } from '../core/error-text';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
 import { isDayKey, isMonthKey, monthGrid, shiftMonth } from './calendar-dates';
-import { clockTime, dayKey, dayLabel, monthName, yearOf } from '../core/time';
+import { clockTime, dayKey, dayLabel, monthName, periodText, yearOf } from '../core/time';
+import { entryTime, eventsByDay } from './calendar-entries';
 
 interface Day {
   key: string;
@@ -33,8 +34,8 @@ const VISIBLE_PER_DAY = 3;
 
 /**
  * Calendar view (KAL): a month grid with the events of the chosen teams and the own absences, and below it the
- * events of the chosen day. A player in several teams sees them together; coaches start with the teams they
- * coach and, like admins, may show all teams. Month, day and teams are in the URL (`?monat=2026-11&tag=2026-11-17
+ * events of the chosen day. Everyone starts with all own teams together (E-157); coaches, like admins, may show
+ * all teams. Month, day and teams are in the URL (`?monat=2026-11&tag=2026-11-17
  * &teams=<id>,<id>&alle=ja`, docs/testability.md rule 5).
  */
 @Component({
@@ -198,7 +199,7 @@ const VISIBLE_PER_DAY = 3;
                             [attr.data-response]="isMember(t) ? t.myResponse.status : null"
                           >
                             <span class="entry-dot"></span>
-                            <span class="entry-text">{{ time(t.start) }} {{ t.title }}</span>
+                            <span class="entry-text">{{ entryTime(t, day.key) }} {{ t.title }}</span>
                           </span>
                         }
                         @if (day.events.length > visible) {
@@ -236,22 +237,28 @@ const VISIBLE_PER_DAY = 3;
               <li
                 [attr.data-testid]="'calendar-event-' + t.id"
                 [attr.data-status]="t.status"
-                [attr.aria-label]="t.title + ' ' + time(t.start)"
+                [attr.aria-label]="t.title + ' ' + entryTime(t, selectedDay())"
               >
                 <a class="row-link agenda-entry" [routerLink]="['/termine', t.id]">
                   <span class="agenda-time" [attr.data-tag]="t.variant?.color">{{
-                    time(t.start)
+                    entryTime(t, selectedDay())
                   }}</span>
                   <span class="agenda-content">
                     <span class="row-title" [class.struck-through]="t.status === 'CANCELLED'">{{
                       t.title
                     }}</span>
                     <span class="secondary-text">
-                      {{ texts.events.period(time(t.start), time(t.end)) }}
+                      {{ period(t) }}
                       @if (t.location) {
                         · {{ t.location.name }}
                       }
                     </span>
+                    @if (t.preTraining; as pre) {
+                      <span class="secondary-text" data-testid="calendar-pre-training"
+                        >{{ texts.preTraining.label }}
+                        {{ texts.preTraining.fact(time(pre.start), pre.title) }}</span
+                      >
+                    }
                     <span class="secondary-text">{{ teamNames(t) }}</span>
                     <span class="status-row">
                       @if (t.variant; as v) {
@@ -352,16 +359,8 @@ export class CalendarPage {
     );
   });
 
-  private readonly eventsByDay = computed(() => {
-    const map = new Map<string, EventSummary[]>();
-    for (const t of this.data()?.events ?? []) {
-      const key = dayKey(t.start);
-      const list = map.get(key) ?? [];
-      list.push(t);
-      map.set(key, list);
-    }
-    return map;
-  });
+  /** Every event on each day it touches, from its begin with the pre-training (E-158, TER-31). */
+  private readonly eventsByDay = computed(() => eventsByDay(this.data()?.events ?? []));
 
   protected readonly weeks = computed<Day[][]>(() => {
     const month = this.monthKey();
@@ -395,6 +394,16 @@ export class CalendarPage {
       const all = this.allParam() === 'ja';
       untracked(() => void this.load(month, teams, all));
     });
+  }
+
+  /** «20:00» on the first day (with the pre-training), «bis 14:00» on the following ones (E-158). */
+  protected entryTime(t: EventSummary, day: string): string {
+    return entryTime(t, day, this.s.until);
+  }
+
+  /** «18:30–20:00», over several days «Fr 18:00 – So 14:00» (E-158). */
+  protected period(t: EventSummary): string {
+    return periodText(t.start, t.end);
   }
 
   protected dayName(day: Day): string {
