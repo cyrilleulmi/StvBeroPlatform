@@ -28,6 +28,10 @@ public class SeasonService {
     @Inject
     Instance<SeasonCarryOver> carryOvers;
 
+    /** The modules that react to a new current season (e.g. series that still run, E-161). */
+    @Inject
+    Instance<SeasonListener> listeners;
+
     /** All seasons, newest first. */
     public List<SeasonDto> list() {
         Season current = Season.current().orElse(null);
@@ -94,5 +98,7 @@ public class SeasonService {
         em.flush();
         em.refresh(season);
         season.current = true;
+        em.flush();
+        listeners.forEach(listener -> listener.activated(season));
     }
 }
