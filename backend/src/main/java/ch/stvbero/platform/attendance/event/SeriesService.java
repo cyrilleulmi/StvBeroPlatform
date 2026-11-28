@@ -85,8 +85,12 @@ public class SeriesService {
         Set<Team> teams = EventService.teams(input.teamIds());
         EventRules.checkCanCreate(user.allTeams(), EventService.teamRoles(user, teams, s.season));
         checkInput(input, teams, s.season);
+        Weekday before = s.weekday;
         apply(s, input, teams);
         s.generatedUntil = cap(s);
+        // Where the practice went, for those whose event is cancelled because of another weekday (E-166)
+        String reason = before == s.weekday ? REASON_SERIES_CHANGED : REASON_SERIES_CHANGED + ", neu jeweils am "
+                + s.weekday.german + " um " + EventRules.time(s.startTime);
 
         Instant now = clock.now();
         Map<LocalDate, Event> all = new HashMap<>();
@@ -103,10 +107,10 @@ public class SeriesService {
                 .toList();
         EventRules.SeriesSync sync = EventRules.syncSeries(future, target);
         for (LocalDate day : sync.apply()) {
-            SeriesEvents.copy(all.get(day), s, day);
+            seriesEvents.change(user, all.get(day), s, day, now);
         }
         for (LocalDate day : sync.drop()) {
-            seriesEvents.drop(user, all.get(day), REASON_SERIES_CHANGED);
+            seriesEvents.drop(user, all.get(day), reason);
         }
         em.flush();
         for (LocalDate day : sync.create()) {

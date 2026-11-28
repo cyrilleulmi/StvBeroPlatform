@@ -168,4 +168,27 @@ class SeriesPlanTest {
         assertEquals("PLANNED", tonight.getString("status"));
         assertTrue(tonight.getString("start").startsWith("2026-11-19T19:00"));
     }
+
+    private static List<String> rescheduled(String event) {
+        return given().get("/api/test/notifications").then().statusCode(200).extract().jsonPath()
+                .getList("findAll { it.type == 'EVENT_RESCHEDULED' && it.eventId == '" + event
+                        + "' && !it.id.startsWith('90000000') }.text");
+    }
+
+    @Test
+    void e166AChangedSeriesTimeTellsThePeopleOfTheNextTwoWeeks() {
+        String petra = login("petra");
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body(input("THURSDAY", "19:30", "21:00"))
+                .put("/api/series/" + SERIES_2).then().statusCode(200);
+        // Thu 19.11. and 26.11. lie in the next 14 days: everyone of Team 1 but Petra hears where the practice went
+        List<String> tonight = rescheduled("40000000-0000-4000-8000-000000000002");
+        assertEquals(7, tonight.size());
+        assertTrue(tonight.get(0).contains("ist verschoben auf Do 19.11. 19:30"), tonight.get(0));
+        assertEquals(7, rescheduled(java.util.UUID.nameUUIDFromBytes("termin-2-2026-11-26".getBytes()).toString()).size());
+        // Thu 03.12. is further away: no notification, the list shows the new time
+        assertTrue(rescheduled(java.util.UUID.nameUUIDFromBytes("termin-2-2026-12-03".getBytes()).toString()).isEmpty());
+        // Not marked «verschoben»: that is for single events (O-41)
+        given().cookie("stv_session", petra).get("/api/events/40000000-0000-4000-8000-000000000002").then()
+                .statusCode(200).body("rescheduled", org.hamcrest.Matchers.equalTo(false));
+    }
 }

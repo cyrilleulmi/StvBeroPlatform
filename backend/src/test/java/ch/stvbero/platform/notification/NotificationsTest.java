@@ -292,7 +292,7 @@ class NotificationsTest {
 
         List<Map<String, Object>> created = newOnes("EVENT_CANCELLED", T02);
         assertThat(recipientIds(created), containsInAnyOrder(ANNA, LEA, MIA, SARA, NINA, JANA, KIM));
-        assertThat(texts(created), everyItem(equalTo("Training Do 19.11. ist abgesagt: Serie geändert")));
+        assertThat(texts(created), everyItem(equalTo("Training Do 19.11. ist abgesagt: Serie geändert, neu jeweils am Freitag um 19:00")));
         JsonPath all = given().get("/api/test/notifications").then().extract().jsonPath();
         assertThat(all.getList("findAll { it.type == 'EVENT_CANCELLED' && !it.id.startsWith('90000000') }"),
                 hasSize(7));

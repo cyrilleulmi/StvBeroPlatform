@@ -7,18 +7,26 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The events of a series: creating them from the series, copying its details, removing or cancelling them (TER-05,
- * TER-07, TER-08). Shared by
+ * TER-07, TER-08) and telling people when a change of the series moves them (E-166). Shared by
  * {@link SeriesService} and {@link SeriesHorizon}.
  */
 @ApplicationScoped
 public class SeriesEvents {
+
+    /**
+     * How far ahead a change of the series notifies about moved events (E-166): further away, people see the new
+     * time in the list before it matters.
+     */
+    static final Duration NOTIFY_AHEAD = Duration.ofDays(14);
 
     @Inject
     EntityManager em;
@@ -65,6 +73,29 @@ public class SeriesEvents {
         event.teams.addAll(s.teams);
         event.optionalTeamIds.retainAll(s.optionalTeamIds);
         event.optionalTeamIds.addAll(s.optionalTeamIds);
+    }
+
+    /**
+     * Copy the changed series to the event and tell its people if it moved (E-166): a new start notifies like a
+     * rescheduled event, a changed pre-training like a changed one, for events in the next {@link #NOTIFY_AHEAD}.
+     * The event is not marked «verschoben»: that stays for single events (TER-06, O-41).
+     */
+    void change(CurrentUser user, Event event, Series s, LocalDate day, Instant now) {
+        Instant horizon = now.plus(NOTIFY_AHEAD);
+        if (event.start.isAfter(horizon) && EventRules.instant(day, s.startTime).isAfter(horizon)) {
+            copy(event, s, day);
+            return;
+        }
+        Instant oldStart = event.start;
+        String oldLabel = EventNotifications.label(event);
+        PreTrainingRules.Moment oldPreTraining = PreTrainingRules.of(event);
+        List<UUID> previousMembers = EventNotifications.members(event);
+        copy(event, s, day);
+        if (NotificationRules.rescheduled(oldStart, event.start)) {
+            notifications.rescheduled(user, event, oldLabel, previousMembers);
+        } else if (PreTrainingRules.changed(oldPreTraining, PreTrainingRules.of(event))) {
+            notifications.preTrainingChanged(user, event, oldPreTraining, previousMembers);
+        }
     }
 
     /** Someone has responded by hand; declines set by an absence do not count (ABS-04). */
