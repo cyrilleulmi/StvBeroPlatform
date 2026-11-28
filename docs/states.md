@@ -426,6 +426,7 @@ stateDiagram-v2
 | Without a valid session, all domain endpoints answer 401 (Problem Details). Only `GET /api/session`, `POST /api/logout` and the test endpoints are public. | RR-07 |
 | `GET /api/session` always answers 200 with `signedIn: true/false`. | F-00 |
 | Logout deletes the session and the cookie, 204 also without a valid session. Idempotent: several (also concurrent) logouts with the same cookie all answer 204, never 500. | F-00, follow-up fix #26 |
+| Logout ends push on this device: the push subscription named in the body is removed (also with an expired session) and the browser unsubscribes; neither can make the logout fail or hang. | BEN-16, E-137 |
 | A session does not expire (assumption, O-33). | O-01 |
 
 ## Flows

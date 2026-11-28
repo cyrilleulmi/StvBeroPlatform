@@ -265,7 +265,9 @@ export interface paths {
         put?: never;
         /**
          * End the session and delete the session cookie
-         * @description Succeeds even without a valid session, so logging out always works.
+         * @description Succeeds even without a valid session, so logging out always works. The optional body names the push
+         *     endpoint of this device: its push subscription is removed, whoever it belongs to, so that the device
+         *     gets no more pushes for the person who left (F-19, E-137). Unknown or unusable values are ignored.
          */
         post: operations["logout"];
         delete?: never;
@@ -2834,6 +2836,10 @@ export interface components {
         Session: {
             signedIn: boolean;
         };
+        LogoutInput: {
+            /** @description Push endpoint of this device (`PushSubscription.endpoint`), if it has one (F-19, E-137) */
+            pushEndpoint?: string | null;
+        };
         Tile: {
             /** @example anwesenheit */
             id: string;
@@ -5231,7 +5237,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LogoutInput"];
+            };
+        };
         responses: {
             /** @description Logged out */
             204: {

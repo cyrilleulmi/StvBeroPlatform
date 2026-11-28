@@ -2,11 +2,13 @@ package ch.stvbero.platform.notification;
 
 import ch.stvbero.platform.core.clock.BackendClock;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -61,6 +63,35 @@ public final class DeliveryRules {
             return Optional.empty();
         }
         return Optional.of(now.plus(RETRY_DELAYS.get(failedAttempts - 1)));
+    }
+
+    /** At most this many devices with push per person; registering one more removes the oldest (BEN-16, E-138). */
+    public static final int MAX_DEVICES = 10;
+
+    /**
+     * Whether an endpoint leads to a push service the app sends to (BEN-17, E-138): {@code https} and a host of
+     * the list. An entry {@code *.example.com} allows every subdomain of {@code example.com}, but not the domain
+     * itself; other entries must match exactly. Case does not matter.
+     */
+    public static boolean pushServiceAllowed(String endpoint, List<String> allowedHosts) {
+        String host;
+        try {
+            URI uri = URI.create(endpoint);
+            if (!"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
+                return false;
+            }
+            host = uri.getHost().toLowerCase(Locale.ROOT);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        for (String entry : allowedHosts) {
+            String allowed = entry.trim().toLowerCase(Locale.ROOT);
+            if (allowed.startsWith("*.") ? host.endsWith(allowed.substring(1)) && host.length() > allowed.length() - 1
+                    : !allowed.isEmpty() && host.equals(allowed)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** HTTP status codes with which a push service reports a subscription as gone (RFC 8030). */

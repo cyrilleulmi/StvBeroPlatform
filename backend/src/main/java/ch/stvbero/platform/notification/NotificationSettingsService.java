@@ -9,7 +9,6 @@ import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,6 +28,9 @@ public class NotificationSettingsService {
 
     @Inject
     BackendClock clock;
+
+    @Inject
+    PushServices services;
 
     @Inject
     Instance<EventLookup> events;
@@ -86,6 +88,7 @@ public class NotificationSettingsService {
             subscription.createdAt = clock.now();
         }
         fill(subscription, input, userAgent);
+        removeOldestBeyondLimit(personId, subscription.id);
         return PushDeviceDto.of(subscription);
     }
 
@@ -101,6 +104,19 @@ public class NotificationSettingsService {
             throw DomainError.forbidden();
         }
         PushSubscription.delete("id = ?1 and person.id = ?2", subscriptionId, personId);
+    }
+
+    /**
+     * At most {@link DeliveryRules#MAX_DEVICES} devices per person: the device just registered stays, of the others
+     * the ones registered longest ago go (E-138).
+     */
+    private static void removeOldestBeyondLimit(UUID personId, UUID kept) {
+        Person.getEntityManager().flush();
+        Person.getEntityManager().createNativeQuery("""
+                        delete from push_subscription where id in (select id from push_subscription
+                        where person_id = ?1 and id <> ?2 order by created_at desc, sequence_number desc offset ?3)""")
+                .setParameter(1, personId).setParameter(2, kept).setParameter(3, DeliveryRules.MAX_DEVICES - 1)
+                .executeUpdate();
     }
 
     // ------------------------------------------------------------------ Used by the channels
@@ -126,16 +142,11 @@ public class NotificationSettingsService {
         subscription.label = DeliveryRules.deviceLabel(userAgent);
     }
 
-    private static void checkEndpoint(String endpoint) {
-        try {
-            URI uri = URI.create(endpoint);
-            if ("https".equals(uri.getScheme()) && uri.getHost() != null) {
-                return;
-            }
-        } catch (IllegalArgumentException e) {
-            // handled below
+    /** Only the push services of the browsers (E-138), never any other address. */
+    private void checkEndpoint(String endpoint) {
+        if (!services.allowed(endpoint)) {
+            throw DomainError.invalidField("endpoint", "Die Adresse des Push-Dienstes ist ungültig.");
         }
-        throw DomainError.invalidField("endpoint", "Die Adresse des Push-Dienstes ist ungültig.");
     }
 
     private static void checkKeys(PushSubscriptionInput.PushSubscriptionKeys keys) {

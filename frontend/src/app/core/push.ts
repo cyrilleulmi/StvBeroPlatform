@@ -77,3 +77,56 @@ export async function subscribe(publicKey: string): Promise<PushSubscription> {
   }
   return manager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
 }
+
+/** How long logging out waits for the browser at most (push subscription, unsubscribing). */
+export const LOGOUT_PUSH_WAIT_MS = 3000;
+
+/** The value of the promise, or `fallback` if it fails or takes longer than `ms`. */
+export function settle<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(fallback);
+      },
+    );
+  });
+}
+
+/** The push subscription of this device without registering the service worker; `null` if there is none. */
+export async function existingSubscription(): Promise<PushSubscription | null> {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  const found = await navigator.serviceWorker.getRegistration('/');
+  return found ? found.pushManager.getSubscription() : null;
+}
+
+/**
+ * Logging out on this device (E-137): the logout request names the push endpoint of this device, so that the
+ * server removes it, and the browser forgets the subscription as well. Either alone is enough for no more pushes
+ * to arrive for the person who leaves. The browser never makes the logout fail or wait longer than `wait`; only
+ * a failed logout request fails it.
+ */
+export async function logoutDevice(
+  logout: (pushEndpoint: string | null) => Promise<void>,
+  find: () => Promise<PushSubscription | null> = existingSubscription,
+  wait = LOGOUT_PUSH_WAIT_MS,
+): Promise<void> {
+  const subscription = await settle(
+    Promise.resolve().then(find),
+    wait,
+    null as PushSubscription | null,
+  );
+  const unsubscribed = subscription
+    ? settle(Promise.resolve().then(() => subscription.unsubscribe()), wait, false)
+    : Promise.resolve(false);
+  try {
+    await logout(subscription?.endpoint ?? null);
+  } finally {
+    await unsubscribed;
+  }
+}

@@ -230,6 +230,24 @@ test('F-19 criterion 3: several devices; Lea sees her phone and can remove it', 
   expect((await settings(page)).devices).toHaveLength(1);
 });
 
+test('F-19 E-137: «Abmelden» ends push on this device for the person who leaves', async ({ page }) => {
+  await fakePush(page, 'granted');
+  await login(page, 'anna');
+  await page.goto('/profil/benachrichtigungen');
+  await section(page).getByRole('switch', { name: 'Push auf diesem Gerät' }).click();
+  await expect(section(page).getByRole('status')).toHaveText('Push ist auf diesem Gerät eingeschaltet.');
+  expect((await settings(page)).devices).toHaveLength(1);
+
+  await page.goto('/profil');
+  await page.getByRole('button', { name: 'Abmelden' }).click();
+  await expect(page).toHaveURL('/dev-login');
+  // The server removed the device and the browser forgot the subscription
+  const stored = await page.evaluate(() => localStorage.getItem('e2e-fake-push'));
+  expect(JSON.parse(stored ?? '{}').endpoint ?? null).toBeNull();
+  await login(page, 'anna');
+  expect((await settings(page)).devices).toEqual([]);
+});
+
 test('F-19 criterion 3: a denied permission is explained, the switch stays off', async ({ page }) => {
   await fakePush(page, 'denied');
   await login(page, 'anna');
