@@ -781,6 +781,9 @@ export const TEXTS = {
     recordedBy: (name: string, date: string, time: string) =>
       `Zuletzt gespeichert von ${name} am ${date} ${time}.`,
     recorded: 'Präsenz ist erfasst.',
+    /** Archived season (PRS-10, E-155) */
+    view: 'Präsenz ansehen',
+    readOnly: 'Die Saison ist abgeschlossen. Die Präsenz lässt sich nur noch ansehen.',
     beforeStart: 'Die Präsenz lässt sich ab Beginn des Termins erfassen.',
     summary: (present: number, absent: number, excused: number) =>
       `${present} anwesend · ${absent} abwesend · ${excused} entschuldigt`,

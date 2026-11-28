@@ -25,7 +25,7 @@ The app knows **responses** (intention) and, where recorded, **attendance** (fac
 | PRS-04 | Saving stores who recorded the attendance and when. It can be corrected later; the last value counts. Players that are not in the saved list keep their earlier value. Once recorded, the app sends only the players the coach changed, so two coaches correcting at the same time do not overwrite each other (E-154). | Decided (correction), Assumption (partial list) |
 | PRS-05 | Coaches are not part of the attendance list (same rule as the call-up, AUF-28). Recording attendance for a coach or a person outside the teams is refused (422, rule `PRS-05`). | Decided |
 | PRS-09 | A cancelled event takes no attendance (409, rule `PRS-09`). | Decided |
-| PRS-10 | Recording is for coaches (of any team, E-69) and admins; everyone else gets 403. In an archived season attendance is read-only (SAI-02). | Accepted |
+| PRS-10 | Recording is for coaches (of any team, E-69) and admins; everyone else gets 403. In an archived season attendance is read-only (SAI-02): what is recorded can be looked at with «Präsenz ansehen» (E-155). | Accepted |
 
 ## Visibility
 

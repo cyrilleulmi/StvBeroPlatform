@@ -19,7 +19,11 @@ describe('changedEntries (PRS-04, E-154)', () => {
   it('sends only what this coach changed once a record exists, and players not stored yet', () => {
     const saved = { anna: 'PRESENT', kim: 'ABSENT' } as const;
     expect(
-      changedEntries(['anna', 'kim', 'lea'], { anna: 'PRESENT', kim: 'EXCUSED', lea: 'ABSENT' }, saved),
+      changedEntries(
+        ['anna', 'kim', 'lea'],
+        { anna: 'PRESENT', kim: 'EXCUSED', lea: 'ABSENT' },
+        saved,
+      ),
     ).toEqual([
       { personId: 'kim', status: 'EXCUSED' },
       { personId: 'lea', status: 'ABSENT' },

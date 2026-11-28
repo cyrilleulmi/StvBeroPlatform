@@ -88,7 +88,9 @@ export function changedEntries(
           novalidate
         >
           <h2 id="attendance-list-title" class="section-title">{{ t.list }}</h2>
-          <p class="secondary-text">{{ t.hint }}</p>
+          <p [class]="readOnly() ? 'message-notice' : 'secondary-text'">
+            {{ readOnly() ? t.readOnly : t.hint }}
+          </p>
           <p class="state" data-testid="attendance-state" [attr.data-recorded]="a.recorded">
             @if (a.recorded && a.recordedAt) {
               {{ t.recordedBy(recordedByName(a), date(a.recordedAt), time(a.recordedAt)) }}
@@ -162,7 +164,7 @@ export function changedEntries(
                                 "
                                 [value]="s"
                                 [checked]="choice(e.person.id) === s"
-                                [disabled]="saving()"
+                                [disabled]="saving() || readOnly()"
                                 (change)="choose(e.person.id, s)"
                               />
                               <span>{{ t.status[s] }}</span>
@@ -181,18 +183,20 @@ export function changedEntries(
           @if (persons().length > 0) {
             <div class="save-bar">
               <p class="count-text" data-testid="attendance-summary">{{ summary() }}</p>
-              @if (dirty()) {
-                <p class="secondary-text" data-testid="attendance-unsaved">{{ t.unsaved }}</p>
+              @if (!readOnly()) {
+                @if (dirty()) {
+                  <p class="secondary-text" data-testid="attendance-unsaved">{{ t.unsaved }}</p>
+                }
+                <button
+                  type="submit"
+                  class="button button-primary"
+                  data-testid="attendance-save"
+                  [disabled]="saving()"
+                  [attr.aria-busy]="saving() ? 'true' : null"
+                >
+                  {{ t.save }}
+                </button>
               }
-              <button
-                type="submit"
-                class="button button-primary"
-                data-testid="attendance-save"
-                [disabled]="saving()"
-                [attr.aria-busy]="saving() ? 'true' : null"
-              >
-                {{ t.save }}
-              </button>
             </div>
           }
         </form>
@@ -223,6 +227,7 @@ export class AttendanceCheckPage implements KeepsUnsavedChanges {
   private readonly saved = signal<Record<string, AttendanceStatus>>({});
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
+  protected readonly readOnly = signal(false);
   protected readonly message = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
 
@@ -348,7 +353,11 @@ export class AttendanceCheckPage implements KeepsUnsavedChanges {
         this.error.set(TEXTS.common.noPermission);
         return;
       }
-      if (!event.canRecordAttendance) {
+      // An archived season shows what is recorded, read-only (PRS-10, E-155)
+      const archived =
+        event.attendanceRecorded === true && event.attendanceCheck && event.status !== 'CANCELLED';
+      this.readOnly.set(!event.canRecordAttendance);
+      if (!event.canRecordAttendance && !archived) {
         this.error.set(this.notAvailable(event));
         return;
       }
