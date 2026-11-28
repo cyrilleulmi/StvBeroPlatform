@@ -8,8 +8,11 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ConfirmDialog } from '../core/confirm-dialog';
+import { KeepsUnsavedChanges, askToLeave } from '../core/unsaved-changes';
 import { firstValueFrom } from 'rxjs';
 import type {
   Attendance,
@@ -42,7 +45,7 @@ export function attendanceKey(status: AttendanceStatus): string {
   selector: 'app-attendance-check',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'warnUnsaved($event)' },
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, ConfirmDialog],
   template: `
     <div class="header">
       <a class="back" [routerLink]="['/termine', eventId()]">{{ t.toEvent }}</a>
@@ -181,10 +184,11 @@ export function attendanceKey(status: AttendanceStatus): string {
         </form>
       }
     </div>
+    <app-confirm-dialog testId="leave-dialog" />
   `,
   styleUrls: ['./overview.css', './call-up.css', './attendance-check.css'],
 })
-export class AttendanceCheckPage {
+export class AttendanceCheckPage implements KeepsUnsavedChanges {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
@@ -232,6 +236,13 @@ export class AttendanceCheckPage {
   /** Closing or reloading the tab with unsaved choices asks first (the browser shows its own text). */
   protected warnUnsaved(domEvent: BeforeUnloadEvent): void {
     if (this.dirty()) domEvent.preventDefault();
+  }
+
+  private readonly leaveDialog = viewChild(ConfirmDialog);
+
+  /** Leaving in the app with unsaved choices asks the same (route guard, E-153). */
+  canLeave(): boolean | Promise<boolean> {
+    return askToLeave(this.dirty() && !this.saving(), this.leaveDialog());
   }
 
   protected readonly summary = computed(() => {

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { unsavedChangesGuard } from '../core/unsaved-changes';
 
 const title = (page: string) => `${page} · STV Bero`;
 
@@ -33,6 +34,7 @@ export const ATTENDANCE_ROUTES: Routes = [
     path: ':eventId/praesenz',
     title: title('Präsenz erfassen'),
     loadComponent: () => import('./attendance-check').then((m) => m.AttendanceCheckPage),
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: ':eventId/bearbeiten',

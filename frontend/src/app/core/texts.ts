@@ -767,6 +767,12 @@ export const TEXTS = {
     yourAttendance: 'Deine Präsenz',
     yourAttendanceText: (status: string) => `Der Coach hat dich als «${status}» erfasst.`,
   },
+  /** Leaving a page with changes that are not saved yet (E-153) */
+  unsavedChanges: {
+    title: 'Seite verlassen?',
+    text: 'Deine Änderungen sind noch nicht gespeichert. Wenn du die Seite verlässt, gehen sie verloren.',
+    leave: 'Verlassen',
+  },
   statistics: {
     title: 'Statistik',
     link: 'Statistik',
