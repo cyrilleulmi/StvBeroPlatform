@@ -1,5 +1,6 @@
 import { TEXTS } from '../core/texts';
 import { normalizeTime } from '../core/time';
+import type { EventType, EventVariant } from '../api/types';
 import type { Field, FormValues, MatchRow } from './event-form-model';
 import { preTrainingErrors } from './pre-training-form';
 
@@ -113,4 +114,18 @@ function deadlineErrors(text: string): Errors {
   if (deadline < 0) return { responseDeadline: TEXTS.eventForm.responseDeadlineMin };
   if (deadline > 336) return { responseDeadline: TEXTS.eventForm.responseDeadlineMax };
   return {};
+}
+
+/**
+ * The defaults a new event or series starts with (VAR-09, E-164): those of the chosen own variant, otherwise those of
+ * the standard variant of the type. `null` while the variants of the team are not known.
+ */
+export function variantDefaults(
+  variants: EventVariant[],
+  type: EventType,
+  variantId: string,
+): Pick<FormValues, 'responseDeadline' | 'attendanceCheck'> | null {
+  const own = variants.find((v) => v.id === variantId && !v.standard && v.eventType === type);
+  const variant = own ?? variants.find((v) => v.standard && v.kind === type);
+  return variant ? { responseDeadline: String(variant.responseDeadlineHours), attendanceCheck: variant.attendanceCheck } : null;
 }

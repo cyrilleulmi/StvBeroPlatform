@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEXTS } from '../core/texts';
-import { checkForm, checkTimes, type FormContext } from './event-form-checks';
+import type { EventVariant } from '../api/types';
+import { checkForm, checkTimes, variantDefaults, type FormContext } from './event-form-checks';
 import { EMPTY, type FormValues, type MatchRow } from './event-form-model';
 
 const single: FormContext = { asSeries: false, matchDay: false, optionalTeamIds: [], matches: [] };
@@ -67,5 +68,40 @@ describe('checkForm', () => {
   it('still asks for the required fields', () => {
     const r = checkForm(values({ title: ' ', date: '', start: '', teamIds: [] }), single);
     expect(Object.keys(r.fields)).toEqual(['title', 'date', 'start', 'teamIds']);
+  });
+});
+
+describe('variantDefaults (VAR-09, E-164)', () => {
+  const variant = (patch: Partial<EventVariant>): EventVariant =>
+    ({
+      id: 'v',
+      teamId: 't1',
+      kind: 'PRACTICE',
+      eventType: 'PRACTICE',
+      name: 'Training',
+      standard: true,
+      responseDeadlineHours: 24,
+      attendanceCheck: false,
+      ...patch,
+    }) as EventVariant;
+  const variants = [
+    variant({ id: 'practice', responseDeadlineHours: 12, attendanceCheck: true }),
+    variant({ id: 'match', kind: 'MATCH_DAY', eventType: 'MATCH_DAY', responseDeadlineHours: 48 }),
+    variant({ id: 'su', kind: 'SU_MATCH_DAY', eventType: 'MATCH_DAY', responseDeadlineHours: 72 }),
+    variant({ id: 'camp', kind: 'CUSTOM', standard: false, responseDeadlineHours: 168 }),
+  ];
+
+  it('takes the standard variant of the type', () => {
+    expect(variantDefaults(variants, 'PRACTICE', '')).toEqual({ responseDeadline: '12', attendanceCheck: true });
+    expect(variantDefaults(variants, 'MATCH_DAY', '')).toEqual({ responseDeadline: '48', attendanceCheck: false });
+  });
+
+  it('takes the own variant that fits the type', () => {
+    expect(variantDefaults(variants, 'PRACTICE', 'camp')?.responseDeadline).toBe('168');
+    expect(variantDefaults(variants, 'OTHER', 'camp')).toBeNull();
+  });
+
+  it('knows nothing before the variants are loaded', () => {
+    expect(variantDefaults([], 'PRACTICE', '')).toBeNull();
   });
 });

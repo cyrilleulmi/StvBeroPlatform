@@ -41,7 +41,7 @@ import {
   type FormValues,
   type MatchRow,
 } from './event-form-model';
-import { checkForm } from './event-form-checks';
+import { checkForm, variantDefaults } from './event-form-checks';
 import { PreTrainingFields } from './pre-training-fields';
 import { eventPreTraining, seriesPreTraining, valuesOfEvent, valuesOfSeries } from './pre-training-form';
 import { Time24 } from '../core/time-field';
@@ -220,7 +220,18 @@ export class EventForm {
       const first = this.chosenTeams()[0]?.id ?? null;
       untracked(() => void this.loadVariants(first));
     });
+    // A new event or series starts with the defaults of its variant, again when type, team or variant change (E-164)
+    effect(() => {
+      const defaults = this.defaults();
+      if (defaults && this.mode() === 'new') untracked(() => this.values.update((w) => ({ ...w, ...JSON.parse(defaults) })));
+    });
   }
+
+  /** The defaults of the variant as text, so they apply only when they change, not on every keystroke (VAR-09). */
+  private readonly defaults = computed(() => {
+    const d = variantDefaults(this.variants(), this.values().type, this.asSeries() ? '' : this.values().variantId);
+    return d ? JSON.stringify(d) : null;
+  });
 
   /** Variants of the first chosen team; a chosen variant of another team is dropped. */
   private async loadVariants(teamId: string | null): Promise<void> {
@@ -244,14 +255,9 @@ export class EventForm {
     }
   }
 
-  /** Choosing a variant for a new event fills in its defaults (VAR-09). */
+  /** Choosing a variant for a new event fills in its defaults (VAR-09, see `defaults`). */
   protected selectVariant(id: string): void {
     this.set('variantId', id);
-    const variant = this.variants().find((v) => v.id === id);
-    if (variant && this.mode() === 'new') {
-      this.set('responseDeadline', String(variant.responseDeadlineHours));
-      this.set('attendanceCheck', variant.attendanceCheck);
-    }
   }
 
   protected setParticipation(teamId: string, optional: boolean): void {

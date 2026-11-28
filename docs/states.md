@@ -163,7 +163,7 @@ stateDiagram-v2
 
 | Rule | Reference |
 |---|---|
-| The switch is off by default. A series passes it on to the events it creates or changes (only future, not individually changed events, TER-08); changing it on a single event makes the event individually changed. Missing in the request: off for new, unchanged for existing events and series. | PRS-01 |
+| The switch is off by default, unless the variant of a new event or series switches it on (VAR-09, E-164). A series passes it on to the events it creates or changes (only future, not individually changed events, TER-08); changing it on a single event makes the event individually changed. Missing in the request: that of the variant for new, unchanged for existing events and series. | PRS-01 |
 | Recording only with the switch on (409 rule PRS-07), not for a cancelled event (409 rule PRS-09), only from the start time on (409 rule PRS-02). No end. Archived season: 409 (SAI-02). | PRS-02, PRS-07, PRS-09 |
 | Coaches (any team) and admins see and save the list, everyone else 403. The list contains the players of the involved teams by team and line (as in the overview), no coaches (save with a coach or an outsider: 422 rule PRS-05). | PRS-05, PRS-10 |
 | Without a recorded value the status is the preselection: ATTENDING → PRESENT, everything else → ABSENT. Looking at the list saves nothing. | PRS-03 |

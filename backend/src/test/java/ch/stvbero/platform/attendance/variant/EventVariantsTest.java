@@ -291,4 +291,38 @@ class EventVariantsTest {
         return given().cookie("stv_session", session).contentType(ContentType.JSON).body(body)
                 .put("/api/events/" + event + "/responses/" + person).then();
     }
+
+    @Test
+    void var09NewEventsAndSeriesStartWithTheDefaultsOfTheirVariant() {
+        String petra = login("petra");
+        update(petra, TEAM_1, standard(TEAM_1, VariantKind.PRACTICE),
+                "{\"name\":\"Training\",\"color\":\"GREEN\",\"responseDeadlineHours\":12,\"attendanceCheck\":true}")
+                .statusCode(200);
+        String own = create(petra, TEAM_1, """
+                {"name":"Trainingslager","eventType":"PRACTICE","color":"BLUE","responseDeadlineHours":168}""")
+                .statusCode(201).extract().path("id");
+        String event = """
+                {"type":"PRACTICE","title":"Termin","start":"2026-12-06T10:00:00+01:00","end":"2026-12-06T12:00:00+01:00",
+                 "teamIds":["%s"]%s}""";
+        // Left open: the standard variant of the type (E-164)
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body(event.formatted(TEAM_1, ""))
+                .post("/api/events").then().statusCode(201)
+                .body("responseDeadlineHours", equalTo(12)).body("attendanceCheck", equalTo(true));
+        // The chosen variant of the team's own
+        given().cookie("stv_session", petra).contentType(ContentType.JSON)
+                .body(event.formatted(TEAM_1, ",\"variantId\":\"" + own + "\""))
+                .post("/api/events").then().statusCode(201)
+                .body("responseDeadlineHours", equalTo(168)).body("attendanceCheck", equalTo(false));
+        // Given in the request: as given
+        given().cookie("stv_session", petra).contentType(ContentType.JSON)
+                .body(event.formatted(TEAM_1, ",\"responseDeadlineHours\":2,\"attendanceCheck\":false"))
+                .post("/api/events").then().statusCode(201)
+                .body("responseDeadlineHours", equalTo(2)).body("attendanceCheck", equalTo(false));
+        // A new series as well
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body("""
+                        {"type":"PRACTICE","title":"Krafttraining","teamIds":["%s"],"weekday":"MONDAY","startTime":"18:30",
+                         "endTime":"19:30","validFrom":"2026-11-17","validUntil":"2027-01-31"}""".formatted(TEAM_1))
+                .post("/api/series").then().statusCode(201)
+                .body("responseDeadlineHours", equalTo(12)).body("attendanceCheck", equalTo(true));
+    }
 }

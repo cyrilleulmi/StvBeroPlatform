@@ -302,8 +302,7 @@ export class SeriesNew {
       validFrom: v.validFrom,
       validUntil: v.validUntil || null,
       location: this.location().trim() ? { name: this.location().trim() } : null,
-      // Like a new series in the event form: answers until 24 hours before (TER-09)
-      responseDeadlineHours: 24,
+      // Response deadline and attendance check: those of the variant of the team (VAR-09, E-164)
       preTraining: seriesPreTraining(preForm),
     };
     this.saving.set(true);

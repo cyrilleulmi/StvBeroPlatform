@@ -129,6 +129,7 @@ public class EventService {
         Event event = Event.create();
         event.season = season;
         apply(event, input, teams);
+        VariantDefaults.fill(event, input.responseDeadlineHours(), input.attendanceCheck());
         event.persist();
         // A practice in the time of an absence is declined by itself (ABS-04)
         absences.applyForEvents(java.util.List.of(event.id));

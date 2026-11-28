@@ -52,6 +52,7 @@ public class SeriesService {
         s.id = UUID.randomUUID();
         s.season = season;
         apply(s, input, teams);
+        VariantDefaults.fill(s, input.responseDeadlineHours(), input.attendanceCheck());
         s.generatedUntil = cap(s);
         s.persist();
         Instant now = clock.now();

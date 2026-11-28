@@ -4145,14 +4145,14 @@ components:
             - $ref: '#/components/schemas/Location'
             - type: 'null'
         notes: { type: [string, 'null'], maxLength: 500 }
-        responseDeadlineHours: { type: integer, minimum: 0, maximum: 336, default: 24, description: 'Hours before the start (TER-09, TER-10)' }
+        responseDeadlineHours: { type: integer, minimum: 0, maximum: 336, description: 'Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed' }
         meetingPoint:
           oneOf:
             - $ref: '#/components/schemas/MeetingPoint'
             - type: 'null'
         attendanceCheck:
           type: boolean
-          description: 'Switch «Präsenz erfassen» (PRS-01). Missing: off for a new event, unchanged for an existing one.'
+          description: 'Switch «Präsenz erfassen» (PRS-01). Missing: that of the variant for a new event (VAR-09), unchanged for an existing one.'
         variantId:
           type: [string, 'null']
           format: uuid
@@ -4305,10 +4305,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Location'
             - type: 'null'
-        responseDeadlineHours: { type: integer, minimum: 0, maximum: 336, default: 24, description: 'Hours before the start (TER-09, TER-10)' }
+        responseDeadlineHours: { type: integer, minimum: 0, maximum: 336, description: 'Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed' }
         attendanceCheck:
           type: boolean
-          description: 'Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: off for a new series, unchanged for an existing one.'
+          description: 'Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: that of the variant for a new series (VAR-09), unchanged for an existing one.'
         optionalTeamIds:
           type: [array, 'null']
           uniqueItems: true

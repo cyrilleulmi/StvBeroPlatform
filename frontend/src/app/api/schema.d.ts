@@ -3330,13 +3330,10 @@ export interface components {
             teamIds: string[];
             location?: components["schemas"]["Location"] | null;
             notes?: string | null;
-            /**
-             * @description Hours before the start (TER-09, TER-10)
-             * @default 24
-             */
-            responseDeadlineHours: number;
+            /** @description Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed */
+            responseDeadlineHours?: number;
             meetingPoint?: components["schemas"]["MeetingPoint"] | null;
-            /** @description Switch «Präsenz erfassen» (PRS-01). Missing: off for a new event, unchanged for an existing one. */
+            /** @description Switch «Präsenz erfassen» (PRS-01). Missing: that of the variant for a new event (VAR-09), unchanged for an existing one. */
             attendanceCheck?: boolean;
             /**
              * Format: uuid
@@ -3460,12 +3457,9 @@ export interface components {
              */
             validUntil?: string | null;
             location?: components["schemas"]["Location"] | null;
-            /**
-             * @description Hours before the start (TER-09, TER-10)
-             * @default 24
-             */
-            responseDeadlineHours: number;
-            /** @description Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: off for a new series, unchanged for an existing one. */
+            /** @description Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed */
+            responseDeadlineHours?: number;
+            /** @description Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: that of the variant for a new series (VAR-09), unchanged for an existing one. */
             attendanceCheck?: boolean;
             /** @description Teams of `teamIds` that are invited without obligation («freiwillig», TER-15): their members respond if they like, are not reminded and do not count as «offen». At least one team stays expected (400) */
             optionalTeamIds?: string[] | null;
