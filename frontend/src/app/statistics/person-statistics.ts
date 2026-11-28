@@ -244,9 +244,12 @@ export class PersonStatisticsPage {
     art: this.type() ?? null,
   }));
 
+  /** Only the ID, so that a fresh `GET /api/me` (E-132) does not load the statistics again. */
+  private readonly myId = computed(() => this.auth.me()?.id);
+
   constructor() {
     effect(() => {
-      const person = this.personId() ?? this.auth.me()?.id;
+      const person = this.personId() ?? this.myId();
       const params = apiParams(this.team(), this.from(), this.to(), this.type());
       untracked(() => void this.load(person, params));
     });
