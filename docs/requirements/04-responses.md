@@ -15,7 +15,7 @@ Status legend: see [README](../../README.md#requirement-status).
 | ANM-07 | Comments and reasons are visible only to coaches (of any team, RR-03), admins, people with a special permission for the event (RR-09) and the person themselves. | Accepted |
 | ANM-08 | The most common action («dabei» / «nicht dabei») takes one tap, directly from the event list. | Decided |
 | ANM-09 | A response can be changed at any time, also after the response deadline. | Assumption |
-| ANM-10 | If someone changes from «dabei» to «nicht dabei» or «vielleicht» after the response deadline, it counts as a late cancellation. The coaches are notified. | Accepted |
+| ANM-10 | If someone changes from «dabei» to «nicht dabei» or «vielleicht» after the response deadline, it counts as a late cancellation. The coaches are notified. Someone «dabei» after the deadline reads it beforehand in a quiet line under her response (E-180). | Accepted |
 | ANM-11 | A coach (of any team, RR-03) can respond on behalf of anyone in the event, e.g. when someone cancelled in person. | Accepted |
 | ANM-12 | For responses on behalf, it is visible who entered them. | Assumption |
 | ANM-13 | On a match day, someone who responds «dabei» can add «Ich reise individuell an» (travels on her own). She then needs no seat in the driver list ([DRV-20](14-driver-list.md)). The mark is visible to everyone who sees the responses, and it goes away when the response is no longer «dabei». Coaches set it on behalf together with the response. | Decided |

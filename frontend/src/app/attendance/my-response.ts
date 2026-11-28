@@ -23,6 +23,7 @@ import {
   choiceInput,
   chosenKey,
   declineNotifies,
+  lateCancellationAhead,
   preTrainingOpen,
   responseChoices,
 } from './response-choice';
@@ -73,6 +74,8 @@ import { AuthService } from '../core/auth.service';
       } @else if (undecided()) {
         <!-- «dabei» from before the pre-training existed: ask which of the two (ANM-14) -->
         <p class="secondary-text" data-testid="pre-training-open">{{ texts.preTrainingOpen }}</p>
+      } @else if (lateAhead()) {
+        <p class="secondary-text" data-testid="late-cancellation-ahead">{{ texts.lateCancellationAhead }}</p>
       }
       <!-- Match days: «dabei» and travelling on one's own, so that no seat is planned (ANM-13) -->
       @if (travel() && current().status === 'ATTENDING' && !locked()) {
@@ -254,6 +257,10 @@ export class MyResponse {
   /** «nicht dabei» would notify the coaches: ask for the reason first, so that it is in the notification (E-156). */
   protected readonly reasonFirst = computed(() =>
     declineNotifies(this.current().status, this.auth.me()?.now, this.deadline(), this.calledUp()),
+  );
+  /** «dabei» after the deadline: a change now is a late cancellation (ANM-10, E-180). */
+  protected readonly lateAhead = computed(() =>
+    lateCancellationAhead(this.current().status, this.auth.me()?.now, this.deadline()),
   );
   protected readonly running = signal<ChoiceKey | null>(null);
   protected readonly message = signal<string | null>(null);

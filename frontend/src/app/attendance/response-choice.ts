@@ -87,3 +87,15 @@ export function declineNotifies(
   if (calledUp) return true;
   return previous === 'ATTENDING' && !!now && !!deadline && Date.parse(now) >= Date.parse(deadline);
 }
+
+/**
+ * «dabei» after the response deadline: changing now counts as a late cancellation (ANM-10), so the response says it
+ * quietly beforehand (E-180). «now» is the backend's.
+ */
+export function lateCancellationAhead(
+  status: ResponseStatus,
+  now: string | undefined,
+  deadline: string | null | undefined,
+): boolean {
+  return status === 'ATTENDING' && !!now && !!deadline && Date.parse(now) >= Date.parse(deadline);
+}

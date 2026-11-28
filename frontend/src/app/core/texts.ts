@@ -93,6 +93,8 @@ export const TEXTS = {
     yourComment: (comment: string) => `Dein Kommentar: ${comment}`,
     enteredBy: (name: string) => `eingetragen von ${name}`,
     lateCancellation: 'kurzfristig abgemeldet',
+    /** Under «dabei» once the deadline is over (ANM-10, E-180). */
+    lateCancellationAhead: 'Die Antwortfrist ist vorbei. Wer jetzt absagt, gilt als kurzfristig abgemeldet.',
     maybeTitle: 'Vielleicht – bitte kurz begründen',
     maybeText: 'Die Coaches deines Teams sehen den Kommentar, die anderen nicht.',
     comment: 'Kommentar',
