@@ -29,7 +29,7 @@ public record SeriesDto(UUID id, SeriesType type, String title, List<UUID> teamI
                 s.weekday, EventRules.time(s.startTime), EventRules.time(s.endTime), s.validFrom,
                 s.validUntil, s.location == null ? null : s.location.dto(), s.responseDeadlineHours, s.attendanceCheck,
                 s.exceptions.stream().sorted(Comparator.comparing((SeriesException e) -> e.startDate).thenComparing(e -> e.endDate))
-                        .map(e -> new SeriesExceptionDto(e.startDate, e.endDate, e.reason)).toList(),
+                        .map(e -> new SeriesExceptionDto(e.id, e.startDate, e.endDate, e.reason)).toList(),
                 s.optionalTeamIds.stream().sorted().toList(), s.generatedUntil,
                 PreTrainingRules.dto(s));
     }

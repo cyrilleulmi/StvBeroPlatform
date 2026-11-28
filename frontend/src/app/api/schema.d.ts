@@ -892,7 +892,13 @@ export interface paths {
          */
         put: operations["updateEvent"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete an event entered by mistake (RR-08, admin)
+         * @description Only while nobody has responded by hand (declines set by an absence do not count) and no match of the match
+         *     day comes from swiss unihockey, otherwise 409 (E-168). Nobody is notified: the event disappears with what
+         *     belongs to it (matches, call-up, driver list, notifications). An archived season: 409.
+         */
+        delete: operations["deleteEvent"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1102,6 +1108,53 @@ export interface paths {
          */
         post: operations["createSeriesException"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{seriesId}/exceptions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: components["parameters"]["seriesId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which upcoming events a series exception would remove or cancel; changes nothing (TER-07, coach)
+         * @description `removed` and `cancelled` count the planned upcoming events of the series in the period, `from` is the
+         *     first of them (E-167). The other counts are 0.
+         */
+        post: operations["previewSeriesException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{seriesId}/exceptions/{exceptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: components["parameters"]["seriesId"];
+                exceptionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a series exception entered by mistake (TER-07, RR-08, admin)
+         * @description The days of its period that are still ahead and have no event get their event again, with the details of
+         *     the series (E-167). Events cancelled because of the exception stay cancelled.
+         */
+        delete: operations["deleteSeriesException"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3425,13 +3478,10 @@ export interface components {
             teamIds: string[];
             location?: components["schemas"]["Location"] | null;
             notes?: string | null;
-            /**
-             * @description Hours before the start (TER-09, TER-10)
-             * @default 24
-             */
-            responseDeadlineHours: number;
+            /** @description Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed */
+            responseDeadlineHours?: number;
             meetingPoint?: components["schemas"]["MeetingPoint"] | null;
-            /** @description Switch «Präsenz erfassen» (PRS-01). Missing: off for a new event, unchanged for an existing one. */
+            /** @description Switch «Präsenz erfassen» (PRS-01). Missing: that of the variant for a new event (VAR-09), unchanged for an existing one. */
             attendanceCheck?: boolean;
             /**
              * Format: uuid
@@ -3555,12 +3605,9 @@ export interface components {
              */
             validUntil?: string | null;
             location?: components["schemas"]["Location"] | null;
-            /**
-             * @description Hours before the start (TER-09, TER-10)
-             * @default 24
-             */
-            responseDeadlineHours: number;
-            /** @description Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: off for a new series, unchanged for an existing one. */
+            /** @description Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed */
+            responseDeadlineHours?: number;
+            /** @description Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: that of the variant for a new series (VAR-09), unchanged for an existing one. */
             attendanceCheck?: boolean;
             /** @description Teams of `teamIds` that are invited without obligation («freiwillig», TER-15): their members respond if they like, are not reminded and do not count as «offen». At least one team stays expected (400) */
             optionalTeamIds?: string[] | null;
@@ -3625,6 +3672,11 @@ export interface components {
             from: string;
         };
         SeriesException: {
+            /**
+             * Format: uuid
+             * @description Set by the app; ignored in a request (E-167)
+             */
+            id?: string | null;
             /** Format: date */
             startDate: string;
             /** Format: date */
@@ -6486,6 +6538,29 @@ export interface operations {
             422: components["responses"]["RuleViolation"];
         };
     };
+    deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["eventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     cancelEvent: {
         parameters: {
             query?: never;
@@ -6790,6 +6865,62 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    previewSeriesException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: components["parameters"]["seriesId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesException"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteSeriesException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: components["parameters"]["seriesId"];
+                exceptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The series after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series"];
+                };
+            };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];

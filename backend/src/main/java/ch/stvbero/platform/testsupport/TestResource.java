@@ -82,7 +82,7 @@ public class TestResource {
     Reminders reminders;
 
     @Inject
-    ch.stvbero.platform.attendance.event.SeriesService series;
+    ch.stvbero.platform.attendance.event.SeriesHorizon series;
 
     @Inject
     Notifications notifications;

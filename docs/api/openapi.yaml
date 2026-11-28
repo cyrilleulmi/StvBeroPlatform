@@ -1286,6 +1286,19 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/RuleViolation' }
+    delete:
+      tags: [Events]
+      operationId: deleteEvent
+      summary: Delete an event entered by mistake (RR-08, admin)
+      description: |
+        Only while nobody has responded by hand (declines set by an absence do not count) and no match of the match
+        day comes from swiss unihockey, otherwise 409 (E-168). Nobody is notified: the event disappears with what
+        belongs to it (matches, call-up, driver list, notifications). An archived season: 409.
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/events/{eventId}/cancel:
     parameters:
       - $ref: '#/components/parameters/eventId'
@@ -1533,6 +1546,54 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Series' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/series/{seriesId}/exceptions/preview:
+    parameters:
+      - $ref: '#/components/parameters/seriesId'
+    post:
+      tags: [Events]
+      operationId: previewSeriesException
+      summary: Which upcoming events a series exception would remove or cancel; changes nothing (TER-07, coach)
+      description: |
+        `removed` and `cancelled` count the planned upcoming events of the series in the period, `from` is the
+        first of them (E-167). The other counts are 0.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeriesException' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeriesPreview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/series/{seriesId}/exceptions/{exceptionId}:
+    parameters:
+      - $ref: '#/components/parameters/seriesId'
+      - name: exceptionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [Events]
+      operationId: deleteSeriesException
+      summary: Remove a series exception entered by mistake (TER-07, RR-08, admin)
+      description: |
+        The days of its period that are still ahead and have no event get their event again, with the details of
+        the series (E-167). Events cancelled because of the exception stay cancelled.
+      responses:
+        '200':
+          description: The series after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Series' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -4279,14 +4340,14 @@ components:
             - $ref: '#/components/schemas/Location'
             - type: 'null'
         notes: { type: [string, 'null'], maxLength: 500 }
-        responseDeadlineHours: { type: integer, minimum: 0, maximum: 336, default: 24, description: 'Hours before the start (TER-09, TER-10)' }
+        responseDeadlineHours: { type: integer, minimum: 0, maximum: 336, description: 'Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed' }
         meetingPoint:
           oneOf:
             - $ref: '#/components/schemas/MeetingPoint'
             - type: 'null'
         attendanceCheck:
           type: boolean
-          description: 'Switch «Präsenz erfassen» (PRS-01). Missing: off for a new event, unchanged for an existing one.'
+          description: 'Switch «Präsenz erfassen» (PRS-01). Missing: that of the variant for a new event (VAR-09), unchanged for an existing one.'
         variantId:
           type: [string, 'null']
           format: uuid
@@ -4439,10 +4500,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Location'
             - type: 'null'
-        responseDeadlineHours: { type: integer, minimum: 0, maximum: 336, default: 24, description: 'Hours before the start (TER-09, TER-10)' }
+        responseDeadlineHours: { type: integer, minimum: 0, maximum: 336, description: 'Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed' }
         attendanceCheck:
           type: boolean
-          description: 'Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: off for a new series, unchanged for an existing one.'
+          description: 'Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: that of the variant for a new series (VAR-09), unchanged for an existing one.'
         optionalTeamIds:
           type: [array, 'null']
           uniqueItems: true
@@ -4487,6 +4548,10 @@ components:
       type: object
       required: [startDate, endDate, reason]
       properties:
+        id:
+          type: [string, 'null']
+          format: uuid
+          description: Set by the app; ignored in a request (E-167)
         startDate: { type: string, format: date }
         endDate: { type: string, format: date }
         reason: { type: string, minLength: 1, maxLength: 200, examples: [Weihnachtsferien] }

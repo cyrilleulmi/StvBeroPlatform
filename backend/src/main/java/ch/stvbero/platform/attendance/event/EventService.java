@@ -129,6 +129,7 @@ public class EventService {
         Event event = Event.create();
         event.season = season;
         apply(event, input, teams);
+        VariantDefaults.fill(event, input.responseDeadlineHours(), input.attendanceCheck());
         event.persist();
         // A practice in the time of an absence is declined by itself (ABS-04)
         absences.applyForEvents(java.util.List.of(event.id));
@@ -200,6 +201,24 @@ public class EventService {
         event.cancellationReason = reason.strip();
         notifications.cancelled(user, event);
         return get(user, event.id);
+    }
+
+    /**
+     * Delete an event entered by mistake (RR-08, E-168): admins only, while nobody has responded by hand and no match
+     * comes from swiss unihockey. Nobody is notified: the event disappears with what belongs to it.
+     */
+    @Transactional
+    public void delete(CurrentUser user, UUID eventId) {
+        user.checkAdmin();
+        Event event = find(eventId);
+        event.season.checkWritable();
+        // Declines set by an absence do not count: nobody answered by hand (ABS-04)
+        long responses = ((Number) em.createNativeQuery(
+                        "select count(*) from response where event_id = ?1 and absence_id is null")
+                .setParameter(1, event.id).getSingleResult()).longValue();
+        boolean imported = Match.of(event.id).stream().anyMatch(match -> match.source == MatchSource.SWISS_UNIHOCKEY);
+        EventRules.checkDeletable(responses > 0, imported);
+        event.delete();
     }
 
     // ------------------------------------------------------------------ shared with SeriesService

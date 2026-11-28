@@ -15,4 +15,6 @@ export const FEATURES = {
    * saves at once and notifies the player right away (as before; a draft always saves at once).
    */
   callUpSaveTogether: true,
+  /** E-170: a single event can end on a later day: field «Enddatum» in the event form (old: start and end on one day). */
+  multiDayEvents: true,
 } as const;

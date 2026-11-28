@@ -31,6 +31,9 @@ public class SeasonService {
     /** The modules that keep data within the period of a season (e.g. events). */
     @Inject
     Instance<SeasonPeriodCheck> periodChecks;
+    /** The modules that react to a new current season (e.g. series that still run, E-161). */
+    @Inject
+    Instance<SeasonListener> listeners;
 
     /** All seasons, newest first. */
     public List<SeasonDto> list() {
@@ -120,5 +123,7 @@ public class SeasonService {
         em.flush();
         em.refresh(season);
         season.current = true;
+        em.flush();
+        listeners.forEach(listener -> listener.activated(season));
     }
 }

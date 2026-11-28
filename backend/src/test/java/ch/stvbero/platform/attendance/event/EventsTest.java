@@ -377,7 +377,7 @@ class EventsTest {
                 "2026-11-27T19:00:00+01:00", "2026-12-04T19:00:00+01:00", "2026-12-11T19:00:00+01:00",
                 "2026-12-18T19:00:00+01:00", "2026-12-25T19:00:00+01:00"));
         given().cookie("stv_session", petra).get("/api/events/" + T02).then().statusCode(200)
-                .body("status", equalTo("CANCELLED")).body("cancellationReason", equalTo("Serie geändert"));
+                .body("status", equalTo("CANCELLED")).body("cancellationReason", equalTo("Serie geändert, neu jeweils am Freitag um 19:00"));
         // Without responses an event is removed: Thu 26.11.
         given().cookie("stv_session", petra).get("/api/events/" + UUID.nameUUIDFromBytes("termin-2-2026-11-26".getBytes()))
                 .then().statusCode(404);

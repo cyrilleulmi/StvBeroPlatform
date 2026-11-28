@@ -172,4 +172,70 @@ class SeriesHorizonTest {
         assertNull(series(id).get("validUntil"));
         assertEquals(mondays(LocalDate.of(2026, 11, 17), LocalDate.of(2027, 11, 16)), overview(id).get("upcoming"));
     }
+
+    private String season(String alex, String copyFrom) {
+        String copy = copyFrom == null ? "" : ",\"copyFrom\":\"" + copyFrom + "\"";
+        String next = given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"name\":\"2027/28\",\"startDate\":\"2027-07-01\",\"endDate\":\"2028-06-30\"" + copy + "}")
+                .post("/api/seasons").then().statusCode(201).extract().path("id");
+        clock("2027-07-05T06:00:00+02:00");
+        given().cookie("stv_session", alex).post("/api/seasons/" + next + "/activate").then().statusCode(204);
+        return next;
+    }
+
+    @Test
+    void ter22ARunningSeriesMovesIntoTheNewSeasonAndStaysChangeable() {
+        String id = create(null);
+        String alex = login("alex");
+        season(alex, "60000000-0000-4000-8000-000000000002");
+        petra = login("petra");
+
+        // Listed in the new current season, and Petra may change it there (E-161)
+        Map<String, Object> o = overview(id);
+        assertEquals(true, o.get("canEdit"));
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body("""
+                        {"type":"PRACTICE","title":"Krafttraining","teamIds":["%s"],"weekday":"MONDAY","startTime":"19:00",
+                         "endTime":"20:00","validFrom":"2026-11-17","validUntil":null}""".formatted(TEAM_1))
+                .put("/api/series/" + id).then().statusCode(200);
+        String next = given().cookie("stv_session", petra).queryParam("from", "2027-07-12").queryParam("to", "2027-07-12")
+                .queryParam("team", TEAM_1).get("/api/events").then().statusCode(200).extract().path("[0].id");
+        JsonPath event = given().cookie("stv_session", petra).get("/api/events/" + next).then().statusCode(200)
+                .extract().jsonPath();
+        assertEquals(true, event.getBoolean("canEdit"));
+        assertEquals("2027-07-12T19:00:00+02:00", event.getString("start"));
+
+        given().cookie("stv_session", petra).contentType(ContentType.JSON)
+                .body("{\"startDate\":\"2027-07-19\",\"endDate\":\"2027-07-19\",\"reason\":\"Sommerpause\"}")
+                .post("/api/series/" + id + "/exceptions").then().statusCode(201);
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{\"from\":\"2027-09-01\"}")
+                .post("/api/series/" + id + "/end").then().statusCode(200);
+        assertEquals("2027-08-31", series(id).get("validUntil"));
+    }
+
+    @Test
+    void ter22ASeriesWithATeamNotTakenOverCanStillBeEndedButNotChanged() {
+        String id = create(null);
+        String alex = login("alex");
+        // The new season starts without teams: Team 1 is not part of it
+        season(alex, null);
+
+        // The current season lists the series that still runs; Alex may end it, not change it (E-161)
+        JsonPath list = given().cookie("stv_session", alex).queryParam("team", TEAM_1).get("/api/series").then()
+                .statusCode(200).extract().jsonPath();
+        assertEquals(true, list.getBoolean("find { it.series.id == '" + id + "' }.canEdit"));
+        given().cookie("stv_session", alex).contentType(ContentType.JSON).body("""
+                        {"type":"PRACTICE","title":"Krafttraining","teamIds":["%s"],"weekday":"MONDAY","startTime":"19:00",
+                         "endTime":"20:00","validFrom":"2026-11-17","validUntil":null}""".formatted(TEAM_1))
+                .put("/api/series/" + id).then().statusCode(409).body("rule", org.hamcrest.Matchers.equalTo("TER-22"));
+        given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"startDate\":\"2027-07-19\",\"endDate\":\"2027-07-19\",\"reason\":\"Sommerpause\"}")
+                .post("/api/series/" + id + "/exceptions").then().statusCode(201);
+        given().cookie("stv_session", alex).contentType(ContentType.JSON).body("{\"from\":\"2027-08-01\"}")
+                .post("/api/series/" + id + "/end").then().statusCode(200);
+        // Ended: nothing runs any more, so the archive is read-only again (SAI-02)
+        given().cookie("stv_session", alex).contentType(ContentType.JSON).body("{\"from\":\"2027-07-01\"}")
+                .post("/api/series/" + id + "/end").then().statusCode(200);
+        given().cookie("stv_session", alex).contentType(ContentType.JSON).body("{\"from\":\"2027-07-01\"}")
+                .post("/api/series/" + id + "/end").then().statusCode(409);
+    }
 }

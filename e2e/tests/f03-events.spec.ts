@@ -180,6 +180,10 @@ test('F-03 K5 TER-07: A series exception excludes events of the series', async (
   await page.getByLabel('Bis').fill('2026-12-06');
   await page.getByLabel('Grund, z.B. Herbstferien').fill('Hallenreinigung');
   await page.getByRole('button', { name: 'Ausnahme hinzufügen' }).click();
+  // First what it takes away (E-167): Tue 01.12. of series 1
+  const dialog = page.getByRole('dialog', { name: 'Ausnahme hinzufügen?' });
+  await expect(dialog).toContainText('«Hallenreinigung» vom 30.11.2026 bis 06.12.2026. 1 kommender Termin wird gelöscht.');
+  await dialog.getByTestId('series-dialog-confirm').click();
   await expect(page.getByRole('status')).toHaveText('Ausnahme «Hallenreinigung» hinzugefügt.');
   await expect(exceptions.getByRole('listitem')).toHaveText([
     'Hallenreinigung: 30.11.2026 – 06.12.2026',
@@ -192,6 +196,83 @@ test('F-03 K5 TER-07: A series exception excludes events of the series', async (
   expect(names).toContain('Training Di 24.11. 18:30');
   expect(names).not.toContain('Training Di 01.12. 18:30');
   expect(names).toContain('Training Di 08.12. 18:30');
+});
+
+test('TER-07 RR-08 E-167: An admin removes a series exception entered by mistake', async ({ page }) => {
+  await login(page, 'petra');
+  await page.goto(`/serien/${SERIES_1}`);
+  const exceptions = page.getByTestId('exceptions');
+  await expect(exceptions.getByRole('button', { name: 'Entfernen' })).toHaveCount(0);
+
+  await login(page, 'alex');
+  await page.goto(`/serien/${SERIES_1}`);
+  await exceptions.getByRole('button', { name: 'Ausnahme «Weihnachtsferien» entfernen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ausnahme entfernen?' });
+  await expect(dialog).toContainText('bekommen ihren Termin wieder');
+  await dialog.getByTestId('series-dialog-confirm').click();
+  await expect(page.getByRole('status')).toHaveText('Ausnahme «Weihnachtsferien» entfernt.');
+  await expect(exceptions.getByRole('listitem')).toHaveCount(0);
+});
+
+test('RR-08 E-168: An admin deletes an event entered by mistake, a coach cannot', async ({ page }) => {
+  await login(page, 'alex');
+  const response = await page.request.post('/api/events', {
+    data: {
+      type: 'OTHER',
+      title: 'Falsch erfasst',
+      start: '2026-12-06T10:00:00+01:00',
+      end: '2026-12-06T12:00:00+01:00',
+      teamIds: [TEAM_1],
+    },
+  });
+  const id = (await response.json()).id;
+  await page.goto(`/termine/${id}/bearbeiten`);
+  await page.getByTestId('event-delete').click();
+  const dialog = page.getByRole('dialog', { name: 'Termin löschen?' });
+  await expect(dialog).toContainText('niemand bekommt eine Mitteilung');
+  await dialog.getByTestId('event-delete-dialog-confirm').click();
+  await expect(page).toHaveURL('/termine');
+  expect((await page.request.get(`/api/events/${id}`)).status()).toBe(404);
+
+  await login(page, 'petra');
+  await page.goto(`/termine/${T01}/bearbeiten`);
+  await expect(page.getByRole('button', { name: 'Termin absagen' })).toBeVisible();
+  await expect(page.getByTestId('event-delete')).toHaveCount(0);
+});
+
+test('TER-20 E-169: A series is ended on its own page', async ({ page }) => {
+  await login(page, 'petra');
+  await page.goto(`/serien/${SERIES_1}`);
+  await page.getByTestId('series-end').click();
+  await page.getByLabel('Keine Termine mehr ab').fill('2026-12-01');
+  await page.getByTestId('series-end-check').click();
+  const dialog = page.getByRole('dialog', { name: 'Serie beenden?' });
+  await expect(dialog).toContainText('Ab 01.12.2026 gibt es keine Termine dieser Serie mehr.');
+  await dialog.getByTestId('series-dialog-confirm').click();
+  await expect(page.getByRole('status')).toHaveText('Die Serie ist beendet.');
+  await expect(page.getByText('– 30.11.2026')).toBeVisible();
+});
+
+test('TER-04 E-170: A single event ends on a later day', async ({ page }) => {
+  await login(page, 'petra');
+  await page.goto('/termine/neu');
+  await page.getByLabel('Art', { exact: true }).selectOption({ label: 'Anlass' });
+  await page.getByLabel('Titel', { exact: true }).fill('Lager');
+  await page.getByLabel('Datum', { exact: true }).fill('2026-12-05');
+  // By default the day it begins
+  await expect(page.getByLabel('Enddatum')).toHaveValue('2026-12-05');
+  await page.getByLabel('Beginn', { exact: true }).fill('18:00');
+  await page.getByLabel('Ende', { exact: true }).fill('10:00');
+  await page.getByRole('button', { name: 'Termin speichern' }).click();
+  await expect(page.getByText('Das Ende muss nach dem Beginn liegen.')).toBeVisible();
+
+  await page.getByLabel('Enddatum').fill('2026-12-06');
+  await page.getByRole('button', { name: 'Termin speichern' }).click();
+  await expect(page).toHaveURL(/\/termine\/[0-9a-f-]{36}$/);
+  const id = page.url().split('/termine/')[1];
+  const event = await (await page.request.get(`/api/events/${id}`)).json();
+  expect(event.start).toBe('2026-12-05T18:00:00+01:00');
+  expect(event.end).toBe('2026-12-06T10:00:00+01:00');
 });
 
 test('F-03 K5 TER-07: A series exception without reason is not saved', async ({ page }) => {
@@ -297,7 +378,10 @@ test('F-03 K8 TER-09 TER-10: Response deadline per event, default 24 hours', { t
   await page.goto(`/serien/${SERIES_1}/bearbeiten`);
   await expect(page.getByText('Änderungen gelten für alle künftigen Termine der Serie.')).toBeVisible();
   await page.getByLabel('Antwortfrist: Stunden vor Beginn').fill('12');
-  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  // First what the change does (TER-19, E-165), then save it
+  await page.getByRole('button', { name: 'Auswirkung prüfen' }).click();
+  await expect(page.getByTestId('series-preview')).toContainText('Termine werden angepasst, die Antworten bleiben.');
+  await page.getByRole('button', { name: 'Änderungen übernehmen' }).click();
   await expect(page).toHaveURL(`/serien/${SERIES_1}`);
   await expect(page.getByText('12 Stunden vor Beginn')).toBeVisible();
   await page.goto(`/termine/${T01}`);
@@ -384,7 +468,7 @@ test('F-03 TER-09 TER-10: Response deadline outside 0 to 336 hours with a German
 
   await page.goto(`/serien/${SERIES_1}/bearbeiten`);
   await page.getByLabel('Antwortfrist: Stunden vor Beginn').fill('400');
-  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  await page.getByRole('button', { name: 'Auswirkung prüfen' }).click();
   await expect(page.getByText('Höchstens 336 Stunden (14 Tage).')).toBeVisible();
   await expect(page).toHaveURL(`/serien/${SERIES_1}/bearbeiten`);
 });

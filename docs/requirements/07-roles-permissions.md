@@ -44,7 +44,7 @@ Status legend: see [README](../../README.md#requirement-status).
 | Create and rename teams, add people to teams, change their team role, take people out of a team (E-103) | – | ✓ | ✓ |
 | Delete a line (RR-08) | – | – | ✓ |
 | Delete a person entered by mistake (PTF-18) | – | – | ✓ |
-| Delete a team, event, series or series exception (RR-08; no such function exists yet) | – | – | ✓ |
+| Delete a team, event, series or series exception (RR-08; built for events without responses and series exceptions, E-167, E-168; not yet for teams and series) | – | – | ✓ |
 | Grant or remove the admin flag | – | – | ✓ |
 | Link a team to swiss unihockey, trigger the sync, confirm a change by swiss unihockey | – | ✓ | ✓ |
 | Change the match day settings of a team (match duration, arrival lead, usual meeting point) | – | ✓ | ✓ |

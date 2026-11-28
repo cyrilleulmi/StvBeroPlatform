@@ -58,6 +58,7 @@ stateDiagram-v2
     }
     Planned --> Planned: rescheduled (start changed)<br/>notification BEN-07
     Planned --> Cancelled: cancel + reason<br/>notification BEN-07
+    Planned --> [*]: deleted by an admin, nobody has responded (E-168)
     Planned --> Over: end reached
     Cancelled --> [*]
     Over --> [*]
@@ -76,6 +77,7 @@ stateDiagram-v2
 | Create, edit and cancel: admins and coaches (coach of at least one team in the current season), for every team (RR-03, E-69). Players: 403. | TER-01, TER-11, RR-06 |
 | End before start, no team, match day with more than one team, unknown team or an event in the past: 400 with field. Event in an archived season: 409 (SAI-02). | TER-04, AUF-03 |
 | Cancelled or past events can neither be changed nor cancelled again: 409, rule TER-06. | TER-06 |
+| An admin deletes an event entered by mistake (`DELETE /api/events/{id}`, others 403): only while nobody has responded by hand and no match comes from swiss unihockey (409, rule RR-08), not in an archived season (409). Nobody is notified; matches, call-up, driver list and notifications of the event go with it. A deleted event of a series does not come back. Reopening a cancelled event is open (O-95). | RR-08, E-168 |
 | Pinning (`pinned`) is a flag next to the state, not a state of its own: whoever may edit the event sets and clears it while the event is planned and not over (otherwise 409, rule TER-27; without the right 403). Cancelling keeps the flag; the start page leaves cancelled and past events out, and the marker «Angeheftet» shows only while the event is planned and not over (E-160). | TER-26, TER-27 |
 | A different start time sets `rescheduled` (stays set afterwards). A series event changed this way no longer takes over later changes of the series. | TER-06 |
 | Response deadline = start minus `responseDeadlineHours` (0 to 336, default 24). Outside this range: «Mindestens 0 Stunden.» or «Höchstens 336 Stunden (14 Tage).», in the form and in the API. | TER-09, TER-10 |
@@ -88,7 +90,7 @@ stateDiagram-v2
     direction LR
     [*] --> Active: created, generates events one year ahead (TER-22)
     Active --> Active: changed, affects future events (TER-08)
-    Active --> Active: exception added (TER-07)
+    Active --> Active: exception added or removed (TER-07, E-167)
     Active --> Active: time goes on, the missing events are created (TER-22)
     Active --> Ended: last day reached, or ended (TER-20, TER-23)
     Ended --> [*]
@@ -104,9 +106,9 @@ This is an assumption.
 | Rule | Reference |
 |---|---|
 | Creating generates an event for every weekday in the validity period that has not started yet, up to one year from today. The last day is optional: without it the series runs on; a last day before the first one is refused (400). | TER-05, TER-22, TER-23 |
-| As time goes on the events that are missing are created, so they always exist one year ahead: the days after the day up to which the series has its events (`eventsUntil`), up to its last day at most. A job runs every six hours (in test mode also right after the clock is set). Excluded days stay excluded; an event that was removed does not come back; a series is not ended by the end of its season. An upcoming event whose day lies outside its season (created before the season of its day existed) moves into the season of its day as soon as that season has all teams of the event. | TER-22 |
-| An exception affects future **planned** events of the series whose date lies within the period (including individually rescheduled ones). Cancelled ones stay. | TER-07 |
-| Changing affects only future events: planned events that were not changed individually take over the new details (responses stay, `rescheduled` is not set). New dates get an event. Events whose date no longer fits the series are removed or cancelled as with an exception (reason «Serie geändert»). Past, cancelled and individually changed events stay. | TER-08 |
+| As time goes on the events that are missing are created, so they always exist one year ahead: the days after the day up to which the series has its events (`eventsUntil`), up to its last day at most. A job runs every six hours (in test mode also right after the clock is set). Excluded days stay excluded; an event that was removed does not come back; a series is not ended by the end of its season. An upcoming event whose day lies outside its season (created before the season of its day existed) moves into the season of its day as soon as that season has all teams of the event. When another season becomes the current one, a series that still runs into it moves into it if all its teams are part of it; otherwise it stays in its season, can still be ended and given holidays, and a change answers 409 (E-161). | TER-22 |
+| An exception affects future **planned** events of the series whose date lies within the period (including individually rescheduled ones). Cancelled ones stay. Before it is saved the app says how many events are removed and how many cancelled (`POST …/exceptions/preview`). An admin can remove an exception (RR-08): the days of its period that are still ahead, up to `eventsUntil`, and have no event get one again; events it cancelled stay cancelled; nobody is notified (E-167). | TER-07 |
+| Changing affects only future events: planned events that were not changed individually take over the new details (responses stay, `rescheduled` is not set). New dates get an event. Events whose date no longer fits the series are removed or cancelled as with an exception (reason «Serie geändert», with another weekday «Serie geändert, neu jeweils am Freitag um 19:00»). Events in the next 14 days whose start or pre-training changes notify like a moved event (E-166). Past, cancelled and individually changed events stay, and so does an event later today whose new start time has already passed (E-162). | TER-08 |
 | Permissions as for events. Viewing: members of the series' teams, coaches and admins (403). | TER-11, RR-06 |
 
 ## Call-up of a match day
@@ -163,7 +165,7 @@ stateDiagram-v2
 
 | Rule | Reference |
 |---|---|
-| The switch is off by default. A series passes it on to the events it creates or changes (only future, not individually changed events, TER-08); changing it on a single event makes the event individually changed. Missing in the request: off for new, unchanged for existing events and series. | PRS-01 |
+| The switch is off by default, unless the variant of a new event or series switches it on (VAR-09, E-164). A series passes it on to the events it creates or changes (only future, not individually changed events, TER-08); changing it on a single event makes the event individually changed. Missing in the request: that of the variant for new, unchanged for existing events and series. | PRS-01 |
 | Recording only with the switch on (409 rule PRS-07), not for a cancelled event (409 rule PRS-09), only from the start time on (409 rule PRS-02). No end. Archived season: 409 (SAI-02). | PRS-02, PRS-07, PRS-09 |
 | Coaches (any team) and admins see and save the list, everyone else 403. The list contains the players of the involved teams by team and line (as in the overview), no coaches (save with a coach or an outsider: 422 rule PRS-05). | PRS-05, PRS-10 |
 | Without a recorded value the status is the preselection: ATTENDING → PRESENT, everything else → ABSENT. Looking at the list saves nothing. | PRS-03 |

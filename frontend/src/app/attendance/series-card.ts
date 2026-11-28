@@ -14,9 +14,10 @@ import { eventDate, yearOf } from '../core/time';
 import { PreTrainingFields } from './pre-training-fields';
 import { NO_PRE_TRAINING, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
 import { Time24 } from '../core/time-field';
+import { checkTimes } from './event-form-checks';
+import { changesSomething, holidaysText, SeriesPreviewBox, type Holidays, type SeriesPreview as Preview } from './series-preview';
 
 type Overview = components['schemas']['SeriesOverview'];
-type Preview = components['schemas']['SeriesPreview'];
 type Weekday = SeriesInput['weekday'];
 type Panel = 'change' | 'holidays' | 'end' | null;
 const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
@@ -29,7 +30,7 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
 @Component({
   selector: 'app-series-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, ConfirmDialog, PreTrainingFields, Time24],
+  imports: [RouterLink, Icon, ConfirmDialog, PreTrainingFields, Time24, SeriesPreviewBox],
   template: `
     @let s = overview().series;
     <article class="series" [attr.aria-labelledby]="'series-' + s.id + '-title'" [attr.data-testid]="'series-card-' + s.id">
@@ -148,16 +149,7 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
               <p class="field-error">{{ m }}</p>
             }
             @if (preview(); as p) {
-              <div class="preview" [attr.data-state]="p.cancelled > 0 ? 'warn' : 'ok'" data-testid="series-preview" aria-live="polite">
-                @for (line of previewLines(p); track $index) {
-                  <p [class.warn]="line.warn">
-                    @if (line.warn) {
-                      <app-icon name="triangle-alert" [size]="16" />
-                    }
-                    {{ line.text }}
-                  </p>
-                }
-              </div>
+              <app-series-preview [preview]="p" />
             } @else if (stale()) {
               <p class="secondary-text">{{ c.recheck }}</p>
             }
@@ -267,24 +259,6 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
       padding-top: 12px;
       border-top: 1px solid var(--border);
     }
-    .preview {
-      display: grid;
-      gap: 4px;
-      padding: 10px 12px;
-      border-radius: var(--radius-icon);
-      border: 1.5px solid var(--primary);
-      background: var(--primary-soft);
-    }
-    .preview[data-state='warn'] {
-      border-color: var(--coral);
-      background: var(--coral-soft);
-    }
-    .preview .warn {
-      display: flex;
-      gap: 6px;
-      align-items: flex-start;
-      font-weight: 700;
-    }
   `,
 })
 export class SeriesCard {
@@ -327,10 +301,7 @@ export class SeriesCard {
       .series.exceptions.map((e) => `${e.reason} (${date(e.startDate)} – ${date(e.endDate)})`)
       .join(', '),
   );
-  protected readonly changesSomething = computed(() => {
-    const p = this.preview();
-    return !!p && p.adjusted + p.created + p.removed + p.cancelled > 0;
-  });
+  protected readonly changesSomething = computed(() => changesSomething(this.preview()));
 
   protected id(part: string): string {
     return `series-${this.overview().series.id}-${part}`;
@@ -397,26 +368,18 @@ export class SeriesCard {
     };
   }
 
-  protected previewLines(p: Preview): { text: string; warn: boolean }[] {
-    if (p.adjusted + p.created + p.removed + p.cancelled === 0) {
-      return [{ text: this.c.preview.nothing, warn: false }];
-    }
-    const lines = [{ text: this.c.preview.from(p.from ? date(p.from) : ''), warn: false }];
-    if (p.adjusted) lines.push({ text: this.c.preview.adjusted(p.adjusted), warn: false });
-    if (p.created) lines.push({ text: this.c.preview.created(p.created), warn: false });
-    if (p.removed) lines.push({ text: this.c.preview.removed(p.removed), warn: false });
-    if (p.cancelled) lines.push({ text: this.c.preview.cancelled(p.cancelled), warn: true });
-    if (p.keptAsTheyAre) lines.push({ text: this.c.preview.kept(p.keptAsTheyAre), warn: false });
-    return lines;
-  }
-
   /** «Auswirkung prüfen» (TER-19). */
   protected async check(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
-    const d = this.draft();
-    const errors = preTrainingErrors({ ...d, type: this.overview().series.type, date: '', start: d.startTime });
+    // Times typed without leaving the field count as they are sent (E-163)
+    const times = checkTimes(this.draft(), ['startTime', 'endTime', ...(this.draft().preTraining ? (['preTrainingTime'] as const) : [])]);
+    const d = times.values;
+    this.draft.set(d);
+    const errors = { ...preTrainingErrors({ ...d, type: this.overview().series.type, date: '', start: d.startTime }) };
+    if (times.errors.preTrainingTime) errors.preTrainingTime = times.errors.preTrainingTime;
     this.preErrors.set(errors);
-    if (Object.keys(errors).length > 0) return;
+    this.fieldError.set(times.errors.startTime ?? times.errors.endTime ?? null);
+    if (Object.keys(errors).length > 0 || this.fieldError()) return;
     await this.run('check', async () => {
       this.preview.set(
         await firstValueFrom(
@@ -446,20 +409,30 @@ export class SeriesCard {
       this.fieldError.set(TEXTS.seriesNew.required);
       return;
     }
-    const done = await this.run('holidays', async () => {
-      await firstValueFrom(
-        this.http.post(`/api/series/${this.overview().series.id}/exceptions`, {
-          startDate: this.hFrom(),
-          endDate: this.hUntil(),
-          reason,
-        }),
-      );
-      return this.c.holidaysSaved(reason);
+    // First what the holidays take away, then the question (TER-07, E-167)
+    const url = `/api/series/${this.overview().series.id}/exceptions`;
+    const h: Holidays = { startDate: this.hFrom(), endDate: this.hUntil(), reason };
+    let p: Preview | null = null;
+    await this.run('holidays', async () => {
+      p = await firstValueFrom(this.http.post<Preview>(`${url}/preview`, h));
+      return null;
     });
-    if (done) {
-      this.panel.set(null);
-      this.changed.emit();
-    }
+    if (!p) return;
+    this.confirm()?.ask({
+      title: this.c.holidaysTitle,
+      text: holidaysText(h, p),
+      confirm: this.c.holidaysSave,
+      action: async () => {
+        const done = await this.run('holidays', async () => {
+          await firstValueFrom(this.http.post(url, h));
+          return this.c.holidaysSaved(reason);
+        });
+        if (done) {
+          this.panel.set(null);
+          this.changed.emit();
+        }
+      },
+    });
   }
 
   /** «Serie beenden»: first what goes, then the question (TER-20). */

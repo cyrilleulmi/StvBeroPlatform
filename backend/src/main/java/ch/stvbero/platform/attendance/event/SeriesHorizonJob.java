@@ -15,7 +15,7 @@ public class SeriesHorizonJob {
     private static final Logger LOG = Logger.getLogger(SeriesHorizonJob.class);
 
     @Inject
-    SeriesService series;
+    SeriesHorizon series;
 
     @Scheduled(every = "6h", delayed = "30s", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void regularly() {

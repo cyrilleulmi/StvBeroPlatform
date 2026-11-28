@@ -4,6 +4,20 @@ import { formatDecimal } from './number';
  * Texts of the user interface in one place, so that tests and documentation use the same words
  * (docs/testability.md, rule 2).
  */
+/**
+ * What holidays or the end of a series take away (TER-07, TER-20, E-167): deleted events and those cancelled because
+ * someone has responded, never counted twice.
+ */
+function seriesGone(removed: number, cancelled: number): string {
+  if (removed + cancelled === 0) return 'Es fällt kein kommender Termin weg.';
+  const deleted = removed === 1 ? '1 kommender Termin wird gelöscht.' : `${removed} kommende Termine werden gelöscht.`;
+  const told =
+    cancelled === 1
+      ? '1 kommender Termin hat schon Antworten und wird abgesagt; alle bekommen eine Mitteilung.'
+      : `${cancelled} kommende Termine haben schon Antworten und werden abgesagt; alle bekommen eine Mitteilung.`;
+  return [removed > 0 ? deleted : '', cancelled > 0 ? told : ''].filter(Boolean).join(' ');
+}
+
 export const TEXTS = {
   appName: 'STV Bero',
   navigation: {
@@ -936,6 +950,11 @@ export const TEXTS = {
     seriesNotice:
       'Änderungen gelten für alle künftigen Termine der Serie. Einzeln geänderte und abgesagte Termine bleiben, wie sie sind.',
     cancelEvent: 'Termin absagen',
+    deleteEvent: 'Termin löschen',
+    deleteTitle: 'Termin löschen?',
+    deleteText:
+      'Der Termin verschwindet ganz, niemand bekommt eine Mitteilung. Das geht nur, solange niemand geantwortet hat, und lässt sich nicht rückgängig machen.',
+    deleted: 'Der Termin ist gelöscht.',
     cancelTitle: 'Termin absagen',
     cancelText: 'Alle Mitglieder der Teams sehen die Absage mit dem Grund.',
     reason: 'Grund',
@@ -946,6 +965,10 @@ export const TEXTS = {
     rescheduled: 'Der Termin ist verschoben.',
     cancelled: 'Der Termin ist abgesagt.',
     notEditable: 'Dieser Termin ist abgesagt oder vorbei und lässt sich nicht mehr ändern.',
+    endDate: 'Enddatum',
+    endDateHint: 'Nur ändern, wenn der Termin an einem späteren Tag endet, zum Beispiel ein Lager.',
+    endDateBeforeStart: 'Das Enddatum darf nicht vor dem Datum liegen.',
+    notEditableArchived: 'Dieser Termin gehört zu einer Saison im Archiv und lässt sich nicht mehr ändern.',
     required: (field: string) => `Bitte ${field} angeben.`,
     teamRequired: 'Bitte mindestens ein Team wählen.',
     reasonRequired: 'Bitte einen Grund angeben.',
@@ -978,17 +1001,25 @@ export const TEXTS = {
     period: 'Zeitraum',
     periodText: (from: string, until: string | null) => (until ? `${from} – ${until}` : `ab ${from}, ohne Enddatum`),
     eventsUntil: (day: string) => `Termine angelegt bis ${day}. Die App legt laufend neue an, immer ein Jahr im Voraus.`,
+    eventsUntilLabel: 'Termine',
     edit: 'Serie bearbeiten',
     exceptions: 'Ausnahmen',
     noExceptions: 'Keine Ausnahmen.',
     exceptionText: (reason: string, from: string, until: string) => `${reason}: ${from} – ${until}`,
     addException: 'Ausnahme hinzufügen',
+    addExceptionTitle: 'Ausnahme hinzufügen?',
     exceptionHint:
       'Termine der Serie in diesem Zeitraum fallen weg. Hat schon jemand geantwortet, wird der Termin stattdessen abgesagt.',
     from: 'Von',
     until: 'Bis',
     reason: 'Grund, z.B. Herbstferien',
     exceptionCreated: (reason: string) => `Ausnahme «${reason}» hinzugefügt.`,
+    removeException: 'Entfernen',
+    removeExceptionLabel: (reason: string) => `Ausnahme «${reason}» entfernen`,
+    removeExceptionTitle: 'Ausnahme entfernen?',
+    removeExceptionText: (text: string) =>
+      `«${text}» wird entfernt. Die kommenden Tage in dieser Zeit bekommen ihren Termin wieder. Abgesagte Termine bleiben abgesagt.`,
+    exceptionRemoved: (reason: string) => `Ausnahme «${reason}» entfernt.`,
     notFound: 'Diese Serie gibt es nicht.',
     untilBeforeFrom: 'Das Ende muss nach dem Beginn liegen.',
   },
@@ -1217,23 +1248,15 @@ export const TEXTS = {
     holidaysReason: 'Grund, z.B. Herbstferien',
     holidaysSave: 'Ferien eintragen',
     holidaysSaved: (reason: string) => `«${reason}» ist eingetragen.`,
+    holidaysTitle: 'Ferien eintragen?',
+    holidaysText: (reason: string, from: string, until: string, removed: number, cancelled: number) =>
+      `«${reason}» vom ${from} bis ${until}. ${seriesGone(removed, cancelled)}`,
     endHint: 'Ab diesem Tag gibt es keine Termine der Serie mehr. Vergangene Termine bleiben.',
     endFrom: 'Keine Termine mehr ab',
     endCheck: 'Weiter',
     endTitle: 'Serie beenden?',
     endText: (day: string, removed: number, cancelled: number) =>
-      [
-        `Ab ${day} gibt es keine Termine dieser Serie mehr.`,
-        removed + cancelled === 0
-          ? 'Es fällt kein kommender Termin weg.'
-          : `${removed + cancelled === 1 ? '1 kommender Termin wird' : `${removed + cancelled} kommende Termine werden`} gelöscht.`,
-        cancelled > 0
-          ? `${cancelled === 1 ? '1 davon hat' : `${cancelled} davon haben`} schon Antworten und ${cancelled === 1 ? 'wird' : 'werden'} abgesagt; alle bekommen eine Mitteilung.`
-          : '',
-        'Das lässt sich nicht rückgängig machen.',
-      ]
-        .filter(Boolean)
-        .join(' '),
+      `Ab ${day} gibt es keine Termine dieser Serie mehr. ${seriesGone(removed, cancelled)} Das lässt sich nicht rückgängig machen.`,
     endConfirm: 'Serie beenden',
     endDone: 'Die Serie ist beendet.',
     exceptions: (list: string) => `Ausnahmen: ${list}`,
