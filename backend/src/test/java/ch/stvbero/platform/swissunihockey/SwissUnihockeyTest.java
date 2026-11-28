@@ -409,6 +409,23 @@ class SwissUnihockeyTest {
     }
 
     @Test
+    void suh12MissingMatchesNoLongerSetTheTimeOfTheMatchDay() {
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[" + match02("11:45") + "]}");
+        sync(login("alex"), TEAM_1).statusCode(200).body("missing", equalTo(1));
+        JsonPath matchDay = event(T04);
+        assertEquals("2026-11-22T11:45:00+01:00", matchDay.getString("start"));
+        assertEquals("2026-11-22T12:35:00+01:00", matchDay.getString("end"));
+    }
+
+    @Test
+    void suh09AnAnswerWithoutAnyMatchChangesNothing() {
+        JsonPath before = event(T04);
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[]}");
+        sync(login("alex"), TEAM_1).statusCode(502).body("rule", equalTo("SUH-09"));
+        assertEquals(before.getList("matches"), event(T04).getList("matches"));
+    }
+
+    @Test
     void matchDeliveredAgainIsNoLongerMarked() {
         String alex = login("alex");
         presetSimulator("{\"suTeamId\":900001,\"matches\":[" + MATCH_01_SU + "]}");

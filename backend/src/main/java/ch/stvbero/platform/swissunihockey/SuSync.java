@@ -120,6 +120,10 @@ public class SuSync {
                     }
                 }
             }
+            // No match at all while the team still has imported ones: an empty answer, not every match cancelled
+            if (delivered.isEmpty() && stillDelivered(team, season) > 0) {
+                throw new SuUnavailable("Unexpected response from swiss unihockey: no matches at all");
+            }
         } catch (SuUnavailable e) {
             LOG.warnf("swiss unihockey sync for team %s failed: %s", team.id, e.getMessage());
             List<UUID> ids = links.stream().map(link -> link.id).toList();
@@ -252,6 +256,8 @@ public class SuSync {
             counts.missing++;
             if (!match.missingAtSu) {
                 match.missingAtSu = true;
+                // Start and end follow the matches that are still delivered (SUH-12)
+                toRecalculate.add(match.event);
                 counts.affected.add(match.event.id);
             }
         }
@@ -282,7 +288,9 @@ public class SuSync {
 
         // Start and end of the affected match days from their matches
         for (Event matchDay : toRecalculate) {
-            List<Instant> times = Match.of(matchDay.id).stream().map(m -> m.startTime).toList();
+            // Matches «nicht mehr vorhanden» no longer set the time of the match day (SUH-12)
+            List<Instant> times = Match.of(matchDay.id).stream().filter(m -> !m.missingAtSu).map(m -> m.startTime)
+                    .toList();
             if (times.isEmpty()) {
                 continue;
             }
@@ -331,6 +339,16 @@ public class SuSync {
                 team.id, counts.created, counts.changed, counts.missing, counts.unchanged);
         return new SyncResultDto(counts.created, counts.changed, counts.missing, counts.unchanged,
                 List.copyOf(counts.affected));
+    }
+
+    /** Imported matches of the team in the season that swiss unihockey delivered last time (SUH-09). */
+    private long stillDelivered(Team team, Season season) {
+        return em.createQuery("""
+                        select count(s) from Match s join s.event t join t.teams tm
+                        where s.source = :source and t.season.id = :season and tm.id = :team and s.missingAtSu = false""",
+                        Long.class)
+                .setParameter("source", MatchSource.SWISS_UNIHOCKEY).setParameter("season", season.id)
+                .setParameter("team", team.id).getSingleResult();
     }
 
     /** Delivered match IDs that are not ours but already belong to a match day of another team. */
