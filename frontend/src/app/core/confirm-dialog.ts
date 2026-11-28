@@ -130,6 +130,9 @@ export class ConfirmDialog {
   }
 
   protected async confirm(q: Confirmation): Promise<void> {
+    // A double click reaches the button twice before it shows as disabled: the second click must not run the
+    // action again, nor close the dialog while the first one is still running (docs/testability.md).
+    if (this.running()) return;
     this.running.set(true);
     try {
       await q.action();
