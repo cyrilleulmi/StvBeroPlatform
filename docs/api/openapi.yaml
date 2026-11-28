@@ -1687,7 +1687,8 @@ paths:
       summary: Add a match to a match day (AUF-14, coach)
       description: |
         Only for match days (otherwise 409, rule AUF-01), as long as the match day is neither cancelled nor over (409, TER-06).
-        The start time lies on the day of the match day (otherwise 400 on field `startTime`).
+        The start time lies on the day of the match day (otherwise 400 on field `startTime`). A result only once the
+        match has started (otherwise 409, rule AUF-15).
       requestBody:
         required: true
         content:
@@ -1712,7 +1713,9 @@ paths:
       operationId: updateMatch
       summary: Update a match, e.g. enter the result (AUF-15, coach). Imported fields are read-only (409).
       description: |
-        The result (home:away) can also be entered after the match day; only a cancelled match day gives 409 (TER-06).
+        The result (home:away) can be entered once the match has started, also after the match day; a new or changed
+        result of a match that has not started gives 409 (rule AUF-15, E-178), so does a cancelled match day (TER-06).
+        Keeping or removing the result always works.
         For matches from swiss unihockey, opponent, start time and home/away are read-only (409, rule SUH-06).
       requestBody:
         required: true

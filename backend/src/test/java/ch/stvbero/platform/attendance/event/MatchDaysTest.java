@@ -346,6 +346,22 @@ class MatchDaysTest {
     }
 
     @Test
+    void auf15NoResultBeforeTheMatchHasStarted() {
+        String petra = login("petra");
+        String withResult = """
+                {"opponent":"UHC Musterdorf","startTime":"2026-11-22T09:30:00+01:00","home":true,"result":"5:3"}""";
+        updateMatch(petra, T04, MATCH_01, withResult).statusCode(409).body("rule", equalTo("AUF-15"))
+                .body("detail", equalTo("Ein Resultat lässt sich erst eintragen, wenn das Spiel begonnen hat."));
+        addMatch(petra, T04, """
+                {"opponent":"UHC Drei","startTime":"2026-11-22T12:30:00+01:00","home":true,"result":"1:1"}""")
+                .statusCode(409).body("rule", equalTo("AUF-15"));
+        // Changing the match without a result still works
+        updateMatch(petra, T04, MATCH_01, withResult.replace(",\"result\":\"5:3\"", "")).statusCode(200);
+        clock("2026-11-22T09:30:00+01:00");
+        updateMatch(petra, T04, MATCH_01, withResult).statusCode(200).body("result", equalTo("5:3"));
+    }
+
+    @Test
     void suh06ImportedMatchesAreProtected() {
         String petra = login("petra");
         updateMatch(petra, T04, MATCH_02, """
@@ -396,6 +412,7 @@ class MatchDaysTest {
                         {"type":"MATCH_DAY","title":"Spieltag","start":"2026-11-22T09:00:00+01:00",
                          "end":"2026-11-22T13:00:00+01:00","teamIds":["%s"]}""".formatted(TEAM_1))
                 .put("/api/events/" + T04).then().statusCode(200);
+        clock("2026-11-22T10:00:00+01:00");
         updateMatch(petra, T04, MATCH_01, """
                 {"opponent":"UHC Musterdorf","startTime":"2026-11-22T09:30:00+01:00","home":true,"result":"2:1"}""")
                 .statusCode(200).body("result", equalTo("2:1"));

@@ -289,6 +289,8 @@ export const TEXTS = {
     suChangeConfirmed: (pairing: string) => `Die Änderung bei ${pairing} ist als gesehen markiert.`,
     enterResult: 'Resultat erfassen',
     enterResultFor: (pairing: string) => `Resultat erfassen: ${pairing}`,
+    changeResult: 'Resultat ändern',
+    changeResultFor: (pairing: string) => `Resultat ändern: ${pairing}`,
     resultTitle: (pairing: string) => `Resultat: ${pairing}`,
     resultText:
       'Zuerst die Tore des Heimteams, dann die des Gastteams. Leer lassen, um es zu entfernen.',

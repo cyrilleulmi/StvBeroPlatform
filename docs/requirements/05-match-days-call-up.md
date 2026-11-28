@@ -24,7 +24,7 @@ The teams play in tournament format: on a match day several matches take place i
 | AUF-12 | A match day has a meeting point with time and place. The time can stay open: the timeline then suggests a departure ([TML-04](15-timeline.md)). | Accepted |
 | AUF-13 | A match day has a free text field for notes, e.g. the jersey colour. | Accepted |
 | AUF-14 | Each match of the match day has an opponent, a start time and home or away. | Accepted |
-| AUF-15 | A result can be recorded for each match. | Assumption |
+| AUF-15 | A result can be recorded for each match, once the match has started (also after the match day). The button reads «Resultat erfassen», with a result «Resultat ändern» (E-178). | Assumption |
 | AUF-16 | Match days can be entered by hand, independently of the swiss unihockey connection. | Accepted |
 
 ## Flow

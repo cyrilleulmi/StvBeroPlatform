@@ -29,6 +29,7 @@ public class MatchService {
         event.season.checkWritable();
         Instant startTime = input.startTime().toInstant();
         MatchRules.checkOnMatchDay(startTime, event.start);
+        MatchRules.checkResult(null, EventRules.blankToNull(input.result()), startTime, clock.now());
         Match match = Match.create(event);
         apply(match, input);
         match.persist();
@@ -36,8 +37,9 @@ public class MatchService {
     }
 
     /**
-     * Change a match. The result can also be entered after the match day (AUF-15), so the only check here is
-     * "not cancelled". For imported matches, opponent, start time and home/away are protected.
+     * Change a match. The result can be entered once the match has started, also after the match day (AUF-15), so
+     * the event is only checked for "not cancelled". For imported matches, opponent, start time and home/away are
+     * protected.
      */
     @Transactional
     public MatchDto update(CurrentUser user, UUID eventId, UUID matchId, MatchInput input) {
@@ -50,6 +52,7 @@ public class MatchService {
         MatchRules.checkChangeable(match.source, match.opponent, match.startTime, match.home,
                 input.opponent().strip(), startTime, input.home());
         MatchRules.checkOnMatchDayWhenChanging(match.startTime, startTime, event.start);
+        MatchRules.checkResult(match.result, EventRules.blankToNull(input.result()), startTime, clock.now());
         apply(match, input);
         return match.dto();
     }

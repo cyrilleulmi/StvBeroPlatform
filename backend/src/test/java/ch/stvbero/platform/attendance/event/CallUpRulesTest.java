@@ -109,6 +109,19 @@ class CallUpRulesTest {
     }
 
     @Test
+    void auf15ResultOnlyOnceTheMatchHasStarted() {
+        Instant before = MATCH_DAY.minusSeconds(60);
+        DomainError error = assertThrows(DomainError.class, () -> MatchRules.checkResult(null, "5:3", MATCH_DAY, before));
+        assertEquals(409, error.status());
+        assertEquals("AUF-15", error.rule());
+        assertThrows(DomainError.class, () -> MatchRules.checkResult("5:3", "5:4", MATCH_DAY, before));
+        // From the start on, keeping the stored result, and removing it always work
+        assertDoesNotThrow(() -> MatchRules.checkResult(null, "5:3", MATCH_DAY, MATCH_DAY));
+        assertDoesNotThrow(() -> MatchRules.checkResult("5:3", "5:3", MATCH_DAY, before));
+        assertDoesNotThrow(() -> MatchRules.checkResult("5:3", null, MATCH_DAY, before));
+    }
+
+    @Test
     void o48DayRuleOnUpdateOnlyForANewStartTime() {
         Instant matchOnOldDay = MATCH_DAY;
         Instant matchDayRescheduled = MATCH_DAY.plusSeconds(7 * 24 * 3600);
