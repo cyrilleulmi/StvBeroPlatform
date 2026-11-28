@@ -69,6 +69,8 @@ Each pair reaches at least 4.5:1 for the full colour on its soft background, on 
 - Buttons: primary filled `primary` / `on-primary`; secondary transparent with a 1.5px border in `control-border`; destructive with border and text in `coral`.
 - Response buttons: the chosen one filled, the others outlined. Labels stay on one line («Nicht dabei» too, at 390px).
 - Icon buttons (pencil «für jemanden antworten»): no frame at rest, muted icon; frame, tint and `primary` on hover. Target still 44px.
+- Filter chips (teams and «Freiwillige» in `/termine`, E-111): a small pill (14px/600, 1.5px `control-border`), a real checkbox underneath; on: `primary` border, `primary-soft` and a tick, so the state is not only a colour. Target 44px high. Several chips stay in one row that scrolls sideways on a phone.
+- Page actions as icons (title row of `/termine`, E-111): 44px, 1.5px `control-border`, the main one filled `primary`; the name in `aria-label` and `title`.
 - Date box of an event: `tag-*-soft` background, date in the full colour, a court line in the variant colour underneath.
 
 ## Typography
@@ -95,7 +97,9 @@ Each pair reaches at least 4.5:1 for the full colour on its soft background, on 
 - Buttons and tiles give under a press (scale 0.97, tiles 0.98). Colours change in 150ms.
 - Dialogs: 200ms in from scale 0.96, 150ms out; the backdrop fades.
 - Status messages slide in 4px. «Lädt …» shows only after 300ms. Disabled dimming and the busy spinner start after 200ms, so fast saves do not flicker.
-- A changed scoreboard digit drops in (6px, 200ms); never on the first render.
+- When an event takes place is a **time bar** to scale on the cards and on the event page (E-127): times above the bar where their part begins, the pre-training hatched, the matches of a match day filled and numbered with the opponents in the legend.
+- Time fields always show 24 hours: a text field «hh:mm» with the number keyboard (`appTime24`, E-125), never `<input type="time">`.
+- A changed count flips like a card of a hall scoreboard (E-122): down when it grows (the old upper half falls forward, the new lower half lands) and up when it shrinks (the old lower half swings up, the new upper half comes down), 420ms (`app-flip-number`); never on the first render, not with reduced motion.
 - Never animated: navigation, route changes, the focus ring, list entrances.
 - With `prefers-reduced-motion: reduce` nothing moves.
 - Hover styles only for `@media (hover: hover)`.

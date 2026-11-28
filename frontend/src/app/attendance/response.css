@@ -17,6 +17,12 @@
   max-width: 420px;
 }
 
+/* A practice with a pre-training (ANM-14): four buttons in a square, together as wide as the four counts above
+   them (`.scoreboard`, styles.css), so each button spans two counts. */
+.buttons[data-layout='square'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .response-button {
   display: inline-flex;
   align-items: center;
@@ -62,6 +68,13 @@
 .response-button[aria-pressed='true'][data-kind='maybe'] {
   background: var(--mustard-soft);
   border-color: var(--mustard);
+}
+
+/* «dabei» without a word on the pre-training yet: the two buttons that answer it ask */
+.response-button[data-open='true'] {
+  border-style: dashed;
+  border-color: var(--mustard);
+  background: var(--mustard-soft);
 }
 
 .response-button:disabled {
@@ -119,4 +132,19 @@
   height: 20px;
   flex: none;
   accent-color: var(--primary);
+}
+
+/* Who is «dabei» is at the pre-training, skips it or has not said yet (ANM-17) */
+.chip[data-kind='pre-attending'],
+.chip[data-kind='pre-declined'],
+.chip[data-kind='pre-pending'] {
+  gap: 4px;
+}
+
+.chip[data-kind='pre-declined'] {
+  background: var(--coral-soft);
+}
+
+.chip[data-kind='pre-pending'] {
+  background: var(--mustard-soft);
 }

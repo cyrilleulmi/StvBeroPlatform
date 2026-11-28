@@ -41,6 +41,7 @@ If a term is missing, add it here in the same style before using it.
 | Mindestzahl (für Warnungen) | warning minimum | per team (F-16) |
 | Termin | event | types `PRACTICE`, `MATCH_DAY`, `OTHER` |
 | Training | practice | |
+| Vortraining | pre-training | what the people of a practice do together before it starts, with a title and a start time (TER-29); `PreTraining`, `pre_training_*` |
 | Spieltag | match day | |
 | Anlass | other event | |
 | Spiel | match | |
@@ -71,6 +72,7 @@ If a term is missing, add it here in the same style before using it.
 | Erinnerung | reminder | |
 | Kachel | tile | |
 | Dashboard / Start | dashboard / start page | |
+| angeheftet, anheften (Termin) | pinned, pin | an event shown on the start page of the members of its teams until it is over (TER-26); `pinned`, `POST /api/events/{id}/pin` |
 | Verwaltung | administration | |
 | Admin | admin | |
 | Rolle (Rechte) | role | permission role, not the team role |

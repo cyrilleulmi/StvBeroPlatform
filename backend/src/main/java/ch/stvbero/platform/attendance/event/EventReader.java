@@ -42,7 +42,7 @@ final class EventReader {
     }
 
     private record StoredResponse(ResponseStatus status, String comment, Instant changedAt,
-                                       UUID enteredBy, boolean lateCancellation) {
+                                       UUID enteredBy, boolean lateCancellation, ResponseStatus preTraining) {
     }
 
     private final CurrentUser user;
@@ -56,15 +56,25 @@ final class EventReader {
     private final Map<UUID, Map<UUID, Integer>> suTeamIds = new HashMap<>();
     /** Per event: the teams invited without obligation (TER-15). */
     private final Map<UUID, Set<UUID>> optionalTeams = new HashMap<>();
+    /** Per match day: its matches, when and against whom (TER-33, TER-34). */
+    private final Map<UUID, List<MatchSlotRules.Stored>> matchStarts = new HashMap<>();
+    /** Departure and return of match days, from the timeline of the driver list (TER-34). */
+    private final MatchDayTimes.Source times;
     /** Per event: who travels on her own (ANM-13). */
     private final Map<UUID, Set<UUID>> individual = new HashMap<>();
     /** Finds the variant of every event (VAR-03). */
     private final Variants variants;
     /** Ranks of the league table for the matches of a match day (AUF-34). */
     private final Standings.Source league;
+    /** Events the caller has a special permission for, directly or through the series (RR-09, RR-10). */
+    private final Set<UUID> granted = new java.util.HashSet<>();
+    /** Per season whether it is archived: asked once per season, not once per event (SAI-02). */
+    private final Map<UUID, Boolean> archived = new HashMap<>();
 
-    EventReader(EntityManager em, CurrentUser user, Collection<Event> events, Instant now, Standings.Source league) {
+    EventReader(EntityManager em, CurrentUser user, Collection<Event> events, Instant now, Standings.Source league,
+                MatchDayTimes.Source times) {
         this.user = user;
+        this.times = times;
         this.now = now;
         this.league = league;
         this.variants = Variants.of(events);
@@ -84,14 +94,16 @@ final class EventReader {
         if (!ids.isEmpty()) {
             @SuppressWarnings("unchecked")
             List<Object[]> rows = em.createNativeQuery("""
-                            select event_id, person_id, status, comment, changed_at, entered_by, late_cancellation
+                            select event_id, person_id, status, comment, changed_at, entered_by, late_cancellation,
+                                   pre_training_status
                             from response where event_id in (:ids)
                             """)
                     .setParameter("ids", ids).getResultList();
             for (Object[] row : rows) {
                 responses.computeIfAbsent((UUID) row[0], key -> new HashMap<>()).put((UUID) row[1],
                         new StoredResponse(ResponseStatus.valueOf((String) row[2]), (String) row[3], instant(row[4]),
-                                (UUID) row[5], Boolean.TRUE.equals(row[6])));
+                                (UUID) row[5], Boolean.TRUE.equals(row[6]),
+                                row[7] == null ? null : ResponseStatus.valueOf((String) row[7])));
             }
             if (WarningRules.visible(user.allTeams())) {
                 suWarnings.putAll(suWarnings(em, ids));
@@ -108,7 +120,43 @@ final class EventReader {
                     .setParameter("ids", ids).setParameter("me", user.personId()).getResultList();
             travel.forEach(row -> individual.computeIfAbsent((UUID) row[0], key -> new java.util.HashSet<>())
                     .add((UUID) row[1]));
+            if (!user.allTeams()) {
+                granted.addAll(granted(em, ids, user.personId()));
+            }
+            List<UUID> matchDays = events.stream().filter(event -> event.type == EventType.MATCH_DAY)
+                    .map(event -> event.id).toList();
+            if (!matchDays.isEmpty()) {
+                @SuppressWarnings("unchecked")
+                List<Object[]> starts = em.createNativeQuery(
+                                "select event_id, start_time, opponent, home from match"
+                                        + " where event_id in (:ids) and not missing_at_su")
+                        .setParameter("ids", matchDays).getResultList();
+                starts.forEach(row -> matchStarts.computeIfAbsent((UUID) row[0], key -> new ArrayList<>())
+                        .add(new MatchSlotRules.Stored(instant(row[1]), (String) row[2], Boolean.TRUE.equals(row[3]))));
+            }
         }
+    }
+
+    /** The events among {@code ids} the person has a special permission for, in one query (RR-09, RR-10). */
+    private static List<UUID> granted(EntityManager em, List<UUID> ids, UUID person) {
+        @SuppressWarnings("unchecked")
+        List<UUID> rows = em.createNativeQuery("""
+                        select event_id from event_grant where event_id in (:ids) and person_id = :person
+                        union
+                        select e.id from event e join series_grant g on g.series_id = e.series_id
+                        where e.id in (:ids) and g.person_id = :person""")
+                .setParameter("ids", ids).setParameter("person", person).getResultList();
+        return rows;
+    }
+
+    /**
+     * The caller may edit the event (TER-06, TER-11): coach or admin, or a special permission for it (RR-09); only
+     * while it is planned, not over and its season not archived. One rule for the event list and the event page.
+     */
+    boolean canEdit(Event event) {
+        boolean rights = EventRules.canEdit(user.allTeams(), myTeamRoles(event)) || granted.contains(event.id);
+        return rights && event.status == EventStatus.PLANNED && !event.isOver(now)
+                && !archived.computeIfAbsent(event.season.id, id -> event.season.isArchived());
     }
 
     /** Team roles of the logged-in person in the teams of the event (in the season of the event). */
@@ -129,8 +177,27 @@ final class EventReader {
                 event.status, event.cancellationReason, event.rescheduled, teams(event),
                 event.location == null ? null : event.location.dto(),
                 time(EventRules.responseDeadline(event.start, event.responseDeadlineHours)), myResponse(event),
-                counts(event), event.series == null ? null : event.series.id, warningCount(event),
-                variants.resolve(event).dto(), optional(event).stream().sorted().toList(), myParticipation(event));
+                counts(event, false), event.series == null ? null : event.series.id, warningCount(event),
+                variants.resolve(event).dto(), optional(event).stream().sorted().toList(), myParticipation(event),
+                canEdit(event), event.isPinned(), PreTrainingRules.dto(event),
+                event.preTrainingTitle == null ? null : counts(event, true), matchSlots(event),
+                time(matchDayTimes(event).departure()), time(matchDayTimes(event).approximateReturn()));
+    }
+
+    /** Only for match days: when the matches are played (TER-33, TML-02). */
+    private List<MatchSlotDto> matchSlots(Event event) {
+        if (event.type != EventType.MATCH_DAY) {
+            return null;
+        }
+        int minutes = MatchSlotRules.duration(event.teams.stream().map(team -> team.matchDurationMinutes).toList());
+        return MatchSlotRules.slots(matchStarts.getOrDefault(event.id, List.of()), minutes).stream()
+                .map(slot -> new MatchSlotDto(time(slot.start()), time(slot.end()), slot.opponent(), slot.home()))
+                .toList();
+    }
+
+    /** Only for match days: departure and approximate return (TER-34). */
+    private MatchDayTimes matchDayTimes(Event event) {
+        return event.type == EventType.MATCH_DAY ? times.of(event) : MatchDayTimes.NONE;
     }
 
     private Set<UUID> optional(Event event) {
@@ -187,7 +254,7 @@ final class EventReader {
      * Event with all details. For match days also the matches by start time, the call-up status (before
      * publication only for coaches and admins, AUF-23) and the player's own call-up status (AUF-24).
      */
-    EventDto full(Event event, boolean canEdit, Instant now) {
+    EventDto full(Event event, Instant now) {
         EventSummaryDto base = summary(event);
         boolean matchDay = event.type == EventType.MATCH_DAY;
         // The place can be known before the time: imported match days start with the usual meeting point of the
@@ -229,9 +296,11 @@ final class EventReader {
         return new EventDto(base.id(), base.type(), base.title(), base.start(), base.end(), base.status(),
                 base.cancellationReason(), base.rescheduled(), base.teams(), base.location(), base.responseDeadline(),
                 base.myResponse(), base.counts(), base.seriesId(), base.warningCount(),
-                event.notes, event.responseDeadlineHours, meetingPoint, matches, callUpStatus, myCallUp, canEdit,
+                event.notes, event.responseDeadlineHours, meetingPoint, matches, callUpStatus, myCallUp, base.canEdit(),
                 event.attendanceCheck, attendanceRecorded, canRecordAttendance, myAttendance, base.variant(),
-                standing, base.optionalTeamIds(), base.myParticipation(), user.eventGrant() ? Boolean.TRUE : null);
+                standing, base.optionalTeamIds(), base.myParticipation(), user.eventGrant() ? Boolean.TRUE : null,
+                base.pinned(), base.preTraining(), base.preTrainingCounts(), base.matchSlots(),
+                base.departure(), base.approximateReturn());
     }
 
     /**
@@ -272,18 +341,23 @@ final class EventReader {
 
     private ResponseDto myResponse(Event event) {
         StoredResponse stored = responses.getOrDefault(event.id, Map.of()).get(user.personId());
+        boolean hasPreTraining = event.preTrainingTitle != null;
         if (stored == null) {
-            return ResponseDto.PENDING;
+            return ResponseDto.pending(hasPreTraining);
         }
         PersonSummary enteredBy = stored.enteredBy() == null ? null
                 : Person.<Person>findByIdOptional(stored.enteredBy()).map(PersonSummary::of).orElse(null);
         return new ResponseDto(stored.status(), stored.comment(), time(stored.changedAt()), enteredBy,
                 stored.lateCancellation(),
-                individual.getOrDefault(event.id, Set.of()).contains(user.personId()) ? Boolean.TRUE : null);
+                individual.getOrDefault(event.id, Set.of()).contains(user.personId()) ? Boolean.TRUE : null,
+                PreTrainingResponseRules.status(hasPreTraining, stored.status(), stored.preTraining()));
     }
 
-    /** Total counts: each player of a participating team once, coaches do not count (PTF-07). */
-    private CountsDto counts(Event event) {
+    /**
+     * Total counts: each player of a participating team once, coaches do not count (PTF-07). {@code preTraining}:
+     * the same players with their response to the pre-training (ANM-17).
+     */
+    private CountsDto counts(Event event, boolean preTraining) {
         Set<UUID> expected = new LinkedHashSet<>();
         Set<UUID> invited = new LinkedHashSet<>();
         for (Team team : event.teams) {
@@ -292,13 +366,15 @@ final class EventReader {
                     .filter(m -> m.teamRole() == TeamRole.PLAYER).forEach(m -> target.add(m.person()));
         }
         Map<UUID, StoredResponse> eventResponses = responses.getOrDefault(event.id, Map.of());
+        java.util.function.Function<StoredResponse, ResponseStatus> status = r -> preTraining
+                ? PreTrainingResponseRules.status(true, r.status(), r.preTraining()) : r.status();
         List<ResponseStatus> statuses = new ArrayList<>();
-        expected.forEach(p -> statuses.add(eventResponses.containsKey(p) ? eventResponses.get(p).status()
+        expected.forEach(p -> statuses.add(eventResponses.containsKey(p) ? status.apply(eventResponses.get(p))
                 : ResponseStatus.PENDING));
         // Players of teams invited without obligation count once they respond, never as «offen» (TER-15)
         invited.stream().filter(p -> !expected.contains(p) && eventResponses.containsKey(p))
-                .map(p -> eventResponses.get(p).status()).filter(status -> status != ResponseStatus.PENDING)
-                .forEach(statuses::add);
+                .map(eventResponses::get).filter(r -> r.status() != ResponseStatus.PENDING)
+                .map(status).forEach(statuses::add);
         return EventRules.count(statuses);
     }
 

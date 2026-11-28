@@ -27,6 +27,8 @@ import { DriverListSection } from '../drivers/driver-list';
 import { TimelineSection } from '../drivers/timeline';
 import { EventLineupsSection } from './event-lineups';
 import { OverviewSection } from './overview';
+import { PinAction, PinnedChip } from './pin';
+import { PreTrainingDisplay } from './pre-training';
 import { yearOf, eventDate, clockTime } from '../core/time';
 
 /** Sections of a match day if the variant names none; «Anmeldungen» first (VAR-07). */
@@ -60,6 +62,9 @@ const DEFAULT_SECTIONS: EventSection[] = [
     DriverListSection,
     EventLineupsSection,
     OverviewSection,
+    PinAction,
+    PinnedChip,
+    PreTrainingDisplay,
   ],
   template: `
     <div class="header">
@@ -69,12 +74,28 @@ const DEFAULT_SECTIONS: EventSection[] = [
         <p class="secondary-text">
           <span class="when">{{ date(t.start) }} · {{ period() }}</span> · {{ teams() }}
         </p>
-        @if (t.variant; as v) {
+        @if (t.variant || t.pinned) {
           <p class="chips">
-            <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{
-              v.name
-            }}</span>
+            @if (t.variant; as v) {
+              <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{
+                v.name
+              }}</span>
+            }
+            @if (t.pinned) {
+              <app-pinned-chip [title]="texts.events.pinnedNote" />
+            }
           </p>
+        }
+        <!-- The pre-training, or with proposal C the time bar of every event (E-124) -->
+        <app-pre-training
+          place="page"
+          [event]="t"
+          [period]="period()"
+          [tag]="t.variant?.color ?? null"
+        />
+        <!-- Whoever may edit the event pins it to the start page of its teams (TER-26, TER-27) -->
+        @if (t.canEdit) {
+          <app-pin-action [event]="t" (changed)="pinned($event)" (failed)="fail($event)" />
         }
       }
     </div>
@@ -196,7 +217,9 @@ const DEFAULT_SECTIONS: EventSection[] = [
                   <h2 id="event-my-attendance" class="section-title">
                     {{ texts.attendanceCheck.yourAttendance }}
                   </h2>
-                  <p>{{ texts.attendanceCheck.yourAttendanceText(texts.attendanceCheck.status[a]) }}</p>
+                  <p>
+                    {{ texts.attendanceCheck.yourAttendanceText(texts.attendanceCheck.status[a]) }}
+                  </p>
                 </section>
               }
               @if (attendanceSection(); as s) {
@@ -243,6 +266,12 @@ const DEFAULT_SECTIONS: EventSection[] = [
                   <dd>{{ date(t.start) }}</dd>
                   <dt>{{ texts.events.time }}</dt>
                   <dd>{{ period() }}</dd>
+                  @if (t.preTraining; as pre) {
+                    <dt>{{ texts.preTraining.label }}</dt>
+                    <dd data-testid="pre-training-fact">
+                      {{ texts.preTraining.fact(clockTime(pre.start), pre.title) }}
+                    </dd>
+                  }
                   <dt>{{ texts.events.teams }}</dt>
                   <dd>{{ teams() }}</dd>
                   @if (t.location) {
@@ -413,6 +442,18 @@ export class EventPage {
     return eventDate(iso, this.year());
   }
 
+  /** Pinned or unpinned (TER-26): the new state and a status message, as elsewhere. */
+  protected pinned(change: { event: EventData; message: string }): void {
+    this.event.set(change.event);
+    this.error.set(null);
+    this.success.set(change.message);
+  }
+
+  protected fail(message: string): void {
+    this.success.set(null);
+    this.error.set(message);
+  }
+
   /** After a response: event (own response, counters) and overview without reloading the page. */
   protected async reload(): Promise<void> {
     const id = this.eventId();
@@ -443,9 +484,7 @@ export class EventPage {
       this.overview.set(overview);
     } catch (e) {
       const status = errorStatus(e);
-      this.error.set(
-        status === 404 || status === 400 ? TEXTS.events.notFound : errorText(e),
-      );
+      this.error.set(status === 404 || status === 400 ? TEXTS.events.notFound : errorText(e));
     } finally {
       this.loading.set(false);
     }

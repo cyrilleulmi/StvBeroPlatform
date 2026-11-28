@@ -66,7 +66,9 @@ stateDiagram-v2
 - Only `PLANNED` or `CANCELLED` is stored. "Past deadline", "running" and "over" follow from the backend clock.
 - A reminder (BEN-01) goes out 12 hours before the response deadline to all members of the participating teams (any team role) with response PENDING, at most once per person and event (BEN-13, table `reminder`). After the deadline there are no more reminders. The 12 hours are an assumption (O-18). The check runs every minute; in tests immediately when the clock is set (`PUT /api/test/clock`).
 - Cancelling and rescheduling (individually, or through an exception or change of the series that cancels an event with responses) notify all members of the participating teams (BEN-07). When rescheduling, also the members of teams that were removed in the process. A changed series time is not a rescheduling (O-41). A series event without responses that is removed by an exception or change of the series notifies nobody (assumption F-06, O-52).
+- Adding, changing (title or start) or removing the pre-training of a practice notifies the same people with the notification of a rescheduling, unless the event itself was rescheduled in the same change (TER-31). A series carries it as a time of day and gives it to its events; an event of the series whose pre-training is changed by hand counts as individually changed (TER-30).
 - Rescheduling keeps all responses. Whether «dabei» still applies after a rescheduling is up to the person.
+- A practice with a pre-training has a second answer per person (ANM-14, ANM-15): «Mit Vortraining» and «Haupttraining» both set «dabei» and say whether with the pre-training; «dabei» from elsewhere without that word leaves it open until the person chooses; every other response to the practice empties it, and it then follows the practice. Changing the pre-training keeps the answers, removing it removes them. Nobody is reminded of an open answer to the pre-training and nobody is notified when one changes (ANM-17).
 
 | Rule | Reference |
 |---|---|
@@ -74,9 +76,10 @@ stateDiagram-v2
 | Create, edit and cancel: admins and coaches (coach of at least one team in the current season), for every team (RR-03, E-69). Players: 403. | TER-01, TER-11, RR-06 |
 | End before start, no team, match day with more than one team, unknown team or an event in the past: 400 with field. Event in an archived season: 409 (SAI-02). | TER-04, AUF-03 |
 | Cancelled or past events can neither be changed nor cancelled again: 409, rule TER-06. | TER-06 |
+| Pinning (`pinned`) is a flag next to the state, not a state of its own: whoever may edit the event sets and clears it while the event is planned and not over (otherwise 409, rule TER-27; without the right 403). Cancelling keeps the flag; the start page leaves cancelled and past events out. | TER-26, TER-27 |
 | A different start time sets `rescheduled` (stays set afterwards). A series event changed this way no longer takes over later changes of the series. | TER-06 |
 | Response deadline = start minus `responseDeadlineHours` (0 to 336, default 24). Outside this range: «Mindestens 0 Stunden.» or «Höchstens 336 Stunden (14 Tage).», in the form and in the API. | TER-09, TER-10 |
-| List: upcoming = end after "now", ascending; past = end reached, descending. `?team=` shows the user's own events in which this team takes part. If it is not one of the user's teams (e.g. a shared link), it is also added to the «Team» selection so that selection and list match. | TER-13 |
+| List: upcoming = end after "now", ascending; past = end reached, descending. The team chips (E-111, `?teams=<id>,<id>`, the old `?team=<id>` as one team) show the user's own events in which one of these teams takes part (coaches and admins: all events of these teams, E-69); the own teams are on by default and the URL carries nothing then; the last team that is on stays on. A chosen team that is not one of the user's teams (e.g. a shared link) gets a chip as well, so that chips and list match. | TER-13, TER-24 |
 
 ## Series
 

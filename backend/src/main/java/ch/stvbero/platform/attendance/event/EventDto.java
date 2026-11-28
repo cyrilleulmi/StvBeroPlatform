@@ -27,5 +27,17 @@ public record EventDto(UUID id, EventType type, String title, OffsetDateTime sta
                         boolean canEdit, boolean attendanceCheck, Boolean attendanceRecorded,
                         boolean canRecordAttendance, AttendanceStatus myAttendance, EventVariantDto variant,
                         StandingDto standing, List<UUID> optionalTeamIds, Participation myParticipation,
-                        Boolean myGrant) {
+                        Boolean myGrant,
+                        @Schema(description = "Pinned to the start page of the members of its teams until it is over (TER-26, E-114)")
+                        boolean pinned,
+                        @Schema(description = "Pre-training before the practice (TER-29); missing if there is none")
+                        PreTrainingDto preTraining,
+                        @Schema(description = "Responses to the pre-training of the players in counts (ANM-17); missing without one")
+                        CountsDto preTrainingCounts,
+                        @Schema(description = "Only for MATCH_DAY: when its matches are played (TER-33)")
+                        List<MatchSlotDto> matchSlots,
+                            @Schema(description = "Only for MATCH_DAY: meeting time or suggested departure (TER-34, TML-04)")
+                            OffsetDateTime departure,
+                            @Schema(description = "Only for MATCH_DAY: approximate return (TER-34, TML-06)")
+                            OffsetDateTime approximateReturn) {
 }

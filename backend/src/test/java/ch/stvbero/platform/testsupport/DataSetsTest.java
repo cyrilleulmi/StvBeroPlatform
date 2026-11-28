@@ -37,6 +37,12 @@ class DataSetsTest {
     Simulation simulation;
 
     @Inject
+    SeedPins pins;
+
+    @Inject
+    SeedPreTrainings preTrainings;
+
+    @Inject
     EntityManager em;
 
     @AfterEach
@@ -67,9 +73,40 @@ class DataSetsTest {
         assertThat(json.getList("find { it.loginKey == 'lea' }.teams.teamName"), contains("Team 1", "Team 2"));
     }
 
+    /** The practices of the two women's teams and their pre-trainings (TER-29, TER-30, E-117). */
+    private void practicesOfTheWomen() {
+        String petra = login("petra");
+        JsonPath practices = given().cookie("stv_session", petra).queryParam("type", "PRACTICE").get("/api/events")
+                .then().statusCode(200).extract().jsonPath();
+        // Thursday 20:20, «Joggen» at 20:00; Friday 19:15, «Kraft & Stabilität» at 19:00; Monday has none
+        List<Map<String, Object>> list = practices.getList("findAll { it.teams.name.contains('Damen KF 1. Liga') }");
+        for (Map<String, Object> practice : list) {
+            java.time.OffsetDateTime start = java.time.OffsetDateTime.parse((String) practice.get("start"));
+            @SuppressWarnings("unchecked")
+            Map<String, Object> pre = (Map<String, Object>) practice.get("preTraining");
+            switch (start.getDayOfWeek()) {
+                case MONDAY -> assertEquals(null, pre);
+                case THURSDAY -> {
+                    assertEquals("Joggen", pre.get("title"));
+                    assertEquals(start.minusMinutes(20).toInstant(), java.time.OffsetDateTime.parse((String) pre.get("start")).toInstant());
+                }
+                case FRIDAY -> {
+                    assertEquals("Kraft & Stabilität", pre.get("title"));
+                    assertEquals(start.minusMinutes(15).toInstant(), java.time.OffsetDateTime.parse((String) pre.get("start")).toInstant());
+                }
+                default -> { }
+            }
+        }
+        assertTrue(list.stream().anyMatch(p -> p.get("preTraining") != null), "pre-trainings are in the data set");
+        assertEquals(2L, ((Number) em.createNativeQuery("select count(*) from series where pre_training_title is not null")
+                .getSingleResult()).longValue());
+    }
+
     @Test
     void clubDataSetHoldsTheTenTeamsWithInventedPeopleAndThreeLinks() {
         club.reset();
+        pins.club();
+        preTrainings.club();
 
         given().get("/api/test/clock").then().body("fixed", equalTo(false));
         String alex = login("alex");
@@ -78,9 +115,10 @@ class DataSetsTest {
         assertThat(teams.getList("name"), containsInAnyOrder("Herren KF 3. Liga", "Herren KF 4. Liga II",
                 "Damen KF 1. Liga", "Damen KF 3. Liga II", "Junioren A", "Junioren B", "Junioren C", "Junioren D",
                 "Junioren E", "Juniorinnen B"));
-        // Three teams are linked, the others are left open to try out the link dialog
+        // Four teams are linked, the others are left open to try out the link dialog
         Map<String, Object> linked = teams.getMap("findAll { it.suTeamId != null }.collectEntries { [it.name, it.suTeamId] }");
-        assertEquals(Map.of("Herren KF 3. Liga", 428216, "Damen KF 1. Liga", 428361, "Junioren A", 428055), linked);
+        assertEquals(Map.of("Herren KF 3. Liga", 428216, "Damen KF 1. Liga", 428361, "Damen KF 3. Liga II", 432100,
+                "Junioren A", 428055), linked);
 
         // Coaches of the test mode login: Reto coaches both men's teams, Petra also plays
         JsonPath persons = given().get("/api/test/persons").then().statusCode(200).extract().jsonPath();
@@ -109,6 +147,14 @@ class DataSetsTest {
                 .body("matchDaySettings.meetingPoint", equalTo(ClubSeed.HOME))
                 .body("matchDaySettings.matchDurationMinutes", equalTo(50))
                 .body("matchDaySettings.arrivalLeadMinutes", equalTo(70));
+        // A pinned «Teamessen» of «Damen KF 1. Liga» shows on the start page of its members (TER-26, E-114)
+        JsonPath events = given().cookie("stv_session", login("petra")).get("/api/events").then().statusCode(200)
+                .extract().jsonPath();
+        assertThat(events.getList("findAll { it.pinned }.title"), contains("Teamessen"));
+        assertThat(events.getList("findAll { it.pinned }.teams[0].name"), contains("Damen KF 1. Liga"));
+        given().cookie("stv_session", reto).get("/api/events/" + SeedPins.CLUB_TEAM_DINNER).then().statusCode(200)
+                .body("pinned", equalTo(true)).body("canEdit", equalTo(true));
+        practicesOfTheWomen();
     }
 
     @Test

@@ -1071,9 +1071,11 @@ paths:
       operationId: listEvents
       summary: Events of the person's own teams with the person's own response (TER-13)
       description: |
-        Without `team`, the events of the person's own teams. With `team`, admins and coaches get the
-        events of that team even if they are not a member (RR-03, E-69); everyone else only if it is one
-        of their teams.
+        Without `team`, the events of the person's own teams. With `team` (repeatable, E-111), the events
+        of any of these teams: admins and coaches get them even if they are not a member (RR-03, E-69);
+        everyone else only the events of their own teams among them. There is no limit: without `to` the list
+        holds every upcoming event, so the start page finds the practices of the next week with practices, the next
+        match day and pinned events far ahead in one request (TER-25).
       parameters:
         - name: from
           in: query
@@ -1084,7 +1086,10 @@ paths:
           schema: { type: string, format: date }
         - name: team
           in: query
-          schema: { type: string, format: uuid }
+          description: Teams to show (repeatable, E-111)
+          schema:
+            type: array
+            items: { type: string, format: uuid }
         - name: type
           in: query
           schema: { $ref: '#/components/schemas/EventType' }
@@ -1229,6 +1234,45 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Event' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/events/{eventId}/pin:
+    parameters:
+      - $ref: '#/components/parameters/eventId'
+    post:
+      tags: [Events]
+      operationId: pinEvent
+      summary: Pin an event to the start page of the members of its teams until it is over (TER-26, TER-27). Pinning twice changes nothing.
+      description: |
+        Whoever may edit the event: coaches, admins, people with a special permission for the event or its series
+        (RR-09, RR-10); others 403. Cancelled or past events and events of an archived season: 409 (rule TER-27).
+        Per event, not per series. Nobody is notified. Who pinned it and when are stored, not returned.
+      responses:
+        '200':
+          description: Pinned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/events/{eventId}/unpin:
+    parameters:
+      - $ref: '#/components/parameters/eventId'
+    post:
+      tags: [Events]
+      operationId: unpinEvent
+      summary: Take the pin of an event away (TER-26, TER-27)
+      description: Same permissions and states as `pinEvent`. Unpinning an event that is not pinned changes nothing.
+      responses:
+        '200':
+          description: Not pinned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -1448,7 +1492,8 @@ paths:
         Only members of a team involved (any team role), otherwise 403. `MAYBE` requires a
         comment (otherwise 422, field `comment`). A change away from `ATTENDING` after the response deadline is a
         late cancellation (`lateCancellation`) and notifies the coaches (ANM-10, BEN-02). The flag
-        stays until the next `ATTENDING`. For cancelled and past events 409 (TER-06).
+        stays until the next `ATTENDING`. For cancelled and past events 409 (TER-06). A practice with a
+        pre-training takes the response to it in `preTraining` (ANM-14, ANM-15).
       requestBody:
         required: true
         content:
@@ -2219,6 +2264,36 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/teams/{teamId}/driver-plan/match-days/{eventId}/ignored:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+      - $ref: '#/components/parameters/eventId'
+    put:
+      tags: [DriverList]
+      operationId: setMatchDayIgnored
+      summary: Leave a match day out of the driver list of the season or take it in again (DRV-35, coach)
+      description: |
+        An ignored match day keeps its cars, but its trips count nowhere in the season plan (`shares`, `totals`,
+        the order of «Fair verteilen», «Wer ist dran» and of the proposal of a match day). «Fair verteilen» gives it
+        no drivers, `nextDriver` and `planDriver` refuse it with 409, «Alle entfernen» keeps its cars. Also
+        for match days that are over or cancelled. The match day must belong to the team in the season (404
+        otherwise). Coaches (of any team) and admins; otherwise 403.
+      parameters:
+        - $ref: '#/components/parameters/season'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DriverPlanIgnoredInput' }
+      responses:
+        '200':
+          description: The plan after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DriverPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/teams/{teamId}/driver-plan/match-days/{eventId}/next:
     parameters:
       - $ref: '#/components/parameters/teamId'
@@ -2259,7 +2334,8 @@ paths:
       operationId: previewDriverPlanDistribution
       summary: Propose a fair distribution of the trips that are still missing; changes nothing (DRV-30, coach)
       description: |
-        Every upcoming match day that is ready, not cancelled and not a home match day (`noTrip`) gets drivers
+        Every upcoming match day that is ready, not cancelled, not a home match day (`noTrip`) and not left out
+        of the driver list (`ignored`, DRV-35) gets drivers
         until its cars have a place for everyone who is expected (`expected`, drivers included). Drivers who are
         entered stay and count; the proposal only adds. The next driver is the member who can drive (DRV-18) with
         the fewest trips in the season (done and planned), then with fewer kilometres, then the one who has not
@@ -3873,6 +3949,43 @@ components:
       properties:
         time: { type: [string, 'null'], format: date-time }
         location: { type: string, examples: [Parkplatz Sporthalle Nord] }
+    PreTraining:
+      type: object
+      description: >-
+        Pre-training («Vortraining», TER-29): what the people of a practice do together before it starts, e.g.
+        «Joggen» at 20:00 before the practice at 20:20. It ends when the practice starts. It has responses of its own
+        (`preTraining` of `Response`, ANM-14).
+      required: [title, start]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 60, examples: [Joggen] }
+        start:
+          type: string
+          format: date-time
+          description: Before the start of the practice, on the same day (Europe/Zurich), otherwise 400
+    MatchSlot:
+      type: object
+      description: When one match of a match day is played and against whom (TER-33, TER-34, TML-02)
+      required: [start, end, opponent, home]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        opponent: { type: string, examples: [UHC Musterdorf] }
+        home: { type: boolean }
+    PreTrainingChoice:
+      type: string
+      description: What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
+      enum: [ATTENDING, DECLINED]
+    SeriesPreTraining:
+      type: object
+      description: Pre-training of every practice of a series (TER-30), with the time of day instead of a moment
+      required: [title, startTime]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 60, examples: [Kraft & Stabilität] }
+        startTime:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          examples: ['19:00']
+          description: Before `startTime` of the series, otherwise 400
     Counts:
       type: object
       required: [attending, declined, maybe, pending]
@@ -3924,6 +4037,46 @@ components:
         myParticipation:
           $ref: '#/components/schemas/Participation'
           description: How the caller takes part; missing if she is in no team of the event (TER-15)
+        canEdit:
+          type: boolean
+          description: >-
+            The caller may edit the event: coach, admin or a special permission for the event or its series
+            (TER-11, RR-09, RR-10), while it is planned, not over and its season not archived. The list shows
+            the edit icon with it (E-111)
+        pinned:
+          type: boolean
+          default: false
+          description: >-
+            Pinned to the start page of the members of its teams until it is over (TER-26, E-114). Everyone sees it;
+            `canEdit` says who may pin and unpin. A cancelled event keeps the flag, the start page leaves it out
+        preTraining:
+          $ref: '#/components/schemas/PreTraining'
+          description: Pre-training before the practice (TER-29); missing if there is none
+        preTrainingCounts:
+          $ref: '#/components/schemas/Counts'
+          description: >-
+            Responses to the pre-training of the players counted in `counts` (ANM-17); missing if there is no
+            pre-training
+        matchSlots:
+          type: array
+          description: >-
+            Only for MATCH_DAY: when its matches are played and against whom, by start, for the time bar of the card
+            (TER-33, TER-34). The end is the start plus the match duration of the team (the longest of its teams,
+            TML-02). Matches swiss unihockey no longer delivers are left out, as in the timeline. Missing for other
+            events, empty for a match day without matches
+          items: { $ref: '#/components/schemas/MatchSlot' }
+        departure:
+          type: string
+          format: date-time
+          description: >-
+            Only for MATCH_DAY: when the team leaves, as in the timeline (TML-01, TML-04): the meeting time, or the
+            suggested departure while there is none. Missing if neither is known (TER-34)
+        approximateReturn:
+          type: string
+          format: date-time
+          description: >-
+            Only for MATCH_DAY: the approximate return of the timeline (TML-06). Missing without a driving time
+            (TER-34)
     Event:
       allOf:
         - $ref: '#/components/schemas/EventSummary'
@@ -3949,7 +4102,6 @@ components:
                 - $ref: '#/components/schemas/MyCallUp'
                 - type: 'null'
               description: Only for MATCH_DAY whose variant makes a call-up (VAR-06), and team role PLAYER
-            canEdit: { type: boolean, description: For showing coach actions }
             attendanceCheck: { type: boolean, description: 'Switch «Präsenz erfassen» (PRS-01)' }
             attendanceRecorded:
               type: boolean
@@ -3972,6 +4124,9 @@ components:
               description: >-
                 Only if true: the caller manages this event like a coach because of a special permission (RR-09).
                 The coach actions are then shown for this event only.
+            preTraining:
+              $ref: '#/components/schemas/PreTraining'
+              description: Pre-training before the practice (TER-29); missing if there is none
     EventInput:
       type: object
       required: [type, title, start, end, teamIds]
@@ -4011,6 +4166,13 @@ components:
             Teams of `teamIds` that are invited without obligation («freiwillig», TER-15): their members respond if
             they like, are not reminded and do not count as «offen». At least one team stays expected (400)
           items: { type: string, format: uuid }
+        preTraining:
+          oneOf:
+            - $ref: '#/components/schemas/PreTraining'
+            - type: 'null'
+          description: >-
+            Pre-training before the practice (TER-29). Only for type PRACTICE (400 otherwise). Missing or `null`:
+            none, an existing one is removed
 
     Participation:
       type: string
@@ -4097,7 +4259,6 @@ components:
         teams: { type: integer, format: int32, description: Number of teams in the table }
         league: { type: string, examples: [Herren KF 3. Liga] }
         group: { type: string, examples: [Gruppe 2] }
-
     Series:
       allOf:
         - $ref: '#/components/schemas/SeriesInput'
@@ -4155,6 +4316,13 @@ components:
             Teams of `teamIds` that are invited without obligation («freiwillig», TER-15): their members respond if
             they like, are not reminded and do not count as «offen». At least one team stays expected (400)
           items: { type: string, format: uuid }
+        preTraining:
+          oneOf:
+            - $ref: '#/components/schemas/SeriesPreTraining'
+            - type: 'null'
+          description: >-
+            Pre-training of every practice of the series (TER-30). Only for type PRACTICE (400 otherwise). Missing or
+            `null`: none; on a change the upcoming events of the series lose theirs (not the individually changed ones)
     SeriesOverview:
       type: object
       description: A series of a team with its upcoming events (TER-18)
@@ -4210,6 +4378,12 @@ components:
         travelsIndividually:
           type: boolean
           description: The person travels to the match day on her own and needs no seat (ANM-13); missing if not
+        preTraining:
+          $ref: '#/components/schemas/ResponseStatus'
+          description: >-
+            Practices with a pre-training (ANM-14, ANM-15): the response to the pre-training. With `ATTENDING` at
+            the practice what the person said (`ATTENDING` or `DECLINED`), `PENDING` until she says so; otherwise
+            the status of the practice. Missing if the event has no pre-training
     ResponseInput:
       type: object
       required: [status]
@@ -4226,6 +4400,14 @@ components:
           description: >-
             Match days: with ATTENDING, `true` marks the person as travelling on her own, `false` removes the mark
             (ANM-13, DRV-20). Missing: unchanged. Any other status removes the mark
+        preTraining:
+          oneOf:
+            - $ref: '#/components/schemas/PreTrainingChoice'
+            - type: 'null'
+          description: >-
+            Practices with a pre-training: with ATTENDING, whether the person is at the pre-training too (ANM-14).
+            Missing: unchanged. `ATTENDING` without `ATTENDING` at the practice: 422 with rule ANM-15, field
+            `preTraining`; an event without a pre-training: 400. Any other status of the practice removes it
 
     Overview:
       type: object
@@ -4241,6 +4423,9 @@ components:
         total:
           $ref: '#/components/schemas/Counts'
           description: Each player once, even if she is in several teams (ANM-32)
+        preTrainingTotal:
+          $ref: '#/components/schemas/Counts'
+          description: Responses to the pre-training of the players in `total` (ANM-17); missing without a pre-training
         teams:
           type: array
           description: Sorted by team name
@@ -4276,6 +4461,9 @@ components:
             id: { type: string, format: uuid }
             name: { type: string }
         counts: { $ref: '#/components/schemas/Counts' }
+        preTrainingCounts:
+          $ref: '#/components/schemas/Counts'
+          description: Responses to the pre-training of the players in `counts` (ANM-17); missing without a pre-training
         groups:
           type: array
           description: Lines by sort order, then goalies, then «Ohne Linie» (no line). Empty groups are left out.
@@ -5024,6 +5212,12 @@ components:
           format: int32
           minimum: 1
           maximum: 60
+    DriverPlanIgnoredInput:
+      type: object
+      description: Leave a match day out of the driver list or take it in again (DRV-35)
+      required: [ignored]
+      properties:
+        ignored: { type: boolean }
     DriverPlanNextInput:
       type: object
       description: The next driver in line takes a trip (DRV-31)
@@ -5153,7 +5347,7 @@ components:
         distanceKm: { type: number, format: double, minimum: 0.1, maximum: 2000 }
     DriverPlanMatchDay:
       type: object
-      required: [eventId, title, start, cancelled, over, ready, missing, changeable, cars, freeSeats, expected, expectedManual, places, attending, noTrip]
+      required: [eventId, title, start, cancelled, over, ready, missing, changeable, cars, freeSeats, expected, expectedManual, places, attending, noTrip, ignored]
       properties:
         eventId: { type: string, format: uuid }
         title: { type: string }
@@ -5181,6 +5375,7 @@ components:
         places: { type: integer, format: int32, description: 'Places of all cars, drivers included' }
         attending: { type: integer, format: int32, description: People who responded «dabei» }
         noTrip: { type: boolean, description: 'The meeting point is the venue: nobody has to drive (DRV-30)' }
+        ignored: { type: boolean, description: 'Left out of the driver list: its trips do not count and «Fair verteilen» skips it (DRV-35)' }
     DriverShare:
       type: object
       description: How often a member drives in the season (DRV-17), done and planned

@@ -37,6 +37,9 @@ public class EventCalendarService {
     Instance<Standings.Source> league;
 
     @Inject
+    Instance<MatchDayTimes.Source> matchDayTimes;
+
+    @Inject
     BackendClock clock;
 
     @Inject
@@ -86,7 +89,8 @@ public class EventCalendarService {
                 query.setParameter("person", user.personId());
             }
             List<Event> found = query.getResultList();
-            EventReader reader = new EventReader(em, user, found, clock.now(), Standings.sourceOf(league));
+            EventReader reader = new EventReader(em, user, found, clock.now(), Standings.sourceOf(league),
+                MatchDayTimes.sourceOf(matchDayTimes));
             events = found.stream().map(reader::summary).toList();
         }
         return new CalendarViewDto(from, to, teams, defaults, List.copyOf(selection), all, user.allTeams(), events,

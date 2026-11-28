@@ -13,6 +13,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -283,4 +284,28 @@ class TimelineTest {
         given().get("/api/events/" + T04 + "/timeline").then().statusCode(401);
         timeline(login("alex"), "40000000-0000-4000-8000-000000000999").statusCode(404);
     }
+
+    @Test
+    void ter34TheEventListKnowsDepartureAndReturnOfTheTimeline() {
+        String petra = login("petra");
+        autoDeparture(petra, false);
+        String matchDay = createMatchDay(petra, "Parkplatz Sporthalle Nord");
+        addMatch(petra, matchDay, "10:00");
+        // Before any route is calculated the list knows no return; it never starts a calculation itself
+        given().cookie("stv_session", petra).get("/api/events/" + matchDay).then().statusCode(200)
+                .body("approximateReturn", nullValue())
+                .body("matchSlots.opponent", org.hamcrest.Matchers.contains("UHC Drei"))
+                .body("matchSlots.home", org.hamcrest.Matchers.contains(false));
+
+        io.restassured.path.json.JsonPath plan = timeline(petra, matchDay).statusCode(200).extract().jsonPath();
+        String back = plan.getString("items.find { it.kind == 'RETURN' }.start");
+        given().cookie("stv_session", petra).get("/api/events/" + matchDay).then().statusCode(200)
+                .body("departure", equalTo(plan.getString("departure")))
+                .body("approximateReturn", equalTo(back));
+        given().cookie("stv_session", petra).get("/api/events?from=2026-12-06&to=2026-12-06").then().statusCode(200)
+                .body("find { it.id == '" + matchDay + "' }.departure", equalTo(plan.getString("departure")))
+                .body("find { it.id == '" + matchDay + "' }.approximateReturn", equalTo(back))
+                .body("findAll { it.type != 'MATCH_DAY' }.departure", everyItem(nullValue()));
+    }
 }
+

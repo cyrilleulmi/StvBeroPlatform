@@ -1,0 +1,132 @@
+<!-- How many players are at the pre-training (ANM-18): a person and the number, in the colour of «dabei» -->
+<ng-template #counter let-n>
+  @if (n !== null) {
+    <span class="count" data-testid="pre-training-count" [attr.data-count]="n"
+      ><app-icon name="user" [size]="15" /><b><app-flip-number [value]="n" /></b
+      ><span class="visually-hidden">{{ ' ' + t.attending }}</span></span
+    >
+  }
+</ng-template>
+
+<!-- The times above the bar, each where its part begins; the parts to scale (E-124) -->
+<ng-template #drawing let-b>
+  <span class="tb" aria-hidden="true" [attr.data-crowded]="b.crowded ? 'true' : null">
+    <span class="tb-times">
+      @for (l of b.labels; track l.at) {
+        <span
+          class="tb-time"
+          [attr.data-kind]="l.kind"
+          [attr.data-edge]="l.edge"
+          [style.left.%]="l.at"
+          >{{ l.time }}</span
+        >
+      }
+    </span>
+    <span class="tb-bar">
+      @for (s of b.segments; track $index) {
+        <span
+          class="tb-seg"
+          [attr.data-kind]="s.kind"
+          [attr.data-number]="s.number ?? null"
+          [attr.data-testid]="s.number ? 'match-number' : null"
+          [style.left.%]="s.from"
+          [style.width]="'calc(' + (s.to - s.from) + '% - ' + (s.gap ? 3 : 0) + 'px)'"
+        ></span>
+      }
+    </span>
+  </span>
+</ng-template>
+
+@let n = count();
+@let b = bar();
+@if (b) {
+  @if (place() === 'card') {
+    <!-- On a card: inside the link to the event, so only text and drawings, nothing to tap -->
+    <span>{{ day() }}</span>
+    <span
+      class="c"
+      [attr.data-testid]="b.kind === 'pre-training' ? 'pre-training' : 'time-bar'"
+      [attr.data-kind]="b.kind"
+    >
+      <span class="visually-hidden">{{ spoken() }}</span>
+      <ng-container [ngTemplateOutlet]="drawing" [ngTemplateOutletContext]="{ $implicit: b }" />
+      @if (view(); as v) {
+        <span class="c-legend"
+          ><span class="c-swatch" data-kind="pre" aria-hidden="true"></span
+          ><span class="c-name"
+            >{{ v.title }}
+            <ng-container [ngTemplateOutlet]="counter" [ngTemplateOutletContext]="{ $implicit: n }"
+          /></span>
+          <span class="c-note" aria-hidden="true">{{ lead() }}</span></span
+        >
+      } @else if (b.kind === 'match-day') {
+        <span class="c-legend c-opponents" aria-hidden="true">
+          @if (b.departure || b.approximateReturn) {
+            <span class="c-trip">{{ t.trip(b.departure, b.approximateReturn) }}</span>
+          }
+          @for (o of b.opponents; track $index) {
+            <span class="c-opponent"
+              ><span
+                class="c-swatch"
+                data-kind="match"
+                data-testid="match-number"
+                [attr.data-number]="o.number"
+              ></span
+              >{{ o.name }}</span
+            >
+          }
+        </span>
+      }
+    </span>
+  } @else {
+    <!-- On the event page: the bar larger, with a legend for every part -->
+    <div
+      class="page"
+      role="group"
+      [attr.data-testid]="b.kind === 'pre-training' ? 'pre-training' : 'time-bar'"
+      [attr.aria-label]="b.kind === 'pre-training' ? t.label : t.timeBar"
+    >
+      <div class="card c pc" [attr.data-kind]="b.kind">
+        <span class="visually-hidden">{{ spoken() }}</span>
+        <ng-container [ngTemplateOutlet]="drawing" [ngTemplateOutletContext]="{ $implicit: b }" />
+        <div class="pc-legends">
+          @if (view(); as v) {
+            <span class="c-legend"
+              ><span class="c-swatch" data-kind="pre" aria-hidden="true"></span
+              ><span class="c-name"
+                ><strong>{{ v.title }}</strong>
+                <ng-container
+                  [ngTemplateOutlet]="counter"
+                  [ngTemplateOutletContext]="{ $implicit: n }"
+              /></span>
+              <span class="quiet">{{ t.label }} · {{ lead() }}</span></span
+            >
+          }
+          @if (b.kind === 'match-day') {
+            @if (b.departure || b.approximateReturn) {
+              <span class="c-legend c-trip">{{ t.trip(b.departure, b.approximateReturn) }}</span>
+            }
+            @for (o of b.opponents; track $index) {
+              <span class="c-legend" aria-hidden="true"
+                ><span
+                  class="c-swatch"
+                  data-kind="match"
+                  data-testid="match-number"
+                  [attr.data-number]="o.number"
+                ></span
+                ><strong>{{ o.name }}</strong> <span class="quiet">{{ o.time }}</span></span
+              >
+            }
+          } @else {
+            <span class="c-legend" aria-hidden="true"
+              ><span class="c-swatch" data-kind="main"></span><strong>{{ name() }}</strong>
+              <span class="quiet">{{ duration() }}</span></span
+            >
+          }
+        </div>
+      </div>
+    </div>
+  }
+} @else if (place() === 'card') {
+  {{ day() }} · {{ period() }}
+}

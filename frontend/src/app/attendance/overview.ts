@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import type {
   EventResponse,
-  ResponseInput,
   ResponseStatus,
   PersonSummary,
   Overview as OverviewData,
@@ -23,10 +22,9 @@ import { Icon } from '../core/icon';
 import { Scoreboard } from '../core/scoreboard';
 import { TEXTS } from '../core/texts';
 import { RESPONSE_ICON, ResponseService, responseKey } from './response';
+import { ChoiceKey, choiceInput, chosenKey, responseChoices } from './response-choice';
 import { Warnings } from './warnings';
 import { showModal } from '../core/dialog';
-
-type Choice = ResponseInput['status'];
 
 interface Target {
   person: PersonSummary;
@@ -36,7 +34,8 @@ interface Target {
 /**
  * Overview of an event (ANM-20 to ANM-32): total counter, per team counters and groups (lines, goalies,
  * «Ohne Linie»), coach block. Coaches (of any team) and admins respond on behalf of everyone (ANM-11,
- * RR-03, E-69). The API only delivers comments to those permitted (ANM-07).
+ * RR-03, E-69). The API only delivers comments to those permitted (ANM-07). A practice with a pre-training shows who
+ * is at the pre-training: a count and a mark per person who is «dabei» (ANM-17).
  */
 @Component({
   selector: 'app-overview',
@@ -51,6 +50,12 @@ interface Target {
           <app-scoreboard [counts]="data().total" />
         </p>
       </div>
+      @if (data().preTrainingTotal; as c) {
+        <ng-container
+          [ngTemplateOutlet]="preCounter"
+          [ngTemplateOutletContext]="{ $implicit: c, testId: 'overview-pre-training-total' }"
+        />
+      }
 
       @if (data().warnings; as w) {
         <!-- Only coaches and admins get warnings from the API (F-16) -->
@@ -92,6 +97,15 @@ interface Target {
               <span class="separator"> · </span>
               <span data-counter="pending">{{ t.pending(block.counts.pending) }}</span>
             </p>
+            @if (data().teams.length > 1 && block.preTrainingCounts; as c) {
+              <ng-container
+                [ngTemplateOutlet]="preCounter"
+                [ngTemplateOutletContext]="{
+                  $implicit: c,
+                  testId: 'overview-team-' + block.team.id + '-pre-training',
+                }"
+              />
+            }
           </div>
           @for (g of block.groups; track g.groupId ?? 'no-line') {
             @let groupKey = g.groupId ? 'overview-group-' + g.groupId : 'overview-no-line-' + block.team.id;
@@ -158,6 +172,20 @@ interface Target {
         </section>
       }
 
+      <!-- Who is at the pre-training (ANM-17): the same four numbers, one line -->
+      <ng-template #preCounter let-c let-testId="testId">
+        <p class="counter pre-counter" [attr.data-testid]="testId">
+          <span class="pre-counter-name">{{ p.counter }}</span>
+          <span data-counter="attending">{{ t.attending(c.attending) }}</span>
+          <span class="separator"> · </span>
+          <span data-counter="declined">{{ t.declined(c.declined) }}</span>
+          <span class="separator"> · </span>
+          <span data-counter="maybe">{{ t.maybe(c.maybe) }}</span>
+          <span class="separator"> · </span>
+          <span data-counter="pending">{{ t.pending(c.pending) }}</span>
+        </p>
+      </ng-template>
+
       <ng-template #personTpl let-e let-extra="extra">
         <span class="symbol" [attr.data-kind]="key(e.response.status)" aria-hidden="true">
           <app-icon [name]="icon[status(e.response)]" [size]="16" />
@@ -174,6 +202,14 @@ interface Target {
           }}</span>
           @if (e.response.lateCancellation) {
             <span class="chip" data-kind="late-cancellation">{{ a.lateCancellation }}</span>
+          }
+          @if (preChip(e.response); as kind) {
+            <span
+              class="chip"
+              data-testid="overview-pre-training"
+              [attr.data-kind]="'pre-' + kind.toLowerCase()"
+              >{{ p.chip[kind] }}</span
+            >
           }
           @if (e.response.travelsIndividually) {
             <span class="chip" data-kind="individual" data-testid="overview-individual">{{
@@ -204,17 +240,22 @@ interface Target {
           <p class="secondary-text" id="on-behalf-text">{{ a.onBehalfText(z.person.firstName) }}</p>
           <fieldset class="choice">
             <legend class="label">{{ a.response }}</legend>
-            @for (w of choices; track w) {
+            <!-- The same choices as the buttons: four for a practice with a pre-training (ANM-14, ANM-16) -->
+            @for (c of choices(); track c.key) {
               <label class="checkbox">
                 <input
                   type="radio"
                   name="on-behalf-status"
-                  [value]="w"
-                  [checked]="choice() === w"
-                  (change)="choice.set(w)"
+                  [value]="c.key"
+                  [attr.data-testid]="'on-behalf-' + c.key"
+                  [checked]="choice() === c.key"
+                  (change)="choice.set(c.key); choiceError.set(null)"
                 />
-                {{ a.status[w] }}
+                {{ a.onBehalfChoice[c.key] }}
               </label>
+            }
+            @if (choiceError(); as m) {
+              <p class="field-error" role="alert">{{ m }}</p>
             }
           </fieldset>
           <div class="field">
@@ -264,9 +305,11 @@ export class OverviewSection {
   protected readonly t = TEXTS.overview;
   protected readonly texts = TEXTS;
   protected readonly a = TEXTS.response;
+  protected readonly p = TEXTS.preTrainingResponse;
   protected readonly icon = RESPONSE_ICON;
   protected readonly key = responseKey;
-  protected readonly choices: Choice[] = ['ATTENDING', 'DECLINED', 'MAYBE'];
+  /** Three choices, or four for a practice with a pre-training (ANM-14). */
+  protected readonly choices = computed(() => responseChoices(!!this.data().preTrainingTotal));
 
   readonly eventId = input.required<string>();
   readonly data = input.required<OverviewData>();
@@ -281,7 +324,9 @@ export class OverviewSection {
   readonly changed = output<void>();
 
   protected readonly target = signal<Target | null>(null);
-  protected readonly choice = signal<Choice>('ATTENDING');
+  /** `null`: nothing chosen yet, «Speichern» waits (a practice with a pre-training has no default). */
+  protected readonly choice = signal<ChoiceKey | null>(null);
+  protected readonly choiceError = signal<string | null>(null);
   protected readonly comment = signal('');
   protected readonly commentError = signal<string | null>(null);
   protected readonly running = signal(false);
@@ -297,6 +342,12 @@ export class OverviewSection {
 
   protected status(a: EventResponse): ResponseStatus {
     return a.status;
+  }
+
+  /** The mark of a person who is «dabei» at a practice with a pre-training (ANM-17); nothing for everyone else. */
+  protected preChip(r: EventResponse): 'ATTENDING' | 'DECLINED' | 'PENDING' | null {
+    if (r.status !== 'ATTENDING' || !r.preTraining) return null;
+    return r.preTraining === 'ATTENDING' || r.preTraining === 'DECLINED' ? r.preTraining : 'PENDING';
   }
 
   /** Coaches and admins for everyone; not for themselves (ANM-11, RR-03, E-69). */
@@ -315,7 +366,10 @@ export class OverviewSection {
 
   protected open(z: Target): void {
     this.target.set(z);
-    this.choice.set(z.response.status === 'PENDING' ? 'ATTENDING' : (z.response.status as Choice));
+    // Without an answer «dabei» is the proposal; with a pre-training the coach says which of the two
+    const pending = z.response.status === 'PENDING' && z.response.preTraining === undefined;
+    this.choice.set(pending ? 'attending' : chosenKey(z.response));
+    this.choiceError.set(null);
     this.comment.set(z.response.comment ?? '');
     this.commentError.set(null);
     this.message.set(null);
@@ -334,9 +388,14 @@ export class OverviewSection {
   protected async save(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
     const z = this.target();
+    const choice = this.choices().find((c) => c.key === this.choice());
     if (!z || this.running()) return;
+    if (!choice) {
+      this.choiceError.set(this.a.choiceRequired);
+      return;
+    }
     const comment = this.comment().trim();
-    if (this.choice() === 'MAYBE' && !comment) {
+    if (choice.status === 'MAYBE' && !comment) {
       this.commentError.set(this.a.commentRequired);
       document.getElementById('on-behalf-comment')?.focus();
       return;
@@ -344,14 +403,14 @@ export class OverviewSection {
     this.running.set(true);
     this.commentError.set(null);
     try {
-      const updated = await this.responses.set(
+      await this.responses.set(
         this.eventId(),
-        { status: this.choice(), comment: comment || null },
+        { ...choiceInput(choice), comment: comment || null },
         z.person.id,
       );
       this.close();
       this.message.set(
-        this.a.onBehalfSaved(this.name(z.person), this.a.status[updated.status]),
+        this.a.onBehalfSaved(this.name(z.person), this.a.onBehalfChoice[choice.key]),
       );
       this.changed.emit();
     } catch (e) {

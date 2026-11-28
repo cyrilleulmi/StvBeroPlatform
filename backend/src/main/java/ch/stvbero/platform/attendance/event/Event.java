@@ -73,6 +73,10 @@ public class Event extends PanacheEntityBase {
     @Column(name = "expected_travellers")
     public Integer expectedTravellers;
 
+    /** Left out of the driver list of the season: its trips do not count, nobody is distributed to it (DRV-35). */
+    @Column(name = "ignored_in_driver_plan")
+    public boolean ignoredInDriverPlan;
+
     /** The meeting time was set by the automatic departure, not by hand (TML-09). */
     @Column(name = "meeting_point_time_auto")
     public boolean meetingPointTimeAuto;
@@ -97,6 +101,22 @@ public class Event extends PanacheEntityBase {
     @Column(name = "attendance_check")
     public boolean attendanceCheck;
 
+    /** Title of the pre-training before this practice (TER-29); {@code null}: none. Set together with its start. */
+    @Column(name = "pre_training_title")
+    public String preTrainingTitle;
+
+    /** Start of the pre-training: before {@link #start}, same day; it ends when the practice starts (TER-29). */
+    @Column(name = "pre_training_starts_at")
+    public Instant preTrainingStart;
+
+    /** Pinned to the start page of the members of its teams since then (TER-26); {@code null}: not pinned. */
+    @Column(name = "pinned_at")
+    public Instant pinnedAt;
+
+    /** Who pinned it (TER-26); {@code null} when not pinned or the person was deleted. */
+    @Column(name = "pinned_by")
+    public UUID pinnedBy;
+
     @ManyToMany
     @JoinTable(name = "event_team",
             joinColumns = @JoinColumn(name = "event_id"),
@@ -113,6 +133,20 @@ public class Event extends PanacheEntityBase {
         Event event = new Event();
         event.id = UUID.randomUUID();
         return event;
+    }
+
+    /** Takes the pre-training off the event; the responses to it go with it (TER-29, ANM-14). */
+    void removePreTraining() {
+        if (preTrainingTitle != null) {
+            getEntityManager().createNativeQuery("update response set pre_training_status = null where event_id = ?1")
+                    .setParameter(1, id).executeUpdate();
+        }
+        preTrainingTitle = null;
+        preTrainingStart = null;
+    }
+
+    public boolean isPinned() {
+        return pinnedAt != null;
     }
 
     public boolean isOver(Instant now) {

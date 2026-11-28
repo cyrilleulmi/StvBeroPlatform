@@ -25,13 +25,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import ch.stvbero.platform.attendance.event.MatchDayTimes;
 
 /**
  * Timeline of a match day (TML): everyone who may see the match day sees it; coaches of the team and admins take
  * over the suggested departure as meeting time. The driving time is the one of the driver list (DRV-05).
  */
 @ApplicationScoped
-public class TimelineService {
+public class TimelineService implements MatchDayTimes.Source {
 
     private static final org.jboss.logging.Logger LOG = org.jboss.logging.Logger.getLogger(TimelineService.class);
 
@@ -50,6 +51,21 @@ public class TimelineService {
     MatchDayRoutes matchDayRoutes;
 
     private record Context(Event event, boolean canEdit) {
+    }
+
+    /**
+     * Departure and approximate return for the event list (TER-34): only from what is stored, the meeting time and a
+     * route already calculated; never starts a calculation. Needs a transaction.
+     */
+    @Override
+    public MatchDayTimes of(Event event) {
+        if (event.type != EventType.MATCH_DAY || event.status == EventStatus.CANCELLED) {
+            return MatchDayTimes.NONE;
+        }
+        TimelineRules.Plan plan = plan(event);
+        Instant back = plan.items().stream().filter(item -> item.kind() == TimelineRules.Kind.RETURN)
+                .map(TimelineRules.Item::start).findFirst().orElse(null);
+        return new MatchDayTimes(plan.departure(), back);
     }
 
     /** The timeline. Calculates the route first if needed (DRV-05), outside of a transaction. */

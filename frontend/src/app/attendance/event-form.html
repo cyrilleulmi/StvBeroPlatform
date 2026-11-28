@@ -110,7 +110,7 @@
           <input
             [name]="'event-' + f.field"
             [id]="'event-' + f.field"
-            type="time"
+            type="text" appTime24
             [value]="values()[f.field]"
             (input)="set(f.field, $any($event.target).value)"
             [attr.aria-invalid]="fieldErrors()[f.field] ? 'true' : null"
@@ -122,6 +122,22 @@
         </div>
       }
     </div>
+
+    @if (values().type === 'PRACTICE') {
+      <app-pre-training-fields
+        idPrefix="event"
+        [enabled]="values().preTraining"
+        [title]="values().preTrainingTitle"
+        [time]="values().preTrainingTime"
+        [practiceStart]="values().start"
+        [titleError]="fieldErrors().preTrainingTitle"
+        [timeError]="fieldErrors().preTrainingTime"
+        [disabled]="saving()"
+        (enabledChange)="set('preTraining', $event)"
+        (titleChange)="set('preTrainingTitle', $event)"
+        (timeChange)="set('preTrainingTime', $event)"
+      />
+    }
 
     @if (asSeries()) {
       <div class="field-row">
@@ -288,7 +304,7 @@
             <input
               name="event-meetingPointTime"
               id="event-meetingPointTime"
-              type="time"
+              type="text" appTime24
               [value]="values().meetingPointTime"
               (input)="set('meetingPointTime', $any($event.target).value)"
               [attr.aria-invalid]="fieldErrors().meetingPointTime ? 'true' : null"
@@ -368,7 +384,7 @@
                   <input
                     [name]="'match-' + z.key + '-time'"
                     [id]="'match-' + z.key + '-time'"
-                    type="time"
+                    type="text" appTime24
                     [value]="z.time"
                     (input)="setMatch(z.key, 'time', $any($event.target).value)"
                     [attr.aria-invalid]="matchErrorId(z.key, 'time') ? 'true' : null"

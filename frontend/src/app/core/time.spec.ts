@@ -11,6 +11,7 @@ import {
   weekday,
   yearOf,
   zurich,
+  normalizeTime,
 } from './time';
 
 describe('time (Europe/Zurich)', () => {
@@ -191,5 +192,25 @@ describe('time (Europe/Zurich)', () => {
     it('has the correct weekday for a leap day', () => {
       expect(dayLabel('2028-02-29', 2028)).toBe('Di 29.02.');
     });
+  });
+});
+
+describe('normalizeTime (E-125)', () => {
+  it('reads what people type as a time of day in 24 hours', () => {
+    expect(normalizeTime('17:30')).toBe('17:30');
+    expect(normalizeTime('17.30')).toBe('17:30');
+    expect(normalizeTime('1730')).toBe('17:30');
+    expect(normalizeTime('930')).toBe('09:30');
+    expect(normalizeTime('9:5')).toBe('09:05');
+    expect(normalizeTime('9')).toBe('09:00');
+    expect(normalizeTime(' 20 h 15 ')).toBe('20:15');
+    expect(normalizeTime('')).toBe('');
+  });
+
+  it('refuses what is no time of day', () => {
+    expect(normalizeTime('24:00')).toBeNull();
+    expect(normalizeTime('18:60')).toBeNull();
+    expect(normalizeTime('6pm')).toBeNull();
+    expect(normalizeTime('12345')).toBeNull();
   });
 });

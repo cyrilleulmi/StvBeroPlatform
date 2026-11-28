@@ -32,10 +32,15 @@ export const TEXTS = {
     greeting: (firstName: string) => `Hallo ${firstName}`,
     tilesTitle: 'Was möchtest du tun?',
     noTiles: 'Für dich gibt es noch keine Kacheln.',
-    nextEvent: 'Nächster Termin',
     nextMatchDay: 'Nächster Spieltag',
     noEvent: 'Keine kommenden Termine',
-    morePractices: 'Weitere Trainings',
+    eventsTitle: 'Deine Termine',
+    /** Which week the practices are from (TER-25): «Diese Woche», «Nächste Woche», «Woche vom 30.11.» */
+    week: {
+      current: 'Diese Woche',
+      next: 'Nächste Woche',
+      later: (monday: string) => `Woche vom ${monday}`,
+    },
     allEvents: 'Alle Termine',
     toEvent: (title: string) => `${title} öffnen`,
   },
@@ -48,7 +53,24 @@ export const TEXTS = {
       MAYBE: 'vielleicht',
       PENDING: 'offen',
     },
-    button: { ATTENDING: 'Dabei', DECLINED: 'Nicht dabei', MAYBE: 'Vielleicht' },
+    /** The buttons; a practice with a pre-training has two for «dabei» (ANM-14) */
+    choice: {
+      attending: 'Dabei',
+      'with-pre-training': 'Mit Vortraining',
+      'practice-only': 'Haupttraining',
+      declined: 'Nicht dabei',
+      maybe: 'Vielleicht',
+    },
+    /** The same choices in the dialog «Antwort für … eintragen» and in «Gespeichert: …» */
+    onBehalfChoice: {
+      attending: 'dabei',
+      'with-pre-training': 'dabei, mit Vortraining',
+      'practice-only': 'dabei, nur Haupttraining',
+      declined: 'nicht dabei',
+      maybe: 'vielleicht',
+    },
+    choiceRequired: 'Bitte eine Antwort wählen.',
+    preTrainingOpen: 'Du bist dabei. Bitte wähle noch: mit Vortraining oder nur Haupttraining.',
     saved: (status: string) => `Gespeichert: ${status}.`,
     reasonSaved: 'Grund gespeichert.',
     cancelled: 'Der Termin ist abgesagt. Antworten sind nicht mehr möglich.',
@@ -147,6 +169,32 @@ export const TEXTS = {
     saved: 'Sonderberechtigungen gespeichert.',
     teamsLocked: 'Die Teams eines Termins ändern nur Coaches.',
   },
+  /** Showing the pre-training of a practice (TER-31) in the design proposals of E-118. */
+  preTraining: {
+    label: 'Vortraining',
+    practice: 'Training',
+    /** After the number of players at the pre-training, for screen readers: «6 dabei» (ANM-18) */
+    attending: 'dabei',
+    fact: (time: string, title: string) => `${time} · ${title}`,
+    /** For screen readers, where the bar draws the times */
+    spoken: (title: string, start: string, practiceStart: string, end: string) =>
+      `Vortraining ${title} ab ${start}, Training ${practiceStart} bis ${end}`,
+    timeBar: 'Zeitplan',
+    /** «Abfahrt 08:00 · Rückkehr ca. 18:00» (TER-34) */
+    trip: (departure: string | null, back: string | null) =>
+      [departure ? `Abfahrt ${departure}` : null, back ? `Rückkehr ca. ${back}` : null]
+        .filter(Boolean)
+        .join(' · '),
+    spokenMatches: (trip: string, matches: string[]) =>
+      [trip, ...matches].filter(Boolean).join(', '),
+    spokenMatch: (time: string, opponent: string) => `${time} gegen ${opponent}`,
+  },
+  /** Response to the pre-training (ANM-14 to ANM-17) */
+  preTrainingResponse: {
+    /** Overview: mark of a person who is «dabei» */
+    chip: { ATTENDING: 'mit Vortraining', DECLINED: 'ohne Vortraining', PENDING: 'Vortraining offen' },
+    counter: 'Vortraining',
+  },
   events: {
     title: 'Termine',
     empty: 'Keine kommenden Termine',
@@ -156,8 +204,6 @@ export const TEXTS = {
     upcomingEvents: 'Kommende Termine',
     pastEvents: 'Vergangene Termine',
     view: 'Ansicht',
-    team: 'Team',
-    allTeams: 'Alle Teams',
     create: 'Termin erfassen',
     allEvents: 'Alle Termine',
     cancelled: 'abgesagt',
@@ -186,6 +232,19 @@ export const TEXTS = {
     partOfSeries: 'Gehört zu einer Serie',
     viewSeries: 'Serie ansehen',
     edit: 'Termin bearbeiten',
+    /** Pencil on a card of the list (E-111), e.g. «Training Di 17.11. 18:30 bearbeiten». */
+    editFor: (card: string) => `${card} bearbeiten`,
+    /** Pinned to the start page (TER-26, E-114) */
+    pinned: 'Angeheftet',
+    pin: 'An Startseite anheften',
+    unpin: 'Nicht mehr anheften',
+    pinnedNote: 'Steht bis zum Termin auf der Startseite aller Mitglieder der Teams.',
+    pinDone: 'Angeheftet. Der Termin steht jetzt auf der Startseite der Teams.',
+    unpinDone: 'Nicht mehr angeheftet.',
+    /** Chips of the list (E-111) */
+    filters: 'Filter',
+    lastTeam: 'Mindestens ein Team bleibt gewählt.',
+    optionalChip: 'Freiwillige',
     type: { PRACTICE: 'Training', MATCH_DAY: 'Spieltag', OTHER: 'Anlass' },
   },
   matchDay: {
@@ -368,17 +427,22 @@ export const TEXTS = {
   /** DRV-14, DRV-17 */
   suPage: {
     title: 'swiss unihockey',
-    intro: 'Hier kommst du direkt zu den Infos deiner Teams auf swissunihockey.ch: Spiele, Tabelle und Resultate.',
+    intro: 'Liga, Tabelle, kommende Spiele und Resultate deines Teams bei swiss unihockey.',
     noTeam: 'Du bist in dieser Saison in keinem Team.',
-    notLinked: 'Nicht verbunden. Frag den Coach zum Einrichten.',
-    notLinkedCoach: 'Dieses Team ist noch nicht mit swiss unihockey verbunden. Verknüpfe es gleich hier.',
-    linksOf: (team: string) => `Verknüpfungen von ${team}`,
+    team: 'Team',
     teamNumber: (id: number) => `Team ${id}`,
     openAtSu: 'Auf swissunihockey.ch ansehen',
     openAtSuFor: (name: string) => `${name} auf swissunihockey.ch ansehen (öffnet ein neues Fenster)`,
-    league: 'Liga in der App ansehen',
-    link: 'Verbindung einrichten',
-    edit: 'Verbindung bearbeiten',
+    notLinkedTitle: 'Noch nicht mit swiss unihockey verbunden',
+    notLinkedText: (team: string) => `${team} hat noch keine Verbindung. So wird sie eingerichtet:`,
+    steps: [
+      'Ein Coach des Teams oder ein Admin wählt das Team des Vereins bei swiss unihockey aus.',
+      'Spiele, Tabelle und Resultate werden gleich geladen.',
+      'Danach bleiben sie jeden Tag automatisch auf dem neuesten Stand.',
+    ],
+    linkNow: 'Team verknüpfen',
+    askCoach: 'Frag deinen Coach oder einen Admin.',
+    manage: 'Verbindung verwalten',
   },
   simplePlan: {
     title: 'Fahrerliste',
@@ -423,6 +487,13 @@ export const TEXTS = {
       n === 1 ? '1 Person hat noch keinen Platz: Es fehlt ein Auto.' : `${n} Personen haben noch keinen Platz: Es fehlt ein Auto.`,
     filledNothing: 'Es gibt nichts zu verteilen.',
     home: 'Heimspiel · keine Fahrt nötig',
+    ignore: 'Spieltag auslassen',
+    ignoreHint: 'Zählt dann nicht für die Fahrerliste und wird beim fairen Verteilen übersprungen.',
+    ignoredText:
+      'Dieser Spieltag ist ausgelassen: Seine Fahrten zählen nicht und «Fair verteilen» teilt niemanden ein.',
+    include: 'Wieder einbeziehen',
+    ignored: (day: string) => `Der Spieltag ${day} ist ausgelassen.`,
+    included: (day: string) => `Der Spieltag ${day} zählt wieder.`,
     cancelled: 'Abgesagt',
     over: 'vorbei',
     notReady: 'Treffpunkt oder Spielort fehlt noch',
@@ -519,6 +590,7 @@ export const TEXTS = {
     dayKm: (km: string) => `${km} km`,
     legendProposed: 'Vorschlag',
     home: 'Heimspiel',
+    ignored: 'ausgelassen',
     places: 'Plätze',
     of: (n: number) => ` / ${n}`,
     openDay: 'Autos zeigen',
@@ -849,6 +921,19 @@ export const TEXTS = {
       SATURDAY: 'Samstag',
       SUNDAY: 'Sonntag',
     },
+  },
+  /** Pre-training («Vortraining») in the forms of events and series (TER-32). */
+  preTrainingForm: {
+    toggle: 'Mit Vortraining',
+    hint: 'Zum Beispiel Joggen oder Kraft vor dem Training.',
+    what: 'Was',
+    whatPlaceholder: 'z. B. Joggen',
+    start: 'Beginn',
+    titleRequired: 'Bitte angeben, was im Vortraining gemacht wird.',
+    timeRequired: 'Bitte eine Zeit angeben.',
+    beforePractice: 'Das Vortraining muss vor dem Training beginnen.',
+    seriesLabel: 'Vortraining',
+    seriesValue: (time: string, title: string) => `${time} ${title}`,
   },
   series: {
     rule: (weekday: string, from: string, until: string) => `Jeden ${weekday}, ${from}–${until}`,
@@ -1440,6 +1525,8 @@ export const TEXTS = {
     seasons: 'Saisons',
     seasonsText: 'Neue Saison anlegen, aktuelle Saison wechseln, Archiv',
     seasonsState: (season: string) => `Aktuell: ${season}`,
+    statistics: 'Statistik',
+    statisticsText: 'Zusagen und Präsenz pro Team und Person',
     toAdministration: 'Verwaltung',
   },
   people: {
@@ -1600,18 +1687,13 @@ export const TEXTS = {
     title: 'Anmelden als …',
     notice: 'Testmodus',
     explanation: 'Nur für Entwicklung und Tests. Ein Klick meldet dich als diese Person an.',
-    listName: 'Testpersonen',
     admin: 'Admin',
-    admins: 'Admins',
     noTeam: 'Ohne Team',
-    coach: 'Coach',
-    coaches: 'Coaches',
-    players: 'Spielerinnen und Spieler',
-    alsoIn: (teams: string) => `auch in ${teams}`,
+    quick: 'Oft gebraucht',
+    all: 'Alle Personen',
     count: (n: number) => (n === 1 ? '1 Person' : `${n} Personen`),
-    search: 'Person oder Team suchen',
+    search: 'Person suchen',
     noMatch: 'Keine Person gefunden.',
-    jumpTo: 'Zum Team springen',
     dataset: 'Datensatz',
     datasetName: { CLUB: 'Vereinsdaten', TEST: 'Testdaten' },
     datasetText: {
@@ -1785,6 +1867,8 @@ export const TEXTS = {
     stateNo: 'Fährt nicht',
   },
   common: {
+    /** A 24-hour time field with something that is no time (E-125) */
+    timeInvalid: 'Bitte die Zeit als hh:mm angeben, zum Beispiel 18:30.',
     loading: 'Wird geladen …',
     noPermission: 'Keine Berechtigung',
     notFound: 'Diese Seite gibt es nicht.',
