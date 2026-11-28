@@ -78,6 +78,16 @@ export function clockTime(iso: string): string {
   return `${two(t.hour)}:${two(t.minute)}`;
 }
 
+/** «00:30» with the weekday in front («Mo 00:30») if it falls on another day than `sameDayAs` (TML-06). */
+export function clockTimeOnDay(iso: string, sameDayAs: string): string {
+  const t = parts(iso);
+  const d = parts(sameDayAs);
+  const time = `${two(t.hour)}:${two(t.minute)}`;
+  return t.year === d.year && t.month === d.month && t.day === d.day
+    ? time
+    : `${weekday(t)} ${time}`;
+}
+
 /** «November 2026» */
 export function month(iso: string): string {
   const t = parts(iso);

@@ -1,4 +1,4 @@
-import { clockTime } from '../core/time';
+import { clockTime, clockTimeOnDay } from '../core/time';
 import { preTrainingView, WithPreTraining } from './pre-training-model';
 
 /**
@@ -130,7 +130,12 @@ function matchDay(
     labels.push({ time: clockTime(s.start), at: matches[i].from, edge: null, kind: 'match' }),
   );
   if (back !== null)
-    labels.push({ time: clockTime(iso(back)), at: at(back), edge: null, kind: 'return' });
+    labels.push({
+      time: clockTimeOnDay(iso(back), event.start),
+      at: at(back),
+      edge: null,
+      kind: 'return',
+    });
   return {
     kind: 'match-day',
     segments: [
@@ -145,7 +150,8 @@ function matchDay(
       number: i + 1,
     })),
     departure: departure === null ? null : clockTime(iso(departure)),
-    approximateReturn: back === null ? null : clockTime(iso(back)),
+    // A return after midnight names its day (TML-06)
+    approximateReturn: back === null ? null : clockTimeOnDay(iso(back), event.start),
   };
 }
 
