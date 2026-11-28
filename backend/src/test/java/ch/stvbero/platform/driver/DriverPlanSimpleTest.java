@@ -266,6 +266,37 @@ class DriverPlanSimpleTest {
     }
 
     @Test
+    void drv30AVeryShortRouteCanBeDistributed() {
+        given().contentType(ContentType.JSON).body("""
+                {"routes":[{"from":"Parkplatz Sporthalle Nord","to":"Sporthalle Seefeld","distanceKm":0.03,
+                 "durationMinutes":1}]}""").put("/api/test/routing").then().statusCode(204);
+        String petra = login("petra");
+        given().cookie("stv_session", petra).post("/api/events/" + december + "/driver-list/route/recalculate")
+                .then().statusCode(200);
+        preview(petra).statusCode(200);
+    }
+
+    @Test
+    void drv20SomeoneTravellingOnHerOwnIsNeverProposedAndKeepsHerMark() {
+        String petra = login("petra");
+        List<Map<String, Object>> trips = preview(petra).statusCode(200).extract().jsonPath()
+                .getList("trips.findAll { it.eventId == '" + december + "' }");
+        @SuppressWarnings("unchecked")
+        String first = (String) ((Map<String, Object>) trips.get(0).get("driver")).get("id");
+        given().cookie("stv_session", petra).put("/api/events/" + december + "/driver-list/individual/" + first)
+                .then().statusCode(200);
+        // The proposal made before she said so no longer fits (DRV-30)
+        enter(petra, trips).statusCode(409);
+        JsonPath json = given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{}")
+                .post(PLAN + "/match-days/" + december + "/next").then().statusCode(200).extract().jsonPath();
+        assertFalse(json.getList("matchDays.find { it.eventId == '" + december + "' }.cars.driver.id").contains(first));
+        assertFalse(preview(petra).extract().jsonPath()
+                .getList("trips.findAll { it.eventId == '" + december + "' }.driver.id").contains(first));
+        given().cookie("stv_session", petra).get("/api/events/" + december + "/driver-list").then()
+                .body("individual.id", org.hamcrest.Matchers.hasItem(first));
+    }
+
+    @Test
     void drv31NextInLineTakesOverOrAddsACar() {
         String petra = login("petra");
         // One more car in December: the first by name who has no trip yet

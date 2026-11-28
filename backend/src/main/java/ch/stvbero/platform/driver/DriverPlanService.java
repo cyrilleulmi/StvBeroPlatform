@@ -365,8 +365,8 @@ public class DriverPlanService {
     }
 
     /**
-     * People who are not coming, per match day: they responded «nicht dabei», or an absence covers a day of the
-     * match day (ABS-03 declines only practices; here it only keeps her out of the proposals and is never shown).
+     * People who are not coming, per match day: they responded «nicht dabei», travel on their own (DRV-20), or an
+     * absence covers a day of it (ABS-03 declines only practices; here it keeps her out of proposals, unseen).
      */
     private Map<UUID, Set<UUID>> declined(Set<UUID> eventIds) {
         Map<UUID, Set<UUID>> result = new HashMap<>();
@@ -376,7 +376,8 @@ public class DriverPlanService {
                         union select e.id, a.person_id from event e join absence a
                         on a.first_day <= cast(e.ends_at at time zone 'Europe/Zurich' as date)
                         and a.last_day >= cast(e.starts_at at time zone 'Europe/Zurich' as date)
-                        where e.id in (:ids)""")
+                        where e.id in (:ids)
+                        union select event_id, person_id from individual_travel where event_id in (:ids)""")
                 .setParameter("ids", eventIds).getResultList();
         rows.forEach(row -> result.computeIfAbsent((UUID) row[0], k -> new HashSet<>()).add((UUID) row[1]));
         return result;
@@ -393,7 +394,9 @@ public class DriverPlanService {
         Map<UUID, Event> byId = new LinkedHashMap<>();
         matchDays(c).stream()
                 .filter(e -> e.status != EventStatus.CANCELLED && e.end.isAfter(now)
-                        && MatchDayRoutes.missing(e).isEmpty() && !noTrip(e) && !e.ignoredInDriverPlan)
+                        && MatchDayRoutes.missing(e).isEmpty() && !noTrip(e) && !e.ignoredInDriverPlan
+                        // Every match gone at swiss unihockey: it will hardly take place (SUH-12)
+                        && !ch.stvbero.platform.attendance.event.Match.allMissingAtSu(e.id))
                 .forEach(e -> byId.put(e.id, e));
         return byId;
     }
@@ -424,7 +427,7 @@ public class DriverPlanService {
                 Set<UUID> unavailable = new HashSet<>(declined.getOrDefault(day.eventId(), Set.of()));
                 day.cars().forEach(car -> unavailable.add(car.driver().id()));
                 toFill.add(new DriverDistributionRules.Day(day.eventId(), day.expected(), day.places(),
-                        day.distanceKm() == null ? null : DriverRules.meters(day.distanceKm()), unavailable));
+                        day.distanceKm() == null ? null : (int) Math.round(day.distanceKm() * 1000), unavailable));
             }
             List<DriverPlanDto.ProposedTrip> trips = new ArrayList<>();
             for (DriverDistributionRules.Assignment a : DriverDistributionRules.distribute(toFill, candidates(plan))) {
@@ -459,9 +462,9 @@ public class DriverPlanService {
             }
             Map<UUID, Person> persons = new HashMap<>();
             c.members().forEach(m -> persons.put(m.person.id, m.person));
-            Map<UUID, Set<UUID>> driving = new HashMap<>();
+            Map<UUID, Set<UUID>> taken = byId.isEmpty() ? new HashMap<>() : declined(byId.keySet());
             if (!byId.isEmpty()) {
-                cars(byId.keySet()).forEach(car -> driving.computeIfAbsent(car.eventId(), k -> new HashSet<>())
+                cars(byId.keySet()).forEach(car -> taken.computeIfAbsent(car.eventId(), k -> new HashSet<>())
                         .add(car.driver()));
             }
             Map<UUID, List<Event>> added = new LinkedHashMap<>();
@@ -474,8 +477,8 @@ public class DriverPlanService {
                 if (driver == null || !driver.canDrive) {
                     throw DomainError.conflict("Kann nicht fahren", DriverRules.DISTRIBUTION_OUTDATED, "DRV-30");
                 }
-                if (!driving.computeIfAbsent(event.id, k -> new HashSet<>()).add(driver.id)) {
-                    throw DomainError.conflict("Fährt schon", DriverRules.DISTRIBUTION_OUTDATED, "DRV-30");
+                if (!taken.computeIfAbsent(event.id, k -> new HashSet<>()).add(driver.id)) {
+                    throw DomainError.conflict("Nicht mehr frei", DriverRules.DISTRIBUTION_OUTDATED, "DRV-30");
                 }
                 DriverRules.checkSeats(trip.seats(), 0);
                 drivers.enterCar(event, user.personId(), driver, trip.seats());
