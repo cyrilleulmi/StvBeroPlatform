@@ -33,6 +33,7 @@ import { FeedbackService } from '../core/feedback.service';
 import { TEXTS } from '../core/texts';
 import { zurich } from '../core/time';
 import { showModal } from '../core/dialog';
+import { FEATURES } from '../core/features';
 import { ConfirmDialog } from '../core/confirm-dialog';
 import {
   API_FIELDS,
@@ -119,6 +120,8 @@ export class EventForm {
   private nextKey = 1;
 
   protected readonly matchDay = computed(() => !this.asSeries() && this.values().type === 'MATCH_DAY');
+  /** Field «Enddatum» of a single event, behind the switch `multiDayEvents` (E-170). */
+  protected readonly multiDay = computed(() => FEATURES.multiDayEvents && !this.asSeries() && !this.matchDay());
 
   private readonly cancelDialog = viewChild<ElementRef<HTMLDialogElement>>('cancelDialog');
   private readonly attendanceOffDialog = viewChild<ElementRef<HTMLDialogElement>>('attendanceOffDialog');
@@ -514,7 +517,8 @@ export class EventForm {
       type: w.type,
       title: w.title.trim(),
       start: zurich(w.date, w.start),
-      end: zurich(w.date, w.end),
+      // A match day ends on its day; a single event may end on a later one (E-170)
+      end: zurich(this.matchDay() || !w.endDate ? w.date : w.endDate, w.end),
       teamIds: w.teamIds,
       location: this.location(before?.location ?? null, true),
       notes: w.notes.trim() || null,

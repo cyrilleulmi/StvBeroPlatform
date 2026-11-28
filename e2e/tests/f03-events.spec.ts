@@ -253,6 +253,28 @@ test('TER-20 E-169: A series is ended on its own page', async ({ page }) => {
   await expect(page.getByText('– 30.11.2026')).toBeVisible();
 });
 
+test('TER-04 E-170: A single event ends on a later day', async ({ page }) => {
+  await login(page, 'petra');
+  await page.goto('/termine/neu');
+  await page.getByLabel('Art', { exact: true }).selectOption({ label: 'Anlass' });
+  await page.getByLabel('Titel', { exact: true }).fill('Lager');
+  await page.getByLabel('Datum', { exact: true }).fill('2026-12-05');
+  // By default the day it begins
+  await expect(page.getByLabel('Enddatum')).toHaveValue('2026-12-05');
+  await page.getByLabel('Beginn', { exact: true }).fill('18:00');
+  await page.getByLabel('Ende', { exact: true }).fill('10:00');
+  await page.getByRole('button', { name: 'Termin speichern' }).click();
+  await expect(page.getByText('Das Ende muss nach dem Beginn liegen.')).toBeVisible();
+
+  await page.getByLabel('Enddatum').fill('2026-12-06');
+  await page.getByRole('button', { name: 'Termin speichern' }).click();
+  await expect(page).toHaveURL(/\/termine\/[0-9a-f-]{36}$/);
+  const id = page.url().split('/termine/')[1];
+  const event = await (await page.request.get(`/api/events/${id}`)).json();
+  expect(event.start).toBe('2026-12-05T18:00:00+01:00');
+  expect(event.end).toBe('2026-12-06T10:00:00+01:00');
+});
+
 test('F-03 K5 TER-07: A series exception without reason is not saved', async ({ page }) => {
   await login(page, 'petra');
   await page.goto(`/serien/${SERIES_1}`);

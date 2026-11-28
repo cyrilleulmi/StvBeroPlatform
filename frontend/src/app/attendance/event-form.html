@@ -123,6 +123,27 @@
       }
     </div>
 
+    @if (multiDay()) {
+      <!-- A single event may end on a later day; empty: the day it begins (E-170) -->
+      <div class="field">
+        <label for="event-endDate">{{ texts.eventForm.endDate }}</label>
+        <input
+          name="event-endDate"
+          id="event-endDate"
+          type="date"
+          [min]="values().date"
+          [value]="values().endDate || values().date"
+          (input)="set('endDate', $any($event.target).value === values().date ? '' : $any($event.target).value)"
+          [attr.aria-invalid]="fieldErrors().endDate ? 'true' : null"
+          [attr.aria-describedby]="fieldErrors().endDate ? 'event-endDate-error' : 'event-endDate-hint'"
+        />
+        <p class="secondary-text" id="event-endDate-hint">{{ texts.eventForm.endDateHint }}</p>
+        @if (fieldErrors().endDate; as m) {
+          <p class="field-error" id="event-endDate-error">{{ m }}</p>
+        }
+      </div>
+    }
+
     @if (values().type === 'PRACTICE') {
       <app-pre-training-fields
         idPrefix="event"

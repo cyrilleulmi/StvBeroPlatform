@@ -105,3 +105,20 @@ describe('variantDefaults (VAR-09, E-164)', () => {
     expect(variantDefaults([], 'PRACTICE', '')).toBeNull();
   });
 });
+
+describe('checkForm with an end date (E-170)', () => {
+  it('lets a single event end on a later day, also earlier in the day', () => {
+    expect(checkForm(values({ endDate: '2026-11-18', start: '18:00', end: '10:00' }), single).fields).toEqual({});
+  });
+
+  it('refuses an end date before the date', () => {
+    const r = checkForm(values({ endDate: '2026-11-16' }), single);
+    expect(r.fields.endDate).toBe(TEXTS.eventForm.endDateBeforeStart);
+  });
+
+  it('ignores it for a match day: it ends on its day', () => {
+    const matchDay = { ...single, matchDay: true };
+    const r = checkForm(values({ type: 'MATCH_DAY', endDate: '2026-11-18', start: '18:00', end: '10:00' }), matchDay);
+    expect(r.fields.end).toBe(TEXTS.eventForm.endAfterStart);
+  });
+});

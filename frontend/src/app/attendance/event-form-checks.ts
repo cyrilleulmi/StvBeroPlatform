@@ -54,9 +54,11 @@ export function checkForm(input: FormValues, ctx: FormContext): FormCheck {
   const times = checkTimes(input, fields);
   const w = times.values;
   const f: Errors = { ...dateErrors(w, ctx.asSeries) };
+  const laterDay = endsLater(w, ctx);
+  if (laterDay === null) f.endDate = TEXTS.eventForm.endDateBeforeStart;
   if (!w.start) f.start = required('eine Zeit');
   if (!w.end) f.end = required('eine Zeit');
-  else if (w.start && !times.errors.start && !times.errors.end && w.end <= w.start) f.end = TEXTS.eventForm.endAfterStart;
+  else if (w.start && !laterDay && !times.errors.start && !times.errors.end && w.end <= w.start) f.end = TEXTS.eventForm.endAfterStart;
   Object.assign(f, preTrainingErrors(w));
   if (w.teamIds.length === 0) f.teamIds = TEXTS.eventForm.teamRequired;
   if (ctx.optionalTeamIds.length > 0 && ctx.optionalTeamIds.length >= w.teamIds.length) {
@@ -79,6 +81,15 @@ export function checkForm(input: FormValues, ctx: FormContext): FormCheck {
     fields: f,
     matchFields,
   };
+}
+
+/**
+ * A single event may end on a later day (E-170): then its end may be earlier in the day than its start. `null`: the
+ * end date lies before the date.
+ */
+function endsLater(w: FormValues, ctx: FormContext): boolean | null {
+  if (ctx.asSeries || ctx.matchDay || !w.endDate || !w.date) return false;
+  return w.endDate < w.date ? null : w.endDate > w.date;
 }
 
 /** Title, and the date of an event or the period of a series. */

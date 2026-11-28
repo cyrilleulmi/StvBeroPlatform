@@ -21,6 +21,8 @@ export interface FormValues {
   type: EventType;
   title: string;
   date: string;
+  /** Day the event ends (E-170); empty: the day it begins. */
+  endDate: string;
   start: string;
   end: string;
   weekday: Weekday;
@@ -63,6 +65,7 @@ export const EMPTY: FormValues = {
   type: 'PRACTICE',
   title: TEXTS.events.type.PRACTICE,
   date: '',
+  endDate: '',
   start: '18:30',
   end: '20:00',
   weekday: 'TUESDAY',
@@ -105,11 +108,13 @@ export const API_FIELDS: Record<string, Field> = {
 /** The form values of an event as the API delivers it. */
 export function valuesOfEventDetail(t: EventDetail): FormValues {
   const b = inputParts(t.start);
+  const endDay = inputParts(t.end).date;
   return {
     ...EMPTY,
     type: t.type,
     title: t.title,
     date: b.date,
+    endDate: endDay === b.date ? '' : endDay,
     start: b.time,
     end: inputParts(t.end).time,
     teamIds: t.teams.map((x) => x.id),
