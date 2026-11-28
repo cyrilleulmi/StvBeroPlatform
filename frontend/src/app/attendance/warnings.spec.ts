@@ -47,11 +47,22 @@ describe('warningText', () => {
   it('words an under-staffed line with its name', () => {
     expect(
       warningText(warning({ type: 'LINE', groupName: 'Linie 2', count: 2 }), false, false),
-    ).toBe('Linie 2 nur zu 2');
+    ).toBe('In Linie 2 nur 2 angemeldet');
+    expect(
+      warningText(warning({ type: 'LINE', groupName: 'Linie 2', count: 1 }), true, false),
+    ).toBe('In Linie 2 nur 1 aufgeboten');
+    expect(
+      warningText(warning({ type: 'LINE', groupName: 'Linie 2', count: 0 }), true, false),
+    ).toBe('In Linie 2 niemand aufgeboten');
   });
 
   it('does not crash on a line without a name', () => {
-    expect(warningText(warning({ type: 'LINE', count: 2 }), false, false)).toBe(' nur zu 2');
+    expect(warningText(warning({ type: 'LINE', count: 2 }), false, false)).toBe(
+      'Nur 2 angemeldet',
+    );
+    expect(warningText(warning({ type: 'LINE', count: 0 }), false, false)).toBe(
+      'Niemand angemeldet',
+    );
   });
 
   it('words changed and missing matches in singular and plural', () => {
@@ -75,7 +86,7 @@ describe('warningText', () => {
     );
     expect(
       warningText(warning({ type: 'LINE', groupName: 'Linie 1', count: 3 }), false, true),
-    ).toBe('Damen 1. Liga: Linie 1 nur zu 3');
+    ).toBe('Damen 1. Liga: In Linie 1 nur 3 angemeldet');
     expect(warningText(warning({ type: 'MATCH_CHANGED', count: 2 }), false, true)).toBe(
       '2 Spiele wurden von swiss unihockey geändert',
     );
@@ -115,7 +126,7 @@ describe('Warnings component', () => {
     expect(items.map((i) => i.getAttribute('data-warning'))).toEqual(['GOALIES', 'LINE']);
     expect(items.map((i) => i.textContent?.trim())).toEqual([
       'Kein Goalie angemeldet',
-      'Linie 2 nur zu 2',
+      'In Linie 2 nur 2 angemeldet',
     ]);
     expect(el.querySelector('[data-testid="warnings"]')?.getAttribute('data-warning-count')).toBe(
       '2',

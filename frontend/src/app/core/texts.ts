@@ -133,7 +133,11 @@ export const TEXTS = {
       n === 0
         ? `Keine Feldspielerinnen ${verb}`
         : `Nur ${n} ${n === 1 ? 'Feldspielerin' : 'Feldspielerinnen'} ${verb}`,
-    line: (line: string, n: number) => `${line} nur zu ${n}`,
+    /** «In Linie 2 nur 2 aufgeboten» (B16; before «Linie 2 nur zu 2») */
+    line: (line: string, n: number, verb: string) =>
+      line
+        ? `In ${line} ${n === 0 ? 'niemand' : `nur ${n}`} ${verb}`
+        : `${n === 0 ? 'Niemand' : `Nur ${n}`} ${verb}`,
     /** SUH-12 */
     matchChanged: (n: number) =>
       n === 1
@@ -166,6 +170,7 @@ export const TEXTS = {
       'Diese Personen verwalten alle Termine der Serie wie Coaches: bearbeiten, verschieben, absagen, für andere antworten und die Gründe sehen.',
     mine: 'Du hast für diesen Termin eine Sonderberechtigung.',
     none: 'Niemand. Den Termin verwalten die Coaches.',
+    noneSeries: 'Niemand. Die Serie verwalten die Coaches.',
     viaSeries: 'über die Serie',
     change: 'Personen wählen',
     dialogTitle: 'Sonderberechtigungen',
@@ -215,7 +220,6 @@ export const TEXTS = {
     cancelled: 'abgesagt',
     rescheduled: 'verschoben',
     cancelledWithReason: (reason: string) => `Abgesagt: ${reason}`,
-    cancelledNotice: 'Antworten ist nicht mehr möglich.',
     rescheduledNotice: 'Dieser Termin wurde verschoben.',
     notFound: 'Diesen Termin gibt es nicht.',
     card: (title: string, date: string, time: string) => `${title} ${date} ${time}`,
@@ -389,7 +393,7 @@ export const TEXTS = {
     mine: 'Deine Fahrten',
     myTitle: 'Meine Fahrten',
     myHint:
-      'Wie oft du an Spieltage gefahren bist und wie viele Kilometer dir gutgeschrieben sind.',
+      'Wie oft du an Spieltagen gefahren bist und wie viele Kilometer dir gutgeschrieben sind.',
     myLink: 'Fahrten ansehen',
     toProfile: 'Zum Profil',
   },
@@ -1363,7 +1367,7 @@ export const TEXTS = {
     toProfile: 'Zum Profil',
     calendarState: 'Deine Termine im Kalender deines Handys',
     notificationsFallback: 'E-Mail und Push',
-    drivingFallback: 'Kannst du an Spieltage fahren?',
+    drivingFallback: 'Kannst du an Spieltagen fahren?',
     theme: 'Darstellung',
     light: 'Hell',
     dark: 'Dunkel',
@@ -1986,7 +1990,7 @@ export const TEXTS = {
   driving: {
     section: 'Fahren',
     intro:
-      'Für den Vorschlag der Fahrerliste: Kannst du an Spieltage fahren, und wie viele Plätze hat dein Auto?',
+      'Für den Vorschlag der Fahrerliste: Kannst du an Spieltagen fahren, und wie viele Plätze hat dein Auto?',
     planSection: 'Wer kann fahren',
     planIntro: 'Diese Angaben nutzt «Vorschlag erarbeiten» in der Fahrerliste eines Spieltags.',
     canDrive: 'Kann fahren',

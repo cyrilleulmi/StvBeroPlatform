@@ -70,7 +70,7 @@ Coaches see at a glance when an event has a gap, for example no goalie (E-79). T
 
 | ID | Requirement | Status |
 |---|---|---|
-| ANM-40 | The overview of an event shows coaches and admins warnings above the list of responses: «Kein Goalie angemeldet» when fewer goalies than the minimum responded «dabei», «Nur <n> Feldspielerinnen angemeldet» when fewer field players than the minimum responded «dabei», «<Linie> nur zu <n>» when a line has fewer players «dabei» than the line minimum. | Accepted |
+| ANM-40 | The overview of an event shows coaches and admins warnings above the list of responses: «Kein Goalie angemeldet» when fewer goalies than the minimum responded «dabei», «Nur <n> Feldspielerinnen angemeldet» when fewer field players than the minimum responded «dabei», «In <Linie> nur <n> angemeldet» (in the call-up «aufgeboten») when a line has fewer players «dabei» than the line minimum. | Accepted |
 | ANM-41 | The minimums are settings per team with defaults: 1 goalie, 10 field players for match days, 6 for practices, 3 per line. Coaches and admins change them on the team page. 0 switches a warning off. | Accepted (defaults, page), Assumption (0 switches off, applies to the team in every season) |
 | ANM-42 | Warnings are shown for upcoming events only, not for cancelled events. Other events (e.g. «Teamessen») have no warnings. | Accepted, Assumption (other events) |
 | ANM-43 | Players do not see warnings, neither in the UI nor in the API. | Accepted |

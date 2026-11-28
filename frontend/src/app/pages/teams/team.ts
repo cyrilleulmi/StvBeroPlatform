@@ -232,6 +232,12 @@ import { TEXTS } from '../../core/texts';
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px;
     }
+    /* On a line of its own below «Liga ansehen» or the admin link, not touching it (B16) */
+    .su-page-link {
+      display: block;
+      width: fit-content;
+      margin-top: 12px;
+    }
     .group-title {
       margin: 12px 0 0;
       font-size: 13px;

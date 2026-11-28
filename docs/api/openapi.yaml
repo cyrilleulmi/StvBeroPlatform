@@ -3807,7 +3807,7 @@ components:
       description: >-
         GOALIES fewer goalies than the minimum («Kein Goalie angemeldet»), FIELD_PLAYERS fewer field players (all
         players outside the goalies, including «Ohne Linie»), LINE a line with at least one but fewer players than
-        the line minimum («Linie 2 nur zu 1»), MATCH_CHANGED `count` matches changed by swiss unihockey and not
+        the line minimum («In Linie 2 nur 1 angemeldet»), MATCH_CHANGED `count` matches changed by swiss unihockey and not
         confirmed yet, MATCH_MISSING `count` matches swiss unihockey no longer delivers (SUH-12; both belong to
         the match day, `minimum` is 0)
       enum: [GOALIES, FIELD_PLAYERS, LINE, MATCH_CHANGED, MATCH_MISSING]

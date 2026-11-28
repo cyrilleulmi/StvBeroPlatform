@@ -123,8 +123,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
       } @else if (event(); as t) {
         @if (t.status === 'CANCELLED') {
           <div class="message-error status" data-testid="event-status">
+            <!-- That responses are closed says «Meine Antwort» below (B16) -->
             <strong>{{ texts.events.cancelledWithReason(t.cancellationReason ?? '') }}</strong>
-            <span>{{ texts.events.cancelledNotice }}</span>
           </div>
         } @else if (t.rescheduled) {
           <p class="message-notice" data-testid="event-status">
