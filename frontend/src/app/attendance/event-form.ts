@@ -49,7 +49,7 @@ import {
 import { checkForm, variantDefaults } from './event-form-checks';
 import { PreTrainingFields } from './pre-training-fields';
 import { SeriesPreviewBox, type SeriesPreview } from './series-preview';
-import { eventPreTraining, seriesPreTraining } from './pre-training-form';
+import { PreTrainingFollow, eventPreTraining, seriesPreTraining } from './pre-training-form';
 import { Time24 } from '../core/time-field';
 
 type FormMode = 'new' | 'event' | 'series';
@@ -302,8 +302,12 @@ export class EventForm {
     return this.matchDay() ? [] : w.optionalTeamIds.filter((id) => w.teamIds.includes(id));
   }
 
+  /** The pre-training moves with the start of the practice until its time is typed (E-179). */
+  protected readonly follow = new PreTrainingFollow();
+
   protected set<F extends Field>(field: F, value: FormValues[F]): void {
-    this.values.update((w) => ({ ...w, [field]: value }));
+    const moved = field === 'start' ? this.follow.moved(value as string, this.values()) : null;
+    this.values.update((w) => ({ ...w, [field]: value, ...(moved ? { preTrainingTime: moved } : {}) }));
     this.seriesPreview.set(null);
     if (field === 'responseDeadline' || field === 'attendanceCheck') this.touched.add(field);
     if (this.fieldErrors()[field]) {
@@ -724,6 +728,7 @@ export class EventForm {
         this.error.set(errorText(e));
       }
     } finally {
+      this.follow.reset(this.values().start);
       this.loading.set(false);
     }
   }

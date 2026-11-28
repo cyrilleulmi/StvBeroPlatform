@@ -20,6 +20,7 @@ import { Time24 } from '../core/time-field';
 import { checkTimes } from './event-form-checks';
 import {
   NO_PRE_TRAINING,
+  PreTrainingFollow,
   preTrainingErrors,
   seriesPreTraining,
   type PreTrainingValues,
@@ -148,6 +149,7 @@ const API_FIELDS: Record<string, Field> = {
         (enabledChange)="setPre({ preTraining: $event })"
         (titleChange)="setPre({ preTrainingTitle: $event })"
         (timeChange)="setPre({ preTrainingTime: $event })"
+        (edited)="follow.edited()"
       />
       <div class="field-row">
         @for (f of dates; track f.field) {
@@ -224,6 +226,8 @@ export class SeriesNew {
     validFrom: '',
     validUntil: '',
   });
+  /** The pre-training moves with the start of the practice until its time is typed (E-179). */
+  protected readonly follow = new PreTrainingFollow(this.values().startTime);
   protected readonly errors = signal<Partial<Record<Field, string>>>({});
   protected readonly saving = signal(false);
   protected readonly message = signal<string | null>(null);
@@ -264,6 +268,8 @@ export class SeriesNew {
     value: string,
   ): void {
     this.values.update((v) => ({ ...v, [field]: value }));
+    const moved = field === 'startTime' ? this.follow.moved(value, this.pre()) : null;
+    if (moved) this.pre.update((p) => ({ ...p, preTrainingTime: moved }));
   }
 
   protected async save(domEvent: Event): Promise<void> {

@@ -12,7 +12,7 @@ import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
 import { eventDate, yearOf } from '../core/time';
 import { PreTrainingFields } from './pre-training-fields';
-import { NO_PRE_TRAINING, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
+import { NO_PRE_TRAINING, PreTrainingFollow, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
 import { Time24 } from '../core/time-field';
 import { checkTimes } from './event-form-checks';
 import { changesSomething, holidaysText, SeriesPreviewBox, type Holidays, type SeriesPreview as Preview } from './series-preview';
@@ -148,6 +148,7 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
                 (enabledChange)="editPre({ preTraining: $event })"
                 (titleChange)="editPre({ preTrainingTitle: $event })"
                 (timeChange)="editPre({ preTrainingTime: $event })"
+                (edited)="follow.edited()"
               />
             }
             @if (fieldError(); as m) {
@@ -291,6 +292,8 @@ export class SeriesCard {
   protected readonly draft = signal({ weekday: 'MONDAY' as Weekday, startTime: '', endTime: '', location: '', validUntil: '', ...NO_PRE_TRAINING });
   protected readonly preErrors = signal<{ preTrainingTitle?: string; preTrainingTime?: string }>({});
   protected readonly preview = signal<Preview | null>(null);
+  /** The pre-training moves with the start of the practice until its time is typed (E-179). */
+  protected readonly follow = new PreTrainingFollow();
   /** The draft changed after the last preview. */
   protected readonly stale = signal(false);
   protected readonly hFrom = signal('');
@@ -334,6 +337,7 @@ export class SeriesCard {
       ...valuesOfSeries(s),
     });
     this.preErrors.set({});
+    this.follow.reset(s.startTime);
     this.hFrom.set(this.today());
     this.hUntil.set(this.today());
     this.hReason.set('');
@@ -341,7 +345,8 @@ export class SeriesCard {
   }
 
   protected edit(field: 'weekday' | 'startTime' | 'endTime' | 'location' | 'validUntil', value: string): void {
-    this.draft.update((d) => ({ ...d, [field]: value }));
+    const moved = field === 'startTime' ? this.follow.moved(value, this.draft()) : null;
+    this.draft.update((d) => ({ ...d, [field]: value, ...(moved ? { preTrainingTime: moved } : {}) }));
     if (this.preview()) this.stale.set(true);
     this.preview.set(null);
   }
