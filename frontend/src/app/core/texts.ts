@@ -105,6 +105,8 @@ export const TEXTS = {
     onBehalfSaved: (name: string, status: string) => `Antwort für ${name} gespeichert: ${status}.`,
     response: 'Antwort',
     commentOptional: 'Kommentar (bei «vielleicht» Pflicht)',
+    /** The variant requires a reason with «nicht dabei» (VAR-12) */
+    commentReasonRequired: 'Kommentar (bei «vielleicht» und «nicht dabei» Pflicht)',
   },
   overview: {
     title: 'Anmeldungen',
@@ -1877,6 +1879,8 @@ export const TEXTS = {
     removedSelf: 'Du reist nicht mehr individuell an.',
     removed: (name: string) => `${name} reist nicht mehr individuell an.`,
     checkbox: 'Ich reise individuell an (ich brauche keinen Platz im Auto)',
+    /** On behalf, with the response (ANM-13) */
+    checkboxFor: (name: string) => `${name} reist individuell an (braucht keinen Platz im Auto)`,
     short: 'reist individuell an',
   },
   driving: {

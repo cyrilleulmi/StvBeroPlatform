@@ -155,6 +155,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
                   [allTeams]="auth.canManage() || !!t.myGrant"
                   [meId]="auth.me()?.id ?? null"
                   [responsesOpen]="!lock()"
+                  [travel]="t.type === 'MATCH_DAY'"
+                  [reasonRequired]="!!t.variant?.declineReasonRequired"
                   (changed)="reload()"
                 />
               }
