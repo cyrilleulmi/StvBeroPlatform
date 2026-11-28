@@ -300,10 +300,9 @@ export class PersonForm {
     this.error.set(null);
     const f = this.form.getRawValue();
     const error: Record<string, string> = {};
-    if (!f.firstName.trim()) error['firstName'] = TEXTS.people.required('einen Vornamen');
-    if (!f.lastName.trim()) error['lastName'] = TEXTS.people.required('einen Nachnamen');
-    if (this.form.controls.email.invalid)
-      error['email'] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
+    if (!f.firstName.trim()) error['firstName'] = TEXTS.people.firstNameRequired;
+    if (!f.lastName.trim()) error['lastName'] = TEXTS.people.lastNameRequired;
+    if (this.form.controls.email.invalid) error['email'] = TEXTS.people.emailInvalid;
     const year = String(f.birthYear ?? '').trim();
     const yearError = birthYearError(year, this.maxBirthYear());
     if (yearError) error['birthYear'] = yearError;

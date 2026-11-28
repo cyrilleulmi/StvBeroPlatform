@@ -145,8 +145,8 @@ export class PersonQuickAdd {
     const v = this.values();
     const year = v.birthYear.trim();
     const errors: Partial<Record<Field, string>> = {};
-    if (!v.firstName.trim()) errors.firstName = TEXTS.people.required('einen Vornamen');
-    if (!v.lastName.trim()) errors.lastName = TEXTS.people.required('einen Nachnamen');
+    if (!v.firstName.trim()) errors.firstName = TEXTS.people.firstNameRequired;
+    if (!v.lastName.trim()) errors.lastName = TEXTS.people.lastNameRequired;
     const yearError = birthYearError(year, this.maxBirthYear());
     if (yearError) errors.birthYear = yearError;
     this.errors.set(errors);
