@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { notificationOpenedGuard } from '../core/notification-opened.guard';
 
 const title = (page: string) => `${page} · STV Bero`;
 
@@ -22,6 +23,7 @@ export const ATTENDANCE_ROUTES: Routes = [
   {
     path: ':eventId',
     title: title('Termin'),
+    canActivate: [notificationOpenedGuard],
     loadComponent: () => import('./event').then((m) => m.EventPage),
   },
   {

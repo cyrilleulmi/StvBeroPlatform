@@ -102,9 +102,16 @@ public final class DeliveryRules {
 
     // ------------------------------------------------------------------ What
 
-    /** Where the e-mail button and the tap on the push lead: the event (BEN-12), otherwise the list. */
-    public static String path(UUID eventId) {
-        return eventId == null ? "/benachrichtigungen" : "/termine/" + eventId;
+    /** Query parameter with which the event page marks the opened notification as read (states.md, E-139). */
+    static final String OPENED_PARAMETER = "benachrichtigung";
+
+    /**
+     * Where the e-mail button and the tap on the push lead: the event (BEN-12), otherwise the list. The event is
+     * opened with the notification, so that opening it marks the notification as read (E-139).
+     */
+    public static String path(UUID eventId, UUID notificationId) {
+        return eventId == null ? "/benachrichtigungen"
+                : "/termine/" + eventId + "?" + OPENED_PARAMETER + "=" + notificationId;
     }
 
     /**

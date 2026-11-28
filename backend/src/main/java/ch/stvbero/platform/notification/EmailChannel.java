@@ -33,7 +33,7 @@ public class EmailChannel implements Channel {
             return;
         }
         Delivery.pending(notificationId, NotificationChannel.EMAIL, person.email.trim(),
-                settings.subject(message), message.text(), DeliveryRules.path(message.eventId()), instant).persist();
+                settings.subject(message), message.text(), DeliveryRules.path(message.eventId(), notificationId), instant).persist();
         deliveries.afterCommit();
     }
 

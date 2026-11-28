@@ -322,6 +322,7 @@ stateDiagram-v2
 |---|---|
 | Every person sees only their own notifications, newest first. Marking someone else's as read: 403. Marking several times changes nothing. | RR-07 |
 | A click on a notification marks it as read and opens the event. | BEN-12 |
+| Opening the event from the e-mail button or a tap on the push marks the notification as read as well: the link carries `?benachrichtigung=<id>`. Someone else's notification or a failed request changes nothing, the event opens anyway. | BEN-12, E-139 |
 | Whoever triggers something is not notified about it (e.g. the coach who cancels; assumption F-06, O-50). | BEN |
 | The list in the app always exists. E-mail and push receive the same messages through the `Channel` interface (F-19). | BEN-10, BEN-11, BEN-14, E-56 |
 | E-mail goes to persons with an e-mail address who did not switch it off (default: on). Push goes to every device the person registered. At most one e-mail and one push per device per notification. | BEN-15, BEN-20 |

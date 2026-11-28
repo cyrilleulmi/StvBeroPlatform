@@ -93,8 +93,9 @@ class DeliveryRulesTest {
 
     @Test
     void ben12PathLeadsToTheEvent() {
-        assertEquals("/termine/" + EVENT, DeliveryRules.path(EVENT));
-        assertEquals("/benachrichtigungen", DeliveryRules.path(null));
+        UUID notification = UUID.fromString("90000000-0000-4000-8000-000000000001");
+        assertEquals("/termine/" + EVENT + "?benachrichtigung=" + notification, DeliveryRules.path(EVENT, notification));
+        assertEquals("/benachrichtigungen", DeliveryRules.path(null, notification));
     }
 
     @Test

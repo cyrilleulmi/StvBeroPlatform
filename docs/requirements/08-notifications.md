@@ -22,7 +22,7 @@ Status legend: see [README](../../README.md#requirement-status).
 |---|---|---|
 | BEN-10 | Notifications go out by e-mail and by push via the PWA (both), in addition to the list in the app (E-71, F-19). | Decided |
 | BEN-11 | Notifications are built so that the channel can be swapped and further channels can be added. | Decided |
-| BEN-12 | A notification leads directly to the affected event. | Assumption |
+| BEN-12 | A notification leads directly to the affected event. Opening the event from the list, an e-mail or a push marks the notification as read (E-139). | Assumption |
 | BEN-22 | Late cancellations (BEN-02) and a cancelling called-up player (BEN-04) also go to the people with a special permission for the event (RR-09), and the text ends with the reason or comment, if there is one: «… Grund: «Krank»» (ANM-07: only these recipients may see it). | Assumption |
 | BEN-13 | There is at most one reminder per trigger. Nobody is reminded of the same event more than once. | Assumption |
 

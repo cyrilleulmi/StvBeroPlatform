@@ -125,7 +125,8 @@ class NotificationChannelsTest {
         assertEquals("anna@example.ch", anna.get("address"));
         assertEquals("Abgesagt: Training Di 17.11.", anna.get("subject"));
         assertEquals("Training Di 17.11. ist abgesagt: Halle gesperrt", anna.get("text"));
-        assertEquals("/termine/" + T01, anna.get("path"));
+        // Opening it from the e-mail marks the notification as read (E-139)
+        assertEquals("/termine/" + T01 + "?benachrichtigung=" + of(notifications, ANNA).get("id"), anna.get("path"));
         // Nothing goes out in the test profile, but it counts as handed over (criterion 8)
         assertThat(emails.stream().map(d -> d.get("status")).toList(), everyItem(equalTo("SENT")));
         assertThat(emails.stream().map(d -> d.get("attempts")).toList(), everyItem(equalTo(1)));
