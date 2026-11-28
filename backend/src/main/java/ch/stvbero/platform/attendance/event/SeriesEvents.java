@@ -77,7 +77,8 @@ public class SeriesEvents {
 
     /**
      * Copy the changed series to the event and tell its people if it moved (E-166): a new start notifies like a
-     * rescheduled event, a changed pre-training like a changed one, for events in the next {@link #NOTIFY_AHEAD}.
+     * rescheduled event, a new place and a changed pre-training like those of a single event (E-140), for events
+     * in the next {@link #NOTIFY_AHEAD}.
      * The event is not marked «verschoben»: that stays for single events (TER-06, O-41).
      */
     void change(CurrentUser user, Event event, Series s, LocalDate day, Instant now) {
@@ -87,15 +88,14 @@ public class SeriesEvents {
             return;
         }
         Instant oldStart = event.start;
+        String oldPlace = event.location == null ? null : event.location.name;
         String oldLabel = EventNotifications.label(event);
         PreTrainingRules.Moment oldPreTraining = PreTrainingRules.of(event);
         List<UUID> previousMembers = EventNotifications.members(event);
         copy(event, s, day);
-        if (NotificationRules.rescheduled(oldStart, event.start)) {
-            notifications.rescheduled(user, event, oldLabel, previousMembers);
-        } else if (PreTrainingRules.changed(oldPreTraining, PreTrainingRules.of(event))) {
-            notifications.preTrainingChanged(user, event, oldPreTraining, previousMembers);
-        }
+        // The same message as for a single changed event: new start, new place or new pre-training (E-140)
+        notifications.updated(user, event,
+                new EventNotifications.Before(oldStart, oldPlace, oldLabel, oldPreTraining, previousMembers));
     }
 
     /** Someone has responded by hand; declines set by an absence do not count (ABS-04). */
