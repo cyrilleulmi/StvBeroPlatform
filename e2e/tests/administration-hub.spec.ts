@@ -180,6 +180,9 @@ test('E-110: each member is one row with the role and an icon button to remove',
   expect(button!.height).toBeGreaterThanOrEqual(44);
 
   await remove.click();
+  // It asks first (E-131)
+  await expect(page.getByTestId('member-remove-dialog')).toContainText('Mia Frei aus dem Team nehmen?');
+  await page.getByTestId('member-remove-dialog-confirm').click();
   await expect(page.getByRole('status')).toHaveText('Mia Frei ist nicht mehr im Team.');
   await expect(page.getByTestId(`member-${MIA}`)).toHaveCount(0);
   await expect(page.getByTestId('team-players').getByRole('heading')).toHaveText('Spielerinnen 6');

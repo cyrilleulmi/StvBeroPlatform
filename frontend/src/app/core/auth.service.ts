@@ -42,18 +42,22 @@ export class AuthService {
    */
   async load(): Promise<Me | null> {
     const session = await firstValueFrom(this.http.get<Session>('/api/session'));
-    this.adminWithoutSeason.set(false);
+    // `adminWithoutSeason` changes only together with `me`: in between `isAdmin` would be false for a moment and
+    // take the seasons off the notice `/keine-saison` while a season is being switched (E-135).
     if (!session.signedIn) {
       this.me.set(null);
+      this.adminWithoutSeason.set(false);
       return null;
     }
     try {
       const me = await firstValueFrom(this.http.get<Me>('/api/me'));
       this.me.set(me);
+      this.adminWithoutSeason.set(false);
       return me;
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         this.me.set(null);
+        this.adminWithoutSeason.set(false);
         return null;
       }
       if (error instanceof HttpErrorResponse && error.status === 409) {

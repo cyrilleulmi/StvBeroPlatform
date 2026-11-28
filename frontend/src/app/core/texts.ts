@@ -1115,7 +1115,6 @@ export const TEXTS = {
   personDuplicates: {
     title: 'Gibt es diese Person schon?',
     text: 'Es gibt schon jemanden mit diesem Namen oder dieser E-Mail-Adresse. Ist es dieselbe Person?',
-    take: 'Diese nehmen',
     takeLabel: (name: string) => `${name} nehmen`,
     born: (year: number) => `Jahrgang ${year}`,
     createAnyway: 'Nein, trotzdem neu erfassen',
@@ -1632,7 +1631,6 @@ export const TEXTS = {
     notFound: 'Diese Person gibt es nicht.',
     required: (field: string) => `Bitte ${field} eingeben.`,
     all: 'Alle Personen',
-    toExisting: 'Zu dieser Person',
     toExistingLabel: (name: string) => `Zu ${name}`,
     delete: 'Person löschen',
     deleteTitle: (name: string) => `${name} löschen?`,

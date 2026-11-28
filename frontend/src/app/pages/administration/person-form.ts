@@ -125,7 +125,6 @@ type Field = 'firstName' | 'lastName' | 'email';
             <app-person-duplicates
               [matches]="matches"
               [busy]="saving()"
-              [useText]="texts.people.toExisting"
               [useLabel]="texts.people.toExistingLabel"
               (take)="openExisting($event)"
               (createAnyway)="create(true)"
