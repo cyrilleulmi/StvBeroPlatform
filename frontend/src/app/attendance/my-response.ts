@@ -17,7 +17,16 @@ import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
 import { ResponseService } from './response';
 import { showModal } from '../core/dialog';
-import { ChoiceKey, ResponseChoice, choiceInput, chosenKey, preTrainingOpen, responseChoices } from './response-choice';
+import {
+  ChoiceKey,
+  ResponseChoice,
+  choiceInput,
+  chosenKey,
+  declineNotifies,
+  preTrainingOpen,
+  responseChoices,
+} from './response-choice';
+import { AuthService } from '../core/auth.service';
 
 /**
  * Response buttons of the logged-in person (`my-response`): «dabei» and «nicht dabei» with one tap
@@ -159,7 +168,13 @@ import { ChoiceKey, ResponseChoice, choiceInput, chosenKey, preTrainingOpen, res
       <form class="form" (submit)="saveReason($event)" novalidate>
         <h2 [id]="id('reason-title')">{{ texts.declinedTitle }}</h2>
         <p class="secondary-text" [id]="id('reason-text')">
-          {{ reasonRequired() ? texts.declinedTextRequired : texts.declinedText }}
+          {{
+            reasonRequired()
+              ? texts.declinedTextRequired
+              : reasonFirst()
+                ? texts.declinedTextNotify
+                : texts.declinedText
+          }}
         </p>
         <div class="field">
           <label [for]="id('reason')">{{
@@ -188,13 +203,13 @@ import { ChoiceKey, ResponseChoice, choiceInput, chosenKey, preTrainingOpen, res
             [disabled]="running() !== null"
             [attr.aria-busy]="running() === 'declined' ? 'true' : null"
           >
-            {{ reasonRequired() ? texts.declineWithReason : texts.saveReason }}
+            {{ reasonRequired() || reasonFirst() ? texts.declineWithReason : texts.saveReason }}
           </button>
           <button
             type="button"
             class="button button-secondary button-small"
             [disabled]="running() !== null"
-            (click)="close(reasonDialog)"
+            (click)="reasonFirst() && !reasonRequired() ? skipReason() : close(reasonDialog)"
           >
             {{ reasonRequired() ? texts.cancel : texts.skip }}
           </button>
@@ -221,7 +236,12 @@ export class MyResponse {
   readonly travel = input(false);
   /** The event variant requires a reason with «nicht dabei» (VAR-12, ANM-05). */
   readonly reasonRequired = input(false);
+  /** Response deadline of the event: «nicht dabei» from «dabei» after it notifies the coaches (BEN-02). */
+  readonly deadline = input<string | null>(null);
+  /** Called up in a published call-up: «nicht dabei» notifies the coaches (BEN-04). */
+  readonly calledUp = input(false);
   protected readonly travelTexts = TEXTS.individual;
+  private readonly auth = inject(AuthService);
 
   /** After every save, so that the page reloads counters and overview. */
   readonly changed = output<EventResponse>();
@@ -231,6 +251,10 @@ export class MyResponse {
   protected readonly choices = computed(() => responseChoices(this.current().preTraining !== undefined));
   protected readonly chosen = computed(() => chosenKey(this.current()));
   protected readonly undecided = computed(() => preTrainingOpen(this.current()));
+  /** «nicht dabei» would notify the coaches: ask for the reason first, so that it is in the notification (E-156). */
+  protected readonly reasonFirst = computed(() =>
+    declineNotifies(this.current().status, this.auth.me()?.now, this.deadline(), this.calledUp()),
+  );
   protected readonly running = signal<ChoiceKey | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -256,8 +280,9 @@ export class MyResponse {
       this.open(this.maybeDialog());
       return;
     }
-    if (w === 'DECLINED' && (previous.status === 'DECLINED' || this.reasonRequired())) {
-      // With a required reason nothing is saved before the reason is there (VAR-12)
+    if (w === 'DECLINED' && (previous.status === 'DECLINED' || this.reasonRequired() || this.reasonFirst())) {
+      // With a required reason nothing is saved before the reason is there (VAR-12); when the decline notifies
+      // the coaches, the reason comes first too, so that it is in the notification (E-156)
       this.comment.set(previous.status === 'DECLINED' ? (previous.comment ?? '') : '');
       this.open(this.reasonDialog());
       return;
@@ -294,8 +319,10 @@ export class MyResponse {
       this.focus('reason');
       return;
     }
-    // With a required reason the response itself is saved here: «Antwort gespeichert» instead of «Grund gespeichert»
-    const reasonOnly = !this.reasonRequired() || this.current().status === 'DECLINED';
+    // With a required reason, or one asked first, the response itself is saved here: «Antwort gespeichert» instead
+    // of «Grund gespeichert»
+    const reasonOnly =
+      (!this.reasonRequired() && !this.reasonFirst()) || this.current().status === 'DECLINED';
     if (await this.save({ status: 'DECLINED', comment: comment || null }, reasonOnly)) {
       this.reasonDialog()?.nativeElement.close();
     } else {
@@ -305,6 +332,13 @@ export class MyResponse {
 
   protected close(dialog: HTMLDialogElement): void {
     dialog.close();
+  }
+
+  /** «Überspringen» when the reason was asked first: decline without a reason (E-156). */
+  protected async skipReason(): Promise<void> {
+    if (await this.save({ status: 'DECLINED', comment: null })) {
+      this.reasonDialog()?.nativeElement.close();
+    }
   }
 
   /** «Ich reise individuell an»: saved with the response «dabei» (ANM-13). */

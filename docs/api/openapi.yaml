@@ -1788,7 +1788,8 @@ paths:
       operationId: setCallUp
       summary: Save the selection (coach). If the call-up is published, the players affected are notified (AUF-27).
       description: |
-        Replaces the whole selection. Every player of the team can be called up, regardless of her response (AUF-22).
+        Replaces the whole selection; the app uses `POST …/call-up/change`, which changes only the players named
+        (E-151). Every player of the team can be called up, regardless of her response (AUF-22).
         Coaches or persons outside the team: 422 (rule AUF-28). Not a match day, cancelled or over: 409.
         A published call-up stays published. Players who are added or removed are notified (BEN-05).
       requestBody:
@@ -1802,6 +1803,48 @@ paths:
                 personIds:
                   type: array
                   uniqueItems: true
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CallUp' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/events/{eventId}/call-up/change:
+    parameters:
+      - $ref: '#/components/parameters/eventId'
+    post:
+      tags: [MatchDays]
+      operationId: changeCallUp
+      summary: Add and remove players, everyone else stays (coach, AUF-21, AUF-27, E-151)
+      description: |
+        Changes only the players named, so two coaches (or two tabs) changing different players do not undo each
+        other (E-151). Adding a player already called up or removing one not called up changes nothing. The same
+        player in `add` and `remove`: 422. Otherwise the same rules as `PUT`: coaches or persons outside the team
+        in `add`: 422 (rule AUF-28); not a match day, cancelled or over: 409. A published call-up stays published;
+        players who are added or removed are notified (BEN-05).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [add, remove]
+              properties:
+                add:
+                  type: array
+                  uniqueItems: true
+                  description: Players to call up
+                  items: { type: string, format: uuid }
+                remove:
+                  type: array
+                  uniqueItems: true
+                  description: Players to take out of the call-up
                   items: { type: string, format: uuid }
       responses:
         '200':

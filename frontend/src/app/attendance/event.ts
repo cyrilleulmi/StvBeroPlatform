@@ -136,6 +136,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
               [response]="t.myResponse"
               [name]="texts.response.myResponse"
               [reasonRequired]="!!t.variant?.declineReasonRequired"
+              [deadline]="t.responseDeadline"
+              [calledUp]="t.myCallUp === 'CALLED_UP'"
               [locked]="lock()"
               [details]="true"
               [travel]="t.type === 'MATCH_DAY'"
@@ -154,6 +156,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
                   [allTeams]="auth.canManage() || !!t.myGrant"
                   [meId]="auth.me()?.id ?? null"
                   [responsesOpen]="!lock()"
+                  [travel]="t.type === 'MATCH_DAY'"
+                  [reasonRequired]="!!t.variant?.declineReasonRequired"
                   (changed)="reload()"
                 />
               }
@@ -252,6 +256,17 @@ const DEFAULT_SECTIONS: EventSection[] = [
                           ? texts.attendanceCheck.correct
                           : texts.attendanceCheck.record
                       }}</a
+                    >
+                  } @else if (s === 'view') {
+                    <!-- Archived season: read-only (PRS-10, SAI-02, E-155) -->
+                    <p data-testid="attendance-recorded" [attr.data-recorded]="true">
+                      {{ texts.attendanceCheck.recorded }}
+                    </p>
+                    <a
+                      class="button button-secondary button-small"
+                      data-testid="attendance-view"
+                      [routerLink]="['/termine', t.id, 'praesenz']"
+                      >{{ texts.attendanceCheck.view }}</a
                     >
                   } @else {
                     <p class="secondary-text">{{ texts.attendanceCheck.beforeStart }}</p>
@@ -406,12 +421,14 @@ export class EventPage {
 
   /**
    * Section «Präsenz» for coaches and admins (PRS-02): `open` from the start on, `later` with the check on
-   * but before the start, otherwise not shown (check off, cancelled).
+   * but before the start, `view` for what is recorded in an archived season (PRS-10, E-155), otherwise not shown
+   * (check off, cancelled).
    */
-  protected readonly attendanceSection = computed<'open' | 'later' | null>(() => {
+  protected readonly attendanceSection = computed<'open' | 'later' | 'view' | null>(() => {
     const t = this.event();
     if (!t || !this.coachOrAdmin() || !t.attendanceCheck || t.status === 'CANCELLED') return null;
     if (t.canRecordAttendance) return 'open';
+    if (t.attendanceRecorded) return 'view';
     const now = this.auth.me()?.now;
     return now && Date.parse(now) < Date.parse(t.start) ? 'later' : null;
   });
@@ -467,6 +484,7 @@ export class EventPage {
       this.event.set(event);
       this.overview.set(overview);
       this.version.update((v) => v + 1);
+      this.error.set(null);
     } catch (e) {
       this.error.set(errorText(e));
     }

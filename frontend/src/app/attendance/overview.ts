@@ -249,7 +249,7 @@ interface Target {
                   [value]="c.key"
                   [attr.data-testid]="'on-behalf-' + c.key"
                   [checked]="choice() === c.key"
-                  (change)="choice.set(c.key); choiceError.set(null)"
+                  (change)="pick(c.key)"
                 />
                 {{ a.onBehalfChoice[c.key] }}
               </label>
@@ -258,8 +258,23 @@ interface Target {
               <p class="field-error" role="alert">{{ m }}</p>
             }
           </fieldset>
+          <!-- Match days: «dabei» and travelling on her own, set together with the response (ANM-13) -->
+          @if (travel() && attending()) {
+            <label class="checkbox">
+              <input
+                type="checkbox"
+                name="on-behalf-travel"
+                data-testid="on-behalf-travel"
+                [checked]="travelling()"
+                (change)="travelling.set($any($event.target).checked)"
+              />
+              {{ texts.individual.checkboxFor(z.person.firstName) }}
+            </label>
+          }
           <div class="field">
-            <label for="on-behalf-comment">{{ a.commentOptional }}</label>
+            <label for="on-behalf-comment">{{
+              reasonRequired() ? a.commentReasonRequired : a.commentOptional
+            }}</label>
             <input
               name="on-behalf-comment"
               id="on-behalf-comment"
@@ -320,6 +335,11 @@ export class OverviewSection {
   readonly meId = input<string | null>(null);
   /** Responding possible (event planned and not past). */
   readonly responsesOpen = input(true);
+  /** Match day: «reist individuell an» can be set with «dabei» (ANM-13). */
+  readonly travel = input(false);
+  /** The event variant requires a reason with «nicht dabei» (VAR-12, ANM-05). */
+  readonly reasonRequired = input(false);
+  protected readonly travelling = signal(false);
 
   readonly changed = output<void>();
 
@@ -370,11 +390,33 @@ export class OverviewSection {
     const pending = z.response.status === 'PENDING' && z.response.preTraining === undefined;
     this.choice.set(pending ? 'attending' : chosenKey(z.response));
     this.choiceError.set(null);
-    this.comment.set(z.response.comment ?? '');
+    // The comment belongs to «vielleicht» and «nicht dabei»; «dabei» starts without the old reason
+    this.comment.set(this.withComment(z.response.status) ? (z.response.comment ?? '') : '');
+    this.travelling.set(!!z.response.travelsIndividually);
     this.commentError.set(null);
     this.message.set(null);
     this.error.set(null);
     showModal(this.dialog()?.nativeElement, this.changes);
+  }
+
+  /** The chosen answer is «dabei» (with or without the pre-training). */
+  protected readonly attending = computed(
+    () => this.choices().find((c) => c.key === this.choice())?.status === 'ATTENDING',
+  );
+
+  private withComment(status: ResponseStatus): boolean {
+    return status === 'MAYBE' || status === 'DECLINED';
+  }
+
+  /** Changing to «dabei» drops the reason taken over from the old answer: it is no reason any more. */
+  protected pick(key: ChoiceKey): void {
+    this.choice.set(key);
+    this.choiceError.set(null);
+    const z = this.target();
+    const previous = z && this.withComment(z.response.status) ? (z.response.comment ?? '') : '';
+    if (this.attending() && previous && this.comment().trim() === previous.trim()) {
+      this.comment.set('');
+    }
   }
 
   protected close(): void {
@@ -395,17 +437,27 @@ export class OverviewSection {
       return;
     }
     const comment = this.comment().trim();
-    if (choice.status === 'MAYBE' && !comment) {
-      this.commentError.set(this.a.commentRequired);
+    // «vielleicht» always, «nicht dabei» when the variant requires a reason (ANM-04, VAR-12)
+    const missing =
+      choice.status === 'MAYBE'
+        ? this.a.commentRequired
+        : choice.status === 'DECLINED' && this.reasonRequired()
+          ? this.a.reasonRequired
+          : null;
+    if (missing && !comment) {
+      this.commentError.set(missing);
       document.getElementById('on-behalf-comment')?.focus();
       return;
     }
     this.running.set(true);
     this.commentError.set(null);
     try {
+      // «Reist individuell an» goes with «dabei» on a match day (ANM-13)
+      const travel =
+        this.travel() && choice.status === 'ATTENDING' ? { travelsIndividually: this.travelling() } : {};
       await this.responses.set(
         this.eventId(),
-        { ...choiceInput(choice), comment: comment || null },
+        { ...choiceInput(choice), comment: comment || null, ...travel },
         z.person.id,
       );
       this.close();

@@ -13,6 +13,7 @@ import java.util.List;
 import static ch.stvbero.platform.core.auth.AuthTest.login;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
@@ -243,6 +244,34 @@ class MatchDaysTest {
         setCallUp(petra, T04, personIds(ANNA)).statusCode(409).body("rule", equalTo("TER-06"));
         publish(petra, T04).statusCode(409);
         callUp(petra, T04).statusCode(200);
+    }
+
+    @Test
+    void e151ChangeTouchesOnlyThePlayersNamed() {
+        String petra = login("petra");
+        String marc = login("marc");
+        // Both coaches loaded the same selection (Anna called up, Kim not); each changes one player.
+        changeCallUp(petra, T04, "[\"" + KIM + "\"]", "[]").statusCode(200).body("calledUpCount", equalTo(6));
+        changeCallUp(marc, T04, "[]", "[\"" + ANNA + "\"]").statusCode(200).body("calledUpCount", equalTo(5));
+        JsonPath json = callUp(petra, T04).extract().jsonPath();
+        assertThat(json.getList("groups.entries.flatten().findAll { it.calledUp }.person.id"),
+                allOf(hasItem(KIM), not(hasItem(ANNA))));
+        // Adding twice or removing someone not called up changes nothing
+        changeCallUp(petra, T04, "[\"" + KIM + "\"]", "[\"" + ANNA + "\"]").statusCode(200)
+                .body("calledUpCount", equalTo(5));
+        // Rules as for the whole selection
+        changeCallUp(petra, T04, "[\"" + KIM + "\"]", "[\"" + KIM + "\"]").statusCode(422);
+        changeCallUp(petra, T04, "[\"" + PETRA + "\"]", "[]").statusCode(422).body("rule", equalTo("AUF-28"));
+        changeCallUp(login("anna"), T04, "[]", "[]").statusCode(403);
+        changeCallUp(petra, T01, "[]", "[]").statusCode(409);
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{\"add\":[]}")
+                .post("/api/events/" + T04 + "/call-up/change").then().statusCode(400);
+    }
+
+    private static ValidatableResponse changeCallUp(String session, String id, String add, String remove) {
+        return given().cookie("stv_session", session).contentType(ContentType.JSON)
+                .body("{\"add\":" + add + ",\"remove\":" + remove + "}")
+                .post("/api/events/" + id + "/call-up/change").then();
     }
 
     @Test

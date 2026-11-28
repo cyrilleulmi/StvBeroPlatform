@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * Call-up of a match day (AUF-21 to AUF-28): selection by line with response status, save and publish.
@@ -60,16 +61,38 @@ public class CallUpService {
      */
     @Transactional
     public CallUpDto set(CurrentUser user, UUID eventId, CallUpInput input) {
+        return save(user, eventId, "personIds", input.personIds(), stored -> new LinkedHashSet<>(input.personIds()));
+    }
+
+    /**
+     * Change only the players named (E-151): add and remove, everyone else stays as stored. So two coaches (or
+     * two tabs) changing different players do not undo each other. Same rules and notifications as
+     * {@link #set}; adding someone already called up or removing someone not called up changes nothing.
+     */
+    @Transactional
+    public CallUpDto change(CurrentUser user, UUID eventId, CallUpChange input) {
+        CallUpRules.checkChange(input.add(), input.remove());
+        return save(user, eventId, "add", input.add(), stored -> {
+            Set<UUID> selection = new LinkedHashSet<>(stored);
+            selection.removeAll(input.remove());
+            selection.addAll(input.add());
+            return selection;
+        });
+    }
+
+    /** Checks, locks and stores the selection that {@code edit} builds from the stored one. */
+    private CallUpDto save(CurrentUser user, UUID eventId, String field, List<UUID> toCallUp,
+                           UnaryOperator<Set<UUID>> edit) {
         Event event = EventService.find(eventId);
         checkCanEdit(user, event);
         CallUpRules.checkMatchDay(event.type);
         VariantRules.checkCallUp(Variants.of(event).callUp);
         EventRules.checkChangeable(event.status, event.end, clock.now());
         event.season.checkWritable();
-        Set<UUID> selection = new LinkedHashSet<>(input.personIds());
-        CallUpRules.checkCanBeCalledUp(selection, players(event));
+        CallUpRules.checkCanBeCalledUp(field, toCallUp, players(event));
         CallUp callUp = locked(event.id);
         Set<UUID> previousSelection = new LinkedHashSet<>(callUp.personIds);
+        Set<UUID> selection = edit.apply(previousSelection);
         callUp.personIds.clear();
         callUp.personIds.addAll(selection);
         if (callUp.publishedAt != null) {

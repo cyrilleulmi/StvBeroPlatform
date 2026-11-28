@@ -36,7 +36,7 @@ let next = 0;
       [attr.aria-labelledby]="id + '-title'"
       [attr.aria-describedby]="id + '-text'"
       [attr.data-testid]="testId()"
-      (close)="question.set(null)"
+      (close)="closed()"
     >
       @if (question(); as q) {
         <h2 [id]="id + '-title'">{{ q.title }}</h2>
@@ -101,6 +101,28 @@ export class ConfirmDialog {
   ask(question: Confirmation): void {
     this.question.set(question);
     showModal(this.dialog().nativeElement, this.changes);
+  }
+
+  /**
+   * Asks and resolves with `true` on «yes», with `false` on «Abbrechen» or Escape; nothing runs in between
+   * (e.g. leaving a page with unsaved changes, E-153).
+   */
+  decide(question: Omit<Confirmation, 'action'>): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      let yes = false;
+      this.answered = () => resolve(yes);
+      this.ask({ ...question, action: async () => (yes = true) });
+    });
+  }
+
+  /** Resolves the promise of {@link decide} once the dialog is closed. */
+  private answered?: () => void;
+
+  protected closed(): void {
+    this.question.set(null);
+    const answered = this.answered;
+    this.answered = undefined;
+    answered?.();
   }
 
   protected close(): void {

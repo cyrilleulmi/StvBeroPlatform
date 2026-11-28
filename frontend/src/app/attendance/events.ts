@@ -243,6 +243,7 @@ interface Month {
                     [eventId]="t.id"
                     [response]="t.myResponse"
                     [reasonRequired]="!!t.variant?.declineReasonRequired"
+                    [deadline]="t.responseDeadline"
                     [name]="texts.response.myResponseFor(cardName(t))"
                     [locked]="t.status === 'CANCELLED' ? texts.response.cancelled : null"
                     (changed)="reload(t.id)"
@@ -424,6 +425,7 @@ export class Events {
     try {
       const updated = await firstValueFrom(this.http.get<EventSummary>(`/api/events/${id}`));
       this.events.update((list) => list.map((t) => (t.id === id ? updated : t)));
+      this.error.set(null);
     } catch (e) {
       this.error.set(errorText(e));
     }

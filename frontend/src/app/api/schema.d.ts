@@ -1352,12 +1352,39 @@ export interface paths {
         get: operations["getCallUp"];
         /**
          * Save the selection (coach). If the call-up is published, the players affected are notified (AUF-27).
-         * @description Replaces the whole selection. Every player of the team can be called up, regardless of her response (AUF-22).
+         * @description Replaces the whole selection; the app uses `POST …/call-up/change`, which changes only the players named
+         *     (E-151). Every player of the team can be called up, regardless of her response (AUF-22).
          *     Coaches or persons outside the team: 422 (rule AUF-28). Not a match day, cancelled or over: 409.
          *     A published call-up stays published. Players who are added or removed are notified (BEN-05).
          */
         put: operations["setCallUp"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/call-up/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["eventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add and remove players, everyone else stays (coach, AUF-21, AUF-27, E-151)
+         * @description Changes only the players named, so two coaches (or two tabs) changing different players do not undo each
+         *     other (E-151). Adding a player already called up or removing one not called up changes nothing. The same
+         *     player in `add` and `remove`: 422. Otherwise the same rules as `PUT`: coaches or persons outside the team
+         *     in `add`: 422 (rule AUF-28); not a match day, cancelled or over: 409. A published call-up stays published;
+         *     players who are added or removed are notified (BEN-05).
+         */
+        post: operations["changeCallUp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7079,6 +7106,42 @@ export interface operations {
             content: {
                 "application/json": {
                     personIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallUp"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
+        };
+    };
+    changeCallUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["eventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Players to call up */
+                    add: string[];
+                    /** @description Players to take out of the call-up */
+                    remove: string[];
                 };
             };
         };

@@ -38,13 +38,13 @@ A team decides per [event variant](16-event-variants.md) whether its match days 
 | ID | Requirement | Status |
 |---|---|---|
 | AUF-20 | Responding to a match day works the same as for a practice. | Accepted |
-| AUF-21 | The coach selects the players for the call-up. The selection list is grouped by the standard lines (lines, goalies, no line). Gaps caused by cancellations are visible immediately. | Accepted |
+| AUF-21 | The coach selects the players for the call-up. The selection list is grouped by the standard lines (lines, goalies, no line). Gaps caused by cancellations are visible immediately. A change touches only the players changed, so two coaches working on the call-up at the same time do not undo each other (E-151). | Accepted |
 | AUF-22 | The coach may call up any player of the team, regardless of their response. The response status is shown next to them. This way she can also select someone with «vielleicht» or without a response. | Decided |
 | AUF-23 | The call-up is published explicitly. Before that, only the coaches see it. | Assumption |
 | AUF-24 | On publishing, all players of the team are notified. Each sees «aufgeboten» (called up) or «nicht aufgeboten» (not called up) for herself. | Accepted |
 | AUF-25 | Called-up players do not have to confirm. Their response already confirms it. | Decided |
 | AUF-26 | Anyone who is called up but cannot come after all cancels their response. The coach is notified. | Decided |
-| AUF-27 | If the coach changes a published call-up, the affected players are notified. | Assumption |
+| AUF-27 | If the coach changes a published call-up, the affected players are notified. The changes are saved together, after a confirmation that names who is added and who is removed; only then are the players notified (E-152). | Assumption |
 | AUF-28 | Coaches respond to the match day, are listed in the coach block and are not part of the call-up. | Accepted |
 | AUF-33 | A call-up is only made where the event variant of the match day says so ([VAR-06](16-event-variants.md)). Default: no call-up, the responses are enough («nur An- und Abmeldungen»). Without a call-up AUF-21 to AUF-31 do not apply to the match day. | Decided |
 | AUF-34 | The match day shows the current ranks of the league table next to its matches: the rank of the own team with the number of teams and the league («3. Rang von 10 · Herren KF 3. Liga Gruppe 2», linked to the league page), and per match the rank of the opponent («Gegner: 5. Rang»). The call-up screen shows the same lines above the selection. The ranks come from the league data last loaded (F-17), for teams linked with swiss unihockey; an opponent that is not in the table has no rank. | Decided (ranks at the call-up), Assumption (also without a call-up, wording) |

@@ -87,6 +87,9 @@ export const TEXTS = {
     declinedText:
       'Du bist abgemeldet. Wenn du magst, gib einen Grund an. Ihn sehen nur die Coaches deines Teams.',
     reason: 'Grund (freiwillig)',
+    /** «nicht dabei» notifies the coaches: the reason is asked first (E-156) */
+    declinedTextNotify:
+      'Die Coaches deines Teams erfahren, dass du nicht dabei bist. Wenn du magst, gib einen Grund an. Er steht dann in ihrer Mitteilung.',
     declinedTextRequired:
       'Gib kurz an, warum du nicht dabei bist. Den Grund sehen die Coaches und wer den Termin organisiert.',
     reasonRequiredLabel: 'Grund',
@@ -102,6 +105,8 @@ export const TEXTS = {
     onBehalfSaved: (name: string, status: string) => `Antwort für ${name} gespeichert: ${status}.`,
     response: 'Antwort',
     commentOptional: 'Kommentar (bei «vielleicht» Pflicht)',
+    /** The variant requires a reason with «nicht dabei» (VAR-12) */
+    commentReasonRequired: 'Kommentar (bei «vielleicht» und «nicht dabei» Pflicht)',
   },
   overview: {
     title: 'Anmeldungen',
@@ -735,8 +740,32 @@ export const TEXTS = {
     empty: 'Wähle zuerst mindestens eine Spielerin aus.',
     noPlayers: 'Dieses Team hat noch keine Spielerinnen.',
     matchDayOnly: 'Nur ein Spieltag hat ein Aufgebot.',
+    /** The variant of the match day makes no call-up (VAR-06), as the backend says it */
+    noCallUp: 'Für diese Terminvariante gibt es kein Aufgebot. Es zählen die An- und Abmeldungen.',
     notEditable:
       'Der Spieltag ist abgesagt oder vorbei. Das Aufgebot lässt sich nicht mehr ändern.',
+    /** Published call-up, changes saved together (E-152) */
+    selectionHintTogether:
+      'Alle Spielerinnen des Teams, nach Linien. Du kannst auch Spielerinnen aufbieten, die «vielleicht» oder noch nicht geantwortet haben. Deine Änderungen gelten erst, wenn du sie speicherst.',
+    pendingMark: 'nicht gespeichert',
+    publishedNoticeTogether:
+      'Die Spielerinnen sehen, ob sie aufgeboten sind. Wen du neu aufbietest oder streichst, erfährt es, sobald du die Änderungen speicherst.',
+    unsaved: (n: number) =>
+      n === 1 ? '1 Änderung ist noch nicht gespeichert.' : `${n} Änderungen sind noch nicht gespeichert.`,
+    saveChanges: 'Änderungen speichern und mitteilen',
+    discard: 'Verwerfen',
+    saveTitle: 'Änderungen mitteilen?',
+    saveText: (added: string[], removed: string[]) =>
+      [
+        added.length ? `Neu aufgeboten: ${added.join(', ')}.` : '',
+        removed.length ? `Nicht mehr aufgeboten: ${removed.join(', ')}.` : '',
+        'Sie erhalten eine Benachrichtigung.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    saveConfirm: 'Speichern und mitteilen',
+    changesSaved: 'Die Änderungen sind gespeichert und mitgeteilt.',
+    discarded: 'Die Änderungen sind verworfen.',
   },
   attendanceCheck: {
     title: 'Präsenz erfassen',
@@ -759,6 +788,9 @@ export const TEXTS = {
     recordedBy: (name: string, date: string, time: string) =>
       `Zuletzt gespeichert von ${name} am ${date} ${time}.`,
     recorded: 'Präsenz ist erfasst.',
+    /** Archived season (PRS-10, E-155) */
+    view: 'Präsenz ansehen',
+    readOnly: 'Die Saison ist abgeschlossen. Die Präsenz lässt sich nur noch ansehen.',
     beforeStart: 'Die Präsenz lässt sich ab Beginn des Termins erfassen.',
     summary: (present: number, absent: number, excused: number) =>
       `${present} anwesend · ${absent} abwesend · ${excused} entschuldigt`,
@@ -766,6 +798,12 @@ export const TEXTS = {
     notAvailable: 'Für diesen Termin lässt sich keine Präsenz erfassen.',
     yourAttendance: 'Deine Präsenz',
     yourAttendanceText: (status: string) => `Der Coach hat dich als «${status}» erfasst.`,
+  },
+  /** Leaving a page with changes that are not saved yet (E-153) */
+  unsavedChanges: {
+    title: 'Seite verlassen?',
+    text: 'Deine Änderungen sind noch nicht gespeichert. Wenn du die Seite verlässt, gehen sie verloren.',
+    leave: 'Verlassen',
   },
   statistics: {
     title: 'Statistik',
@@ -1882,6 +1920,8 @@ export const TEXTS = {
     removedSelf: 'Du reist nicht mehr individuell an.',
     removed: (name: string) => `${name} reist nicht mehr individuell an.`,
     checkbox: 'Ich reise individuell an (ich brauche keinen Platz im Auto)',
+    /** On behalf, with the response (ANM-13) */
+    checkboxFor: (name: string) => `${name} reist individuell an (braucht keinen Platz im Auto)`,
     short: 'reist individuell an',
   },
   driving: {

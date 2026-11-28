@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { notificationOpenedGuard } from '../core/notification-opened.guard';
+import { unsavedChangesGuard } from '../core/unsaved-changes';
 
 const title = (page: string) => `${page} · STV Bero`;
 
@@ -30,11 +31,13 @@ export const ATTENDANCE_ROUTES: Routes = [
     path: ':eventId/aufgebot',
     title: title('Aufgebot'),
     loadComponent: () => import('./call-up').then((m) => m.CallUpPage),
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: ':eventId/praesenz',
     title: title('Präsenz erfassen'),
     loadComponent: () => import('./attendance-check').then((m) => m.AttendanceCheckPage),
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: ':eventId/bearbeiten',
