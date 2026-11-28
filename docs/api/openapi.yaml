@@ -3971,6 +3971,14 @@ components:
         end: { type: string, format: date-time }
         opponent: { type: string, examples: [UHC Musterdorf] }
         home: { type: boolean }
+    MatchesMovedTo:
+      type: object
+      description: The match day that all matches of an emptied imported match day moved to (E-142)
+      required: [eventId, title, start]
+      properties:
+        eventId: { type: string, format: uuid }
+        title: { type: string, examples: [Spieltag] }
+        start: { type: string, format: date-time }
     PreTrainingChoice:
       type: string
       description: What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
@@ -4127,6 +4135,11 @@ components:
             preTraining:
               $ref: '#/components/schemas/PreTraining'
               description: Pre-training before the practice (TER-29); missing if there is none
+            matchesMovedTo:
+              $ref: '#/components/schemas/MatchesMovedTo'
+              description: >-
+                Only for an imported MATCH_DAY without matches: swiss unihockey moved all of them to this other,
+                already existing match day (E-142). Responses and call-up stay here; missing otherwise.
     EventInput:
       type: object
       required: [type, title, start, end, teamIds]

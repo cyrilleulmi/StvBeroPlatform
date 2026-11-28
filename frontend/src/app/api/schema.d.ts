@@ -3218,6 +3218,15 @@ export interface components {
             opponent: string;
             home: boolean;
         };
+        /** @description The match day that all matches of an emptied imported match day moved to (E-142) */
+        MatchesMovedTo: {
+            /** Format: uuid */
+            eventId: string;
+            /** @example Spieltag */
+            title: string;
+            /** Format: date-time */
+            start: string;
+        };
         /**
          * @description What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
          * @enum {string}
@@ -3319,6 +3328,8 @@ export interface components {
             myGrant?: boolean;
             /** @description Pre-training before the practice (TER-29); missing if there is none */
             preTraining?: components["schemas"]["PreTraining"];
+            /** @description Only for an imported MATCH_DAY without matches: swiss unihockey moved all of them to this other, already existing match day (E-142). Responses and call-up stay here; missing otherwise. */
+            matchesMovedTo?: components["schemas"]["MatchesMovedTo"];
         };
         EventInput: {
             type: components["schemas"]["EventType"];

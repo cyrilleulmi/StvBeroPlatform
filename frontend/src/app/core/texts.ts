@@ -250,6 +250,10 @@ export const TEXTS = {
   matchDay: {
     matches: 'Spiele',
     noMatches: 'Für diesen Spieltag sind noch keine Spiele erfasst.',
+    /** E-142: all matches went to another match day that already existed */
+    matchesMoved: (title: string, day: string) =>
+      `swiss unihockey hat alle Spiele dieses Spieltags verschoben. Sie finden neu am ${title} vom ${day} statt. Gib dort Bescheid, ob du dabei bist.`,
+    toMovedMatchDay: 'Zum neuen Spieltag',
     home: 'Heim',
     away: 'Auswärts',
     pairing: (home: string, guest: string) => `${home} – ${guest}`,

@@ -9,14 +9,12 @@ import ch.stvbero.platform.core.season.Season;
 import ch.stvbero.platform.core.team.SuLink;
 import ch.stvbero.platform.core.team.Team;
 import ch.stvbero.platform.core.team.TeamSeason;
-import ch.stvbero.platform.attendance.event.Location;
 import ch.stvbero.platform.attendance.event.MatchSource;
 import ch.stvbero.platform.attendance.event.Match;
 import ch.stvbero.platform.attendance.event.Event;
 import ch.stvbero.platform.attendance.event.EventNotifications;
 import ch.stvbero.platform.attendance.event.EventRules;
 import ch.stvbero.platform.attendance.event.EventStatus;
-import ch.stvbero.platform.attendance.event.EventType;
 import ch.stvbero.platform.core.clock.BackendClock;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -165,15 +163,21 @@ public class SuSync {
 
         // Existing imported match days by day and hall, so that new matches can join them (SUH-04)
         Map<SyncRules.Key, Event> matchDays = new LinkedHashMap<>();
-        previous.forEach(m -> matchDays.putIfAbsent(key(m.event), m.event));
+        previous.forEach(m -> matchDays.putIfAbsent(SuMatchDays.key(m.event), m.event));
+        // Match days left empty by an earlier sync take their matches back when they return (E-142)
+        em.createQuery("""
+                        select t from Event t join t.teams tm
+                        where t.suMatchesMovedTo is not null and t.season.id = :season and tm.id = :team""", Event.class)
+                .setParameter("season", season.id).setParameter("team", team.id).getResultList()
+                .forEach(matchDay -> matchDays.putIfAbsent(SuMatchDays.key(matchDay), matchDay));
 
-        Counts counts = new Counts();
+        SuMatchDays.Counts counts = new SuMatchDays.Counts();
         Set<Event> createdMatchDays = new HashSet<>();
         Set<Event> toRecalculate = new LinkedHashSet<>();
         Map<Event, List<String>> changeTexts = new LinkedHashMap<>();
         Map<Event, Instant> oldStart = new LinkedHashMap<>();
         List<SuMatch> newMatches = new ArrayList<>();
-        Map<Event, List<Move>> moves = new LinkedHashMap<>();
+        Map<Event, List<SuMatchDays.Move>> moves = new LinkedHashMap<>();
         List<Match> changedMatches = new ArrayList<>();
 
         for (SuMatch suMatch : byId.values()) {
@@ -209,9 +213,10 @@ public class SuSync {
                     changedMatches.add(match);
                 }
                 SyncRules.Key target = SyncRules.Key.of(suMatch.startTime(), suMatch.hall());
-                if (!target.equals(key(matchDay))) {
+                if (!target.equals(SuMatchDays.key(matchDay))) {
                     // Collect first, then move: this way a whole match day moves together (SUH-04, SUH-06).
-                    moves.computeIfAbsent(matchDay, k -> new ArrayList<>()).add(new Move(match, suMatch, target));
+                    moves.computeIfAbsent(matchDay, k -> new ArrayList<>())
+                            .add(new SuMatchDays.Move(match, suMatch, target));
                 }
                 toRecalculate.add(matchDay);
             }
@@ -226,7 +231,7 @@ public class SuSync {
         }
 
         // Move matches to another day or another hall (SUH-04, SUH-05, SUH-06)
-        moves.forEach((matchDay, list) -> move(team, season, matchDay, list, matchDays, createdMatchDays,
+        moves.forEach((matchDay, list) -> SuMatchDays.move(team, season, matchDay, list, matchDays, createdMatchDays,
                 toRecalculate, counts));
 
         // No longer delivered: mark, do not delete. The coach decides (docs/states.md).
@@ -242,7 +247,7 @@ public class SuSync {
         SyncRules.groupByDayAndHall(newMatches).forEach((key, group) -> {
             Event matchDay = matchDays.get(key);
             if (matchDay == null) {
-                matchDay = newMatchDay(team, season, group.get(0));
+                matchDay = SuMatchDays.newMatchDay(team, season, group.get(0));
                 createdMatchDays.add(matchDay);
                 matchDays.put(key, matchDay);
             }
@@ -274,7 +279,15 @@ public class SuSync {
             }
             matchDay.start = period.start();
             matchDay.end = period.end();
+            // Matches came back to a match day that had been left empty (E-142)
+            matchDay.suMatchesMovedTo = null;
         }
+        // A planned match day left without matches says where they went (E-142)
+        counts.emptied.forEach((matchDay, target) -> {
+            if (matchDay.status == EventStatus.PLANNED && !matchDay.isOver(now)) {
+                matchDay.suMatchesMovedTo = target.id;
+            }
+        });
 
         // swiss unihockey changed a match back to what it was before: nothing left to warn about (SUH-12)
         em.flush();
@@ -286,6 +299,15 @@ public class SuSync {
         // Notify the team about changed matches (BEN-06)
         List<Message> messages = new ArrayList<>();
         changeTexts.forEach((matchDay, texts) -> {
+            Event target = counts.emptied.get(matchDay);
+            if (target != null && matchDay.suMatchesMovedTo != null) {
+                // Everyone who answered or is called up learns where the matches went, linked to there (E-142)
+                String text = SyncRules.matchesMovedText(matchDay.title, oldStart.get(matchDay), target.title,
+                        target.start, texts);
+                concerned(matchDay).forEach(p -> messages.add(
+                        new Message(NotificationType.MATCH_CHANGED, p, target.id, text)));
+                return;
+            }
             String text = SyncRules.matchChangedText(matchDay.title, oldStart.get(matchDay), texts);
             EventNotifications.members(matchDay)
                     .forEach(p -> messages.add(new Message(NotificationType.MATCH_CHANGED, p, matchDay.id, text)));
@@ -298,71 +320,6 @@ public class SuSync {
                 List.copyOf(counts.affected));
     }
 
-    /** A match that moves to another day or another hall. */
-    private record Move(Match match, SuMatch delivered, SyncRules.Key target) {
-    }
-
-    /**
-     * Moves the matches of a match day that change to another day or another hall.
-     * <p>
-     * If no match stays on the previous day in the previous hall, the match day itself moves along and keeps
-     * meeting point, notes, responses and call-up (SUH-06). It moves to where most of its matches go (on a tie,
-     * to where the earliest match takes place), provided there is no other match day there yet. The remaining
-     * matches join the match day at their target or a new one. This way a day and a hall always belong to at
-     * most one match day (SUH-04).
-     */
-    private static void move(Team team, Season season, Event matchDay, List<Move> list,
-                                 Map<SyncRules.Key, Event> matchDays, Set<Event> createdMatchDays,
-                                 Set<Event> toRecalculate, Counts counts) {
-        Map<SyncRules.Key, List<Move>> byTarget = new LinkedHashMap<>();
-        list.stream()
-                .sorted(Comparator.comparing((Move move) -> move.delivered().startTime())
-                        .thenComparing(move -> move.delivered().suMatchId()))
-                .forEach(move -> byTarget.computeIfAbsent(move.target(), k -> new ArrayList<>()).add(move));
-
-        SyncRules.Key matchDayTarget = null;
-        if (Match.count("event.id", matchDay.id) == list.size()) {
-            int most = 0;
-            for (var entry : byTarget.entrySet()) {
-                Event atTarget = matchDays.get(entry.getKey());
-                if ((atTarget == null || atTarget == matchDay) && entry.getValue().size() > most) {
-                    most = entry.getValue().size();
-                    matchDayTarget = entry.getKey();
-                }
-            }
-        }
-        if (matchDayTarget != null) {
-            matchDays.remove(key(matchDay), matchDay);
-            setLocation(matchDay, byTarget.get(matchDayTarget).get(0).delivered());
-            matchDays.put(matchDayTarget, matchDay);
-        }
-        toRecalculate.add(matchDay);
-        for (var entry : byTarget.entrySet()) {
-            if (entry.getKey().equals(matchDayTarget)) {
-                continue;
-            }
-            Event target = matchDays.get(entry.getKey());
-            if (target == null) {
-                target = newMatchDay(team, season, entry.getValue().get(0).delivered());
-                createdMatchDays.add(target);
-                matchDays.put(entry.getKey(), target);
-            }
-            for (Move move : entry.getValue()) {
-                move.match().event = target;
-            }
-            toRecalculate.add(target);
-            counts.affected.add(target.id);
-        }
-    }
-
-    private static final class Counts {
-        int created;
-        int changed;
-        int missing;
-        int unchanged;
-        final Set<UUID> affected = new LinkedHashSet<>();
-    }
-
     /** Delivered match IDs that are not ours but already belong to a match day of another team. */
     private Set<Integer> ofOtherTeams(Set<Integer> deliveredIds, Set<Integer> ownIds) {
         List<Integer> unknown = deliveredIds.stream().filter(id -> !ownIds.contains(id)).toList();
@@ -373,41 +330,16 @@ public class SuSync {
                 .setParameter("ids", unknown).getResultList());
     }
 
-    private static SyncRules.Key key(Event matchDay) {
-        return SyncRules.Key.of(matchDay.start, matchDay.location == null ? null : matchDay.location.name);
-    }
-
-    private static Event newMatchDay(Team team, Season season, SuMatch first) {
-        Event matchDay = Event.create();
-        matchDay.season = season;
-        matchDay.type = EventType.MATCH_DAY;
-        matchDay.title = SyncRules.TITLE;
-        matchDay.start = first.startTime();
-        matchDay.end = first.startTime().plus(Duration.ofMinutes(team.matchDurationMinutes));
-        setLocation(matchDay, first);
-        // The team usually meets at the same place (AUF-32); the time stays open until a coach sets it.
-        matchDay.meetingPointLocation = team.meetingPointLocation;
-        // New match days start with the defaults of the variant «swiss unihockey Spieltag» (VAR-09)
-        ch.stvbero.platform.attendance.variant.EventVariant.<ch.stvbero.platform.attendance.variant.EventVariant>find(
-                        "teamId = ?1 and kind = ?2", team.id, ch.stvbero.platform.attendance.variant.VariantKind.SU_MATCH_DAY)
-                .firstResultOptional().ifPresent(variant -> {
-                    matchDay.responseDeadlineHours = variant.responseDeadlineHours;
-                    matchDay.attendanceCheck = variant.attendanceCheck;
-                });
-        matchDay.teams.add(team);
-        matchDay.persist();
-        return matchDay;
-    }
-
-    /** Venue from swiss unihockey, with a Google Maps link (SUH-07). */
-    private static void setLocation(Event matchDay, SuMatch suMatch) {
-        Location location = new Location();
-        location.name = SyncRules.truncate(suMatch.hall(), 120);
-        location.address = suMatch.location() == null ? null : SyncRules.truncate(suMatch.location(), 200);
-        location.mapsUrl = SyncRules.mapsUrl(suMatch);
-        location.latitude = suMatch.latitude();
-        location.longitude = suMatch.longitude();
-        matchDay.location = location;
+    /** Members of the teams of the match day, everyone who answered it and everyone called up (E-142). */
+    private Set<UUID> concerned(Event matchDay) {
+        Set<UUID> people = new LinkedHashSet<>(EventNotifications.members(matchDay));
+        for (Object id : em.createNativeQuery("""
+                        select person_id from response where event_id = :id and status <> 'PENDING'
+                        union select person_id from call_up_entry where event_id = :id""")
+                .setParameter("id", matchDay.id).getResultList()) {
+            people.add((UUID) id);
+        }
+        return people;
     }
 
     private static Team find(UUID id) {
