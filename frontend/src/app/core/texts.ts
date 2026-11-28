@@ -1760,6 +1760,11 @@ export const TEXTS = {
     retry: 'Nochmals versuchen',
     logout: 'Abmelden',
   },
+  /** Page when the backend or a part of the app cannot be loaded (E-171) */
+  unreachable: {
+    title: 'Gerade nicht erreichbar',
+    server: 'Die App bekommt im Moment keine Antwort vom Server. Bitte versuche es gleich nochmals.',
+  },
   devLogin: {
     title: 'Anmelden als …',
     notice: 'Testmodus',
@@ -1953,6 +1958,9 @@ export const TEXTS = {
     notFound: 'Diese Seite gibt es nicht.',
     toStartPage: 'Zur Startseite',
     loadError: 'Das hat nicht geklappt. Bitte versuche es nochmals.',
+    /** Loading failed because the device has no connection (status 0, E-172) */
+    offline: 'Keine Verbindung zum Internet. Sobald du wieder online bist, versuche es nochmals.',
+    retry: 'Nochmals versuchen',
     back: 'Zurück',
     cancel: 'Abbrechen',
   },

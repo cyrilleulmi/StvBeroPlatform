@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { environment } from '../environments/environment';
 import { authGuard } from './core/auth.guard';
 import { noSeasonGuard } from './core/no-season.guard';
+import { Unreachable } from './pages/unreachable/unreachable';
 import { Shell } from './shell/shell';
 
 const title = (page: string) => `${page} · STV Bero`;
@@ -18,6 +19,12 @@ export const routes: Routes = [
     title: title('Keine aktuelle Saison'),
     canActivate: [noSeasonGuard],
     loadComponent: () => import('./pages/no-season/no-season').then((m) => m.NoSeason),
+  },
+  {
+    // Eager, not lazy: it must open when the backend or a part of the app cannot be loaded (E-171)
+    path: 'nicht-erreichbar',
+    title: title('Nicht erreichbar'),
+    component: Unreachable,
   },
   ...(environment.testMode
     ? [
