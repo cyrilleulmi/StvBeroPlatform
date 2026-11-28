@@ -116,6 +116,8 @@ test('DRV-01: the list needs meeting point and venue and exists only for match d
 
 test('DRV-02: a member enters herself as driver with free seats and takes herself off again', async ({ page }) => {
   await login(page, 'kim');
+  // Kim is «nicht dabei» in the seed; the car of someone who is not coming would be flagged and not counted (E-143)
+  expect((await page.request.put(`/api/events/${T04}/responses/me`, { data: { status: 'ATTENDING' } })).status()).toBe(200);
   await openSeats(page);
   const form = board(page).getByRole('form', { name: 'Fahrerin oder Fahrer hinzufügen' });
   await form.getByLabel('Wer fährt').selectOption({ label: 'Kim Baumann' });

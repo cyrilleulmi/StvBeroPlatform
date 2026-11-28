@@ -235,6 +235,10 @@ test('DRV-34: on a phone only the grid scrolls sideways, never the whole page', 
   for (const path of [`/teams/${TEAM_1}/fahrerliste`, '/fahrerliste']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: 'Fahrerliste' })).toBeVisible();
+    // «Fahrerliste» of the navigation opens with Petra's other team: go to the team with the many match days
+    if (path === '/fahrerliste') {
+      await page.getByRole('combobox', { name: 'Team', exact: true }).selectOption({ label: 'Team 1' });
+    }
     await expect(page.getByTestId(`plan-row-${SARA}`)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   }

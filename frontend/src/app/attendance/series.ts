@@ -328,6 +328,7 @@ export class SeriesPage {
       title: TEXTS.seriesCard.endTitle,
       text: TEXTS.seriesCard.endText(date(from), p.removed, p.cancelled),
       confirm: TEXTS.seriesCard.endConfirm,
+      destructive: true,
       action: async () => {
         const s = await this.run(() => firstValueFrom(this.http.post<SeriesData>(url, { from })));
         if (!s) return;
@@ -344,6 +345,7 @@ export class SeriesPage {
       title: TEXTS.series.removeExceptionTitle,
       text: TEXTS.series.removeExceptionText(this.exceptionText(a)),
       confirm: TEXTS.series.removeException,
+      destructive: true,
       action: async () => {
         const s = await this.run(() =>
           firstValueFrom(this.http.delete<SeriesData>(`/api/series/${this.seriesId()}/exceptions/${a.id}`)),

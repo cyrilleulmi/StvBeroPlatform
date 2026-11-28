@@ -515,6 +515,7 @@ export class EventForm {
       title: TEXTS.eventForm.deleteTitle,
       text: TEXTS.eventForm.deleteText,
       confirm: TEXTS.eventForm.deleteEvent,
+      destructive: true,
       action: async () => {
         try {
           await firstValueFrom(this.http.delete<void>(`/api/events/${id}`));

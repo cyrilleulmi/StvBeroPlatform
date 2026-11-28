@@ -487,6 +487,7 @@ export class SeriesCard {
       title: this.c.endTitle,
       text: this.c.endText(date(from), preview.removed, preview.cancelled),
       confirm: this.c.endConfirm,
+      destructive: true,
       action: async () => {
         const done = await this.run('end', async () => {
           await firstValueFrom(this.http.post(`/api/series/${this.overview().series.id}/end`, { from }));

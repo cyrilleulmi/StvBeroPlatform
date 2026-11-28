@@ -90,10 +90,10 @@ public class DataSets {
             simulation.set(dataSet == DataSet.TEST);
             current = dataSet;
             if (dataSet == DataSet.TEST) {
-                seed.reset();
+                retryOnDeadlock(seed::reset);
                 pins.test();
             } else {
-                club.reset();
+                retryOnDeadlock(club::reset);
                 pins.club();
                 preTrainings.club();
             }
@@ -105,6 +105,33 @@ public class DataSets {
         if (dataSet == DataSet.CLUB) {
             loader.start();
         }
+    }
+
+    /**
+     * A request or a job of the app that is still running may hold a table the reset empties; PostgreSQL then ends
+     * one of the two as a deadlock. The reset is a new transaction each time, so it simply tries again.
+     */
+    private static void retryOnDeadlock(Runnable reset) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                reset.run();
+                return;
+            } catch (RuntimeException e) {
+                if (attempt == 3 || !deadlock(e)) {
+                    throw e;
+                }
+                LOG.infof("The reset met a deadlock, trying again (attempt %d)", attempt);
+            }
+        }
+    }
+
+    private static boolean deadlock(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.sql.SQLException sql && "40P01".equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public State state() {
