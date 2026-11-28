@@ -41,8 +41,9 @@ import {
   type FormValues,
   type MatchRow,
 } from './event-form-model';
+import { checkForm } from './event-form-checks';
 import { PreTrainingFields } from './pre-training-fields';
-import { eventPreTraining, preTrainingErrors, seriesPreTraining, valuesOfEvent, valuesOfSeries } from './pre-training-form';
+import { eventPreTraining, seriesPreTraining, valuesOfEvent, valuesOfSeries } from './pre-training-form';
 import { Time24 } from '../core/time-field';
 
 type FormMode = 'new' | 'event' | 'series';
@@ -569,56 +570,24 @@ export class EventForm {
     return base;
   }
 
-  /** Check required fields in the browser; the backend checks the other rules. */
+  /** Check the fields in the browser (`event-form-checks.ts`); the backend checks the other rules. */
   private validate(): boolean {
-    const w = this.values();
-    const f: Partial<Record<Field, string>> = {};
-    const required = TEXTS.eventForm.required;
-    if (!w.title.trim()) f.title = required('einen Titel');
-    if (this.asSeries()) {
-      if (!w.validFrom) f.validFrom = required('ein Datum');
-      if (w.validUntil && w.validFrom && w.validUntil < w.validFrom) f.validUntil = TEXTS.series.untilBeforeFrom;
-    } else if (!w.date) {
-      f.date = required('ein Datum');
-    }
-    if (!w.start) f.start = required('eine Zeit');
-    if (!w.end) f.end = required('eine Zeit');
-    else if (w.start && w.end <= w.start) f.end = TEXTS.eventForm.endAfterStart;
-    Object.assign(f, preTrainingErrors(w));
-    if (w.teamIds.length === 0) f.teamIds = TEXTS.eventForm.teamRequired;
     const optional = this.optionalTeams();
-    if (optional.length > 0 && optional.length >= w.teamIds.length) {
-      this.participationError.set(TEXTS.participation.oneExpected);
-      f.optionalTeamIds = TEXTS.participation.oneExpected;
-    }
-    if (!this.asSeries() && w.mapsUrl.trim()) {
-      if (!w.location.trim()) f.location = required('den Ort');
-      if (!/^https:\/\/\S+$/.test(w.mapsUrl.trim())) f.mapsUrl = TEXTS.eventForm.mapsUrlFormat;
-    }
-    const matchFieldErrors: Record<string, string> = {};
-    if (this.matchDay()) {
-      const time = !!w.meetingPointTime;
-      const location = !!w.meetingPointLocation.trim();
-      if (time && !location) f.meetingPointLocation = TEXTS.eventForm.meetingPointBoth;
-      for (const z of this.matches()) {
-        if (z.source !== 'MANUAL') continue;
-        if (!z.opponent.trim()) matchFieldErrors[`${z.key}-opponent`] = required('den Gegner');
-        if (!z.time) matchFieldErrors[`${z.key}-time`] = required('eine Zeit');
-      }
-    }
-    this.matchErrors.set(matchFieldErrors);
-    const deadline = Number(w.responseDeadline);
-    if (w.responseDeadline.trim() === '' || !Number.isInteger(deadline))
-      f.responseDeadline = required('eine ganze Zahl');
-    else if (deadline < 0) f.responseDeadline = TEXTS.eventForm.responseDeadlineMin;
-    else if (deadline > 336) f.responseDeadline = TEXTS.eventForm.responseDeadlineMax;
-    this.fieldErrors.set(f);
-    const first = Object.keys(f)[0];
+    const check = checkForm(this.values(), {
+      asSeries: this.asSeries(), matchDay: this.matchDay(), optionalTeamIds: optional, matches: this.matches(),
+    });
+    // Times typed without leaving the field are shown as they are sent (E-163)
+    this.values.set(check.values);
+    this.matches.set(check.matches);
+    this.participationError.set(check.fields.optionalTeamIds ?? null);
+    this.matchErrors.set(check.matchFields);
+    this.fieldErrors.set(check.fields);
+    const first = Object.keys(check.fields)[0];
     if (first) {
       document.getElementById(`event-${first}`)?.focus();
       return false;
     }
-    const firstMatch = Object.keys(matchFieldErrors)[0];
+    const firstMatch = Object.keys(check.matchFields)[0];
     if (firstMatch) {
       document.getElementById(`match-${firstMatch}`)?.focus();
       return false;

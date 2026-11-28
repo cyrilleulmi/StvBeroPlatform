@@ -14,6 +14,7 @@ import { eventDate, yearOf } from '../core/time';
 import { PreTrainingFields } from './pre-training-fields';
 import { NO_PRE_TRAINING, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
 import { Time24 } from '../core/time-field';
+import { checkTimes } from './event-form-checks';
 
 type Overview = components['schemas']['SeriesOverview'];
 type Preview = components['schemas']['SeriesPreview'];
@@ -413,10 +414,15 @@ export class SeriesCard {
   /** «Auswirkung prüfen» (TER-19). */
   protected async check(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
-    const d = this.draft();
-    const errors = preTrainingErrors({ ...d, type: this.overview().series.type, date: '', start: d.startTime });
+    // Times typed without leaving the field count as they are sent (E-163)
+    const times = checkTimes(this.draft(), ['startTime', 'endTime', ...(this.draft().preTraining ? (['preTrainingTime'] as const) : [])]);
+    const d = times.values;
+    this.draft.set(d);
+    const errors = { ...preTrainingErrors({ ...d, type: this.overview().series.type, date: '', start: d.startTime }) };
+    if (times.errors.preTrainingTime) errors.preTrainingTime = times.errors.preTrainingTime;
     this.preErrors.set(errors);
-    if (Object.keys(errors).length > 0) return;
+    this.fieldError.set(times.errors.startTime ?? times.errors.endTime ?? null);
+    if (Object.keys(errors).length > 0 || this.fieldError()) return;
     await this.run('check', async () => {
       this.preview.set(
         await firstValueFrom(
