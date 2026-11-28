@@ -156,8 +156,10 @@ test('Follow-up fix #14 K2: Double click on Entfernen removes the person once, w
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Team 1');
   const throttled = await throttle(page, 'DELETE', new RegExp(`/members/${ANNA}$`));
 
+  // It asks first (E-131); the double click goes to the confirmation
+  await page.getByRole('button', { name: 'Anna Muster entfernen' }).click();
   await doubleClickDuringRequest(
-    page.getByRole('button', { name: 'Anna Muster entfernen' }),
+    page.getByTestId('member-remove-dialog-confirm'),
     throttled,
     [
       page.getByRole('button', { name: 'Aufnehmen' }),
