@@ -508,6 +508,8 @@ import { Stepper } from './simple/stepper';
       min-height: 32px;
     }
     .scroll {
+      /* Contains the visually hidden labels of the grid, so only the grid scrolls on a phone */
+      position: relative;
       overflow-x: auto;
       min-width: 0;
       border: 1.5px solid var(--border);
