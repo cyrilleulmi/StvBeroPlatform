@@ -429,6 +429,32 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/seasons/{seasonId}:
+    parameters:
+      - $ref: '#/components/parameters/seasonId'
+    put:
+      tags: [Seasons]
+      operationId: updateSeason
+      summary: Correct name and period of a season (SAI-07, admin)
+      description: |
+        The same checks as creating: name already taken or period overlaps with another season: 409.
+        An archived season stays as it is (409, rule SAI-02). A period that would leave events of the
+        season outside of it: 409 with rule SAI-07.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeasonInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Season' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/seasons/{seasonId}/activate:
     parameters:
       - $ref: '#/components/parameters/seasonId'
@@ -983,7 +1009,15 @@ paths:
       tags: [Persons]
       operationId: createPerson
       summary: Create a person (admin, coach)
-      description: Only admins may set `admin` to true; a coach doing so gets 403 (RR-04, E-69).
+      description: |
+        Only admins may set `admin` to true; a coach doing so gets 403 (RR-04, E-69).
+        A year of birth after the current year: 400 (PTF-15). Someone with the same first and last name or
+        the same e-mail exists: 409 with rule PTF-01, unless `allowDuplicate=true` (E-134).
+      parameters:
+        - name: allowDuplicate
+          in: query
+          schema: { type: boolean, default: false }
+          description: Create her even though someone with the same name or e-mail exists (PTF-01)
       requestBody:
         required: true
         content:
@@ -996,6 +1030,26 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Person' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/persons/duplicates:
+    get:
+      tags: [Persons]
+      operationId: listPersonDuplicates
+      summary: People with the same first and last name or the same e-mail (PTF-01, admin, coach)
+      description: Asked before creating a person, so that nobody is entered twice by mistake (E-134).
+      parameters:
+        - { name: firstName, in: query, schema: { type: string } }
+        - { name: lastName, in: query, schema: { type: string } }
+        - { name: email, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Person' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /api/persons/{personId}:
     parameters:
@@ -1019,6 +1073,7 @@ paths:
       description: |
         The admin permission cannot be taken away from the last person who has it (409, RR-04).
         Only admins change `admin`. For a coach a missing `admin` keeps the flag, a different value gives 403 (E-69).
+        A year of birth after the current year: 400 (PTF-15).
       requestBody:
         required: true
         content:
@@ -1031,6 +1086,18 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Person' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Persons]
+      operationId: deletePerson
+      summary: Delete a person entered by mistake (PTF-18, RR-08, admin)
+      description: |
+        Only while nothing hangs on her: a team membership in any season, a login or entries such as
+        responses, attendance, call-ups or absences give 409 with rule PTF-18. The last admin stays (409, RR-04).
+      responses:
+        '204': { description: Deleted }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -3521,9 +3588,12 @@ components:
               description: Time of the backend clock when loading, e.g. for «show the year only if it is not the current one» (F-03)
     Session:
       type: object
-      required: [signedIn]
+      required: [signedIn, admin]
       properties:
         signedIn: { type: boolean }
+        admin:
+          type: boolean
+          description: The signed-in person is an admin. Lets an admin set a current season while there is none (SAI-03, E-135)
     LogoutInput:
       type: object
       properties:
@@ -3621,6 +3691,13 @@ components:
           type: [string, 'null']
           format: uuid
           description: Season whose teams, memberships and lines are carried over (SAI-04)
+    SeasonInput:
+      type: object
+      required: [name, startDate, endDate]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 20, examples: [2027/28] }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
 
     Team:
       type: object

@@ -1043,6 +1043,14 @@ export const TEXTS = {
     title: 'Neue Person erfassen',
     save: (role: string) => `Erfassen und als ${role} aufnehmen`,
   },
+  personDuplicates: {
+    title: 'Gibt es diese Person schon?',
+    text: 'Es gibt schon jemanden mit diesem Namen oder dieser E-Mail-Adresse. Ist es dieselbe Person?',
+    take: 'Diese nehmen',
+    takeLabel: (name: string) => `${name} nehmen`,
+    born: (year: number) => `Jahrgang ${year}`,
+    createAnyway: 'Nein, trotzdem neu erfassen',
+  },
   teamWizard: {
     title: 'Neues Team',
     intro:
@@ -1552,6 +1560,7 @@ export const TEXTS = {
     genderMale: 'männlich',
     birthYear: 'Jahrgang (freiwillig)',
     birthYearInvalid: 'Bitte einen Jahrgang wie 2008 eingeben.',
+    birthYearFuture: (year: number) => `Der Jahrgang kann nicht nach ${year} liegen.`,
     email: 'E-Mail (freiwillig)',
     adminPermission: 'Admin: darf Personen, Teams und Saisons verwalten',
     save: 'Speichern',
@@ -1562,6 +1571,14 @@ export const TEXTS = {
     notFound: 'Diese Person gibt es nicht.',
     required: (field: string) => `Bitte ${field} eingeben.`,
     all: 'Alle Personen',
+    toExisting: 'Zu dieser Person',
+    toExistingLabel: (name: string) => `Zu ${name}`,
+    delete: 'Person löschen',
+    deleteTitle: (name: string) => `${name} löschen?`,
+    deleteText: (name: string) =>
+      `${name} wird ganz gelöscht. Das geht nur bei Personen, die aus Versehen erfasst wurden und noch in keinem Team sind.`,
+    deleteConfirm: 'Löschen',
+    deleted: (name: string) => `${name} ist gelöscht.`,
   },
   teamAdmin: {
     title: 'Alle Teams',
@@ -1595,6 +1612,10 @@ export const TEXTS = {
       `${name} ist jetzt ${teamRole} in ${team}.`,
     teamRoleChanged: (name: string, teamRole: string) => `${name} ist jetzt ${teamRole}.`,
     remove: (name: string) => `${name} entfernen`,
+    removeTitle: (name: string) => `${name} aus dem Team nehmen?`,
+    removeText: (name: string, team: string) =>
+      `${name} ist dann nicht mehr in ${team} und sieht die Termine des Teams nicht mehr. Ihre Antworten bleiben. Nimmst du sie in dieser Saison wieder auf, ist sie wieder in ihrer Linie.`,
+    removeConfirm: 'Aus dem Team nehmen',
     removed: (name: string) => `${name} ist nicht mehr im Team.`,
     allTeams: 'Alle Teams',
     viewTeam: 'Team ansehen',
@@ -1660,6 +1681,20 @@ export const TEXTS = {
     viewTeams: 'Teams ansehen',
     activate: 'Zur aktuellen Saison machen',
     activated: (name: string) => `${name} ist jetzt die aktuelle Saison.`,
+    activateTitle: (name: string) => `${name} zur aktuellen Saison machen?`,
+    activateText: (name: string, current: string | null, later: boolean) =>
+      `Alle sehen dann ${name} als aktuelle Saison, mit ihren Teams, Linien und Terminen.` +
+      (current === null
+        ? ''
+        : later
+          ? ` ${current} kommt ins Archiv: Man kann sie noch ansehen, aber nicht mehr ändern.`
+          : ` ${current} gilt danach als geplante Saison.`) +
+      ' Du kannst das später wieder umstellen.',
+    edit: 'Bearbeiten',
+    editLabel: (name: string) => `Saison ${name} bearbeiten`,
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    saved: (name: string) => `Saison ${name} ist gespeichert.`,
     new: 'Neue Saison',
     name: 'Name',
     from: 'Beginn',
@@ -1682,6 +1717,8 @@ export const TEXTS = {
       'Im Moment ist keine Saison als aktuelle Saison festgelegt. Deshalb kann die App noch nichts anzeigen.',
     administration:
       'Die Verwaltung des Vereins legt die aktuelle Saison fest. Versuche es danach nochmals.',
+    admin:
+      'Du bist Admin: Lege unten eine Saison an oder mache eine bestehende zur aktuellen Saison. Danach geht es weiter.',
     retry: 'Nochmals versuchen',
     logout: 'Abmelden',
   },

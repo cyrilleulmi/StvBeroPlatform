@@ -115,6 +115,19 @@ class StatisticsTest {
     // ------------------------------------------------------------------ STA-07: what counts
 
     @Test
+    void e131BackInTheTeamKeepsTheDaySheJoined() {
+        String petra = login("petra");
+        String kim = "20000000-0000-4000-8000-000000000011";
+        given().cookie("stv_session", petra).delete("/api/teams/" + TEAM_1 + "/members/" + kim).then().statusCode(204);
+        given().cookie("stv_session", petra).contentType(ContentType.JSON)
+                .body("{\"personId\":\"" + kim + "\",\"teamRole\":\"PLAYER\"}")
+                .post("/api/teams/" + TEAM_1 + "/members").then().statusCode(201);
+        Map<String, Object> row = row(team(petra, "").statusCode(200).extract().jsonPath(), "Kim");
+        assertThat(row.get("joinedOn"), equalTo("2026-10-01"));
+        assertThat(row.get("events"), equalTo(13));
+    }
+
+    @Test
     void sta07OnlyFromTheDaySheJoined() {
         Map<String, Object> kim = row(team(login("petra"), "").statusCode(200).extract().jsonPath(), "Kim");
         assertThat(kim.get("joinedOn"), equalTo("2026-10-01"));

@@ -104,6 +104,8 @@ test('F-01 K3 PTF-04: Add a person with a team role to the team, second addition
   await expect(page.getByRole('status')).toHaveText('Tina Bucher ist jetzt Coach.');
   await expect(page.getByRole('list', { name: 'Coaches' }).getByTestId(`member-${TINA}`)).toBeVisible();
   await page.getByRole('button', { name: 'Tina Bucher entfernen' }).click();
+  await expect(page.getByTestId('member-remove-dialog')).toContainText('Tina Bucher aus dem Team nehmen?');
+  await page.getByTestId('member-remove-dialog-confirm').click();
   await expect(page.getByRole('status')).toHaveText('Tina Bucher ist nicht mehr im Team.');
   await expect(page.getByTestId(`member-${TINA}`)).toHaveCount(0);
 });
@@ -176,6 +178,8 @@ test('F-01 K6 SAI-04 SAI-06: create a new season with carry-over and make it the
 
   await page.goto('/verwaltung/saisons');
   await page.getByRole('listitem', { name: '2027/28' }).getByRole('button', { name: 'Zur aktuellen Saison machen' }).click();
+  await expect(page.getByTestId('season-activate-dialog')).toContainText('2026/27 kommt ins Archiv');
+  await page.getByTestId('season-activate-dialog-confirm').click();
   await expect(page.getByRole('status')).toHaveText('2027/28 ist jetzt die aktuelle Saison.');
   await expect(page.getByRole('listitem', { name: '2027/28' }).getByTestId('season-status')).toHaveText('aktuell');
   await expect(page.getByRole('listitem', { name: '2026/27' }).getByTestId('season-status')).toHaveText('Archiv');
@@ -339,4 +343,60 @@ test('F-01 K2 PTF-11: Long name without spaces wraps in the list', async ({ page
     window: document.documentElement.clientWidth,
   }));
   expect(width.scroll).toBeLessThanOrEqual(width.window);
+});
+
+test('E-134 PTF-01: creating someone who exists asks first', async ({ page }) => {
+  await login(page, 'alex');
+  await page.goto('/verwaltung/personen/neu');
+  await page.getByLabel('Vorname').fill('petra');
+  await page.getByLabel('Nachname').fill('Keller');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  const duplicates = page.getByTestId('person-duplicates');
+  await expect(duplicates).toContainText('Gibt es diese Person schon?');
+  await expect(page.getByTestId(`person-duplicate-${PETRA}`)).toContainText('Petra Keller · Jahrgang 1987');
+  await checkAccessibility(page);
+  await duplicates.getByRole('button', { name: 'Zu Petra Keller' }).click();
+  await expect(page).toHaveURL(`/verwaltung/personen/${PETRA}`);
+
+  // Someone else with the same e-mail (a family): created after the question
+  await page.goto('/verwaltung/personen/neu');
+  await page.getByLabel('Vorname').fill('Paul');
+  await page.getByLabel('Nachname').fill('Keller');
+  await page.getByLabel('E-Mail (freiwillig)').fill('petra@example.ch');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByTestId('person-duplicates-create').click();
+  await expect(page.getByRole('status')).toHaveText('Paul Keller ist erfasst.');
+});
+
+test('PTF-15: a year of birth in the future is refused', async ({ page }) => {
+  await login(page, 'alex');
+  await page.goto('/verwaltung/personen/neu');
+  await page.getByLabel('Vorname').fill('Nora');
+  await page.getByLabel('Nachname').fill('Lang');
+  await page.getByLabel('Jahrgang (freiwillig)').fill('2030');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByLabel('Jahrgang (freiwillig)')).toHaveAccessibleDescription(
+    'Der Jahrgang kann nicht nach 2026 liegen.',
+  );
+});
+
+test('PTF-18: an admin deletes a person entered by mistake', async ({ page }) => {
+  await login(page, 'alex');
+  await page.goto('/verwaltung/personen/neu');
+  await page.getByLabel('Vorname').fill('Nora');
+  await page.getByLabel('Nachname').fill('Versehen');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('status')).toHaveText('Nora Versehen ist erfasst.');
+
+  await page.getByTestId('person-delete').click();
+  await expect(page.getByTestId('person-delete-dialog')).toContainText('Nora Versehen löschen?');
+  await page.getByTestId('person-delete-dialog-confirm').click();
+  await expect(page).toHaveURL('/verwaltung/personen');
+  await expect(page.getByRole('status')).toHaveText('Nora Versehen ist gelöscht.');
+
+  // Someone in a team has no «Person löschen»; coaches never have it
+  await page.goto(`/verwaltung/personen/${ANNA}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Person bearbeiten');
+  await expect(page.getByTestId('person-delete')).toHaveCount(0);
 });

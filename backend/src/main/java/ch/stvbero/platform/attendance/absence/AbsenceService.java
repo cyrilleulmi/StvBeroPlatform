@@ -123,6 +123,13 @@ public class AbsenceService implements TeamListener {
         applyForPerson(personId, practice -> false);
     }
 
+    /** The practices of a team she left are no longer declined by her absences; they are «offen» again (ABS-04). */
+    @Override
+    @Transactional
+    public void memberLeft(UUID personId) {
+        applyForPerson(personId, practice -> false);
+    }
+
     /**
      * Brings the responses of all upcoming practices of the person in line with her absences (ABS-03 to ABS-05).
      * {@code override}: practices where a «dabei» or «vielleicht» given by hand is replaced.

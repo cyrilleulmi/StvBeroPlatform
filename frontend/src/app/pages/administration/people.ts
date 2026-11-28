@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import type { Person } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
+import { FeedbackService } from '../../core/feedback.service';
 import { name } from '../../core/format';
 import { Icon } from '../../core/icon';
 import { TEXTS } from '../../core/texts';
@@ -51,6 +52,9 @@ import { TEXTS } from '../../core/texts';
           <app-icon name="user-plus" [size]="20" />{{ texts.people.create }}
         </a>
       </div>
+      @if (success(); as message) {
+        <p class="message-success" role="status">{{ message }}</p>
+      }
       @if (error(); as message) {
         <p class="message-error" role="alert">{{ message }}</p>
       }
@@ -150,6 +154,8 @@ export class People {
   );
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** E.g. «Nora Lang ist gelöscht.» after deleting her (PTF-18). */
+  protected readonly success = signal<string | null>(inject(FeedbackService).take());
   private request = 0;
 
   constructor() {

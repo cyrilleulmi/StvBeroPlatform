@@ -8,6 +8,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -15,7 +16,9 @@ import type { TeamRole, Person, Season, TeamDetail, TeamMembership } from '../..
 import { MatchDaySettingsForm } from '../../attendance/match-day-settings-form';
 import { EventVariantsSection } from '../../attendance/event-variants';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmDialog } from '../../core/confirm-dialog';
 import { errorStatus, errorText } from '../../core/error-text';
+import { FEATURES } from '../../core/features';
 import { teamRoleText, name } from '../../core/format';
 import { Icon } from '../../core/icon';
 import { TEXTS } from '../../core/texts';
@@ -34,7 +37,7 @@ const TEAM_ROLES: TeamRole[] = ['PLAYER', 'COACH'];
 @Component({
   selector: 'app-team-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, SuConnectionSection, EventVariantsSection, MatchDaySettingsForm, TeamMembers],
+  imports: [RouterLink, Icon, SuConnectionSection, EventVariantsSection, MatchDaySettingsForm, TeamMembers, ConfirmDialog],
   templateUrl: './team-admin.html',
   styleUrls: ['../rows.css', './team-admin.css'],
 })
@@ -232,8 +235,25 @@ export class TeamAdmin {
     });
   }
 
+  private readonly confirmDialog = viewChild.required(ConfirmDialog);
+
+  /** Asks first (E-131): the person leaves the team; back in the same season she keeps her line. */
   protected remove(m: Member): void {
-    void this.run(`remove:${m.person.id}`, async () => {
+    if (!FEATURES.confirmTakeOut) {
+      void this.takeOut(m);
+      return;
+    }
+    const t = TEXTS.teamAdmin;
+    this.confirmDialog().ask({
+      title: t.removeTitle(name(m.person)),
+      text: t.removeText(name(m.person), this.team()?.name ?? ''),
+      confirm: t.removeConfirm,
+      action: () => this.takeOut(m),
+    });
+  }
+
+  private takeOut(m: Member): Promise<void> {
+    return this.run(`remove:${m.person.id}`, async () => {
       await firstValueFrom(
         this.http.delete(`/api/teams/${this.teamId()}/members/${m.person.id}`, {
           params: this.params(),

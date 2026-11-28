@@ -127,6 +127,7 @@
             (teamRoleChange)="changeTeamRole($event.member, $event.teamRole)"
             (remove)="remove($event)"
           />
+          <app-confirm-dialog testId="member-remove-dialog" />
         }
         @case ('events') {
           <div class="card links">

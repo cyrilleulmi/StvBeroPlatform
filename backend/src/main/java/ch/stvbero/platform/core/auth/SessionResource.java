@@ -25,6 +25,6 @@ public class SessionResource {
     @APIResponse(responseCode = "200", description = "OK",
             content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SessionDto.class)))
     public SessionDto get() {
-        return new SessionDto(auth.optional().isPresent());
+        return auth.optional().map(user -> new SessionDto(true, user.admin())).orElse(new SessionDto(false, false));
     }
 }

@@ -33,7 +33,7 @@ public class TeamService {
     @Inject
     BackendClock clock;
 
-    /** The modules that react to new teams and new team members (event variants, absences). */
+    /** The modules that react to new teams and to people joining or leaving a team (event variants, absences). */
     @Inject
     Instance<TeamListener> listeners;
 
@@ -154,6 +154,8 @@ public class TeamService {
         Unique.save(Team.getEntityManager(), "team_membership_one_role",
                 () -> DomainError.conflict("Schon im Team", person.firstName + " " + person.lastName
                         + " ist schon in diesem Team. Pro Team gibt es nur eine Funktion.", "PTF-04"));
+        // Back in the same team in the same season: her day of joining and her line stay (E-131)
+        FormerMemberships.restore(membership);
         // E.g. the practices of the new team in the time of an absence are declined as well (ABS-04)
         listeners.forEach(listener -> listener.memberJoined(person.id));
         return TeamMembershipDto.of(membership);
@@ -165,11 +167,7 @@ public class TeamService {
         user.checkAllTeams();
         TeamMembership membership = membership(teamId, personId, seasonId);
         membership.season.checkWritable();
-        membership.teamRole = teamRole;
-        // Only players are in a line (LIN-10): switching to coach removes the assignment.
-        if (teamRole != TeamRole.PLAYER) {
-            membership.groups.clear();
-        }
+        setTeamRole(membership, teamRole);
         return TeamMembershipDto.of(membership);
     }
 
@@ -182,7 +180,11 @@ public class TeamService {
         user.checkAllTeams();
         TeamMembership membership = membership(teamId, personId, seasonId);
         membership.season.checkWritable();
+        FormerMemberships.remember(membership);
         membership.delete();
+        Team.getEntityManager().flush();
+        // E.g. the absence no longer declines the practices of the team she left (ABS-04)
+        listeners.forEach(listener -> listener.memberLeft(personId));
     }
 
     // ------------------------------------------------------------------ The whole club (PTF-16, PTF-17)
@@ -246,6 +248,7 @@ public class TeamService {
         int changed = 0;
         int removed = 0;
         java.util.Set<UUID> joined = new java.util.LinkedHashSet<>();
+        java.util.Set<UUID> left = new java.util.LinkedHashSet<>();
         for (MembershipBatchInput.Add add : adds) {
             Team team = find(add.teamId());
             Person person = PersonService.find(add.personId());
@@ -253,19 +256,17 @@ public class TeamService {
                     "team.id = ?1 and person.id = ?2 and season.id = ?3", team.id, person.id, season.id).firstResult();
             if (existing != null) {
                 if (existing.teamRole != add.teamRole()) {
-                    existing.teamRole = add.teamRole();
-                    // Only players are in a line (LIN-10)
-                    if (add.teamRole() != TeamRole.PLAYER) {
-                        existing.groups.clear();
-                    }
+                    setTeamRole(existing, add.teamRole());
                     changed++;
                 }
                 continue;
             }
             team.addToSeason(season, latestName(team));
-            TeamMembership.create(person, team, season, add.teamRole(), TeamRules.joinedOn(today, season.startDate))
-                    .persist();
+            TeamMembership membership = TeamMembership.create(person, team, season, add.teamRole(),
+                    TeamRules.joinedOn(today, season.startDate));
+            membership.persist();
             Team.getEntityManager().flush();
+            FormerMemberships.restore(membership);
             joined.add(person.id);
             added++;
         }
@@ -274,9 +275,15 @@ public class TeamService {
                     "team.id = ?1 and person.id = ?2 and season.id = ?3", remove.teamId(), remove.personId(), season.id)
                     .firstResult();
             if (existing != null) {
+                FormerMemberships.remember(existing);
                 existing.delete();
+                left.add(remove.personId());
                 removed++;
             }
+        }
+        Team.getEntityManager().flush();
+        for (UUID personId : left) {
+            listeners.forEach(listener -> listener.memberLeft(personId));
         }
         // E.g. the practices of the new teams in the time of an absence are declined as well (ABS-04)
         for (UUID personId : joined) {
@@ -289,6 +296,21 @@ public class TeamService {
     public List<TeamMembershipDto> mine(UUID personId, Season season) {
         return TeamMembership.<TeamMembership>list("person.id = ?1 and season.id = ?2", personId, season.id)
                 .stream().map(TeamMembershipDto::of).sorted(BY_TEAM_NAME).toList();
+    }
+
+    /**
+     * Only players are in a line (LIN-10): switching to coach removes the assignment, which is remembered and comes
+     * back when she is a player again (E-131).
+     */
+    private static void setTeamRole(TeamMembership membership, TeamRole teamRole) {
+        if (teamRole != TeamRole.PLAYER && !membership.groups.isEmpty()) {
+            FormerMemberships.remember(membership);
+            membership.groups.clear();
+        }
+        membership.teamRole = teamRole;
+        if (teamRole == TeamRole.PLAYER) {
+            FormerMemberships.restore(membership);
+        }
     }
 
     private TeamMembership membership(UUID teamId, UUID personId, UUID seasonId) {

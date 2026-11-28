@@ -136,6 +136,28 @@ class AbsencesTest {
         myResponse(mia, event).body("myResponse.status", equalTo("PENDING"));
     }
 
+    @Test
+    void abs04LeavingTheTeamReopensItsPractices() {
+        String sara = login("sara");
+        String petra = login("petra");
+        String saraId = "20000000-0000-4000-8000-000000000008";
+        given().cookie("stv_session", petra).delete("/api/teams/" + TEAM_1 + "/members/" + saraId).then().statusCode(204);
+        given().cookie("stv_session", sara).get("/api/me/absences").then().statusCode(200)
+                .body("[0].declinedPractices", equalTo(0));
+
+        // Back in the team: the absence declines the practices again
+        given().cookie("stv_session", petra).contentType(ContentType.JSON)
+                .body("{\"personId\":\"" + saraId + "\",\"teamRole\":\"PLAYER\"}")
+                .post("/api/teams/" + TEAM_1 + "/members").then().statusCode(201);
+        given().cookie("stv_session", sara).get("/api/me/absences").then().body("[0].declinedPractices", equalTo(2));
+
+        // Taken out with the actions for many at once (PTF-17)
+        given().cookie("stv_session", petra).contentType(ContentType.JSON)
+                .body("{\"remove\":[{\"teamId\":\"" + TEAM_1 + "\",\"personId\":\"" + saraId + "\"}]}")
+                .post("/api/team-memberships/batch").then().statusCode(200).body("removed", equalTo(1));
+        given().cookie("stv_session", sara).get("/api/me/absences").then().body("[0].declinedPractices", equalTo(0));
+    }
+
     // ------------------------------------------------------------------ ABS-05 change and delete
 
     @Test

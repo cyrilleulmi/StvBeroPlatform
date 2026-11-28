@@ -28,6 +28,10 @@ public class SeasonService {
     @Inject
     Instance<SeasonCarryOver> carryOvers;
 
+    /** The modules that keep data within the period of a season (e.g. events). */
+    @Inject
+    Instance<SeasonPeriodCheck> periodChecks;
+
     /** All seasons, newest first. */
     public List<SeasonDto> list() {
         Season current = Season.current().orElse(null);
@@ -59,6 +63,28 @@ public class SeasonService {
         if (source != null) {
             carryOver(source, season);
         }
+        return SeasonDto.of(season, Season.current().orElse(null));
+    }
+
+    /**
+     * Corrects name and period of a season (SAI-07, admin): the same checks as creating it, archived seasons stay as
+     * they are (SAI-02), and nothing of the season may end up outside the new period (e.g. events).
+     */
+    @Transactional
+    public SeasonDto update(CurrentUser user, UUID id, SeasonInput input) {
+        user.checkAdmin();
+        Season season = Season.<Season>findByIdOptional(id)
+                .orElseThrow(() -> DomainError.notFound("Diese Saison gibt es nicht."));
+        season.checkWritable();
+        List<SeasonRules.Period> others = Season.<Season>list("id <> ?1", id).stream()
+                .map(s -> new SeasonRules.Period(s.name, s.startDate, s.endDate)).toList();
+        SeasonRules.checkNewSeason(new SeasonRules.Period(input.name(), input.startDate(), input.endDate()), others);
+        periodChecks.forEach(check -> check.checkPeriod(season, input.startDate(), input.endDate()));
+        season.name = input.name().strip();
+        season.startDate = input.startDate();
+        season.endDate = input.endDate();
+        Unique.save(em, "season_name_key",
+                () -> DomainError.conflict("Name vergeben", "Es gibt schon eine Saison «" + season.name + "».", "SAI-01"));
         return SeasonDto.of(season, Season.current().orElse(null));
     }
 

@@ -121,7 +121,7 @@ final class EventReader {
             travel.forEach(row -> individual.computeIfAbsent((UUID) row[0], key -> new java.util.HashSet<>())
                     .add((UUID) row[1]));
             if (!user.allTeams()) {
-                granted.addAll(granted(em, ids, user.personId()));
+                granted.addAll(EventGrants.granted(em, ids, user.personId()));
             }
             List<UUID> matchDays = events.stream().filter(event -> event.type == EventType.MATCH_DAY)
                     .map(event -> event.id).toList();
@@ -135,18 +135,6 @@ final class EventReader {
                         .add(new MatchSlotRules.Stored(instant(row[1]), (String) row[2], Boolean.TRUE.equals(row[3]))));
             }
         }
-    }
-
-    /** The events among {@code ids} the person has a special permission for, in one query (RR-09, RR-10). */
-    private static List<UUID> granted(EntityManager em, List<UUID> ids, UUID person) {
-        @SuppressWarnings("unchecked")
-        List<UUID> rows = em.createNativeQuery("""
-                        select event_id from event_grant where event_id in (:ids) and person_id = :person
-                        union
-                        select e.id from event e join series_grant g on g.series_id = e.series_id
-                        where e.id in (:ids) and g.person_id = :person""")
-                .setParameter("ids", ids).setParameter("person", person).getResultList();
-        return rows;
     }
 
     /**

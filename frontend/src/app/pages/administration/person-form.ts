@@ -7,24 +7,33 @@ import {
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Person, PersonDetail, PersonInput, Season } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmDialog } from '../../core/confirm-dialog';
 import { fieldErrorsOf, errorStatus, errorText } from '../../core/error-text';
+import { FEATURES } from '../../core/features';
 import { teamRoleText, name } from '../../core/format';
 import { FeedbackService } from '../../core/feedback.service';
 import { TEXTS } from '../../core/texts';
+import { yearOf } from '../../core/time';
+import { PersonDuplicates, birthYearError, findDuplicates } from './person-duplicates';
 
 type Field = 'firstName' | 'lastName' | 'email';
 
-/** Create a person (`/verwaltung/personen/neu`) or edit one (`/verwaltung/personen/:personId`). */
+/**
+ * Create a person (`/verwaltung/personen/neu`) or edit one (`/verwaltung/personen/:personId`). Creating someone with
+ * the name or e-mail of an existing person asks first (PTF-01, E-134); admins delete a person entered by mistake
+ * who is in no team (PTF-18).
+ */
 @Component({
   selector: 'app-person-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PersonDuplicates, ConfirmDialog],
   template: `
     <div class="header">
       <a class="back" routerLink="/verwaltung/personen">{{ texts.people.all }}</a>
@@ -95,7 +104,7 @@ type Field = 'firstName' | 'lastName' | 'email';
                 type="number"
                 inputmode="numeric"
                 min="1900"
-                max="2100"
+                [attr.max]="maxBirthYear()"
                 formControlName="birthYear"
                 [attr.aria-invalid]="fieldErrors()['birthYear'] ? 'true' : null"
                 [attr.aria-describedby]="fieldErrors()['birthYear'] ? 'person-birthYear-error' : null"
@@ -112,6 +121,17 @@ type Field = 'firstName' | 'lastName' | 'email';
               <span>{{ texts.people.adminPermission }}</span>
             </label>
           }
+          @if (duplicates(); as matches) {
+            <app-person-duplicates
+              [matches]="matches"
+              [busy]="saving()"
+              [useText]="texts.people.toExisting"
+              [useLabel]="texts.people.toExistingLabel"
+              (take)="openExisting($event)"
+              (createAnyway)="create(true)"
+              (dismiss)="duplicates.set(null)"
+            />
+          }
           <button
             type="submit"
             class="button button-primary"
@@ -121,6 +141,18 @@ type Field = 'firstName' | 'lastName' | 'email';
             {{ texts.people.save }}
           </button>
         </form>
+        @if (canDelete()) {
+          <button
+            type="button"
+            class="button button-secondary delete"
+            data-testid="person-delete"
+            [disabled]="saving()"
+            (click)="askDelete()"
+          >
+            {{ texts.people.delete }}
+          </button>
+          <app-confirm-dialog testId="person-delete-dialog" />
+        }
 
         @if (detail(); as d) {
           <section class="card" aria-labelledby="person-memberships">
@@ -154,7 +186,8 @@ type Field = 'firstName' | 'lastName' | 'email';
   `,
   styleUrl: '../page.css',
   styles: `
-    form .button {
+    form .button,
+    .delete {
       justify-self: start;
     }
   `,
@@ -192,6 +225,20 @@ export class PersonForm {
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
   protected readonly fieldErrors = signal<Record<string, string>>({});
+  /** People who look like the new one (E-134); `null` while not asked. */
+  protected readonly duplicates = signal<Person[] | null>(null);
+  private readonly confirmDialog = viewChild(ConfirmDialog);
+
+  /** The current year of the backend clock: the latest year of birth (PTF-15). */
+  protected maxBirthYear(): number {
+    return yearOf(this.auth.me()?.now) ?? new Date().getFullYear();
+  }
+
+  /** Deleting is for admins (RR-08), and only for someone in no team (PTF-18; the backend checks the rest). */
+  protected canDelete(): boolean {
+    const d = this.detail();
+    return this.auth.isAdmin() && !!d && d.memberships.length === 0 && d.id !== this.auth.me()?.id;
+  }
 
   constructor() {
     effect(() => {
@@ -255,8 +302,8 @@ export class PersonForm {
     if (this.form.controls.email.invalid)
       error['email'] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
     const year = String(f.birthYear ?? '').trim();
-    if (year && !(/^\d{4}$/.test(year) && Number(year) >= 1900 && Number(year) <= 2100))
-      error['birthYear'] = TEXTS.people.birthYearInvalid;
+    const yearError = birthYearError(year, this.maxBirthYear());
+    if (yearError) error['birthYear'] = yearError;
     this.fieldErrors.set(error);
     const first = Object.keys(error)[0];
     if (first) {
@@ -264,7 +311,33 @@ export class PersonForm {
       return;
     }
 
-    const input: PersonInput = {
+    const id = this.personId();
+    if (!id) {
+      await this.create(!FEATURES.duplicateCheck);
+      return;
+    }
+    const input = this.input();
+    this.saving.set(true);
+    try {
+      await firstValueFrom(this.http.put<Person>(`/api/persons/${id}`, input));
+      this.success.set(TEXTS.people.saved);
+      await this.load(id);
+      this.success.set(TEXTS.people.saved);
+      if (id === this.auth.me()?.id) {
+        await this.auth.load();
+      }
+    } catch (e) {
+      this.fieldErrors.set(fieldErrorsOf(e));
+      this.error.set(errorText(e));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private input(): PersonInput {
+    const f = this.form.getRawValue();
+    const year = String(f.birthYear ?? '').trim();
+    return {
       firstName: f.firstName.trim(),
       lastName: f.lastName.trim(),
       email: f.email.trim() || null,
@@ -273,27 +346,55 @@ export class PersonForm {
       // Coaches do not send the flag: the backend keeps it as it is (RR-04, E-69).
       ...(this.auth.isAdmin() ? { admin: f.admin } : {}),
     };
+  }
+
+  /** Creates the person; without `confirmed` it first asks whether she exists already (E-134). */
+  protected async create(confirmed: boolean): Promise<void> {
+    const input = this.input();
     this.saving.set(true);
     try {
-      const id = this.personId();
-      if (id) {
-        await firstValueFrom(this.http.put<Person>(`/api/persons/${id}`, input));
-        this.success.set(TEXTS.people.saved);
-        await this.load(id);
-        this.success.set(TEXTS.people.saved);
-        if (id === this.auth.me()?.id) {
-          await this.auth.load();
+      if (!confirmed) {
+        const matches = await findDuplicates(this.http, input);
+        if (matches.length > 0) {
+          this.duplicates.set(matches);
+          return;
         }
-      } else {
-        const created = await firstValueFrom(this.http.post<Person>('/api/persons', input));
-        this.feedback.set(TEXTS.people.created(name(created)));
-        await this.router.navigate(['/verwaltung/personen', created.id]);
       }
+      const created = await firstValueFrom(
+        this.http.post<Person>('/api/persons', input, { params: { allowDuplicate: true } }),
+      );
+      this.feedback.set(TEXTS.people.created(name(created)));
+      await this.router.navigate(['/verwaltung/personen', created.id]);
     } catch (e) {
       this.fieldErrors.set(fieldErrorsOf(e));
       this.error.set(errorText(e));
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** «Zu dieser Person»: the existing person instead of a new one. */
+  protected async openExisting(person: Person): Promise<void> {
+    this.duplicates.set(null);
+    await this.router.navigate(['/verwaltung/personen', person.id]);
+  }
+
+  protected askDelete(): void {
+    const d = this.detail();
+    if (!d) return;
+    this.confirmDialog()?.ask({
+      title: TEXTS.people.deleteTitle(name(d)),
+      text: TEXTS.people.deleteText(name(d)),
+      confirm: TEXTS.people.deleteConfirm,
+      action: async () => {
+        try {
+          await firstValueFrom(this.http.delete(`/api/persons/${d.id}`));
+          this.feedback.set(TEXTS.people.deleted(name(d)));
+          await this.router.navigate(['/verwaltung/personen']);
+        } catch (e) {
+          this.error.set(errorText(e));
+        }
+      },
+    });
   }
 }

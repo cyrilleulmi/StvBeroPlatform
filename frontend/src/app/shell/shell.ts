@@ -19,6 +19,7 @@ import {
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { coachedTeams } from '../core/format';
+import { MeRefresh } from '../core/me-refresh';
 import { NotificationsService } from '../core/notifications.service';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
@@ -51,6 +52,9 @@ export class Shell {
 
   constructor() {
     const router = inject(Router);
+    // «Now», role, teams and season stay fresh while the app is open (E-132)
+    const meRefresh = inject(MeRefresh);
+    meRefresh.watch(inject(DestroyRef));
     let fromHistory = false;
     let previousPath: string | null = null;
     // The frame is created before the first NavigationEnd, so the first call also loads the counter.
@@ -65,6 +69,7 @@ export class Shell {
           return;
         }
         void this.notifications.refreshCounter();
+        void meRefresh.ifStale();
         const path = e.urlAfterRedirects.split(/[?#]/)[0];
         // A new page (not the first one, not only a changed filter in the query): start at its top
         // and move focus to the content, so keyboard and screen reader users land on the new page

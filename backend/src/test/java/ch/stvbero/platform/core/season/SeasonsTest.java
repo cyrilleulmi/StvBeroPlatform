@@ -143,6 +143,33 @@ class SeasonsTest {
         given().cookie("stv_session", alex).post("/api/seasons/60000000-0000-4000-8000-000000000099/activate").then().statusCode(404);
     }
 
+    private io.restassured.response.ValidatableResponse correct(String session, String id, String name, String from,
+                                                                 String until) {
+        return given().cookie("stv_session", session).contentType(ContentType.JSON)
+                .body("{\"name\":\"" + name + "\",\"startDate\":\"" + from + "\",\"endDate\":\"" + until + "\"}")
+                .put("/api/seasons/" + id).then();
+    }
+
+    @Test
+    void sai07CorrectASeasonWithTheChecksOfCreating() {
+        correct(alex, SEASON_2026, "2026/2027", "2026-07-01", "2027-07-15").statusCode(200)
+                .body("name", equalTo("2026/2027")).body("startDate", equalTo("2026-07-01"))
+                .body("endDate", equalTo("2027-07-15")).body("current", equalTo(true));
+        // Name taken, overlap, end before start
+        correct(alex, SEASON_2026, "2025/26", "2026-07-01", "2027-06-30").statusCode(409).body("rule", equalTo("SAI-01"));
+        correct(alex, SEASON_2026, "2026/27", "2026-06-01", "2027-06-30").statusCode(409).body("rule", equalTo("SAI-01"));
+        correct(alex, SEASON_2026, "2026/27", "2027-07-01", "2026-06-30").statusCode(400)
+                .body("fields[0].field", equalTo("endDate"));
+        // Events of the season would lie outside (the seed has events in November and December 2026)
+        correct(alex, SEASON_2026, "2026/27", "2026-07-01", "2026-11-30").statusCode(409).body("rule", equalTo("SAI-07"));
+        correct(alex, SEASON_2026, "2026/27", "2026-12-01", "2027-06-30").statusCode(409).body("rule", equalTo("SAI-07"));
+        // The archive stays as it is; coaches do not correct seasons
+        correct(alex, SEASON_2025, "2025/2026", "2025-07-01", "2026-06-30").statusCode(409).body("rule", equalTo("SAI-02"));
+        correct(login("marc"), SEASON_2026, "2026/27", "2026-07-01", "2027-06-30").statusCode(403);
+        correct(alex, "60000000-0000-4000-8000-000000000099", "x", "2030-07-01", "2031-06-30").statusCode(404);
+        given().cookie("stv_session", alex).get("/api/seasons").then().body("name", contains("2026/2027", "2025/26"));
+    }
+
     @Test
     void rr07OnlyAdminsManageSeasons() {
         String marc = login("marc");

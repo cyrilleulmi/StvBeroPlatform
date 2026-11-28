@@ -45,25 +45,39 @@ public class EventGrants {
     @Inject
     Notifications notifications;
 
-    /** Whether the person has a special permission for the event, directly or through its series (RR-09, RR-10). */
+    /**
+     * Whether the person has a special permission for the event, directly or through its series (RR-09, RR-10). It
+     * only counts while she is a member of a team of the event in its season (RR-12): taken out of the team, the
+     * permission stops working; put back in, it works again.
+     */
     @Transactional
     public boolean has(UUID eventId, UUID personId) {
-        return !em.createNativeQuery("""
-                        select 1 from event_grant where event_id = :event and person_id = :person
-                        union all
-                        select 1 from series_grant g join event e on e.series_id = g.series_id
-                        where e.id = :event and g.person_id = :person""")
-                .setParameter("event", eventId).setParameter("person", personId)
-                .setMaxResults(1).getResultList().isEmpty();
+        return !granted(em, List.of(eventId), personId).isEmpty();
     }
 
-    /** People with a special permission for the event, directly or through its series. */
+    /** The events among {@code ids} the person has a valid special permission for, in one query (see {@link #has}). */
+    static List<UUID> granted(EntityManager em, Collection<UUID> ids, UUID person) {
+        @SuppressWarnings("unchecked")
+        List<UUID> rows = em.createNativeQuery("""
+                        select e.id from event e
+                        where e.id in (:ids)
+                          and exists (select 1 from event_team et join team_membership m on m.team_id = et.team_id
+                                      where et.event_id = e.id and m.person_id = :person and m.season_id = e.season_id)
+                          and (exists (select 1 from event_grant g where g.event_id = e.id and g.person_id = :person)
+                               or exists (select 1 from series_grant g
+                                          where g.series_id = e.series_id and g.person_id = :person))""")
+                .setParameter("ids", ids).setParameter("person", person).getResultList();
+        return rows;
+    }
+
+    /** People with a valid special permission for the event, directly or through its series (RR-12). */
     public Set<UUID> holders(Event event) {
         Set<UUID> holders = new LinkedHashSet<>();
         holders.addAll(direct(event.id));
         if (event.series != null) {
             holders.addAll(ofSeries(event.series.id));
         }
+        holders.retainAll(members(event.teams, event.season));
         return holders;
     }
 
@@ -74,11 +88,13 @@ public class EventGrants {
     public EventGrantsDto ofEvent(CurrentUser user, UUID eventId) {
         Event event = EventService.find(eventId);
         checkCanView(user, event.teams, event.season);
+        // Only those who are still members of a team of the event count (RR-12)
+        Set<UUID> members = members(event.teams, event.season);
         List<EventGrantsDto.Grant> grants = new ArrayList<>();
-        direct(event.id).forEach(id -> grants.add(new EventGrantsDto.Grant(summary(id), false)));
+        List<UUID> direct = direct(event.id).stream().filter(members::contains).toList();
+        direct.forEach(id -> grants.add(new EventGrantsDto.Grant(summary(id), false)));
         if (event.series != null) {
-            List<UUID> direct = direct(event.id);
-            ofSeries(event.series.id).stream().filter(id -> !direct.contains(id))
+            ofSeries(event.series.id).stream().filter(id -> members.contains(id) && !direct.contains(id))
                     .forEach(id -> grants.add(new EventGrantsDto.Grant(summary(id), true)));
         }
         return dto(user, grants, event.teams, event.season);
@@ -111,7 +127,8 @@ public class EventGrants {
     public EventGrantsDto ofSeries(CurrentUser user, UUID seriesId) {
         Series series = series(seriesId);
         checkCanView(user, series.teams, series.season);
-        List<EventGrantsDto.Grant> grants = ofSeries(series.id).stream()
+        Set<UUID> members = members(series.teams, series.season);
+        List<EventGrantsDto.Grant> grants = ofSeries(series.id).stream().filter(members::contains)
                 .map(id -> new EventGrantsDto.Grant(summary(id), true)).toList();
         return dto(user, grants, series.teams, series.season);
     }
@@ -167,9 +184,15 @@ public class EventGrants {
         return people.values().stream().sorted(PersonSummary.ORDER).toList();
     }
 
+    /** IDs of the members (any team role) of the teams in the season (RR-12). */
+    private static Set<UUID> members(Set<Team> teams, Season season) {
+        Set<UUID> ids = new LinkedHashSet<>();
+        candidates(teams, season).forEach(p -> ids.add(p.id()));
+        return ids;
+    }
+
     private static Set<UUID> checkCandidates(List<UUID> personIds, Set<Team> teams, Season season) {
-        Set<UUID> allowed = new LinkedHashSet<>();
-        candidates(teams, season).forEach(p -> allowed.add(p.id()));
+        Set<UUID> allowed = members(teams, season);
         Set<UUID> wanted = new LinkedHashSet<>(personIds);
         if (!allowed.containsAll(wanted)) {
             throw DomainError.ruleViolation("personIds", "Nicht im Team",

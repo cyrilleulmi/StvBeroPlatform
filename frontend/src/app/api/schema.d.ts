@@ -298,6 +298,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/seasons/{seasonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seasonId: components["parameters"]["seasonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct name and period of a season (SAI-07, admin)
+         * @description The same checks as creating: name already taken or period overlaps with another season: 409.
+         *     An archived season stays as it is (409, rule SAI-02). A period that would leave events of the
+         *     season outside of it: 409 with rule SAI-07.
+         */
+        put: operations["updateSeason"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/seasons/{seasonId}/activate": {
         parameters: {
             query?: never;
@@ -707,8 +731,30 @@ export interface paths {
         /**
          * Create a person (admin, coach)
          * @description Only admins may set `admin` to true; a coach doing so gets 403 (RR-04, E-69).
+         *     A year of birth after the current year: 400 (PTF-15). Someone with the same first and last name or
+         *     the same e-mail exists: 409 with rule PTF-01, unless `allowDuplicate=true` (E-134).
          */
         post: operations["createPerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/persons/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People with the same first and last name or the same e-mail (PTF-01, admin, coach)
+         * @description Asked before creating a person, so that nobody is entered twice by mistake (E-134).
+         */
+        get: operations["listPersonDuplicates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -730,10 +776,16 @@ export interface paths {
          * Update a person (admin, coach)
          * @description The admin permission cannot be taken away from the last person who has it (409, RR-04).
          *     Only admins change `admin`. For a coach a missing `admin` keeps the flag, a different value gives 403 (E-69).
+         *     A year of birth after the current year: 400 (PTF-15).
          */
         put: operations["updatePerson"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete a person entered by mistake (PTF-18, RR-08, admin)
+         * @description Only while nothing hangs on her: a team membership in any season, a login or entries such as
+         *     responses, attendance, call-ups or absences give 409 with rule PTF-18. The last admin stays (409, RR-04).
+         */
+        delete: operations["deletePerson"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2835,6 +2887,8 @@ export interface components {
         };
         Session: {
             signedIn: boolean;
+            /** @description The signed-in person is an admin. Lets an admin set a current season while there is none (SAI-03, E-135) */
+            admin: boolean;
         };
         LogoutInput: {
             /** @description Push endpoint of this device (`PushSubscription.endpoint`), if it has one (F-19, E-137) */
@@ -2927,6 +2981,14 @@ export interface components {
              * @description Season whose teams, memberships and lines are carried over (SAI-04)
              */
             copyFrom?: string | null;
+        };
+        SeasonInput: {
+            /** @example 2027/28 */
+            name: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
         };
         Team: {
             /** Format: uuid */
@@ -5302,6 +5364,36 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    updateSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seasonId: components["parameters"]["seasonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Season"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     activateSeason: {
         parameters: {
             query?: never;
@@ -6041,7 +6133,10 @@ export interface operations {
     };
     createPerson: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Create her even though someone with the same name or e-mail exists (PTF-01) */
+                allowDuplicate?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6062,6 +6157,32 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listPersonDuplicates: {
+        parameters: {
+            query?: {
+                firstName?: string;
+                lastName?: string;
+                email?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
             403: components["responses"]["Forbidden"];
         };
     };
@@ -6114,6 +6235,29 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deletePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["personId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
