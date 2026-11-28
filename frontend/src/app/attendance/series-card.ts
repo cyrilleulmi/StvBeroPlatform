@@ -15,7 +15,7 @@ import { PreTrainingFields } from './pre-training-fields';
 import { NO_PRE_TRAINING, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
 import { Time24 } from '../core/time-field';
 import { checkTimes } from './event-form-checks';
-import { changesSomething, SeriesPreviewBox, type SeriesPreview as Preview } from './series-preview';
+import { changesSomething, holidaysText, SeriesPreviewBox, type Holidays, type SeriesPreview as Preview } from './series-preview';
 
 type Overview = components['schemas']['SeriesOverview'];
 type Weekday = SeriesInput['weekday'];
@@ -409,20 +409,30 @@ export class SeriesCard {
       this.fieldError.set(TEXTS.seriesNew.required);
       return;
     }
-    const done = await this.run('holidays', async () => {
-      await firstValueFrom(
-        this.http.post(`/api/series/${this.overview().series.id}/exceptions`, {
-          startDate: this.hFrom(),
-          endDate: this.hUntil(),
-          reason,
-        }),
-      );
-      return this.c.holidaysSaved(reason);
+    // First what the holidays take away, then the question (TER-07, E-167)
+    const url = `/api/series/${this.overview().series.id}/exceptions`;
+    const h: Holidays = { startDate: this.hFrom(), endDate: this.hUntil(), reason };
+    let p: Preview | null = null;
+    await this.run('holidays', async () => {
+      p = await firstValueFrom(this.http.post<Preview>(`${url}/preview`, h));
+      return null;
     });
-    if (done) {
-      this.panel.set(null);
-      this.changed.emit();
-    }
+    if (!p) return;
+    this.confirm()?.ask({
+      title: this.c.holidaysTitle,
+      text: holidaysText(h, p),
+      confirm: this.c.holidaysSave,
+      action: async () => {
+        const done = await this.run('holidays', async () => {
+          await firstValueFrom(this.http.post(url, h));
+          return this.c.holidaysSaved(reason);
+        });
+        if (done) {
+          this.panel.set(null);
+          this.changed.emit();
+        }
+      },
+    });
   }
 
   /** «Serie beenden»: first what goes, then the question (TER-20). */

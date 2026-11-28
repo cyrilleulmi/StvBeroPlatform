@@ -88,7 +88,7 @@ stateDiagram-v2
     direction LR
     [*] --> Active: created, generates events one year ahead (TER-22)
     Active --> Active: changed, affects future events (TER-08)
-    Active --> Active: exception added (TER-07)
+    Active --> Active: exception added or removed (TER-07, E-167)
     Active --> Active: time goes on, the missing events are created (TER-22)
     Active --> Ended: last day reached, or ended (TER-20, TER-23)
     Ended --> [*]
@@ -105,7 +105,7 @@ This is an assumption.
 |---|---|
 | Creating generates an event for every weekday in the validity period that has not started yet, up to one year from today. The last day is optional: without it the series runs on; a last day before the first one is refused (400). | TER-05, TER-22, TER-23 |
 | As time goes on the events that are missing are created, so they always exist one year ahead: the days after the day up to which the series has its events (`eventsUntil`), up to its last day at most. A job runs every six hours (in test mode also right after the clock is set). Excluded days stay excluded; an event that was removed does not come back; a series is not ended by the end of its season. An upcoming event whose day lies outside its season (created before the season of its day existed) moves into the season of its day as soon as that season has all teams of the event. When another season becomes the current one, a series that still runs into it moves into it if all its teams are part of it; otherwise it stays in its season, can still be ended and given holidays, and a change answers 409 (E-161). | TER-22 |
-| An exception affects future **planned** events of the series whose date lies within the period (including individually rescheduled ones). Cancelled ones stay. | TER-07 |
+| An exception affects future **planned** events of the series whose date lies within the period (including individually rescheduled ones). Cancelled ones stay. Before it is saved the app says how many events are removed and how many cancelled (`POST …/exceptions/preview`). An admin can remove an exception (RR-08): the days of its period that are still ahead, up to `eventsUntil`, and have no event get one again; events it cancelled stay cancelled; nobody is notified (E-167). | TER-07 |
 | Changing affects only future events: planned events that were not changed individually take over the new details (responses stay, `rescheduled` is not set). New dates get an event. Events whose date no longer fits the series are removed or cancelled as with an exception (reason «Serie geändert», with another weekday «Serie geändert, neu jeweils am Freitag um 19:00»). Events in the next 14 days whose start or pre-training changes notify like a moved event (E-166). Past, cancelled and individually changed events stay, and so does an event later today whose new start time has already passed (E-162). | TER-08 |
 | Permissions as for events. Viewing: members of the series' teams, coaches and admins (403). | TER-11, RR-06 |
 

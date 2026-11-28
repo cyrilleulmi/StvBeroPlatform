@@ -9,6 +9,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -18,6 +19,8 @@ import { fieldErrorsOf, errorStatus, errorText } from '../core/error-text';
 import { date } from '../core/format';
 import { FeedbackService } from '../core/feedback.service';
 import { TEXTS } from '../core/texts';
+import { ConfirmDialog } from '../core/confirm-dialog';
+import { holidaysText, type Holidays, type SeriesPreview } from './series-preview';
 
 type ExceptionField = 'from' | 'until' | 'reason';
 
@@ -28,7 +31,7 @@ type ExceptionField = 'from' | 'until' | 'reason';
 @Component({
   selector: 'app-series',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Grants],
+  imports: [RouterLink, Grants, ConfirmDialog],
   template: `
     <div class="header">
       <a class="back" routerLink="/termine">{{ texts.events.allEvents }}</a>
@@ -91,7 +94,15 @@ type ExceptionField = 'from' | 'until' | 'reason';
           } @else {
             <ul class="list" [attr.aria-label]="texts.series.exceptions">
               @for (a of s.exceptions; track $index) {
-                <li class="row">{{ exceptionText(a) }}</li>
+                <li class="row">
+                  <span>{{ exceptionText(a) }}</span>
+                  @if (auth.isAdmin() && a.id) {
+                    <!-- Deleting is for admins (RR-08, E-167) -->
+                    <button type="button" class="button button-secondary button-small" [disabled]="saving()"
+                            [attr.data-testid]="'exception-remove-' + a.id" [attr.aria-label]="texts.series.removeExceptionLabel(a.reason)"
+                            (click)="removeException(a)">{{ texts.series.removeException }}</button>
+                  }
+                </li>
               }
             </ul>
           }
@@ -157,6 +168,7 @@ type ExceptionField = 'from' | 'until' | 'reason';
         </section>
       }
     </div>
+    <app-confirm-dialog testId="series-dialog" />
   `,
   styleUrl: './event.css',
   styles: `
@@ -172,11 +184,15 @@ type ExceptionField = 'from' | 'until' | 'reason';
     .exception .button {
       justify-self: start;
     }
+    .row {
+      justify-content: space-between;
+    }
   `,
 })
 export class SeriesPage {
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
+  private readonly confirm = viewChild(ConfirmDialog);
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
   protected readonly date = date;
@@ -255,20 +271,50 @@ export class SeriesPage {
       document.getElementById(`exception-${first}`)?.focus();
       return;
     }
+    // First what the exception takes away, then the question (TER-07, E-167)
+    const url = `/api/series/${this.seriesId()}/exceptions`;
+    const h: Holidays = { startDate: n.from, endDate: n.until, reason: n.reason.trim() };
+    const p = await this.run(() => firstValueFrom(this.http.post<SeriesPreview>(`${url}/preview`, h)));
+    if (!p) return;
+    this.confirm()?.ask({
+      title: TEXTS.series.addExceptionTitle,
+      text: holidaysText(h, p),
+      confirm: TEXTS.series.addException,
+      action: async () => {
+        const s = await this.run(() => firstValueFrom(this.http.post<SeriesData>(url, h)));
+        if (!s) return;
+        this.series.set(s);
+        this.newException.set({ from: '', until: '', reason: '' });
+        this.success.set(TEXTS.series.exceptionCreated(h.reason));
+      },
+    });
+  }
+
+  /** An admin removes an exception entered by mistake; the free days get their events again (RR-08, E-167). */
+  protected removeException(a: SeriesException): void {
+    this.confirm()?.ask({
+      title: TEXTS.series.removeExceptionTitle,
+      text: TEXTS.series.removeExceptionText(this.exceptionText(a)),
+      confirm: TEXTS.series.removeException,
+      action: async () => {
+        const s = await this.run(() =>
+          firstValueFrom(this.http.delete<SeriesData>(`/api/series/${this.seriesId()}/exceptions/${a.id}`)),
+        );
+        if (!s) return;
+        this.series.set(s);
+        this.success.set(TEXTS.series.exceptionRemoved(a.reason));
+      },
+    });
+  }
+
+  /** Runs a request with the busy state; field errors go to the form, others above it. `null` if it failed. */
+  private async run<T>(request: () => Promise<T>): Promise<T | null> {
+    if (this.saving()) return null;
     this.saving.set(true);
     this.error.set(null);
     this.success.set(null);
     try {
-      const s = await firstValueFrom(
-        this.http.post<SeriesData>(`/api/series/${this.seriesId()}/exceptions`, {
-          startDate: n.from,
-          endDate: n.until,
-          reason: n.reason.trim(),
-        }),
-      );
-      this.series.set(s);
-      this.newException.set({ from: '', until: '', reason: '' });
-      this.success.set(TEXTS.series.exceptionCreated(n.reason.trim()));
+      return await request();
     } catch (e) {
       const fields = fieldErrorsOf(e, { startDate: 'from', endDate: 'until' });
       if (Object.keys(fields).length > 0) {
@@ -276,6 +322,7 @@ export class SeriesPage {
       } else {
         this.error.set(errorText(e));
       }
+      return null;
     } finally {
       this.saving.set(false);
     }

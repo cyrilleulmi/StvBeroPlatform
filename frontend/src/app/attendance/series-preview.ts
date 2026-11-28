@@ -6,6 +6,18 @@ import { TEXTS } from '../core/texts';
 
 export type SeriesPreview = components['schemas']['SeriesPreview'];
 
+/** A series exception as the API takes it (TER-07). */
+export interface Holidays {
+  startDate: string;
+  endDate: string;
+  reason: string;
+}
+
+/** What holidays would take away, for the question before they are saved (TER-07, E-167). */
+export function holidaysText(h: Holidays, p: SeriesPreview): string {
+  return TEXTS.seriesCard.holidaysText(h.reason, date(h.startDate), date(h.endDate), p.removed, p.cancelled);
+}
+
 /** The preview changes at least one upcoming event. */
 export function changesSomething(p: SeriesPreview | null): boolean {
   return !!p && p.adjusted + p.created + p.removed + p.cancelled > 0;

@@ -14,7 +14,7 @@ Status legend: see [README](../../README.md#requirement-status).
 | TER-04 | An event has a date, start, end, location and a free text field for notes. | Assumption |
 | TER-05 | Series: a recurring event is entered once, e.g. «jeden Dienstag 18:30, Halle X, Team 1 + Team 2» (every Tuesday 18:30, hall X, Team 1 + Team 2). How far ahead its events exist: TER-22; its end: TER-23. | Accepted |
 | TER-06 | Single dates of a series can be cancelled or moved without changing the series. | Accepted |
-| TER-07 | Holidays and other periods can be excluded from a series. | Accepted |
+| TER-07 | Holidays and other periods can be excluded from a series. Before an exception is saved, the app says how many upcoming events it removes and how many it cancels because someone has already responded, and asks. An admin can remove an exception entered by mistake (RR-08); the free upcoming days of its period get their events again (E-167). | Accepted, Assumption (E-167) |
 | TER-08 | Changes to a series apply to future events. Responses already given are kept. | Assumption |
 | TER-09 | Events have a response deadline: X hours before the start. It controls reminders and what counts as late (see [04](04-responses.md) and [08](08-notifications.md)). | Accepted |
 | TER-10 | The response deadline can be set per event or series, with a sensible default. | Assumption |

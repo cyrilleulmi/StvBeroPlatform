@@ -1461,6 +1461,54 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/series/{seriesId}/exceptions/preview:
+    parameters:
+      - $ref: '#/components/parameters/seriesId'
+    post:
+      tags: [Events]
+      operationId: previewSeriesException
+      summary: Which upcoming events a series exception would remove or cancel; changes nothing (TER-07, coach)
+      description: |
+        `removed` and `cancelled` count the planned upcoming events of the series in the period, `from` is the
+        first of them (E-167). The other counts are 0.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeriesException' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeriesPreview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/series/{seriesId}/exceptions/{exceptionId}:
+    parameters:
+      - $ref: '#/components/parameters/seriesId'
+      - name: exceptionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [Events]
+      operationId: deleteSeriesException
+      summary: Remove a series exception entered by mistake (TER-07, RR-08, admin)
+      description: |
+        The days of its period that are still ahead and have no event get their event again, with the details of
+        the series (E-167). Events cancelled because of the exception stay cancelled.
+      responses:
+        '200':
+          description: The series after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Series' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   # ---------------------------------------------------------------- Responses
   /api/events/{eventId}/overview:
@@ -4353,6 +4401,10 @@ components:
       type: object
       required: [startDate, endDate, reason]
       properties:
+        id:
+          type: [string, 'null']
+          format: uuid
+          description: Set by the app; ignored in a request (E-167)
         startDate: { type: string, format: date }
         endDate: { type: string, format: date }
         reason: { type: string, minLength: 1, maxLength: 200, examples: [Weihnachtsferien] }

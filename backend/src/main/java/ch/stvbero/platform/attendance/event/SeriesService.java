@@ -121,35 +121,6 @@ public class SeriesService {
         return SeriesDto.of(s, user);
     }
 
-    /**
-     * Exclude a period, e.g. holidays (TER-07). Future planned events of the series in this period are
-     * removed; if they already have responses, they are cancelled with the reason of the exception.
-     */
-    @Transactional
-    public SeriesDto createException(CurrentUser user, UUID seriesId, SeriesExceptionDto input) {
-        Series s = find(seriesId);
-        EventRules.checkCanCreate(user.allTeams(), EventService.teamRoles(user, s.teams, s.season));
-        EventRules.checkException(input.startDate(), input.endDate());
-        SeriesEvents.checkMayShrink(s, clock.now());
-        SeriesException exception = new SeriesException();
-        exception.id = UUID.randomUUID();
-        exception.series = s;
-        exception.startDate = input.startDate();
-        exception.endDate = input.endDate();
-        exception.reason = input.reason().strip();
-        s.exceptions.add(exception);
-
-        Instant now = clock.now();
-        EventRules.Period period = new EventRules.Period(exception.startDate, exception.endDate);
-        for (Event event : SeriesEvents.of(s)) {
-            if (event.status == EventStatus.PLANNED && event.start.isAfter(now)
-                    && period.contains(EventRules.date(event.start))) {
-                seriesEvents.drop(user, event, exception.reason);
-            }
-        }
-        return SeriesDto.of(s, user);
-    }
-
     // ------------------------------------------------------------------ Reworking (TER-18 to TER-20)
 
     /** Reason used to cancel an event when its series is ended. */

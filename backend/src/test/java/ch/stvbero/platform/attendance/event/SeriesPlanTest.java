@@ -191,4 +191,38 @@ class SeriesPlanTest {
         given().cookie("stv_session", petra).get("/api/events/40000000-0000-4000-8000-000000000002").then()
                 .statusCode(200).body("rescheduled", org.hamcrest.Matchers.equalTo(false));
     }
+
+    @Test
+    void e167HolidaysSayWhatTheyRemoveAndAnAdminCanTakeThemBack() {
+        String petra = login("petra");
+        String holidays = "{\"startDate\":\"2026-11-19\",\"endDate\":\"2026-11-26\",\"reason\":\"Hallensperre\"}";
+        // Event 02 (19.11.) has Anna's response and would be cancelled, 26.11. removed
+        JsonPath preview = post(petra, "/api/series/" + SERIES_2 + "/exceptions/preview", holidays).statusCode(200)
+                .extract().jsonPath();
+        assertEquals(1, preview.getInt("removed"));
+        assertEquals(1, preview.getInt("cancelled"));
+        assertEquals("2026-11-19", preview.getString("from"));
+        int before = upcoming(petra);
+        assertEquals(before, upcoming(petra));
+
+        String id = post(petra, "/api/series/" + SERIES_2 + "/exceptions", holidays).statusCode(201).extract().jsonPath()
+                .getString("exceptions.find { it.reason == 'Hallensperre' }.id");
+        assertEquals(before - 2, upcoming(petra));
+
+        // Deleting is for admins (RR-08)
+        given().cookie("stv_session", petra).delete("/api/series/" + SERIES_2 + "/exceptions/" + id).then().statusCode(403);
+        String alex = login("alex");
+        given().cookie("stv_session", alex).delete("/api/series/" + SERIES_2 + "/exceptions/" + java.util.UUID.randomUUID())
+                .then().statusCode(404);
+        given().cookie("stv_session", alex).delete("/api/series/" + SERIES_2 + "/exceptions/" + id).then().statusCode(200)
+                .body("exceptions.findAll { it.reason == 'Hallensperre' }", org.hamcrest.Matchers.empty());
+        // 26.11. is back; event 02 stays cancelled
+        assertEquals(before - 1, upcoming(petra));
+        List<String> days = given().cookie("stv_session", petra).queryParam("from", "2026-11-26").queryParam("to", "2026-11-26")
+                .queryParam("team", TEAM_1).get("/api/events").then().statusCode(200).extract().jsonPath()
+                .getList("findAll { it.seriesId == '" + SERIES_2 + "' }.start");
+        assertEquals(List.of("2026-11-26T19:00:00+01:00"), days);
+        given().cookie("stv_session", petra).get("/api/events/40000000-0000-4000-8000-000000000002").then()
+                .statusCode(200).body("status", org.hamcrest.Matchers.equalTo("CANCELLED"));
+    }
 }
