@@ -41,11 +41,10 @@ export function birthYearError(year: string, currentYear: number): string | null
             <button
               type="button"
               class="button button-secondary button-small"
-              [attr.aria-label]="useLabel()(name(p))"
               [disabled]="busy()"
               (click)="take.emit(p)"
             >
-              {{ useText() }}
+              {{ useLabel()(name(p)) }}
             </button>
           </li>
         }
@@ -104,8 +103,7 @@ export class PersonDuplicates {
   protected readonly name = name;
   readonly matches = input.required<Person[]>();
   readonly busy = input(false);
-  /** Text of the button per match, e.g. «Diese nehmen». */
-  readonly useText = input<string>(TEXTS.personDuplicates.take);
+  /** Text of the button per match, with her name, e.g. «Anna Muster nehmen» (visible text = accessible name). */
   readonly useLabel = input<(person: string) => string>(TEXTS.personDuplicates.takeLabel);
   readonly take = output<Person>();
   readonly createAnyway = output<void>();
