@@ -4,9 +4,10 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Tile, EventSummary } from '../../api/types';
 import { MyResponse } from '../../attendance/my-response';
+import { EventMarkers, teamsLine } from '../../attendance/event-markers';
 import { PinnedChip } from '../../attendance/pin';
 import { PreTrainingDisplay } from '../../attendance/pre-training';
-import { yearOf, eventDate, clockTime } from '../../core/time';
+import { yearOf, eventDate, clockTime, periodText } from '../../core/time';
 import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
 import { Icon } from '../../core/icon';
@@ -23,7 +24,7 @@ import { startEvents } from './start-events';
 @Component({
   selector: 'app-start',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, MyResponse, SuStatusNotice, Scoreboard, PinnedChip, PreTrainingDisplay],
+  imports: [RouterLink, Icon, MyResponse, SuStatusNotice, Scoreboard, PinnedChip, PreTrainingDisplay, EventMarkers],
   templateUrl: './start.html',
   styleUrl: './start.css',
 })
@@ -82,14 +83,20 @@ export class Start implements OnInit {
     return eventDate(t.start, this.year());
   }
 
+  /** «18:30–20:00», over several days «Fr 18:00 – So 14:00» (E-158). */
   protected period(t: EventSummary): string {
-    return TEXTS.events.period(clockTime(t.start), clockTime(t.end));
+    return periodText(t.start, t.end);
   }
 
-  /** «Team 1 + Team 2» */
+  /** «Team 1 + Team 2 (freiwillig)», as on `/termine` (E-160). */
   protected teamNames(t: EventSummary): string {
-    return TEXTS.events.joinTeams(t.teams.map((x) => x.name));
+    return teamsLine(t);
   }
+
+  /** Without a team the start page says so instead of «Keine kommenden Termine» (N13). */
+  protected readonly emptyText = computed(() =>
+    (this.auth.me()?.memberships ?? []).length === 0 ? TEXTS.teams.empty : TEXTS.start.noEvent,
+  );
 
   protected cardName(t: EventSummary): string {
     return TEXTS.events.card(t.title, eventDate(t.start, this.year()), clockTime(t.start));

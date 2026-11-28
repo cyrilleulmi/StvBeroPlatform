@@ -1,5 +1,6 @@
 import {
   addDays,
+  daysFrom,
   isDayKey,
   isMonthKey,
   monthGrid,
@@ -8,6 +9,22 @@ import {
 } from './calendar-dates';
 
 describe('calendar-dates', () => {
+  describe('daysFrom (E-158)', () => {
+    it('lists every day of a period, across a month boundary', () => {
+      expect(daysFrom('2026-11-27', '2026-11-27')).toEqual(['2026-11-27']);
+      expect(daysFrom('2026-11-29', '2026-12-01')).toEqual([
+        '2026-11-29',
+        '2026-11-30',
+        '2026-12-01',
+      ]);
+    });
+
+    it('stops at the limit and gives nothing for a reversed period', () => {
+      expect(daysFrom('2026-01-01', '2026-12-31', 3)).toHaveLength(3);
+      expect(daysFrom('2026-11-02', '2026-11-01')).toEqual([]);
+    });
+  });
+
   describe('addDays', () => {
     it('adds and subtracts days across month and year boundaries', () => {
       expect(addDays('2026-11-30', 1)).toBe('2026-12-01');

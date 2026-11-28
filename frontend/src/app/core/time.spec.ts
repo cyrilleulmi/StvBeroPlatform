@@ -4,10 +4,12 @@ import {
   dayLabel,
   eventDate,
   inputParts,
+  lastDayKey,
   month,
   monthKey,
   monthName,
   parts,
+  periodText,
   weekday,
   yearOf,
   zurich,
@@ -192,6 +194,35 @@ describe('time (Europe/Zurich)', () => {
     it('has the correct weekday for a leap day', () => {
       expect(dayLabel('2028-02-29', 2028)).toBe('Di 29.02.');
     });
+  });
+});
+
+describe('lastDayKey, periodText (E-158)', () => {
+  it('keeps an event of one day on its day', () => {
+    expect(lastDayKey('2026-11-17T17:30:00Z', '2026-11-17T19:00:00Z')).toBe('2026-11-17');
+    expect(periodText('2026-11-17T17:30:00Z', '2026-11-17T19:00:00Z')).toBe('18:30–20:00');
+  });
+
+  it('does not let an event that ends at midnight touch the next day', () => {
+    // 22:00 to 00:00 in Zurich (UTC+1)
+    expect(lastDayKey('2026-11-27T21:00:00Z', '2026-11-27T23:00:00Z')).toBe('2026-11-27');
+    expect(periodText('2026-11-27T21:00:00Z', '2026-11-27T23:00:00Z')).toBe('22:00–00:00');
+  });
+
+  it('names the days of an event over midnight or a weekend', () => {
+    expect(lastDayKey('2026-11-27T17:00:00Z', '2026-11-29T13:00:00Z')).toBe('2026-11-29');
+    expect(periodText('2026-11-27T17:00:00Z', '2026-11-29T13:00:00Z')).toBe('Fr 18:00 – So 14:00');
+    expect(periodText('2026-11-27T21:00:00Z', '2026-11-28T01:30:00Z')).toBe('Fr 22:00 – Sa 02:30');
+  });
+
+  it('names the dates when the end is a week or more later', () => {
+    expect(periodText('2026-11-27T17:00:00Z', '2026-12-05T13:00:00Z')).toBe(
+      'Fr 27.11. 18:00 – Sa 05.12. 14:00',
+    );
+  });
+
+  it('never goes before the day of the start', () => {
+    expect(lastDayKey('2026-11-17T17:30:00Z', '2026-11-17T17:30:00Z')).toBe('2026-11-17');
   });
 });
 

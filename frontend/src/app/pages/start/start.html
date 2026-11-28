@@ -13,7 +13,7 @@
   } @else if (eventLoading()) {
     <p class="empty card">{{ texts.common.loading }}</p>
   } @else if (shown().events.length === 0) {
-    <p class="empty card" data-testid="start-empty">{{ texts.start.noEvent }}</p>
+    <p class="empty card" data-testid="start-empty">{{ emptyText() }}</p>
   } @else {
     <ul class="cards" data-testid="start-events">
       @for (t of shown().events; track t.id) {
@@ -61,6 +61,10 @@
               </a>
             }
           </div>
+          <!-- The markers of the event list (E-160); «Angeheftet» stands above the card -->
+          <p class="status-row">
+            <app-event-markers [event]="t" [showPinned]="false" />
+          </p>
           @if (t.counts; as z) {
             <p class="scoreboard counter" data-testid="event-counter">
               <app-scoreboard [counts]="z" />

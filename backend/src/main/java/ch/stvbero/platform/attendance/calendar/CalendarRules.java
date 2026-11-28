@@ -106,11 +106,12 @@ public final class CalendarRules {
      */
     static String description(CalendarEntry entry, String appUrl) {
         List<String> lines = new ArrayList<>();
-        if (entry.preTraining() != null) {
-            lines.add(preTrainingLine(entry));
-        }
+        // The cancellation comes first: it is what counts when the event does not take place
         if (entry.cancelled()) {
             lines.add(entry.cancellationReason() == null ? "Abgesagt." : "Abgesagt: " + entry.cancellationReason());
+        }
+        if (entry.preTraining() != null) {
+            lines.add(preTrainingLine(entry));
         }
         if (entry.meetingPointTime() != null) {
             String time = TIME.format(entry.meetingPointTime().atZone(BackendClock.ZONE));

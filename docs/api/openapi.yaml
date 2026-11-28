@@ -3317,7 +3317,7 @@ components:
           items: { $ref: '#/components/schemas/CalendarTeam' }
         defaultTeamIds:
           type: array
-          description: 'Teams shown without a choice: coaches their coached teams, everyone else all own teams (KAL-03, KAL-04)'
+          description: 'Teams shown without a choice: all own teams, an admin without a team all teams (KAL-03, KAL-04, E-157)'
           items: { type: string, format: uuid }
         teamIds:
           type: array

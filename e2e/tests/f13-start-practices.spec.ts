@@ -156,7 +156,8 @@ test('F-13 K6: With only one practice left there is no placeholder', async ({ pa
 test('F-13 K6: Without events the empty state stays', async ({ page }) => {
   await login(page, 'alex');
   await page.goto('/');
-  await expect(page.getByTestId('start-empty')).toHaveText('Keine kommenden Termine');
+  // Alex is in no team: the start page says so (N13)
+  await expect(page.getByTestId('start-empty')).toHaveText('Du bist noch in keinem Team.');
   await expect(page.getByTestId('start-events')).toHaveCount(0);
   await expect(page.getByTestId('my-response')).toHaveCount(0);
   await expect(page.getByTestId('all-events')).toBeVisible();

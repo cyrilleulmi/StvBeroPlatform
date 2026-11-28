@@ -114,11 +114,14 @@ class StatisticsRulesTest {
         var b = new StatisticsRules.Numbers(13, 0, 0, 0, 13, 0, 0, 1, 0, 1, 0, 0);
         var c = new StatisticsRules.Numbers(0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0, null);
         StatisticsRules.Average avg = StatisticsRules.average(List.of(a, b, c));
-        assertEquals(13.0, avg.events());
-        assertEquals(0.7, avg.attending());
+        // c had no event in the period: she counts neither in the counts nor in the rates
+        assertEquals(19.5, avg.events());
+        assertEquals(1.0, avg.attending());
         assertEquals(4, avg.attendingRate());
+        assertEquals(0.5, avg.present());
         assertEquals(50, avg.attendanceRate());
         assertNull(StatisticsRules.average(List.of()));
+        assertNull(StatisticsRules.average(List.of(c)));
     }
 
     @Test

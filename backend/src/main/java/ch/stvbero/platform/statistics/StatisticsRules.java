@@ -106,14 +106,18 @@ public final class StatisticsRules {
         return base == 0 ? null : (int) Math.round(100.0 * part / base);
     }
 
-    /** Team average (STA-05): mean per player, counts with one decimal, rates over the players that have one. */
+    /**
+     * Team average (STA-05): mean per player who had at least one event in the period (a player who joined after
+     * it would only pull the counts down), counts with one decimal, rates over the players that have one.
+     */
     public record Average(double events, double attending, double declined, double maybe, double pending,
                           Integer attendingRate, double lateCancellations, double present, double absent,
                           double excused, Integer attendanceRate) {
     }
 
-    /** {@code null} without players. */
-    public static Average average(Collection<Numbers> players) {
+    /** {@code null} without players who had an event. */
+    public static Average average(Collection<Numbers> all) {
+        List<Numbers> players = all.stream().filter(p -> p.events() > 0).toList();
         if (players.isEmpty()) {
             return null;
         }

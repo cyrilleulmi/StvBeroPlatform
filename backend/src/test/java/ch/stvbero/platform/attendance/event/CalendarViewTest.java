@@ -83,16 +83,17 @@ class CalendarViewTest {
     }
 
     @Test
-    void kal04CoachStartsWithHerTeamAndMayShowAll() {
+    void kal04CoachStartsWithAllHerTeamsAndMayShowAll() {
         String petra = login("petra");
+        // E-157: the team she plays in is shown too, as in the event list
         view(petra, NOVEMBER).statusCode(200)
                 .body("teams.name", contains("Team 1", "Team 2", "Team 3"))
                 .body("teams.myTeamRole", contains("COACH", "PLAYER", null))
-                .body("defaultTeamIds", contains(TEAM_1))
-                .body("teamIds", contains(TEAM_1))
+                .body("defaultTeamIds", contains(TEAM_1, TEAM_2))
+                .body("teamIds", contains(TEAM_1, TEAM_2))
                 .body("canShowAllTeams", equalTo(true))
-                .body("events.id", hasItem(EVENT_04))
-                .body("events.id", not(hasItem(EVENT_05)));
+                .body("events.id", hasItems(EVENT_04, EVENT_05))
+                .body("events.id", not(hasItem(seriesEvent(3, "2026-11-18"))));
         view(petra, NOVEMBER + "&all=true").statusCode(200)
                 .body("allTeams", equalTo(true))
                 .body("teamIds", hasSize(3))

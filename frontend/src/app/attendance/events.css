@@ -208,7 +208,8 @@ li[data-participation='OPTIONAL'] .event-title {
   gap: 4px 6px;
 }
 
-.status-row:empty {
+.status-row:empty,
+.status-row:has(> app-event-markers:empty:only-child) {
   display: none;
 }
 
@@ -231,21 +232,7 @@ li[data-participation='OPTIONAL'] .event-title {
   }
 }
 
-.chip[data-kind='cancelled'] {
-  background: var(--coral-soft);
-}
-
-.chip[data-kind='rescheduled'] {
-  background: var(--mustard-soft);
-}
-
-/* TER-17: voluntary for the person, as an outlined chip so that it differs from the kinds of events */
-.chip[data-kind='optional'] {
-  background: transparent;
-  border: 1.5px dashed var(--muted);
-  color: var(--muted);
-  padding: 0.5px 9px;
-}
+/* The chips «abgesagt», «verschoben», «freiwillig» are styled in event-markers.ts (E-160) */
 
 /* F-16: event with warnings, icon and text, not only a colour */
 .warning-chip {

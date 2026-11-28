@@ -18,9 +18,9 @@ import { Icon } from '../core/icon';
 import { Scoreboard } from '../core/scoreboard';
 import { TEXTS } from '../core/texts';
 import { MyResponse } from './my-response';
-import { PinnedChip } from './pin';
+import { EventMarkers, teamsLine } from './event-markers';
 import { PreTrainingDisplay } from './pre-training';
-import { yearOf, month, monthKey, eventDate, clockTime } from '../core/time';
+import { yearOf, month, monthKey, eventDate, clockTime, periodText } from '../core/time';
 import {
   apiTeams as teamsForApi,
   isDefault,
@@ -45,7 +45,7 @@ interface Month {
 @Component({
   selector: 'app-events',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, MyResponse, Scoreboard, PinnedChip, PreTrainingDisplay],
+  imports: [RouterLink, Icon, MyResponse, Scoreboard, EventMarkers, PreTrainingDisplay],
   template: `
     <div class="title-row">
       <h1>{{ texts.events.title }}</h1>
@@ -195,39 +195,19 @@ interface Month {
                 </a>
                 <!-- One row of markers: kind of event (VAR-05, TER-14), voluntary, status, warnings -->
                 <span class="status-row">
-                  @if (t.variant; as v) {
-                    <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{ v.name }}</span>
-                  }
-                  @if (t.pinned) {
-                    <app-pinned-chip />
-                  }
-                  @if (t.myParticipation === 'OPTIONAL') {
-                    <span class="chip" data-kind="optional" data-testid="event-optional">{{
-                      texts.participation.optional
-                    }}</span>
-                  }
-                  @if (t.status === 'CANCELLED') {
-                    <span class="chip" data-kind="cancelled" data-testid="event-status">{{
-                      texts.events.cancelled
-                    }}</span>
-                  } @else {
-                    @if (t.rescheduled) {
-                      <span class="chip" data-kind="rescheduled" data-testid="event-status">{{
-                        texts.events.rescheduled
-                      }}</span>
-                    }
-                    <!-- Only coaches and admins get a warning count from the API (F-16) -->
-                    @if (t.warningCount; as n) {
-                      <span
-                        class="chip warning-chip"
-                        data-kind="warning"
-                        data-testid="event-warnings"
-                        [attr.data-warning-count]="n"
-                      >
-                        <app-icon name="triangle-alert" [size]="14" />
-                        {{ texts.warnings.count(n) }}
-                      </span>
-                    }
+                  <!-- The same markers as on the start page (E-160) -->
+                  <app-event-markers [event]="t" />
+                  <!-- Only coaches and admins get a warning count from the API (F-16) -->
+                  @if (t.status !== 'CANCELLED' && t.warningCount; as n) {
+                    <span
+                      class="chip warning-chip"
+                      data-kind="warning"
+                      data-testid="event-warnings"
+                      [attr.data-warning-count]="n"
+                    >
+                      <app-icon name="triangle-alert" [size]="14" />
+                      {{ texts.warnings.count(n) }}
+                    </span>
                   }
                   <!-- Coaches, admins and people with a special permission edit right from the list (E-111, RR-09) -->
                   @if (t.canEdit) {
@@ -387,18 +367,14 @@ export class Events {
     return eventDate(iso, this.year());
   }
 
+  /** «18:30–20:00», over several days «Fr 18:00 – So 14:00» (E-158). */
   protected period(t: EventSummary): string {
-    return TEXTS.events.period(clockTime(t.start), clockTime(t.end));
+    return periodText(t.start, t.end);
   }
 
   /** Teams of the event; the ones invited without obligation are named as such (TER-17). */
   protected teams(t: EventSummary): string {
-    const optional = t.optionalTeamIds ?? [];
-    return TEXTS.events.joinTeams(
-      t.teams.map((x) =>
-        optional.includes(x.id) ? TEXTS.participation.optionalTeam(x.name) : x.name,
-      ),
-    );
+    return teamsLine(t);
   }
 
   protected toggleOptional(show: boolean): void {

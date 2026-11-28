@@ -151,6 +151,19 @@
   }
 }
 
+/* The markers of the event list (E-160): kind, «freiwillig», «verschoben» */
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+}
+
+.status-row:has(> app-event-markers:empty) {
+  display: none;
+}
+
 /* Above a card: which week the practices are from, «Nächster Spieltag», the pin (TER-25, TER-26) */
 .card-top {
   display: flex;
