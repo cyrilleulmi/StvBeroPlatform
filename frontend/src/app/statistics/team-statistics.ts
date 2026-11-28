@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import type { TeamStatistics } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
+import { LoadError } from '../core/load-error';
 import { date } from '../core/format';
 import { TEXTS } from '../core/texts';
 import { apiParams, sortKey, sortRows, type SortKey } from './statistics-common';
@@ -34,7 +35,7 @@ const SORT_COLUMN: Record<SortKey, string> = {
 @Component({
   selector: 'app-team-statistics',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, StatisticsFilter, StatisticsTable],
+  imports: [RouterLink, LoadError, StatisticsFilter, StatisticsTable],
   template: `
     <div class="header">
       <a class="back" routerLink="/termine">{{ texts.events.allEvents }}</a>
@@ -44,7 +45,11 @@ const SORT_COLUMN: Record<SortKey, string> = {
       }
     </div>
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      <app-load-error
+        [message]="message"
+        [retryable]="message !== texts.teams.notFound"
+        (retry)="attempt.update((n) => n + 1)"
+      />
       @if (!data() && auth.canManage()) {
         <a routerLink="/statistik" [queryParams]="{ team: team() ?? null }">{{ t.wholeSeason }}</a>
       }
@@ -160,12 +165,15 @@ export class TeamStatisticsPage {
   protected readonly data = signal<TeamStatistics | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** «Nochmals versuchen» loads the same statistics again (E-172). */
+  protected readonly attempt = signal(0);
   protected readonly sort = computed(() => sortKey(this.sortParam()));
   protected readonly sortColumn = computed(() => SORT_COLUMN[this.sort()]);
 
   constructor() {
     effect(() => {
       const params = apiParams(this.team(), this.from(), this.to(), this.type());
+      this.attempt();
       untracked(() => void this.load(params));
     });
   }

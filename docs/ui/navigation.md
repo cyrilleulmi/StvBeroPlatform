@@ -175,6 +175,7 @@ Fixed test IDs that tests rely on. Scheme and rules: [testability.md](../testabi
 | `no-season-notice` | Notice on `/keine-saison` |
 | `no-season-seasons` | Seasons for admins on `/keine-saison` (E-135) |
 | `unreachable`, `unreachable-retry` | Page `/nicht-erreichbar` and its button «Nochmals versuchen» (E-171) |
+| `load-retry` | «Nochmals versuchen» next to a «loading failed» message (`role="alert"`) of a page or a part of it; loads that again (E-172). Missing for «Keine Berechtigung» and for a page that does not exist |
 
 ### Teams and administration (F-01)
 

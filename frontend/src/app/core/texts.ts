@@ -1422,6 +1422,8 @@ export const TEXTS = {
     noteMissing: 'Bei «Anderes» braucht es eine Bemerkung.',
     fromMissing: 'Bitte den ersten Tag wählen.',
     toMissing: 'Bitte den letzten Tag wählen.',
+    /** Checked in the form before sending (B12), the same sentence as the backend */
+    toBeforeFrom: 'Der letzte Tag liegt vor dem ersten.',
     create: 'Eintragen',
     save: 'Speichern',
     cancel: 'Abbrechen',

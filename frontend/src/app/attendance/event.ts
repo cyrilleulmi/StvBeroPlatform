@@ -19,6 +19,7 @@ import type {
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
 import { FeedbackService } from '../core/feedback.service';
+import { LoadError } from '../core/load-error';
 import { TEXTS } from '../core/texts';
 import { Grants } from './grants';
 import { MyResponse } from './my-response';
@@ -56,6 +57,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
+    LoadError,
     Grants,
     MyResponse,
     MatchDay,
@@ -104,7 +106,15 @@ const DEFAULT_SECTIONS: EventSection[] = [
       <p class="message-success" role="status">{{ message }}</p>
     }
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      @if (event() || loading()) {
+        <p class="message-error" role="alert">{{ message }}</p>
+      } @else {
+        <app-load-error
+          [message]="message"
+          [retryable]="message !== texts.events.notFound"
+          (retry)="load(eventId())"
+        />
+      }
     }
     <div class="sections" [attr.aria-busy]="loading() ? 'true' : null">
       @if (loading()) {
@@ -490,7 +500,7 @@ export class EventPage {
     }
   }
 
-  private async load(id: string): Promise<void> {
+  protected async load(id: string): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     this.event.set(null);

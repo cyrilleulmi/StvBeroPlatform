@@ -16,6 +16,7 @@ import { responseKey } from '../attendance/response';
 import { clockTime, eventDate, yearOf } from '../core/time';
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
+import { LoadError } from '../core/load-error';
 import { date, name } from '../core/format';
 import { TEXTS } from '../core/texts';
 import { COLUMNS, apiParams, playerValue } from './statistics-common';
@@ -29,7 +30,7 @@ import { StatisticsFilter } from './statistics-filter';
 @Component({
   selector: 'app-person-statistics',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, StatisticsFilter],
+  imports: [RouterLink, LoadError, StatisticsFilter],
   template: `
     <div class="header">
       @if (own()) {
@@ -51,7 +52,11 @@ import { StatisticsFilter } from './statistics-filter';
       }
     </div>
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      <app-load-error
+        [message]="message"
+        [retryable]="message !== texts.statistics.personNotPlaying"
+        (retry)="attempt.update((n) => n + 1)"
+      />
     }
     @if (data(); as d) {
       @if (d.teams.length > 0) {
@@ -233,6 +238,8 @@ export class PersonStatisticsPage {
   protected readonly data = signal<PersonStatistics | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** «Nochmals versuchen» loads the same statistics again (E-172). */
+  protected readonly attempt = signal(0);
   protected readonly own = computed(() => !this.personId());
   private readonly year = computed(() => yearOf(this.auth.me()?.now));
 
@@ -251,6 +258,7 @@ export class PersonStatisticsPage {
     effect(() => {
       const person = this.personId() ?? this.myId();
       const params = apiParams(this.team(), this.from(), this.to(), this.type());
+      this.attempt();
       untracked(() => void this.load(person, params));
     });
   }

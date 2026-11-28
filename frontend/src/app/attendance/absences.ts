@@ -15,9 +15,11 @@ import type { Absence, AbsenceInput, AbsenceReason } from '../api/types';
 import { dayKey } from '../core/time';
 import { AuthService } from '../core/auth.service';
 import { errorText, fieldErrorsOf } from '../core/error-text';
+import { LoadError } from '../core/load-error';
 import { date } from '../core/format';
 import { TEXTS } from '../core/texts';
 import { showModal } from '../core/dialog';
+import { absenceErrors } from './absence-form';
 
 const REASONS: AbsenceReason[] = ['VACATION', 'INJURY', 'OTHER'];
 
@@ -28,7 +30,7 @@ const REASONS: AbsenceReason[] = ['VACATION', 'INJURY', 'OTHER'];
 @Component({
   selector: 'app-absences',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, LoadError],
   template: `
     <a class="back" routerLink="/profil">{{ s.toProfile }}</a>
     <h1>{{ s.title }}</h1>
@@ -142,7 +144,9 @@ const REASONS: AbsenceReason[] = ['VACATION', 'INJURY', 'OTHER'];
       [attr.aria-busy]="loading() ? 'true' : null"
     >
       <h2 id="absence-list-title" class="section-title">{{ s.listTitle }}</h2>
-      @if (loading()) {
+      @if (loadError(); as m) {
+        <app-load-error [message]="m" (retry)="retryLoad()" />
+      } @else if (loading()) {
         <p class="empty">{{ texts.common.loading }}</p>
       } @else if (absences().length === 0) {
         <p class="empty" data-testid="absences-empty">{{ s.empty }}</p>
@@ -278,6 +282,8 @@ export class AbsencesPage {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Loading the list failed: shown in the list instead of «Du hast keine Abwesenheiten eingetragen.» */
+  protected readonly loadError = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
   protected readonly errors = signal<Record<string, string>>({});
 
@@ -331,10 +337,12 @@ export class AbsencesPage {
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     if (this.saving()) return;
-    const errors: Record<string, string> = {};
-    if (!this.from()) errors['from'] = this.s.fromMissing;
-    if (!this.to()) errors['to'] = this.s.toMissing;
-    if (this.reason() === 'OTHER' && !this.note().trim()) errors['note'] = this.s.noteMissing;
+    const errors = absenceErrors({
+      from: this.from(),
+      to: this.to(),
+      reason: this.reason(),
+      note: this.note(),
+    });
     this.errors.set(errors);
     this.error.set(null);
     this.success.set(null);
@@ -397,11 +405,17 @@ export class AbsencesPage {
     }
   }
 
+  protected retryLoad(): void {
+    this.loading.set(true);
+    void this.load();
+  }
+
   private async load(): Promise<void> {
+    this.loadError.set(null);
     try {
       this.absences.set(await firstValueFrom(this.http.get<Absence[]>('/api/me/absences')));
     } catch (e) {
-      this.error.set(errorText(e));
+      this.loadError.set(errorText(e));
     } finally {
       this.loading.set(false);
     }

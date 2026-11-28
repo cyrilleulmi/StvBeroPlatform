@@ -6,6 +6,7 @@ import { AuthService } from '../core/auth.service';
 import { NotificationsService } from '../core/notifications.service';
 import { errorText } from '../core/error-text';
 import { Icon } from '../core/icon';
+import { LoadError } from '../core/load-error';
 import { TEXTS } from '../core/texts';
 
 /**
@@ -15,7 +16,7 @@ import { TEXTS } from '../core/texts';
 @Component({
   selector: 'app-notifications',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, LoadError],
   template: `
     <h1>{{ texts.title }}</h1>
     @if (error(); as message) {
@@ -31,52 +32,56 @@ import { TEXTS } from '../core/texts';
         </button>
       </div>
     }
-    <section class="card" aria-labelledby="notifications-list" [attr.aria-busy]="loading() ? 'true' : null">
-      <h2 id="notifications-list" class="visually-hidden">{{ texts.title }}</h2>
-      @if (loading()) {
-        <p class="empty">{{ common.loading }}</p>
-      } @else if (list().length === 0) {
-        <p class="empty">{{ texts.empty }}</p>
-      } @else {
-        <ul class="list" [attr.aria-label]="texts.title">
-          @for (b of list(); track b.id) {
-            <li
-              [attr.data-testid]="'notification-' + b.id"
-              [attr.data-read]="b.read"
-              [attr.data-kind]="b.type"
-            >
-              @if (b.eventId) {
-                <a class="row-link entry" [href]="'/termine/' + b.eventId" (click)="open($event, b)">
-                  <span class="text">
+    @if (loadError(); as message) {
+      <app-load-error [message]="message" (retry)="load()" />
+    } @else {
+      <section class="card" aria-labelledby="notifications-list" [attr.aria-busy]="loading() ? 'true' : null">
+        <h2 id="notifications-list" class="visually-hidden">{{ texts.title }}</h2>
+        @if (loading()) {
+          <p class="empty">{{ common.loading }}</p>
+        } @else if (list().length === 0) {
+          <p class="empty">{{ texts.empty }}</p>
+        } @else {
+          <ul class="list" [attr.aria-label]="texts.title">
+            @for (b of list(); track b.id) {
+              <li
+                [attr.data-testid]="'notification-' + b.id"
+                [attr.data-read]="b.read"
+                [attr.data-kind]="b.type"
+              >
+                @if (b.eventId) {
+                  <a class="row-link entry" [href]="'/termine/' + b.eventId" (click)="open($event, b)">
+                    <span class="text">
+                      @if (!b.read) {
+                        <span class="chip" data-kind="new">{{ texts.new }}</span>
+                      }
+                      <span class="row-title">{{ b.text }}</span>
+                      <span class="time">{{ instant(b.createdAt) }}</span>
+                    </span>
+                    <app-icon name="chevron-right" [size]="20" />
+                  </a>
+                } @else {
+                  <div class="row entry">
+                    <span class="text">
+                      @if (!b.read) {
+                        <span class="chip" data-kind="new">{{ texts.new }}</span>
+                      }
+                      <span class="row-title">{{ b.text }}</span>
+                      <span class="time">{{ instant(b.createdAt) }}</span>
+                    </span>
                     @if (!b.read) {
-                      <span class="chip" data-kind="new">{{ texts.new }}</span>
+                      <button type="button" class="button button-small button-secondary" (click)="mark(b)">
+                        {{ texts.markRead }}
+                      </button>
                     }
-                    <span class="row-title">{{ b.text }}</span>
-                    <span class="time">{{ instant(b.createdAt) }}</span>
-                  </span>
-                  <app-icon name="chevron-right" [size]="20" />
-                </a>
-              } @else {
-                <div class="row entry">
-                  <span class="text">
-                    @if (!b.read) {
-                      <span class="chip" data-kind="new">{{ texts.new }}</span>
-                    }
-                    <span class="row-title">{{ b.text }}</span>
-                    <span class="time">{{ instant(b.createdAt) }}</span>
-                  </span>
-                  @if (!b.read) {
-                    <button type="button" class="button button-small button-secondary" (click)="mark(b)">
-                      {{ texts.markRead }}
-                    </button>
-                  }
-                </div>
-              }
-            </li>
-          }
-        </ul>
-      }
-    </section>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
   `,
   styleUrl: './notifications.css',
 })
@@ -92,14 +97,22 @@ export class Notifications implements OnInit {
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Loading the list failed: shown instead of the list, never with «Keine Benachrichtigungen.» */
+  protected readonly loadError = signal<string | null>(null);
   protected readonly feedback = signal('');
   protected readonly unreadOnes = computed(() => this.list().filter((b) => !b.read).length);
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.loadError.set(null);
+    this.loading.set(true);
     try {
       this.list.set(await this.service.all());
     } catch (e) {
-      this.error.set(errorText(e));
+      this.loadError.set(errorText(e));
     } finally {
       this.loading.set(false);
     }

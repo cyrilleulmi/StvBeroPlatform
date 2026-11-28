@@ -11,6 +11,7 @@ import { yearOf, eventDate, clockTime, periodText } from '../../core/time';
 import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
 import { Icon } from '../../core/icon';
+import { LoadError } from '../../core/load-error';
 import { Scoreboard } from '../../core/scoreboard';
 import { SuStatusNotice } from '../../core/su-status-notice';
 import { TEXTS } from '../../core/texts';
@@ -24,7 +25,7 @@ import { startEvents } from './start-events';
 @Component({
   selector: 'app-start',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, MyResponse, SuStatusNotice, Scoreboard, PinnedChip, PreTrainingDisplay, EventMarkers],
+  imports: [RouterLink, Icon, LoadError, MyResponse, SuStatusNotice, Scoreboard, PinnedChip, PreTrainingDisplay, EventMarkers],
   templateUrl: './start.html',
   styleUrl: './start.css',
 })
@@ -61,8 +62,14 @@ export class Start implements OnInit {
     return TEXTS.start.week.later(eventDate(`${week.monday}T12:00:00Z`, this.year()).slice(3));
   });
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     void this.loadEvents();
+    void this.loadTiles();
+  }
+
+  protected async loadTiles(): Promise<void> {
+    this.error.set(null);
+    this.loading.set(true);
     try {
       this.tiles.set(await firstValueFrom(this.http.get<Tile[]>('/api/tiles')));
     } catch (e) {
@@ -107,13 +114,14 @@ export class Start implements OnInit {
     try {
       const updated = await firstValueFrom(this.http.get<EventSummary>(`/api/events/${id}`));
       this.events.update((list) => list.map((t) => (t.id === id ? updated : t)));
-      this.eventError.set(null);
-    } catch (e) {
-      this.eventError.set(errorText(e));
+    } catch {
+      // The response is saved; the card keeps its counters until the next load instead of the list going away.
     }
   }
 
-  private async loadEvents(): Promise<void> {
+  protected async loadEvents(): Promise<void> {
+    this.eventError.set(null);
+    this.eventLoading.set(true);
     try {
       this.events.set(await firstValueFrom(this.http.get<EventSummary[]>('/api/events')));
     } catch (e) {

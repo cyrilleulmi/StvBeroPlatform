@@ -16,6 +16,7 @@ import type { Season, NewSeason, SeasonInput } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
 import { ConfirmDialog } from '../../core/confirm-dialog';
 import { fieldErrorsOf, errorText } from '../../core/error-text';
+import { LoadError } from '../../core/load-error';
 import { FEATURES } from '../../core/features';
 import { date, seasonStatus } from '../../core/format';
 import { TEXTS } from '../../core/texts';
@@ -37,7 +38,7 @@ function shiftDate(iso: string, days: number, years = 0): string {
 @Component({
   selector: 'app-seasons',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ConfirmDialog],
+  imports: [RouterLink, ConfirmDialog, LoadError],
   templateUrl: './seasons.html',
   styleUrl: '../page.css',
   styles: `
@@ -103,6 +104,8 @@ export class Seasons implements OnInit {
   protected readonly runningAction = signal<string | null>(null);
   protected readonly saving = computed(() => this.runningAction() !== null);
   protected readonly error = signal<string | null>(null);
+  /** The error is about loading the list: «Nochmals versuchen» loads it again (E-172). */
+  protected readonly loadFailed = signal(false);
   protected readonly success = signal<string | null>(null);
   protected readonly fieldErrors = signal<Record<string, string>>({});
 
@@ -134,8 +137,14 @@ export class Seasons implements OnInit {
     this.newSeason.update((n) => ({ ...n, [field]: value }));
   }
 
+  protected retryLoad(): void {
+    this.error.set(null);
+    void this.load(this.seasons().length === 0);
+  }
+
   private async load(suggestion: boolean): Promise<void> {
     this.loading.set(true);
+    this.loadFailed.set(false);
     try {
       const seasons = await firstValueFrom(this.http.get<Season[]>('/api/seasons'));
       this.seasons.set(seasons);
@@ -144,6 +153,7 @@ export class Seasons implements OnInit {
       }
     } catch (e) {
       this.error.set(errorText(e));
+      this.loadFailed.set(true);
     } finally {
       this.loading.set(false);
     }

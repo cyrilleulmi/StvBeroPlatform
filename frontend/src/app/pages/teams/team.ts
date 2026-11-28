@@ -15,6 +15,7 @@ import type { PersonSummary, Season, TeamDetail, WarningMinimums } from '../../a
 import { AuthService } from '../../core/auth.service';
 import { errorStatus, errorText, fieldErrorsOf } from '../../core/error-text';
 import { teamRoleText, name } from '../../core/format';
+import { LoadError } from '../../core/load-error';
 import { TEXTS } from '../../core/texts';
 
 /**
@@ -24,7 +25,7 @@ import { TEXTS } from '../../core/texts';
 @Component({
   selector: 'app-team',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, LoadError],
   template: `
     <div class="header">
       <a class="back" routerLink="/teams">{{ texts.teams.allTeams }}</a>
@@ -41,7 +42,11 @@ import { TEXTS } from '../../core/texts';
       }
     }
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      <app-load-error
+        [message]="message"
+        [retryable]="message !== texts.teams.notFound"
+        (retry)="load(teamId(), season())"
+      />
     }
     <div class="sections" [attr.aria-busy]="loading() ? 'true' : null">
       @if (loading()) {
@@ -361,7 +366,7 @@ export class Team {
     });
   }
 
-  private async load(teamId: string, seasonId: string | undefined): Promise<void> {
+  protected async load(teamId: string, seasonId: string | undefined): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     this.team.set(null);

@@ -12,7 +12,11 @@
     <p class="message-success" role="status">{{ message }}</p>
   }
   @if (error(); as message) {
-    <p class="message-error" role="alert">{{ message }}</p>
+    @if (loadFailed()) {
+      <app-load-error [message]="message" (retry)="retryLoad()" />
+    } @else {
+      <p class="message-error" role="alert">{{ message }}</p>
+    }
   }
 
   <section class="card" aria-labelledby="seasons-list" [attr.aria-busy]="loading() ? 'true' : null">
