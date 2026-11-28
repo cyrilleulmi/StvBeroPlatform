@@ -73,6 +73,9 @@ public class SuSync {
     @Inject
     BackendClock clock;
 
+    @Inject
+    jakarta.enterprise.inject.Instance<ch.stvbero.platform.attendance.event.MatchDayTravel> travel;
+
     // ------------------------------------------------------------------ Sync
 
     /** Triggers the sync by hand (coach, admin; E-84). */
@@ -131,6 +134,16 @@ public class SuSync {
             link.lastSyncError = null;
         }
         return result;
+    }
+
+    /**
+     * After the daily sync has been committed: the stored automatic departure of the match days it changed follows
+     * their matches (TML-09), e.g. for the calendar; lists and time bars follow at once. Never fails.
+     */
+    public void refreshDepartures(SyncResultDto result) {
+        if (travel.isResolvable()) {
+            result.affectedEvents().forEach(id -> travel.get().autoDeparture(id));
+        }
     }
 
     /** IDs of the linked teams of the current season, for the daily run. */
