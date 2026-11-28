@@ -109,9 +109,16 @@ public class SuSync {
         List<SuMatch> delivered = new ArrayList<>();
         // Which name the own team has in the matches of each link (it can differ per link)
         Map<Integer, String> ownTeams = new HashMap<>();
+        // How many matches each link delivered, to recognise an empty answer next time (SUH-09)
+        Map<UUID, Integer> perLink = new HashMap<>();
         try {
             for (SuLink link : links) {
                 List<SuMatch> matches = source.matches(link.suTeamId, season.startDate.getYear());
+                if (matches.isEmpty() && SuMatchDays.deliveredBefore(link, links.size(), team, season)) {
+                    // An empty answer where there were matches: not every match cancelled at once
+                    throw new SuUnavailable("Unexpected response from swiss unihockey: no matches at all");
+                }
+                perLink.put(link.id, matches.size());
                 String own = SyncRules.ownTeam(matches, team.nameIn(season));
                 for (SuMatch match : matches) {
                     if (!ownTeams.containsKey(match.suMatchId())) {
@@ -119,10 +126,6 @@ public class SuSync {
                         delivered.add(match);
                     }
                 }
-            }
-            // No match at all while the team still has imported ones: an empty answer, not every match cancelled
-            if (delivered.isEmpty() && stillDelivered(team, season) > 0) {
-                throw new SuUnavailable("Unexpected response from swiss unihockey: no matches at all");
             }
         } catch (SuUnavailable e) {
             LOG.warnf("swiss unihockey sync for team %s failed: %s", team.id, e.getMessage());
@@ -136,6 +139,7 @@ public class SuSync {
             link.lastSyncAt = now;
             link.lastSyncOk = true;
             link.lastSyncError = null;
+            link.lastSyncMatches = perLink.get(link.id);
         }
         return result;
     }
@@ -303,6 +307,11 @@ public class SuSync {
             // Matches came back to a match day that had been left empty (E-142)
             matchDay.suMatchesMovedTo = null;
         }
+        // A changed match duration of the team moves the end of the other upcoming match days too (TML-02)
+        new LinkedHashSet<>(matchDays.values()).stream()
+                .filter(matchDay -> !toRecalculate.contains(matchDay) && matchDay.status == EventStatus.PLANNED
+                        && !matchDay.isOver(now))
+                .forEach(matchDay -> SuMatchDays.followDuration(matchDay, matchDuration));
         // A planned match day left without matches says where they went (E-142)
         counts.emptied.forEach((matchDay, target) -> {
             if (matchDay.status == EventStatus.PLANNED && !matchDay.isOver(now)) {
@@ -339,16 +348,6 @@ public class SuSync {
                 team.id, counts.created, counts.changed, counts.missing, counts.unchanged);
         return new SyncResultDto(counts.created, counts.changed, counts.missing, counts.unchanged,
                 List.copyOf(counts.affected));
-    }
-
-    /** Imported matches of the team in the season that swiss unihockey delivered last time (SUH-09). */
-    private long stillDelivered(Team team, Season season) {
-        return em.createQuery("""
-                        select count(s) from Match s join s.event t join t.teams tm
-                        where s.source = :source and t.season.id = :season and tm.id = :team and s.missingAtSu = false""",
-                        Long.class)
-                .setParameter("source", MatchSource.SWISS_UNIHOCKEY).setParameter("season", season.id)
-                .setParameter("team", team.id).getSingleResult();
     }
 
     /** Delivered match IDs that are not ours but already belong to a match day of another team. */

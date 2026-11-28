@@ -4,7 +4,9 @@ import ch.stvbero.platform.attendance.event.Event;
 import ch.stvbero.platform.attendance.event.EventType;
 import ch.stvbero.platform.attendance.event.Location;
 import ch.stvbero.platform.attendance.event.Match;
+import ch.stvbero.platform.attendance.event.MatchSource;
 import ch.stvbero.platform.core.season.Season;
+import ch.stvbero.platform.core.team.SuLink;
 import ch.stvbero.platform.core.team.Team;
 
 import java.time.Duration;
@@ -17,7 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Imported match days of the sync: creating them, their key of day and hall, moving matches (SUH-04 to SUH-07). */
+/** Imported match days of the sync: creating them, their key of day and hall, moving matches (SUH-04 to SUH-09). */
 final class SuMatchDays {
 
     private SuMatchDays() {
@@ -142,5 +144,37 @@ final class SuMatchDays {
         location.latitude = suMatch.latitude();
         location.longitude = suMatch.longitude();
         matchDay.location = location;
+    }
+
+    /**
+     * End of an imported match day after the match duration of the team changed (TML-02): the last delivered start
+     * plus the duration. Only while its start is still the one of the first match, i.e. nobody moved it by hand.
+     */
+    static void followDuration(Event matchDay, Duration matchDuration) {
+        List<java.time.Instant> times = Match.of(matchDay.id).stream().filter(m -> !m.missingAtSu)
+                .map(m -> m.startTime).toList();
+        if (times.isEmpty()) {
+            return;
+        }
+        SyncRules.Period period = SyncRules.period(times, matchDuration);
+        if (period.start().equals(matchDay.start)) {
+            matchDay.end = period.end();
+        }
+    }
+
+    /**
+     * The link delivered matches at its last sync (SUH-09). Not counted yet (before V33): for a single link, the
+     * team still has imported matches that swiss unihockey delivered.
+     */
+    static boolean deliveredBefore(SuLink link, int links, Team team, Season season) {
+        if (link.lastSyncMatches != null) {
+            return link.lastSyncMatches > 0;
+        }
+        return links == 1 && Match.getEntityManager().createQuery("""
+                        select count(s) from Match s join s.event t join t.teams tm
+                        where s.source = :source and t.season.id = :season and tm.id = :team and s.missingAtSu = false""",
+                        Long.class)
+                .setParameter("source", MatchSource.SWISS_UNIHOCKEY).setParameter("season", season.id)
+                .setParameter("team", team.id).getSingleResult() > 0;
     }
 }

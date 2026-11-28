@@ -418,6 +418,17 @@ class SwissUnihockeyTest {
     }
 
     @Test
+    void tml02AChangedMatchDurationMovesTheEndAtTheNextSync() {
+        String alex = login("alex");
+        given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"matchDurationMinutes\":60,\"arrivalLeadMinutes\":70,\"meetingPoint\":null}")
+                .put("/api/teams/" + TEAM_1 + "/match-day-settings").then().statusCode(200);
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[" + MATCH_01_SU + "," + match02("11:45") + "]}");
+        sync(alex, TEAM_1).statusCode(200).body("changed", equalTo(0));
+        assertEquals("2026-11-22T12:45:00+01:00", event(T04).getString("end"));
+    }
+
+    @Test
     void suh09AnAnswerWithoutAnyMatchChangesNothing() {
         JsonPath before = event(T04);
         presetSimulator("{\"suTeamId\":900001,\"matches\":[]}");

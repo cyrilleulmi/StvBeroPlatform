@@ -160,6 +160,22 @@ class SuLinksTest {
     }
 
     @Test
+    void suh11RemovingTheFirstLinkShowsTheLeagueOfTheNextOneRightAway() {
+        String petra = login("petra");
+        presetSimulator("""
+                {"suTeamId":900003,"matches":[],"league":{"league":"Junioren B Cup","group":"Gruppe 1",
+                 "table":[{"rank":1,"suTeamId":900003,"team":"Team 1 Cup","matches":0,"wins":0,"draws":0,"losses":0,
+                           "goalsFor":0,"goalsAgainst":0,"points":0}],"matches":[]}}""");
+        link(petra, TEAM_1, 900003).statusCode(201);
+        given().cookie("stv_session", petra).get("/api/teams/" + TEAM_1 + "/league").then().statusCode(200)
+                .body("league", equalTo("Herren Kleinfeld 3. Liga"));
+        given().cookie("stv_session", petra).delete("/api/teams/" + TEAM_1 + "/swiss-unihockey/links/" + LINK_1)
+                .then().statusCode(204);
+        given().cookie("stv_session", petra).get("/api/teams/" + TEAM_1 + "/league").then().statusCode(200)
+                .body("league", equalTo("Junioren B Cup"));
+    }
+
+    @Test
     void suh11WithoutAnyLinkLeftUpcomingImportedMatchesAreMarkedMissing() {
         String petra = login("petra");
         given().cookie("stv_session", petra).delete("/api/teams/" + TEAM_1 + "/swiss-unihockey/links/" + LINK_1)

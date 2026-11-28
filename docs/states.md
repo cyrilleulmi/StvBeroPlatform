@@ -307,7 +307,7 @@ stateDiagram-v2
 - After every sync the links remember when it ran and whether it worked (SUH-13).
 - A match «nicht mehr vorhanden» (no longer available) stays until the coach removes it: in `/termine/:id/bearbeiten` with «Spiel <n> entfernen» and «Änderungen speichern» (`DELETE /api/events/{eventId}/matches/{matchId}`). Imported matches that swiss unihockey still delivers cannot be removed (SUH-06, #44).
 - The sync only overwrites the result if swiss unihockey delivers one; a manually entered result stays otherwise (O-47).
-- If swiss unihockey cannot be reached or delivers something unexpected, nothing changes. An answer without any match while the team still has matches swiss unihockey delivered counts as unexpected, so that a broken answer never marks every match «nicht mehr vorhanden»; a team that really has no matches any more is unlinked by the coach. The manual sync reports it (502, rule SUH-09) and the link shows the failed attempt (SUH-13), the daily run (04:30) tries again the next day; a failing team does not hold up the others (SUH-09).
+- If swiss unihockey cannot be reached or delivers something unexpected, nothing changes. A link that delivered matches at its last sync (`su_link.last_sync_matches`) and now delivers none gave an unexpected answer, so that a broken answer never marks every match «nicht mehr vorhanden»; a team that really has no matches any more is unlinked by the coach. The manual sync reports it (502, rule SUH-09) and the link shows the failed attempt (SUH-13), the daily run (04:30) tries again the next day; a failing team does not hold up the others (SUH-09).
 - The current season is synced. A team without a link or outside the current season: 409.
 
 ## Notification
