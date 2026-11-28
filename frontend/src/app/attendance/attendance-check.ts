@@ -36,6 +36,20 @@ export function attendanceKey(status: AttendanceStatus): string {
 }
 
 /**
+ * What saving sends: every player whose choice differs from what is stored, so that two coaches correcting
+ * different players do not overwrite each other (PRS-04, E-154). Nothing stored yet: everyone.
+ */
+export function changedEntries(
+  persons: string[],
+  choices: Record<string, AttendanceStatus>,
+  saved: Record<string, AttendanceStatus>,
+): AttendanceInput['entries'] {
+  return persons
+    .filter((id) => choices[id] !== saved[id])
+    .map((id) => ({ personId: id, status: choices[id] }));
+}
+
+/**
  * Attendance check of an event (`/termine/:eventId/praesenz`, coaches and admins only): all players
  * of the involved teams by line with their response, each marked «anwesend», «abwesend» or
  * «entschuldigt». The preselection comes from the response; nothing is saved until «Präsenz
@@ -279,13 +293,12 @@ export class AttendanceCheckPage implements KeepsUnsavedChanges {
     this.message.set(null);
   }
 
-  /** Save all players at once (PRS-03, PRS-04). */
+  /** Save at once (PRS-03); once recorded, only what this coach changed (PRS-04, E-154). */
   protected async save(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
     if (this.saving()) return;
-    const c = this.choices();
     const body: AttendanceInput = {
-      entries: this.persons().map((id) => ({ personId: id, status: c[id] })),
+      entries: changedEntries(this.persons(), this.choices(), this.saved()),
     };
     this.saving.set(true);
     this.message.set(null);
@@ -305,12 +318,19 @@ export class AttendanceCheckPage implements KeepsUnsavedChanges {
 
   private apply(a: Attendance): void {
     const values: Record<string, AttendanceStatus> = {};
+    // Only what is stored counts as saved: a player added to the team later still has her preselection
+    const stored: Record<string, AttendanceStatus> = {};
     a.teams.forEach((b) =>
-      b.groups.forEach((g) => g.entries.forEach((e) => (values[e.person.id] = e.status))),
+      b.groups.forEach((g) =>
+        g.entries.forEach((e) => {
+          values[e.person.id] = e.status;
+          if (e.recorded) stored[e.person.id] = e.status;
+        }),
+      ),
     );
     this.attendance.set(a);
     this.choices.set({ ...values });
-    this.saved.set(a.recorded ? { ...values } : {});
+    this.saved.set(a.recorded ? stored : {});
   }
 
   private async load(id: string): Promise<void> {
