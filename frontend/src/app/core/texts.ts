@@ -1593,6 +1593,10 @@ export const TEXTS = {
       `${name} ist jetzt ${teamRole} in ${team}.`,
     teamRoleChanged: (name: string, teamRole: string) => `${name} ist jetzt ${teamRole}.`,
     remove: (name: string) => `${name} entfernen`,
+    removeTitle: (name: string) => `${name} aus dem Team nehmen?`,
+    removeText: (name: string, team: string) =>
+      `${name} ist dann nicht mehr in ${team} und sieht die Termine des Teams nicht mehr. Ihre Antworten bleiben. Nimmst du sie in dieser Saison wieder auf, ist sie wieder in ihrer Linie.`,
+    removeConfirm: 'Aus dem Team nehmen',
     removed: (name: string) => `${name} ist nicht mehr im Team.`,
     allTeams: 'Alle Teams',
     viewTeam: 'Team ansehen',

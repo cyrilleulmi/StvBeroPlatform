@@ -156,6 +156,8 @@ test('F-12 K5: Alex (admin) still has every delete action', async ({ page }) => 
   await expect(page.getByTestId('swiss-unihockey')).toBeVisible();
   await page.goto(`/verwaltung/teams/${TEAM_1}`);
   await page.getByRole('button', { name: 'Anna Muster entfernen' }).click();
+  await expect(page.getByTestId('member-remove-dialog')).toContainText('Anna Muster aus dem Team nehmen?');
+  await page.getByTestId('member-remove-dialog-confirm').click();
   await expect(page.getByRole('status')).toHaveText('Anna Muster ist nicht mehr im Team.');
   await page.goto(`/verwaltung/personen/${ANNA}`);
   await expect(page.getByRole('checkbox', { name: /Admin/ })).toBeVisible();

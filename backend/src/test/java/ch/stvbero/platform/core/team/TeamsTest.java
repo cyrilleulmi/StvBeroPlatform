@@ -17,6 +17,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 /** F-01: teams and team memberships (PTF-03, PTF-04, PTF-07, PTF-12, SAI-02, RR-04, RR-07). */
@@ -137,6 +138,24 @@ class TeamsTest {
         given().cookie("stv_session", alex).delete("/api/teams/" + TEAM_1 + "/members/" + ANNA).then().statusCode(204);
         given().cookie("stv_session", alex).delete("/api/teams/" + TEAM_1 + "/members/" + ANNA).then().statusCode(404);
         given().cookie("stv_session", login("anna")).get("/api/teams").then().statusCode(200).body("", empty());
+    }
+
+    @Test
+    void e131BackInTheTeamKeepsHerLine() {
+        String line = given().cookie("stv_session", alex).contentType(ContentType.JSON).body("{\"teamRole\":\"PLAYER\"}")
+                .put("/api/teams/" + TEAM_1 + "/members/" + ANNA).then().statusCode(200).extract().path("groupId");
+        assertThat(line, notNullValue());
+
+        given().cookie("stv_session", alex).delete("/api/teams/" + TEAM_1 + "/members/" + ANNA).then().statusCode(204);
+        given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"personId\":\"" + ANNA + "\",\"teamRole\":\"PLAYER\"}")
+                .post("/api/teams/" + TEAM_1 + "/members").then().statusCode(201).body("groupId", equalTo(line));
+
+        // Coach for a while and a player again: the line comes back (LIN-10)
+        given().cookie("stv_session", alex).contentType(ContentType.JSON).body("{\"teamRole\":\"COACH\"}")
+                .put("/api/teams/" + TEAM_1 + "/members/" + ANNA).then().statusCode(200).body("groupId", nullValue());
+        given().cookie("stv_session", alex).contentType(ContentType.JSON).body("{\"teamRole\":\"PLAYER\"}")
+                .put("/api/teams/" + TEAM_1 + "/members/" + ANNA).then().statusCode(200).body("groupId", equalTo(line));
     }
 
     @Test

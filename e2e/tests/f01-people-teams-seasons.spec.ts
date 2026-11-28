@@ -104,6 +104,8 @@ test('F-01 K3 PTF-04: Add a person with a team role to the team, second addition
   await expect(page.getByRole('status')).toHaveText('Tina Bucher ist jetzt Coach.');
   await expect(page.getByRole('list', { name: 'Coaches' }).getByTestId(`member-${TINA}`)).toBeVisible();
   await page.getByRole('button', { name: 'Tina Bucher entfernen' }).click();
+  await expect(page.getByTestId('member-remove-dialog')).toContainText('Tina Bucher aus dem Team nehmen?');
+  await page.getByTestId('member-remove-dialog-confirm').click();
   await expect(page.getByRole('status')).toHaveText('Tina Bucher ist nicht mehr im Team.');
   await expect(page.getByTestId(`member-${TINA}`)).toHaveCount(0);
 });

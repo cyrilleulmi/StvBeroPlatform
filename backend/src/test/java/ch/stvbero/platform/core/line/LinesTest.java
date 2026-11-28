@@ -200,9 +200,10 @@ class LinesTest {
                 .body("groupId", nullValue());
         given().cookie("stv_session", alex).contentType(ContentType.JSON).body("{\"teamRole\":\"PLAYER\"}")
                 .put("/api/teams/" + TEAM_1 + "/members/" + ANNA).then().statusCode(200);
+        // A player again: back in her line (E-131)
         given().cookie("stv_session", petra).get("/api/teams/" + TEAM_1 + "/groups").then()
-                .body("groups[0].players.firstName", contains("Mia", "Lea"))
-                .body("noLine.firstName", containsInAnyOrder("Kim", "Anna"));
+                .body("groups[0].players.firstName", containsInAnyOrder("Anna", "Mia", "Lea"))
+                .body("noLine.firstName", contains("Kim"));
     }
 
     @Test

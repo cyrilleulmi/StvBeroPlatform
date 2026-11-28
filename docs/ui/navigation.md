@@ -182,7 +182,7 @@ Fixed test IDs that tests rely on. Scheme and rules: [testability.md](../testabi
 | `team-players` | Section «Spielerinnen» (`/teams/:id`, `/verwaltung/teams/:id`) |
 | `team-person-<personId>` | Person in `/teams/:id` |
 | `team-warning-minimums` | Section «Warnungen» with the minimums in `/teams/:id` (coaches and admins, current season, F-16) |
-| `member-<personId>` | Person in `/verwaltung/teams/:id` (`li` with the name as `aria-label`; one row: name, «Funktion von <Name>», icon button «<Name> entfernen», E-110) |
+| `member-<personId>` | Person in `/verwaltung/teams/:id` (`li` with the name as `aria-label`; one row: name, «Funktion von <Name>», icon button «<Name> entfernen», E-110; it asks in the dialog `member-remove-dialog` «<Name> aus dem Team nehmen?», button `member-remove-dialog-confirm` «Aus dem Team nehmen», E-131) |
 | `team-areas`, `team-area-members`, `team-area-events`, `team-area-settings` | Navigation «Bereich» in `/verwaltung/teams/:id` and its links (`aria-current="page"` on the current area, E-110) |
 | `team-rework-link` | Row «Termine überarbeiten» in the area «Termine» of `/verwaltung/teams/:id` (E-110) |
 | `manage-season` | Subtitle «Saison …» in `/verwaltung` (E-110) |
