@@ -105,7 +105,7 @@ export class PersonDuplicates {
   readonly matches = input.required<Person[]>();
   readonly busy = input(false);
   /** Text of the button per match, e.g. «Diese nehmen». */
-  readonly useText = input(TEXTS.personDuplicates.take);
+  readonly useText = input<string>(TEXTS.personDuplicates.take);
   readonly useLabel = input<(person: string) => string>(TEXTS.personDuplicates.takeLabel);
   readonly take = output<Person>();
   readonly createAnyway = output<void>();
