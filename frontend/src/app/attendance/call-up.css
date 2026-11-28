@@ -132,3 +132,25 @@
   justify-content: space-between;
   gap: 2px 12px;
 }
+
+/* E-152: changes to a published call-up wait for «Änderungen speichern und mitteilen» */
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.save-bar p {
+  margin: 0;
+  flex-basis: 100%;
+}
+
+.person[data-changed='true'] .person-name {
+  font-weight: 700;
+}

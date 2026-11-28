@@ -210,6 +210,37 @@ test('F-05 K5 S9 AUF-23 AUF-24: Publish with confirmation, then players see thei
   await expect(page.getByTestId('my-call-up')).toHaveText('nicht aufgeboten');
 });
 
+test('E-152 AUF-27: Changes to a published call-up are saved together after a confirmation', async ({ page }) => {
+  await login(page, 'petra');
+  expect((await page.request.post(`/api/events/${T04}/call-up/publish`)).status()).toBe(200);
+  await page.goto(`/termine/${T04}/aufgebot`);
+  await entry(page, NINA).getByRole('checkbox', { name: 'Nina Roth' }).check();
+  await entry(page, LEA).getByRole('checkbox', { name: 'Lea Graf' }).uncheck();
+  await expect(page.getByTestId('call-up-unsaved')).toHaveText('2 Änderungen sind noch nicht gespeichert.');
+  await expect(entry(page, NINA)).toHaveAttribute('data-changed', 'true');
+  await expect(page.getByTestId('call-up-count')).toHaveText('5 aufgeboten');
+
+  // Leaving asks first
+  await page.getByRole('link', { name: 'Zum Termin' }).click();
+  const leave = page.getByRole('dialog', { name: 'Seite verlassen?' });
+  await leave.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(page).toHaveURL(`/termine/${T04}/aufgebot`);
+
+  await page.getByTestId('call-up-save').click();
+  const dialog = page.getByRole('dialog', { name: 'Änderungen mitteilen?' });
+  await expect(dialog).toContainText('Neu aufgeboten: Nina Roth. Nicht mehr aufgeboten: Lea Graf.');
+  await checkAccessibility(page);
+  await dialog.getByRole('button', { name: 'Speichern und mitteilen' }).click();
+  await expect(page.getByRole('status')).toHaveText('Die Änderungen sind gespeichert und mitgeteilt.');
+  await expect(page.getByTestId('call-up-changes')).toHaveCount(0);
+
+  await page.reload();
+  await expect(entry(page, NINA).getByRole('checkbox')).toBeChecked();
+  await expect(entry(page, LEA).getByRole('checkbox')).not.toBeChecked();
+  await page.getByRole('link', { name: 'Zum Termin' }).click();
+  await expect(page).toHaveURL(`/termine/${T04}`);
+});
+
 test('F-05 K5 AUF-23: Nothing can be published without a selection', async ({ page }) => {
   await login(page, 'petra');
   const response = await page.request.put(`/api/events/${T04}/call-up`, { data: { personIds: [] } });

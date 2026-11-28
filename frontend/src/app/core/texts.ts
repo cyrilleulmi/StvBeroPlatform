@@ -737,6 +737,28 @@ export const TEXTS = {
     matchDayOnly: 'Nur ein Spieltag hat ein Aufgebot.',
     notEditable:
       'Der Spieltag ist abgesagt oder vorbei. Das Aufgebot lässt sich nicht mehr ändern.',
+    /** Published call-up, changes saved together (E-152) */
+    selectionHintTogether:
+      'Alle Spielerinnen des Teams, nach Linien. Du kannst auch Spielerinnen aufbieten, die «vielleicht» oder noch nicht geantwortet haben. Deine Änderungen gelten erst, wenn du sie speicherst.',
+    pendingMark: 'nicht gespeichert',
+    publishedNoticeTogether:
+      'Die Spielerinnen sehen, ob sie aufgeboten sind. Wen du neu aufbietest oder streichst, erfährt es, sobald du die Änderungen speicherst.',
+    unsaved: (n: number) =>
+      n === 1 ? '1 Änderung ist noch nicht gespeichert.' : `${n} Änderungen sind noch nicht gespeichert.`,
+    saveChanges: 'Änderungen speichern und mitteilen',
+    discard: 'Verwerfen',
+    saveTitle: 'Änderungen mitteilen?',
+    saveText: (added: string[], removed: string[]) =>
+      [
+        added.length ? `Neu aufgeboten: ${added.join(', ')}.` : '',
+        removed.length ? `Nicht mehr aufgeboten: ${removed.join(', ')}.` : '',
+        'Sie erhalten eine Benachrichtigung.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    saveConfirm: 'Speichern und mitteilen',
+    changesSaved: 'Die Änderungen sind gespeichert und mitgeteilt.',
+    discarded: 'Die Änderungen sind verworfen.',
   },
   attendanceCheck: {
     title: 'Präsenz erfassen',

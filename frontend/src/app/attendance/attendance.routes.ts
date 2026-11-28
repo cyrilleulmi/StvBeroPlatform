@@ -29,6 +29,7 @@ export const ATTENDANCE_ROUTES: Routes = [
     path: ':eventId/aufgebot',
     title: title('Aufgebot'),
     loadComponent: () => import('./call-up').then((m) => m.CallUpPage),
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: ':eventId/praesenz',

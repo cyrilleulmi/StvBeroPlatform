@@ -142,11 +142,11 @@ stateDiagram-v2
 | Rule | Reference |
 |---|---|
 | Coaches of the team and admins may view, select and publish, otherwise 403. An event that is not a match day has no call-up (409, rule AUF-02). | RR-03, AUF-02 |
-| Saving replaces the whole selection. Only players of the team, no coaches and nobody from outside: 422 with rule AUF-28. Empty selection in a draft: back to NONE. | AUF-22, AUF-28 |
+| A change adds and removes only the players it names (`POST …/call-up/change`, E-151); `PUT` replaces the whole selection. Only players of the team, no coaches and nobody from outside: 422 with rule AUF-28. Empty selection in a draft: back to NONE. | AUF-22, AUF-28 |
 | Only a draft with at least one player can be published, and only once (otherwise 409, rule AUF-23). After that it stays published, even if the coach changes the selection (assumption O-46). | AUF-23 |
 | Before publication, people without coach permission see `callUpStatus: NONE` and `myCallUp: NO_CALL_UP_YET` (assumption O-45). `myCallUp` exists only for players of the team. | AUF-23, AUF-24 |
 | Cancelled or past match day: selecting and publishing give 409 (TER-06), viewing works. Concurrent changes never give 500. | TER-06 |
-| Publishing notifies all players of the team, each with «aufgeboten» or «nicht aufgeboten» (BEN-03). A later change notifies only those who are added or removed (BEN-05). Changes in a draft notify nobody. | AUF-24, AUF-27 |
+| Publishing notifies all players of the team, each with «aufgeboten» or «nicht aufgeboten» (BEN-03). A later change notifies only those who are added or removed (BEN-05). Changes in a draft notify nobody. In the app the changes to a published call-up wait on the page until «Änderungen speichern und mitteilen» (E-152, switch `callUpSaveTogether`). | AUF-24, AUF-27 |
 
 ## Attendance check of an event
 
