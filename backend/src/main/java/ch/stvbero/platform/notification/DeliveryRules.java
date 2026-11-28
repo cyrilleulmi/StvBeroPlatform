@@ -28,7 +28,8 @@ public final class DeliveryRules {
     /** Name of the app in e-mails and pushes. */
     public static final String APP_NAME = "STV Bero";
 
-    static final String PROFILE_PATH = "/profil";
+    /** The footer leads straight to the notification settings (BEN-18). */
+    static final String PROFILE_PATH = "/profil/benachrichtigungen";
 
     private static final String[] WEEKDAYS = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.");

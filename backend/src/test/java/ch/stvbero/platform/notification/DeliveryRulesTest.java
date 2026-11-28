@@ -112,7 +112,7 @@ class DeliveryRulesTest {
 
                 --\s
                 STV Bero
-                Du bekommst diese E-Mail, weil E-Mails in deinem Profil eingeschaltet sind. Ausschalten kannst du sie im Profil unter «Benachrichtigungen»: https://app.example.ch/profil
+                Du bekommst diese E-Mail, weil E-Mails in deinem Profil eingeschaltet sind. Ausschalten kannst du sie im Profil unter «Benachrichtigungen»: https://app.example.ch/profil/benachrichtigungen
                 """, email.text());
         String html = email.html();
         assertTrue(html.contains("<html lang=\"de-CH\">"), html);
@@ -121,7 +121,7 @@ class DeliveryRulesTest {
         assertTrue(html.contains("<p style=\"margin:0 0 24px;font-size:17px;line-height:1.5;\">Training Di 24.11. ist abgesagt: Halle besetzt</p>"), html);
         assertTrue(html.contains("<a href=\"https://app.example.ch/termine/" + EVENT + "\""), html);
         assertTrue(html.contains(">Termin ansehen</a>"), html);
-        assertTrue(html.contains("<a href=\"https://app.example.ch/profil\""), html);
+        assertTrue(html.contains("<a href=\"https://app.example.ch/profil/benachrichtigungen\""), html);
         assertTrue(html.contains("Ausschalten kannst du sie im Profil unter «Benachrichtigungen»"), html);
     }
 
