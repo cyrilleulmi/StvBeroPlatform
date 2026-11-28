@@ -14,9 +14,19 @@ const CALL_UP = {
   status: 'PUBLISHED',
   calledUpCount: 2,
   groups: [
-    { groupId: 'l1', type: 'LINE', name: 'Linie 1', entries: [entry('anna', 'Anna', true), entry('kim', 'Kim', false)] },
+    {
+      groupId: 'l1',
+      type: 'LINE',
+      name: 'Linie 1',
+      entries: [entry('anna', 'Anna', true), entry('kim', 'Kim', false)],
+    },
     // A player in two groups is named once
-    { groupId: 'l2', type: 'LINE', name: 'Linie 2', entries: [entry('lea', 'Lea', true), entry('kim', 'Kim', false)] },
+    {
+      groupId: 'l2',
+      type: 'LINE',
+      name: 'Linie 2',
+      entries: [entry('lea', 'Lea', true), entry('kim', 'Kim', false)],
+    },
   ],
   warnings: [],
 } as unknown as CallUp;

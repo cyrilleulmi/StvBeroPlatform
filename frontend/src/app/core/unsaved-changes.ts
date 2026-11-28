@@ -15,7 +15,10 @@ export interface KeepsUnsavedChanges {
 export const unsavedChangesGuard: CanDeactivateFn<KeepsUnsavedChanges> = (page) => page.canLeave();
 
 /** The question before leaving with unsaved changes, in the dialog of the page. */
-export function askToLeave(dirty: boolean, dialog: ConfirmDialog | undefined): boolean | Promise<boolean> {
+export function askToLeave(
+  dirty: boolean,
+  dialog: ConfirmDialog | undefined,
+): boolean | Promise<boolean> {
   if (!dirty || !dialog) return true;
   const t = TEXTS.unsavedChanges;
   return dialog.decide({ title: t.title, text: t.text, confirm: t.leave });

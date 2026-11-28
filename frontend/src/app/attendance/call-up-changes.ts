@@ -7,7 +7,12 @@ import type { CallUp, PersonSummary } from '../api/types';
 export type PendingCallUp = Readonly<Record<string, boolean>>;
 
 /** The wish for one player; a wish equal to what is stored is no change and drops out. */
-export function withWish(pending: PendingCallUp, personId: string, stored: boolean, wanted: boolean): PendingCallUp {
+export function withWish(
+  pending: PendingCallUp,
+  personId: string,
+  stored: boolean,
+  wanted: boolean,
+): PendingCallUp {
   const next = { ...pending };
   if (wanted === stored) {
     delete next[personId];
@@ -29,7 +34,10 @@ export function changeOf(pending: PendingCallUp): { add: string[]; remove: strin
 }
 
 /** Names of the players to add and to remove, in the order of the selection, each once. */
-export function changedNames(callUp: CallUp, pending: PendingCallUp): { added: string[]; removed: string[] } {
+export function changedNames(
+  callUp: CallUp,
+  pending: PendingCallUp,
+): { added: string[]; removed: string[] } {
   const persons = new Map<string, PersonSummary>();
   callUp.groups.flatMap((g) => g.entries).forEach((e) => persons.set(e.person.id, e.person));
   const added: string[] = [];
