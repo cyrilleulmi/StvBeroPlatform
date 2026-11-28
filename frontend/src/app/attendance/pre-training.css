@@ -277,7 +277,8 @@
   border-radius: 3px;
 }
 
-/* Every match its own pattern, so that the opponents can be told apart (TER-34): filled, stripes, dots, checks */
+/* Every match its own pattern, so that the opponents can be told apart (TER-34). Set 1 «Klassisch» (the default):
+   filled, stripes, dots, checks. The other sets at the end override it (E-126, PROTOTYPE). */
 :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='1'] {
   background: repeating-linear-gradient(45deg, var(--pt) 0 3px, var(--pt-soft) 3px 5px);
   box-shadow: inset 0 0 0 1.5px var(--pt);
@@ -359,4 +360,89 @@
 
 .pc .c-legend {
   font-size: 15px;
+}
+
+/* ---- PROTOTYPE (E-126): four more sets of patterns, `?muster=2` to `?muster=5` ---- */
+
+/* Set 2 «Linien»: the same colour, the lines run in other directions */
+:host([data-patterns='2']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='1'] {
+  background: repeating-linear-gradient(90deg, var(--pt) 0 2px, var(--pt-soft) 2px 5px);
+}
+
+:host([data-patterns='2']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='2'] {
+  background: repeating-linear-gradient(0deg, var(--pt) 0 2px, var(--pt-soft) 2px 5px);
+}
+
+:host([data-patterns='2']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='3'] {
+  background:
+    repeating-linear-gradient(45deg, var(--pt) 0 1.5px, transparent 1.5px 5px),
+    repeating-linear-gradient(-45deg, var(--pt) 0 1.5px, var(--pt-soft) 1.5px 5px);
+}
+
+/* Set 3 «Abstufung»: no pattern, the colour gets lighter from match to match */
+:host([data-patterns='3']) :is(.tb-seg, .c-swatch)[data-kind='match'] {
+  box-shadow: inset 0 0 0 1.5px var(--pt);
+}
+
+:host([data-patterns='3']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='1'] {
+  background: color-mix(in srgb, var(--pt) 62%, var(--surface));
+}
+
+:host([data-patterns='3']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='2'] {
+  background: color-mix(in srgb, var(--pt) 35%, var(--surface));
+}
+
+:host([data-patterns='3']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='3'] {
+  background: color-mix(in srgb, var(--pt) 14%, var(--surface));
+}
+
+/* Set 4 «Trikot»: bold like shirts: filled, half, wide stripes, zigzag */
+:host([data-patterns='4']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='1'] {
+  background: linear-gradient(var(--pt) 0 50%, var(--pt-soft) 50% 100%);
+}
+
+:host([data-patterns='4']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='2'] {
+  background: repeating-linear-gradient(-60deg, var(--pt) 0 4px, var(--pt-soft) 4px 8px);
+}
+
+:host([data-patterns='4']) :is(.tb-seg, .c-swatch)[data-kind='match'][data-pattern='3'] {
+  background:
+    linear-gradient(135deg, var(--pt) 25%, transparent 25%) -3px 0 / 6px 6px,
+    linear-gradient(225deg, var(--pt) 25%, transparent 25%) -3px 0 / 6px 6px,
+    linear-gradient(315deg, var(--pt) 25%, transparent 25%) 0 0 / 6px 6px,
+    linear-gradient(45deg, var(--pt) 25%, transparent 25%) 0 0 / 6px 6px,
+    var(--pt-soft);
+}
+
+/* Set 5 «Nummern»: all filled, each match carries its number, the legend the same number */
+:host([data-patterns='5']) :is(.tb-seg, .c-swatch)[data-kind='match'] {
+  display: grid;
+  place-items: center;
+  background: var(--pt);
+  box-shadow: none;
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+:host([data-patterns='5']) :is(.tb-seg, .c-swatch)[data-kind='match']::after {
+  content: attr(data-number);
+}
+
+:host([data-patterns='5']) .tb-bar {
+  height: 16px;
+}
+
+:host([data-patterns='5']) .c-swatch[data-kind='match'] {
+  width: 15px;
+  height: 15px;
+}
+
+:host([data-patterns='5']) .pc .tb-bar {
+  height: 20px;
+}
+
+:host([data-patterns='5']) .pc .tb-seg[data-kind='match'] {
+  font-size: 13px;
 }

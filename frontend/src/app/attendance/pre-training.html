@@ -28,6 +28,7 @@
           class="tb-seg"
           [attr.data-kind]="s.kind"
           [attr.data-pattern]="s.pattern ?? null"
+          [attr.data-number]="s.number ?? null"
           [style.left.%]="s.from"
           [style.width]="'calc(' + (s.to - s.from) + '% - ' + (s.gap ? 3 : 0) + 'px)'"
         ></span>
@@ -65,7 +66,12 @@
           }
           @for (o of b.opponents; track $index) {
             <span class="c-opponent"
-              ><span class="c-swatch" data-kind="match" [attr.data-pattern]="o.pattern"></span
+              ><span
+                class="c-swatch"
+                data-kind="match"
+                [attr.data-pattern]="o.pattern"
+                [attr.data-number]="o.number"
+              ></span
               >{{ o.name }}</span
             >
           }
@@ -102,7 +108,12 @@
             }
             @for (o of b.opponents; track $index) {
               <span class="c-legend" aria-hidden="true"
-                ><span class="c-swatch" data-kind="match" [attr.data-pattern]="o.pattern"></span
+                ><span
+                  class="c-swatch"
+                  data-kind="match"
+                  [attr.data-pattern]="o.pattern"
+                  [attr.data-number]="o.number"
+                ></span
                 ><strong>{{ o.name }}</strong> <span class="quiet">{{ o.time }}</span></span
               >
             }

@@ -28,6 +28,8 @@ export interface BarSegment {
   gap: boolean;
   /** Matches: which pattern (0 filled, 1 stripes, 2 dots, 3 checks). */
   pattern?: number;
+  /** Matches: 1 for the first, 2 for the second … (pattern set «Nummern»). */
+  number?: number;
 }
 
 /** A time above the bar, at the place where its part begins. */
@@ -46,6 +48,7 @@ export interface BarOpponent {
   time: string;
   home: boolean;
   pattern: number;
+  number: number;
 }
 
 export interface TimeBar {
@@ -118,6 +121,7 @@ function matchDay(
     from: at(Date.parse(s.start)),
     to: at(Date.parse(s.end)),
     pattern: i % PATTERNS,
+    number: i + 1,
   }));
   const iso = (t: number) => new Date(t).toISOString();
   const labels: BarLabel[] = [];
@@ -146,6 +150,7 @@ function matchDay(
       time: clockTime(s.start),
       home: s.home,
       pattern: i % PATTERNS,
+      number: i + 1,
     })),
     departure: departure === null ? null : clockTime(iso(departure)),
     approximateReturn: back === null ? null : clockTime(iso(back)),

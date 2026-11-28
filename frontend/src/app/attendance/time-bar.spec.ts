@@ -57,8 +57,8 @@ describe('timeBar (E-124, E-125)', () => {
     expect(bar?.crowded).toBe(false);
     expect(bar?.labels.map((l) => l.edge)).toEqual(['start', null, null, 'end']);
     expect(bar?.opponents).toEqual([
-      { name: 'UHC Nord', time: '10:00', home: true, pattern: 0 },
-      { name: 'UHC Süd', time: '14:00', home: false, pattern: 1 },
+      { name: 'UHC Nord', time: '10:00', home: true, pattern: 0, number: 1 },
+      { name: 'UHC Süd', time: '14:00', home: false, pattern: 1, number: 2 },
     ]);
     expect(bar?.departure).toBe('08:00');
     expect(bar?.approximateReturn).toBe('18:00');

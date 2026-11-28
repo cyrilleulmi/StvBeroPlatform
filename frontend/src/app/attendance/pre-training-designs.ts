@@ -15,6 +15,11 @@ import { PreTrainingSwitch } from './pre-training-switch';
 
 const PARAM = 'vortraining';
 const STORAGE_KEY = 'stv-pre-training-design';
+const PATTERN_PARAM = 'muster';
+const PATTERN_KEY = 'stv-match-patterns';
+/** PROTOTYPE (E-126): the sets of patterns for the matches of a match day in proposal C. */
+export const PATTERN_SETS = ['1', '2', '3', '4', '5'] as const;
+export type PatternSet = (typeof PATTERN_SETS)[number];
 
 /**
  * PROTOTYPE (E-123, O-79): which of the two remaining proposals shows the pre-training, B «Ablauf» or C «Zeitbalken».
@@ -29,6 +34,8 @@ export class PreTrainingDesigns {
   private readonly injector = inject(EnvironmentInjector);
 
   readonly design = signal<Design>(stored() ?? 'b');
+  /** Which set of patterns tells the matches apart (E-126): `?muster=1` to `?muster=5`, 1 without a choice. */
+  readonly patterns = signal<PatternSet>(storedPatterns() ?? '1');
 
   /** Pre-trainings shown on the page right now; the bar exists while there is one. */
   private shown = 0;
@@ -61,6 +68,15 @@ export class PreTrainingDesigns {
   }
 
   private read(): void {
+    const set = this.router.parseUrl(this.router.url).queryParamMap.get(PATTERN_PARAM);
+    if ((PATTERN_SETS as readonly string[]).includes(set ?? '')) {
+      this.patterns.set(set as PatternSet);
+      try {
+        sessionStorage.setItem(PATTERN_KEY, set as string);
+      } catch {
+        // No storage: the choice lasts as long as the page
+      }
+    }
     const value = this.router.parseUrl(this.router.url).queryParamMap.get(PARAM);
     if (isDesign(value) && value !== this.design()) this.apply(value);
   }
@@ -102,5 +118,14 @@ function store(design: Design): void {
     sessionStorage.setItem(STORAGE_KEY, design);
   } catch {
     // No storage (private mode): the choice lasts as long as the page
+  }
+}
+
+function storedPatterns(): PatternSet | null {
+  try {
+    const value = sessionStorage.getItem(PATTERN_KEY);
+    return (PATTERN_SETS as readonly string[]).includes(value ?? '') ? (value as PatternSet) : null;
+  } catch {
+    return null;
   }
 }

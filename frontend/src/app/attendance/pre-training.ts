@@ -26,12 +26,13 @@ import { timeBar, WithTimes } from './time-bar';
   host: {
     '[attr.data-design]': "view() || (design() === 'c' && bar()) ? design() : null",
     '[attr.data-tag]': 'tag() ?? null',
+    '[attr.data-patterns]': "design() === 'c' ? designs.patterns() : null",
   },
   templateUrl: './pre-training.html',
   styleUrl: './pre-training.css',
 })
 export class PreTrainingDisplay {
-  private readonly designs = inject(PreTrainingDesigns);
+  protected readonly designs = inject(PreTrainingDesigns);
   protected readonly t = TEXTS.preTraining;
   protected readonly design = this.designs.design;
 
