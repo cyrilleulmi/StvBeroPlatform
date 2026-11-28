@@ -1,6 +1,6 @@
 # Proposals: how the pre-training shows
 
-Status: **to decide (O-77)**. Cyrille asked for three to five designs of how the pre-training of a practice («Vortraining», TER-29) shows on the cards and on the event page (E-118). All five run in the app on the real pages with the real data; one is chosen, the others and the switch bar are removed.
+Status: **decided: B «Ablauf» (E-121)**. The other proposals and the switch bar are removed; this page stays as the record of the choice. Proposal C «Zeitbalken» can still be seen on commit `7b24ac7` with `?vortraining=c`. Cyrille asked for three to five designs of how the pre-training of a practice («Vortraining», TER-29) shows on the cards and on the event page (E-118). All five run in the app on the real pages with the real data; one is chosen, the others and the switch bar are removed.
 
 ## Try them
 
@@ -44,4 +44,4 @@ Keep the chosen `@case` of both places in `pre-training.html` and its rules in `
 
 ## Chosen
 
-Open.
+B «Ablauf» (Cyrille, 28.11.2026, E-121), with three changes: the word «Vortraining» under the title of the pre-training is gone on the card; the number of players at it sits right after its title with a person icon in the colour of the «dabei» count, without a word; the separate question «Auch beim Vortraining?» is replaced by four response buttons in a square (ANM-14). Code: `frontend/src/app/attendance/pre-training.html`, `pre-training.css`, `pre-training.ts`; the buttons in `my-response.ts` and `response-choice.ts`.

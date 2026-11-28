@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { durationText, isDesign, neighbour, preTrainingAttending, preTrainingView } from './pre-training-model';
+import { durationText, preTrainingAttending, preTrainingView } from './pre-training-model';
 
 const practice = (pre: string | null, start = '2026-12-03T20:20:00+01:00', end = '2026-12-03T21:50:00+01:00') => ({
   start,
@@ -21,16 +21,7 @@ describe('preTrainingView (TER-29, TER-31)', () => {
       end: '21:50',
       leadMinutes: 20,
       practiceMinutes: 90,
-      share: 18,
     });
-  });
-
-  it('keeps a short pre-training wide enough to read in the time bar', () => {
-    expect(preTrainingView(practice('2026-12-03T20:15:00+01:00'))?.share).toBe(16);
-  });
-
-  it('never gives a long pre-training more than half of the time bar', () => {
-    expect(preTrainingView(practice('2026-12-03T17:00:00+01:00'))?.share).toBe(50);
   });
 
   it('shows nothing if the pre-training does not start before the practice', () => {
@@ -44,20 +35,6 @@ describe('durationText', () => {
     expect(durationText(20)).toBe('20 Min.');
     expect(durationText(60)).toBe('1 Std.');
     expect(durationText(90)).toBe('1 Std. 30 Min.');
-  });
-});
-
-describe('design proposals (E-118)', () => {
-  it('knows its keys', () => {
-    expect(isDesign('c')).toBe(true);
-    expect(isDesign('z')).toBe(false);
-    expect(isDesign(null)).toBe(false);
-  });
-
-  it('cycles through the proposals and wraps around', () => {
-    expect(neighbour('a', 1)).toBe('b');
-    expect(neighbour('e', 1)).toBe('a');
-    expect(neighbour('a', -1)).toBe('e');
   });
 });
 

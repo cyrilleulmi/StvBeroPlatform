@@ -17,6 +17,12 @@
   max-width: 420px;
 }
 
+/* A practice with a pre-training (ANM-14): four buttons in a square, together as wide as the four counts above
+   them (`.scoreboard`, styles.css), so each button spans two counts. */
+.buttons[data-layout='square'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .response-button {
   display: inline-flex;
   align-items: center;
@@ -62,6 +68,13 @@
 .response-button[aria-pressed='true'][data-kind='maybe'] {
   background: var(--mustard-soft);
   border-color: var(--mustard);
+}
+
+/* «dabei» without a word on the pre-training yet: the two buttons that answer it ask */
+.response-button[data-open='true'] {
+  border-style: dashed;
+  border-color: var(--mustard);
+  background: var(--mustard-soft);
 }
 
 .response-button:disabled {
@@ -119,58 +132,6 @@
   height: 20px;
   flex: none;
   accent-color: var(--primary);
-}
-
-/* ANM-14: the second question of a practice with a pre-training, hanging on the response buttons. A dashed frame in
-   mustard asks; once answered the frame is quiet and the chosen button carries the colour. */
-.pre {
-  display: grid;
-  gap: 8px;
-  max-width: 420px;
-  padding: 8px 10px 10px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-}
-
-.pre[data-response='PENDING'] {
-  border-style: dashed;
-  border-color: var(--mustard);
-  background: var(--mustard-soft);
-}
-
-.pre-head {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  font-size: 14px;
-}
-
-.pre-head app-icon {
-  flex: none;
-  color: var(--muted);
-}
-
-.pre-ask {
-  font-weight: 700;
-}
-
-.pre-what {
-  color: var(--muted);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.pre-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.pre-buttons .response-button {
-  min-height: var(--touch);
 }
 
 /* Who is «dabei» is at the pre-training, skips it or has not said yet (ANM-17) */

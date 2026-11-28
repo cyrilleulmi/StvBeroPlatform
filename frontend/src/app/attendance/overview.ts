@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import type {
   EventResponse,
-  ResponseInput,
   ResponseStatus,
   PersonSummary,
   Overview as OverviewData,
@@ -23,16 +22,9 @@ import { Icon } from '../core/icon';
 import { Scoreboard } from '../core/scoreboard';
 import { TEXTS } from '../core/texts';
 import { RESPONSE_ICON, ResponseService, responseKey } from './response';
+import { ChoiceKey, choiceInput, chosenKey, responseChoices } from './response-choice';
 import { Warnings } from './warnings';
 import { showModal } from '../core/dialog';
-import {
-  PRE_TRAINING_CHOICES,
-  PreTrainingChoice,
-  preTrainingChoice,
-  preTrainingInput,
-} from './pre-training-response';
-
-type Choice = ResponseInput['status'];
 
 interface Target {
   person: PersonSummary;
@@ -248,42 +240,24 @@ interface Target {
           <p class="secondary-text" id="on-behalf-text">{{ a.onBehalfText(z.person.firstName) }}</p>
           <fieldset class="choice">
             <legend class="label">{{ a.response }}</legend>
-            @for (w of choices; track w) {
+            <!-- The same choices as the buttons: four for a practice with a pre-training (ANM-14, ANM-16) -->
+            @for (c of choices(); track c.key) {
               <label class="checkbox">
                 <input
                   type="radio"
                   name="on-behalf-status"
-                  [value]="w"
-                  [checked]="choice() === w"
-                  (change)="choice.set(w)"
+                  [value]="c.key"
+                  [attr.data-testid]="'on-behalf-' + c.key"
+                  [checked]="choice() === c.key"
+                  (change)="choice.set(c.key); choiceError.set(null)"
                 />
-                {{ a.status[w] }}
+                {{ a.onBehalfChoice[c.key] }}
               </label>
             }
+            @if (choiceError(); as m) {
+              <p class="field-error" role="alert">{{ m }}</p>
+            }
           </fieldset>
-          @if (data().preTrainingTotal) {
-            <!-- The pre-training goes with «dabei» only (ANM-15, ANM-16) -->
-            <fieldset class="choice" data-testid="on-behalf-pre-training" [disabled]="choice() !== 'ATTENDING'">
-              <legend class="label">{{ p.onBehalf }}</legend>
-              @for (w of preChoices; track w) {
-                <label class="checkbox">
-                  <input
-                    type="radio"
-                    name="on-behalf-pre-training"
-                    [value]="w"
-                    [checked]="choice() === 'ATTENDING' && preChoice() === w"
-                    (change)="preChoice.set(w)"
-                  />
-                  {{ a.status[w] }}
-                </label>
-              }
-              @if (choice() !== 'ATTENDING') {
-                <p class="secondary-text">{{ p.onBehalfHint }}</p>
-              } @else if (!preChoice()) {
-                <p class="secondary-text">{{ p.onBehalfOpen }}</p>
-              }
-            </fieldset>
-          }
           <div class="field">
             <label for="on-behalf-comment">{{ a.commentOptional }}</label>
             <input
@@ -332,10 +306,10 @@ export class OverviewSection {
   protected readonly texts = TEXTS;
   protected readonly a = TEXTS.response;
   protected readonly p = TEXTS.preTrainingResponse;
-  protected readonly preChoices = PRE_TRAINING_CHOICES;
   protected readonly icon = RESPONSE_ICON;
   protected readonly key = responseKey;
-  protected readonly choices: Choice[] = ['ATTENDING', 'DECLINED', 'MAYBE'];
+  /** Three choices, or four for a practice with a pre-training (ANM-14). */
+  protected readonly choices = computed(() => responseChoices(!!this.data().preTrainingTotal));
 
   readonly eventId = input.required<string>();
   readonly data = input.required<OverviewData>();
@@ -350,8 +324,9 @@ export class OverviewSection {
   readonly changed = output<void>();
 
   protected readonly target = signal<Target | null>(null);
-  protected readonly choice = signal<Choice>('ATTENDING');
-  protected readonly preChoice = signal<PreTrainingChoice | null>(null);
+  /** `null`: nothing chosen yet, «Speichern» waits (a practice with a pre-training has no default). */
+  protected readonly choice = signal<ChoiceKey | null>(null);
+  protected readonly choiceError = signal<string | null>(null);
   protected readonly comment = signal('');
   protected readonly commentError = signal<string | null>(null);
   protected readonly running = signal(false);
@@ -372,7 +347,7 @@ export class OverviewSection {
   /** The mark of a person who is «dabei» at a practice with a pre-training (ANM-17); nothing for everyone else. */
   protected preChip(r: EventResponse): 'ATTENDING' | 'DECLINED' | 'PENDING' | null {
     if (r.status !== 'ATTENDING' || !r.preTraining) return null;
-    return preTrainingChoice(r.preTraining) ?? 'PENDING';
+    return r.preTraining === 'ATTENDING' || r.preTraining === 'DECLINED' ? r.preTraining : 'PENDING';
   }
 
   /** Coaches and admins for everyone; not for themselves (ANM-11, RR-03, E-69). */
@@ -391,8 +366,10 @@ export class OverviewSection {
 
   protected open(z: Target): void {
     this.target.set(z);
-    this.choice.set(z.response.status === 'PENDING' ? 'ATTENDING' : (z.response.status as Choice));
-    this.preChoice.set(z.response.status === 'ATTENDING' ? preTrainingChoice(z.response.preTraining) : null);
+    // Without an answer «dabei» is the proposal; with a pre-training the coach says which of the two
+    const pending = z.response.status === 'PENDING' && z.response.preTraining === undefined;
+    this.choice.set(pending ? 'attending' : chosenKey(z.response));
+    this.choiceError.set(null);
     this.comment.set(z.response.comment ?? '');
     this.commentError.set(null);
     this.message.set(null);
@@ -411,9 +388,14 @@ export class OverviewSection {
   protected async save(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
     const z = this.target();
+    const choice = this.choices().find((c) => c.key === this.choice());
     if (!z || this.running()) return;
+    if (!choice) {
+      this.choiceError.set(this.a.choiceRequired);
+      return;
+    }
     const comment = this.comment().trim();
-    if (this.choice() === 'MAYBE' && !comment) {
+    if (choice.status === 'MAYBE' && !comment) {
       this.commentError.set(this.a.commentRequired);
       document.getElementById('on-behalf-comment')?.focus();
       return;
@@ -421,18 +403,14 @@ export class OverviewSection {
     this.running.set(true);
     this.commentError.set(null);
     try {
-      const updated = await this.responses.set(
+      await this.responses.set(
         this.eventId(),
-        {
-          status: this.choice(),
-          comment: comment || null,
-          ...preTrainingInput(this.choice(), this.preChoice()),
-        },
+        { ...choiceInput(choice), comment: comment || null },
         z.person.id,
       );
       this.close();
       this.message.set(
-        this.a.onBehalfSaved(this.name(z.person), this.a.status[updated.status]),
+        this.a.onBehalfSaved(this.name(z.person), this.a.onBehalfChoice[choice.key]),
       );
       this.changed.emit();
     } catch (e) {

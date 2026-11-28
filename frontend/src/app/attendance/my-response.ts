@@ -11,27 +11,26 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { EventResponse, PreTraining, ResponseInput, ResponseStatus } from '../api/types';
+import type { EventResponse, ResponseInput, ResponseStatus } from '../api/types';
 import { fieldErrorsOf, errorText } from '../core/error-text';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
-import { RESPONSE_ICON, ResponseService, responseKey } from './response';
+import { ResponseService } from './response';
 import { showModal } from '../core/dialog';
-import { PreTrainingChoice, PreTrainingResponse } from './pre-training-response';
-
-type Choice = ResponseInput['status'];
+import { ChoiceKey, ResponseChoice, choiceInput, chosenKey, preTrainingOpen, responseChoices } from './response-choice';
 
 /**
  * Response buttons of the logged-in person (`my-response`): «dabei» and «nicht dabei» with one tap
  * (ANM-08), «nicht dabei» then offers an optional reason (ANM-05), «vielleicht» requires a
  * comment (ANM-04). If the event variant requires a reason (VAR-12), «nicht dabei» asks for it first
  * and is only saved with one. Disabled for cancelled or past events, with an explanation (TER-06).
- * A practice with a pre-training asks a second question once the person is «dabei» (ANM-14).
+ * A practice with a pre-training offers four buttons in a square, as wide as the counts above them: «Mit
+ * Vortraining» and «Haupttraining» are both «dabei», with and without the pre-training (ANM-14).
  */
 @Component({
   selector: 'app-my-response',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, PreTrainingResponse],
+  imports: [Icon],
   template: `
     <div
       class="response"
@@ -40,35 +39,31 @@ type Choice = ResponseInput['status'];
       [attr.aria-label]="name()"
       [attr.data-response]="current().status"
     >
-      <div class="buttons">
-        @for (w of choices; track w) {
+      <!-- Three in a row, or four in a square for a practice with a pre-training (ANM-14) -->
+      <div class="buttons" [attr.data-layout]="choices().length === 4 ? 'square' : null">
+        @for (c of choices(); track c.key) {
           <button
             type="button"
             class="response-button"
-            [attr.data-kind]="key(w)"
-            [attr.data-testid]="'response-' + key(w)"
-            [attr.aria-pressed]="current().status === w ? 'true' : 'false'"
-            [attr.aria-busy]="running() === w ? 'true' : null"
+            [attr.data-kind]="c.kind"
+            [attr.data-testid]="'response-' + c.key"
+            [attr.data-open]="undecided() && c.status === 'ATTENDING' ? 'true' : null"
+            [attr.aria-pressed]="chosen() === c.key ? 'true' : 'false'"
+            [attr.aria-busy]="running() === c.key ? 'true' : null"
             [attr.aria-describedby]="locked() ? id('lock') : null"
             [disabled]="!!locked() || running() !== null"
-            (click)="choose(w)"
+            (click)="choose(c)"
           >
-            <app-icon [name]="icon[w]" [size]="16" />
-            {{ texts.button[w] }}
+            <app-icon [name]="c.icon" [size]="16" />
+            {{ texts.choice[c.key] }}
           </button>
         }
       </div>
       @if (locked(); as text) {
         <p class="secondary-text" [id]="id('lock')">{{ text }}</p>
-      }
-      <!-- Practice with a pre-training: who is «dabei» says whether she is at the pre-training too (ANM-14) -->
-      @if (current().status === 'ATTENDING' && current().preTraining; as pre) {
-        <app-pre-training-response
-          [status]="pre"
-          [preTraining]="preTraining()"
-          [disabled]="!!locked() || running() !== null"
-          (chosen)="setPreTraining($event)"
-        />
+      } @else if (undecided()) {
+        <!-- «dabei» from before the pre-training existed: ask which of the two (ANM-14) -->
+        <p class="secondary-text" data-testid="pre-training-open">{{ texts.preTrainingOpen }}</p>
       }
       <!-- Match days: «dabei» and travelling on one's own, so that no seat is planned (ANM-13) -->
       @if (travel() && current().status === 'ATTENDING' && !locked()) {
@@ -137,7 +132,7 @@ type Choice = ResponseInput['status'];
             type="submit"
             class="button button-primary button-small"
             [disabled]="running() !== null"
-            [attr.aria-busy]="running() === 'MAYBE' ? 'true' : null"
+            [attr.aria-busy]="running() === 'maybe' ? 'true' : null"
           >
             {{ texts.save }}
           </button>
@@ -191,7 +186,7 @@ type Choice = ResponseInput['status'];
             type="submit"
             class="button button-primary button-small"
             [disabled]="running() !== null"
-            [attr.aria-busy]="running() === 'DECLINED' ? 'true' : null"
+            [attr.aria-busy]="running() === 'declined' ? 'true' : null"
           >
             {{ reasonRequired() ? texts.declineWithReason : texts.saveReason }}
           </button>
@@ -213,9 +208,6 @@ export class MyResponse {
   private readonly changes = inject(ChangeDetectorRef);
   private readonly responses = inject(ResponseService);
   protected readonly texts = TEXTS.response;
-  protected readonly icon = RESPONSE_ICON;
-  protected readonly key = responseKey;
-  protected readonly choices: Choice[] = ['ATTENDING', 'DECLINED', 'MAYBE'];
 
   readonly eventId = input.required<string>();
   readonly response = input.required<EventResponse>();
@@ -229,15 +221,17 @@ export class MyResponse {
   readonly travel = input(false);
   /** The event variant requires a reason with «nicht dabei» (VAR-12, ANM-05). */
   readonly reasonRequired = input(false);
-  /** The pre-training of the practice, for the line next to the second question (ANM-14). */
-  readonly preTraining = input<PreTraining | null>(null);
   protected readonly travelTexts = TEXTS.individual;
 
   /** After every save, so that the page reloads counters and overview. */
   readonly changed = output<EventResponse>();
 
   protected readonly current = linkedSignal(() => this.response());
-  protected readonly running = signal<Choice | null>(null);
+  /** A practice with a pre-training sends `preTraining` with every response; then four choices (ANM-14). */
+  protected readonly choices = computed(() => responseChoices(this.current().preTraining !== undefined));
+  protected readonly chosen = computed(() => chosenKey(this.current()));
+  protected readonly undecided = computed(() => preTrainingOpen(this.current()));
+  protected readonly running = signal<ChoiceKey | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly comment = signal('');
@@ -252,9 +246,10 @@ export class MyResponse {
     return `${this.prefix()}-${part}`;
   }
 
-  protected async choose(w: Choice): Promise<void> {
+  protected async choose(choice: ResponseChoice): Promise<void> {
     if (this.locked() || this.running()) return;
     const previous = this.current();
+    const w = choice.status;
     this.commentError.set(null);
     if (w === 'MAYBE') {
       this.comment.set(previous.status === 'MAYBE' ? (previous.comment ?? '') : '');
@@ -268,7 +263,7 @@ export class MyResponse {
       return;
     }
     // One tap: save right away (ANM-08). For «nicht dabei» then offer the optional reason (ANM-05).
-    if (await this.save({ status: w })) {
+    if (await this.save(choiceInput(choice), false, false, choice.key)) {
       if (w === 'DECLINED') {
         this.comment.set('');
         this.open(this.reasonDialog());
@@ -315,18 +310,9 @@ export class MyResponse {
   /** «Ich reise individuell an»: saved with the response «dabei» (ANM-13). */
   protected async setTravel(on: boolean): Promise<void> {
     if (this.locked() || this.running()) return;
-    const saved = await this.save({ status: 'ATTENDING', travelsIndividually: on }, false, true);
+    const saved = await this.save({ status: 'ATTENDING', travelsIndividually: on }, false, true, 'attending');
     if (saved) {
       this.message.set(on ? TEXTS.individual.savedSelf : TEXTS.individual.removedSelf);
-    }
-  }
-
-  /** «Auch beim Vortraining?»: saved with the response «dabei», which stays as it is (ANM-14). */
-  protected async setPreTraining(choice: PreTrainingChoice): Promise<void> {
-    if (this.locked() || this.running()) return;
-    const comment = this.current().comment ?? null;
-    if (await this.save({ status: 'ATTENDING', comment, preTraining: choice }, false, true)) {
-      this.message.set(TEXTS.preTrainingResponse.saved[choice]);
     }
   }
 
@@ -342,9 +328,21 @@ export class MyResponse {
     queueMicrotask(() => document.getElementById(this.id(part))?.focus());
   }
 
+  /** «dabei, mit Vortraining», «dabei, nur Haupttraining» or the status. */
+  private savedText(response: EventResponse): string {
+    const key = chosenKey(response);
+    const withPre = key === 'with-pre-training' || key === 'practice-only';
+    return withPre ? TEXTS.response.onBehalfChoice[key] : TEXTS.response.status[response.status as ResponseStatus];
+  }
+
   /** Saves and reports the result. Errors on the comment appear at the field (ANM-04). */
-  private async save(input: ResponseInput, reasonOnly = false, quiet = false): Promise<boolean> {
-    this.running.set(input.status);
+  private async save(
+    input: ResponseInput,
+    reasonOnly = false,
+    quiet = false,
+    key: ChoiceKey = input.status === 'MAYBE' ? 'maybe' : 'declined',
+  ): Promise<boolean> {
+    this.running.set(key);
     this.message.set(null);
     this.error.set(null);
     this.commentError.set(null);
@@ -353,9 +351,7 @@ export class MyResponse {
       this.current.set(updated);
       if (!quiet) {
         this.message.set(
-          reasonOnly
-            ? TEXTS.response.reasonSaved
-            : TEXTS.response.saved(TEXTS.response.status[updated.status as ResponseStatus]),
+          reasonOnly ? TEXTS.response.reasonSaved : TEXTS.response.saved(this.savedText(updated)),
         );
       }
       this.changed.emit(updated);

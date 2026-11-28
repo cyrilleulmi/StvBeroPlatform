@@ -54,10 +54,37 @@ describe('Scoreboard', () => {
     expect(cells(fixture)[0].number).toBe('2');
   });
 
-  it('marks itself live only after the first render', async () => {
-    const fixture = setup({ attending: 1, declined: 0, maybe: 0, pending: 0 });
+  it('flips a changed number like a scoreboard card, but not on the first render (E-122)', async () => {
+    const fixture = setup({ attending: 8, declined: 0, maybe: 0, pending: 0 });
+    const host = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
+    expect(host.querySelector('[data-flipping]')).toBeNull();
+
+    fixture.componentRef.setInput('counts', { attending: 9, declined: 0, maybe: 0, pending: 0 });
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).classList.contains('live')).toBe(true);
+    await Promise.resolve();
+    fixture.detectChanges();
+    const flip = host.querySelector('.score[data-counter="attending"] .flip');
+    expect(flip?.getAttribute('data-flipping')).toBe('up');
+    const flaps = Array.from(flip!.querySelectorAll('.flip-flap')).map((f) => f.getAttribute('data-value'));
+    expect(flaps).toEqual(['8', '8', '9']);
+    // The text keeps the number once, the flaps draw theirs with CSS
+    expect(cells(fixture)[0].number).toBe('9');
+    // The other counts did not change and do not move
+    expect(host.querySelectorAll('[data-flipping]').length).toBe(1);
+  });
+
+  it('flips the other way when a number goes down (E-122)', async () => {
+    const fixture = setup({ attending: 8, declined: 3, maybe: 0, pending: 0 });
+    const host = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    fixture.componentRef.setInput('counts', { attending: 9, declined: 2, maybe: 0, pending: 0 });
+    fixture.detectChanges();
+    await Promise.resolve();
+    fixture.detectChanges();
+    const direction = (key: string) =>
+      host.querySelector(`.score[data-counter="${key}"] .flip`)?.getAttribute('data-flipping');
+    expect(direction('attending')).toBe('up');
+    expect(direction('declined')).toBe('down');
   });
 });

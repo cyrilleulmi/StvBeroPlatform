@@ -53,7 +53,24 @@ export const TEXTS = {
       MAYBE: 'vielleicht',
       PENDING: 'offen',
     },
-    button: { ATTENDING: 'Dabei', DECLINED: 'Nicht dabei', MAYBE: 'Vielleicht' },
+    /** The buttons; a practice with a pre-training has two for «dabei» (ANM-14) */
+    choice: {
+      attending: 'Dabei',
+      'with-pre-training': 'Mit Vortraining',
+      'practice-only': 'Haupttraining',
+      declined: 'Nicht dabei',
+      maybe: 'Vielleicht',
+    },
+    /** The same choices in the dialog «Antwort für … eintragen» and in «Gespeichert: …» */
+    onBehalfChoice: {
+      attending: 'dabei',
+      'with-pre-training': 'dabei, mit Vortraining',
+      'practice-only': 'dabei, nur Haupttraining',
+      declined: 'nicht dabei',
+      maybe: 'vielleicht',
+    },
+    choiceRequired: 'Bitte eine Antwort wählen.',
+    preTrainingOpen: 'Du bist dabei. Bitte wähle noch: mit Vortraining oder nur Haupttraining.',
     saved: (status: string) => `Gespeichert: ${status}.`,
     reasonSaved: 'Grund gespeichert.',
     cancelled: 'Der Termin ist abgesagt. Antworten sind nicht mehr möglich.',
@@ -156,40 +173,18 @@ export const TEXTS = {
   preTraining: {
     label: 'Vortraining',
     practice: 'Training',
-    before: 'Vorher',
-    beThere: 'da sein',
-    then: 'dann',
     end: 'Ende',
-    /** The word under or after the number of players at the pre-training: «6 dabei» (ANM-18) */
+    /** After the number of players at the pre-training, for screen readers: «6 dabei» (ANM-18) */
     attending: 'dabei',
-    spokenCount: (n: number) => `, ${n} dabei`,
     schedule: 'Ablauf',
     until: (time: string) => `bis ${time}`,
-    beforePractice: (duration: string) => `${duration} vor dem Training`,
     fact: (time: string, title: string) => `${time} · ${title}`,
-    /** For screen readers, where a design draws the times: «Vortraining Joggen ab 20:00, Training 20:20 bis 21:50» */
-    spoken: (title: string, start: string, practiceStart: string, end: string) =>
-      `Vortraining ${title} ab ${start}, Training ${practiceStart} bis ${end}`,
-    designs: { a: 'Zeile', b: 'Ablauf', c: 'Zeitbalken', d: 'Anzeigetafel', e: 'Ticket' },
-    switch: 'Design-Vorschlag für das Vortraining',
-    switchLabel: (key: string, name: string) => `Design ${key} · ${name}`,
-    previous: 'Vorheriger Vorschlag',
-    next: 'Nächster Vorschlag',
   },
   /** Response to the pre-training (ANM-14 to ANM-17) */
   preTrainingResponse: {
-    group: 'Meine Antwort für das Vortraining',
-    question: 'Auch beim Vortraining?',
-    label: 'Vortraining',
-    button: { ATTENDING: 'Dabei', DECLINED: 'Nicht dabei' },
-    saved: { ATTENDING: 'Gespeichert: beim Vortraining dabei.', DECLINED: 'Gespeichert: ohne Vortraining.' },
     /** Overview: mark of a person who is «dabei» */
     chip: { ATTENDING: 'mit Vortraining', DECLINED: 'ohne Vortraining', PENDING: 'Vortraining offen' },
     counter: 'Vortraining',
-    /** Dialog «Antwort für … eintragen» */
-    onBehalf: 'Vortraining',
-    onBehalfOpen: 'Noch offen',
-    onBehalfHint: 'Nur mit «dabei» beim Training.',
   },
   events: {
     title: 'Termine',

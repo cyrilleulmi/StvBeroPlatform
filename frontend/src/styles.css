@@ -918,19 +918,119 @@ dialog.dialog[open]::backdrop {
   animation: appear var(--duration-color) ease 300ms both;
 }
 
-/* Scoreboard: when a count changes while the page is open (after a response), the new digit drops into
-   place like a card on a hall scoreboard, 200ms, 6px. Not on the first render: `app-scoreboard` gets
-   `live` only after it has been drawn once, so a page visit itself never moves. */
-app-scoreboard.live .score-number {
-  transition:
-    opacity var(--duration-enter) var(--ease-out),
-    transform var(--duration-enter) var(--ease-out);
+/* Scoreboard: when a count changes while the page is open (after a response), the number flips like a card of a
+   hall scoreboard (E-122, `app-flip-number`), down when it grows and up when it shrinks. The flaps cover what is behind them with the background of their place (`--flip-bg`).
+   A page visit itself never moves, and reduced motion shows the new number at once. */
+.flip {
+  position: relative;
+  display: inline-block;
+  perspective: 300px;
 }
 
-@starting-style {
-  app-scoreboard.live .score-number {
-    opacity: 0;
-    transform: translateY(-6px);
+.flip-flap {
+  position: absolute;
+  inset: 0 -2px;
+  text-align: center;
+  background: var(--flip-bg, var(--surface));
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.flip-flap::before {
+  content: attr(data-value);
+}
+
+/* Counting up the card flips down: the old upper half falls forward, the new lower half lands.
+   Counting down it flips up: the old lower half swings up, the new upper half comes down. */
+.flip[data-flipping='up'] .flip-flap:is([data-role='stay'], [data-role='arrive']),
+.flip[data-flipping='down'] .flip-flap[data-role='leave'] {
+  clip-path: inset(50% 0 0 0);
+}
+
+.flip[data-flipping='down'] .flip-flap:is([data-role='stay'], [data-role='arrive']),
+.flip[data-flipping='up'] .flip-flap[data-role='leave'] {
+  clip-path: inset(0 0 50% 0);
+}
+
+.flip-flap:is([data-role='leave'], [data-role='arrive']) {
+  transform-origin: 50% 50%;
+}
+
+/* The leaving half carries the hinge: a hairline where the card folds */
+.flip-flap[data-role='leave'] {
+  animation: 210ms ease-in both;
+}
+
+.flip-flap[data-role='arrive'] {
+  animation: 210ms 210ms var(--ease-out) both;
+}
+
+.flip[data-flipping='up'] .flip-flap[data-role='leave'] {
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 25%, transparent);
+  animation-name: flip-leave-down;
+}
+
+.flip[data-flipping='up'] .flip-flap[data-role='arrive'] {
+  animation-name: flip-arrive-down;
+}
+
+.flip[data-flipping='down'] .flip-flap[data-role='leave'] {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 25%, transparent);
+  animation-name: flip-leave-up;
+}
+
+.flip[data-flipping='down'] .flip-flap[data-role='arrive'] {
+  animation-name: flip-arrive-up;
+}
+
+@keyframes flip-leave-down {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(-90deg);
+    filter: brightness(0.85);
+  }
+}
+
+@keyframes flip-arrive-down {
+  from {
+    transform: rotateX(90deg);
+    filter: brightness(0.85);
+  }
+  to {
+    transform: rotateX(0deg);
+  }
+}
+
+@keyframes flip-leave-up {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(90deg);
+    filter: brightness(0.85);
+  }
+}
+
+@keyframes flip-arrive-up {
+  from {
+    transform: rotateX(-90deg);
+    filter: brightness(0.85);
+  }
+  to {
+    transform: rotateX(0deg);
+  }
+}
+
+/* Filled cards are tinted: the flaps take the same tint */
+.event-tint[data-filled='true'] {
+  --flip-bg: color-mix(in srgb, var(--tag-soft, var(--primary-soft)) 55%, var(--surface));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-flap {
+    display: none;
   }
 }
 

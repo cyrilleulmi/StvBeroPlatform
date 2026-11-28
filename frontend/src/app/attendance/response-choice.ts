@@ -1,0 +1,73 @@
+import type { ResponseInput, ResponseStatus } from '../api/types';
+
+/** What a person can say to a pre-training: «dabei» or «nicht dabei» (ANM-14). */
+export type PreTrainingChoice = NonNullable<ResponseInput['preTraining']>;
+
+/** Key of a choice, for test IDs (`response-<key>`) and the pressed state. */
+export type ChoiceKey = 'attending' | 'with-pre-training' | 'practice-only' | 'declined' | 'maybe';
+
+/** One response a person can give with one tap: a button of `my-response`, a radio of the dialog on behalf. */
+export interface ResponseChoice {
+  key: ChoiceKey;
+  status: ResponseInput['status'];
+  /** Only for a practice with a pre-training: «dabei» says in the same tap whether with or without it (ANM-14). */
+  preTraining?: PreTrainingChoice;
+  icon: string;
+  /** `data-kind`: the colour of the chosen button. */
+  kind: 'attending' | 'declined' | 'maybe';
+}
+
+const ATTENDING: ResponseChoice = { key: 'attending', status: 'ATTENDING', icon: 'check', kind: 'attending' };
+const WITH_PRE_TRAINING: ResponseChoice = {
+  key: 'with-pre-training',
+  status: 'ATTENDING',
+  preTraining: 'ATTENDING',
+  icon: 'check-check',
+  kind: 'attending',
+};
+const PRACTICE_ONLY: ResponseChoice = {
+  key: 'practice-only',
+  status: 'ATTENDING',
+  preTraining: 'DECLINED',
+  icon: 'check',
+  kind: 'attending',
+};
+const DECLINED: ResponseChoice = { key: 'declined', status: 'DECLINED', icon: 'x', kind: 'declined' };
+const MAYBE: ResponseChoice = { key: 'maybe', status: 'MAYBE', icon: 'circle-help', kind: 'maybe' };
+
+/**
+ * The choices of an event: three, or four for a practice with a pre-training (ANM-14), in the order of the square:
+ * «Mit Vortraining», «Haupttraining», «Nicht dabei», «Vielleicht».
+ */
+export function responseChoices(hasPreTraining: boolean): ResponseChoice[] {
+  return hasPreTraining ? [WITH_PRE_TRAINING, PRACTICE_ONLY, DECLINED, MAYBE] : [ATTENDING, DECLINED, MAYBE];
+}
+
+/** A response as the API sends it: `preTraining` is missing for an event without a pre-training. */
+interface Given {
+  status: ResponseStatus;
+  preTraining?: ResponseStatus;
+}
+
+/**
+ * The choice a response stands for. `null` while nothing is chosen: the response is pending, or the person is
+ * «dabei» and has not said yet whether with the pre-training (it was added later, or someone answered elsewhere).
+ */
+export function chosenKey(response: Given): ChoiceKey | null {
+  if (response.status === 'DECLINED') return 'declined';
+  if (response.status === 'MAYBE') return 'maybe';
+  if (response.status !== 'ATTENDING') return null;
+  if (response.preTraining === undefined) return 'attending';
+  if (response.preTraining === 'ATTENDING') return 'with-pre-training';
+  return response.preTraining === 'DECLINED' ? 'practice-only' : null;
+}
+
+/** «dabei» at a practice whose pre-training is still unanswered (ANM-14): the person is asked to choose. */
+export function preTrainingOpen(response: Given): boolean {
+  return response.status === 'ATTENDING' && response.preTraining !== undefined && chosenKey(response) === null;
+}
+
+/** What the request says: the status, and for a practice with a pre-training whether with it. */
+export function choiceInput(choice: ResponseChoice): Pick<ResponseInput, 'status' | 'preTraining'> {
+  return choice.preTraining ? { status: choice.status, preTraining: choice.preTraining } : { status: choice.status };
+}
