@@ -33,7 +33,7 @@ public class TeamService {
     @Inject
     BackendClock clock;
 
-    /** The modules that react to new teams and new team members (event variants, absences). */
+    /** The modules that react to new teams and to people joining or leaving a team (event variants, absences). */
     @Inject
     Instance<TeamListener> listeners;
 
@@ -183,6 +183,9 @@ public class TeamService {
         TeamMembership membership = membership(teamId, personId, seasonId);
         membership.season.checkWritable();
         membership.delete();
+        Team.getEntityManager().flush();
+        // E.g. the absence no longer declines the practices of the team she left (ABS-04)
+        listeners.forEach(listener -> listener.memberLeft(personId));
     }
 
     // ------------------------------------------------------------------ The whole club (PTF-16, PTF-17)
@@ -246,6 +249,7 @@ public class TeamService {
         int changed = 0;
         int removed = 0;
         java.util.Set<UUID> joined = new java.util.LinkedHashSet<>();
+        java.util.Set<UUID> left = new java.util.LinkedHashSet<>();
         for (MembershipBatchInput.Add add : adds) {
             Team team = find(add.teamId());
             Person person = PersonService.find(add.personId());
@@ -275,8 +279,13 @@ public class TeamService {
                     .firstResult();
             if (existing != null) {
                 existing.delete();
+                left.add(remove.personId());
                 removed++;
             }
+        }
+        Team.getEntityManager().flush();
+        for (UUID personId : left) {
+            listeners.forEach(listener -> listener.memberLeft(personId));
         }
         // E.g. the practices of the new teams in the time of an absence are declined as well (ABS-04)
         for (UUID personId : joined) {
