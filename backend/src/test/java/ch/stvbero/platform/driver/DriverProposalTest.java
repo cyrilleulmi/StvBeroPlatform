@@ -155,6 +155,31 @@ class DriverProposalTest {
     }
 
     @Test
+    void drv17TripsForAnotherTeamDoNotCountInTheProposal() {
+        String petra = login("petra");
+        String alex = login("alex");
+        // Lea also plays in Team 2 and drives there once
+        String team2 = given().cookie("stv_session", alex).contentType(ContentType.JSON).body("""
+                {"type":"MATCH_DAY","title":"Spieltag","start":"2026-12-13T10:00:00+01:00","end":"2026-12-13T14:00:00+01:00",
+                 "teamIds":["10000000-0000-4000-8000-000000000002"],"location":{"name":"Sporthalle Seefeld"},
+                 "meetingPoint":{"time":"2026-12-13T08:00:00+01:00","location":"Parkplatz Sporthalle Nord"}}""")
+                .post("/api/events").then().statusCode(201).extract().path("id");
+        given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"driverId\":\"" + LEA + "\",\"seats\":3}")
+                .post("/api/events/" + team2 + "/driver-list/cars").then().statusCode(200);
+        String matchDay = createMatchDay(petra);
+        for (String player : List.of(ANNA, LEA, MIA, SARA, NINA, JANA, KIM)) {
+            respond(petra, matchDay, player, "{\"status\":\"ATTENDING\"}").statusCode(200);
+        }
+        respond(petra, matchDay, null, "{\"status\":\"ATTENDING\"}").statusCode(200);
+        driving(petra, KIM, "{\"canDrive\":false,\"carSeats\":5}").statusCode(200);
+        driving(petra, LEA, "{\"canDrive\":true,\"carSeats\":3}").statusCode(200);
+        // The same as without her trip for Team 2: the driver list of Team 1 counts only its own trips
+        assertThat(propose(petra, matchDay).statusCode(200).extract().jsonPath().getList("cars.driver.firstName"),
+                contains("Mia", "Lea"));
+    }
+
+    @Test
     void drv19ProposalChoosesDriversFairlyAndSeatsEveryone() {
         String petra = login("petra");
         String matchDay = createMatchDay(petra);
