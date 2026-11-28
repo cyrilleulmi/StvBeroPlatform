@@ -534,8 +534,8 @@ const key = (personId: string, teamId: string) => `${personId}|${teamId}`;
     .toggle {
       display: inline-grid;
       place-items: center;
-      width: 44px;
-      height: 40px;
+      width: var(--touch);
+      height: var(--touch);
       padding: 0;
       border-radius: var(--radius-icon);
       border: 1.5px dashed var(--border);
@@ -545,9 +545,11 @@ const key = (personId: string, teamId: string) => `${personId}|${teamId}`;
       cursor: pointer;
       vertical-align: middle;
     }
-    .toggle:hover:not(:disabled)[data-role='none'] {
-      border-color: var(--primary);
-      background: var(--primary-soft);
+    @media (hover: hover) {
+      .toggle:hover:not(:disabled)[data-role='none'] {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
     }
     .toggle[data-role='PLAYER'] {
       border: 0;
