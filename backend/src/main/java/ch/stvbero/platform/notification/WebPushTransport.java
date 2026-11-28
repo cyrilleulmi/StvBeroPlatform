@@ -44,6 +44,9 @@ public class WebPushTransport implements PushTransport {
     @Inject
     BackendClock clock;
 
+    @Inject
+    PushServices services;
+
     private KeyPair keys;
     private HttpClient http;
 
@@ -74,6 +77,11 @@ public class WebPushTransport implements PushTransport {
     public Result send(Target target, String payload) {
         if (!available()) {
             throw new IllegalStateException("Push is not configured");
+        }
+        if (!services.allowed(target.endpoint())) {
+            // Registered before the list of push services existed (E-138): never called, the device is removed
+            LOG.warnf("Push endpoint outside the allowed push services; device removed");
+            return Result.EXPIRED;
         }
         byte[] body = WebPush.encrypt(payload.getBytes(StandardCharsets.UTF_8), WebPush.decode(target.p256dh()),
                 WebPush.decode(target.auth()));

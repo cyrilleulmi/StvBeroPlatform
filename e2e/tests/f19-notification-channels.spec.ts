@@ -230,6 +230,24 @@ test('F-19 criterion 3: several devices; Lea sees her phone and can remove it', 
   expect((await settings(page)).devices).toHaveLength(1);
 });
 
+test('F-19 E-137: «Abmelden» ends push on this device for the person who leaves', async ({ page }) => {
+  await fakePush(page, 'granted');
+  await login(page, 'anna');
+  await page.goto('/profil/benachrichtigungen');
+  await section(page).getByRole('switch', { name: 'Push auf diesem Gerät' }).click();
+  await expect(section(page).getByRole('status')).toHaveText('Push ist auf diesem Gerät eingeschaltet.');
+  expect((await settings(page)).devices).toHaveLength(1);
+
+  await page.goto('/profil');
+  await page.getByRole('button', { name: 'Abmelden' }).click();
+  await expect(page).toHaveURL('/dev-login');
+  // The server removed the device and the browser forgot the subscription
+  const stored = await page.evaluate(() => localStorage.getItem('e2e-fake-push'));
+  expect(JSON.parse(stored ?? '{}').endpoint ?? null).toBeNull();
+  await login(page, 'anna');
+  expect((await settings(page)).devices).toEqual([]);
+});
+
 test('F-19 criterion 3: a denied permission is explained, the switch stays off', async ({ page }) => {
   await fakePush(page, 'denied');
   await login(page, 'anna');
@@ -315,6 +333,24 @@ test('F-19 criterion 4: the service worker shows the push and a tap opens the ev
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Training');
 });
 
+test('F-19 E-139: opening the event from an e-mail or a push marks the notification as read', async ({
+  page,
+  request,
+}) => {
+  await cancelT01(request);
+  const delivery = of(await notifications(request, 'EVENT_CANCELLED'), ANNA).deliveries[0];
+  await login(page, 'anna');
+  const unread = async () =>
+    (await (await page.request.get('/api/notifications?unread=true')).json()) as { id: string }[];
+  const before = (await unread()).length;
+
+  await page.goto(delivery.path);
+  await expect(page).toHaveURL(new RegExp(`/termine/${T01}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Training');
+  await expect.poll(async () => (await unread()).length).toBe(before - 1);
+  await expect(page.getByTestId('notifications-counter')).toHaveText(String(before - 1));
+});
+
 test('F-19 criteria 1, 5, 8, 10: one notification in the app, by e-mail and on every device, recorded with the channel', async ({
   request,
 }) => {
@@ -328,7 +364,7 @@ test('F-19 criteria 1, 5, 8, 10: one notification in the app, by e-mail and on e
       address: 'anna@example.ch',
       subject: 'Abgesagt: Training Di 17.11.',
       text: 'Training Di 17.11. ist abgesagt: Halle gesperrt',
-      path: `/termine/${T01}`,
+      path: `/termine/${T01}?benachrichtigung=${anna.id}`,
       status: 'SENT',
     }),
   ]);

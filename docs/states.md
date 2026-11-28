@@ -65,7 +65,7 @@ stateDiagram-v2
 
 - Only `PLANNED` or `CANCELLED` is stored. "Past deadline", "running" and "over" follow from the backend clock.
 - A reminder (BEN-01) goes out 12 hours before the response deadline to all members of the participating teams (any team role) with response PENDING, at most once per person and event (BEN-13, table `reminder`). After the deadline there are no more reminders. The 12 hours are an assumption (O-18). The check runs every minute; in tests immediately when the clock is set (`PUT /api/test/clock`).
-- Cancelling and rescheduling (individually, or through an exception or change of the series that cancels an event with responses) notify all members of the participating teams (BEN-07). When rescheduling, also the members of teams that were removed in the process. A changed series time is not a rescheduling (O-41). A series event without responses that is removed by an exception or change of the series notifies nobody (assumption F-06, O-52).
+- Cancelling and rescheduling (individually, or through an exception or change of the series that cancels an event with responses) notify all members of the participating teams (BEN-07). Members of teams that were taken out of a single event hear that they are no longer in it («… findet ohne dein Team statt.», `EVENT_CHANGED`), the others of the rescheduling. Another place (its name) notifies all members as well: with the rescheduling in one notification, otherwise «… findet neu in <Ort> statt.» (`EVENT_CHANGED`). A changed end, address or notes alone notify nobody (E-140). A changed series time is not a rescheduling (O-41). A series event without responses that is removed by an exception or change of the series notifies nobody (assumption F-06, O-52).
 - Adding, changing (title or start) or removing the pre-training of a practice notifies the same people with the notification of a rescheduling, unless the event itself was rescheduled in the same change (TER-31). A series carries it as a time of day and gives it to its events; an event of the series whose pre-training is changed by hand counts as individually changed (TER-30).
 - Rescheduling keeps all responses. Whether «dabei» still applies after a rescheduling is up to the person.
 - A practice with a pre-training has a second answer per person (ANM-14, ANM-15): «Mit Vortraining» and «Haupttraining» both set «dabei» and say whether with the pre-training; «dabei» from elsewhere without that word leaves it open until the person chooses; every other response to the practice empties it, and it then follows the practice. Changing the pre-training keeps the answers, removing it removes them. Nobody is reminded of an open answer to the pre-training and nobody is notified when one changes (ANM-17).
@@ -322,6 +322,7 @@ stateDiagram-v2
 |---|---|
 | Every person sees only their own notifications, newest first. Marking someone else's as read: 403. Marking several times changes nothing. | RR-07 |
 | A click on a notification marks it as read and opens the event. | BEN-12 |
+| Opening the event from the e-mail button or a tap on the push marks the notification as read as well: the link carries `?benachrichtigung=<id>`. Someone else's notification or a failed request changes nothing, the event opens anyway. | BEN-12, E-139 |
 | Whoever triggers something is not notified about it (e.g. the coach who cancels; assumption F-06, O-50). | BEN |
 | The list in the app always exists. E-mail and push receive the same messages through the `Channel` interface (F-19). | BEN-10, BEN-11, BEN-14, E-56 |
 | E-mail goes to persons with an e-mail address who did not switch it off (default: on). Push goes to every device the person registered. At most one e-mail and one push per device per notification. | BEN-15, BEN-20 |
@@ -426,6 +427,7 @@ stateDiagram-v2
 | Without a valid session, all domain endpoints answer 401 (Problem Details). Only `GET /api/session`, `POST /api/logout` and the test endpoints are public. | RR-07 |
 | `GET /api/session` always answers 200 with `signedIn: true/false`. | F-00 |
 | Logout deletes the session and the cookie, 204 also without a valid session. Idempotent: several (also concurrent) logouts with the same cookie all answer 204, never 500. | F-00, follow-up fix #26 |
+| Logout ends push on this device: the push subscription named in the body is removed (also with an expired session) and the browser unsubscribes; neither can make the logout fail or hang. | BEN-16, E-137 |
 | A session does not expire (assumption, O-33). | O-01 |
 
 ## Flows

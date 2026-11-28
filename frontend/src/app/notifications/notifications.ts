@@ -143,8 +143,9 @@ export class Notifications implements OnInit {
       const unread = this.list().filter((b) => !b.read);
       for (const b of unread) {
         await this.service.markRead(b.id);
+        // Right after each success: if a later one fails, the list still shows what is read
+        this.setRead([b.id]);
       }
-      this.setRead(unread.map((b) => b.id));
       this.feedback.set(this.texts.allMarkedRead);
     });
   }

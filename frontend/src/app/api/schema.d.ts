@@ -265,7 +265,9 @@ export interface paths {
         put?: never;
         /**
          * End the session and delete the session cookie
-         * @description Succeeds even without a valid session, so logging out always works.
+         * @description Succeeds even without a valid session, so logging out always works. The optional body names the push
+         *     endpoint of this device: its push subscription is removed, whoever it belongs to, so that the device
+         *     gets no more pushes for the person who left (F-19, E-137). Unknown or unusable values are ignored.
          */
         post: operations["logout"];
         delete?: never;
@@ -2834,6 +2836,10 @@ export interface components {
         Session: {
             signedIn: boolean;
         };
+        LogoutInput: {
+            /** @description Push endpoint of this device (`PushSubscription.endpoint`), if it has one (F-19, E-137) */
+            pushEndpoint?: string | null;
+        };
         Tile: {
             /** @example anwesenheit */
             id: string;
@@ -4637,7 +4643,7 @@ export interface components {
              * @description Corresponds to BEN-01 to BEN-08 and DRV-11
              * @enum {string}
              */
-            type: "REMINDER" | "LATE_CANCELLATION" | "CALL_UP_PUBLISHED" | "CALL_UP_CHANGED" | "CALLED_UP_PLAYER_DECLINED" | "MATCH_CHANGED" | "EVENT_CANCELLED" | "EVENT_RESCHEDULED" | "DRIVER_LIST_CHANGED" | "EVENT_GRANTED";
+            type: "REMINDER" | "LATE_CANCELLATION" | "CALL_UP_PUBLISHED" | "CALL_UP_CHANGED" | "CALLED_UP_PLAYER_DECLINED" | "MATCH_CHANGED" | "EVENT_CANCELLED" | "EVENT_RESCHEDULED" | "DRIVER_LIST_CHANGED" | "EVENT_GRANTED" | "EVENT_CHANGED";
             recipient: components["schemas"]["PersonSummary"];
             /** @example Anna Muster hat sich kurzfristig für Training Di 17.11. abgemeldet. */
             text: string;
@@ -4700,7 +4706,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "REMINDER" | "LATE_CANCELLATION" | "CALL_UP_PUBLISHED" | "CALL_UP_CHANGED" | "CALLED_UP_PLAYER_DECLINED" | "MATCH_CHANGED" | "EVENT_CANCELLED" | "EVENT_RESCHEDULED" | "DRIVER_LIST_CHANGED" | "EVENT_GRANTED";
+            type: "REMINDER" | "LATE_CANCELLATION" | "CALL_UP_PUBLISHED" | "CALL_UP_CHANGED" | "CALLED_UP_PLAYER_DECLINED" | "MATCH_CHANGED" | "EVENT_CANCELLED" | "EVENT_RESCHEDULED" | "DRIVER_LIST_CHANGED" | "EVENT_GRANTED" | "EVENT_CHANGED";
             recipient: components["schemas"]["PersonSummary"];
             text: string;
             /** Format: uuid */
@@ -5231,7 +5237,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LogoutInput"];
+            };
+        };
         responses: {
             /** @description Logged out */
             204: {

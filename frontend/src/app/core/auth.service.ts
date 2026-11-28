@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type { Me, Session } from '../api/types';
+import { logoutDevice } from './push';
 
 /**
  * `GET /api/me` answers with 409 when no season is set as current (SAI-03).
@@ -69,8 +70,11 @@ export class AuthService {
     }
   }
 
+  /** Also ends push on this device for the person who leaves (E-137). */
   async logout(): Promise<void> {
-    await firstValueFrom(this.http.post<void>('/api/logout', null));
+    await logoutDevice((pushEndpoint) =>
+      firstValueFrom(this.http.post<void>('/api/logout', { pushEndpoint })),
+    );
     this.me.set(null);
   }
 

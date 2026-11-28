@@ -2,11 +2,13 @@ package ch.stvbero.platform.notification;
 
 import ch.stvbero.platform.core.clock.BackendClock;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,7 +28,8 @@ public final class DeliveryRules {
     /** Name of the app in e-mails and pushes. */
     public static final String APP_NAME = "STV Bero";
 
-    static final String PROFILE_PATH = "/profil";
+    /** The footer leads straight to the notification settings (BEN-18). */
+    static final String PROFILE_PATH = "/profil/benachrichtigungen";
 
     private static final String[] WEEKDAYS = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.");
@@ -63,6 +66,35 @@ public final class DeliveryRules {
         return Optional.of(now.plus(RETRY_DELAYS.get(failedAttempts - 1)));
     }
 
+    /** At most this many devices with push per person; registering one more removes the oldest (BEN-16, E-138). */
+    public static final int MAX_DEVICES = 10;
+
+    /**
+     * Whether an endpoint leads to a push service the app sends to (BEN-17, E-138): {@code https} and a host of
+     * the list. An entry {@code *.example.com} allows every subdomain of {@code example.com}, but not the domain
+     * itself; other entries must match exactly. Case does not matter.
+     */
+    public static boolean pushServiceAllowed(String endpoint, List<String> allowedHosts) {
+        String host;
+        try {
+            URI uri = URI.create(endpoint);
+            if (!"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
+                return false;
+            }
+            host = uri.getHost().toLowerCase(Locale.ROOT);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        for (String entry : allowedHosts) {
+            String allowed = entry.trim().toLowerCase(Locale.ROOT);
+            if (allowed.startsWith("*.") ? host.endsWith(allowed.substring(1)) && host.length() > allowed.length() - 1
+                    : !allowed.isEmpty() && host.equals(allowed)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** HTTP status codes with which a push service reports a subscription as gone (RFC 8030). */
     public static boolean pushExpired(int status) {
         return status == 404 || status == 410;
@@ -70,9 +102,16 @@ public final class DeliveryRules {
 
     // ------------------------------------------------------------------ What
 
-    /** Where the e-mail button and the tap on the push lead: the event (BEN-12), otherwise the list. */
-    public static String path(UUID eventId) {
-        return eventId == null ? "/benachrichtigungen" : "/termine/" + eventId;
+    /** Query parameter with which the event page marks the opened notification as read (states.md, E-139). */
+    static final String OPENED_PARAMETER = "benachrichtigung";
+
+    /**
+     * Where the e-mail button and the tap on the push lead: the event (BEN-12), otherwise the list. The event is
+     * opened with the notification, so that opening it marks the notification as read (E-139).
+     */
+    public static String path(UUID eventId, UUID notificationId) {
+        return eventId == null ? "/benachrichtigungen"
+                : "/termine/" + eventId + "?" + OPENED_PARAMETER + "=" + notificationId;
     }
 
     /**
@@ -94,6 +133,7 @@ public final class DeliveryRules {
             case EVENT_RESCHEDULED -> "Verschoben";
             case DRIVER_LIST_CHANGED -> "Fahrerliste geändert";
             case EVENT_GRANTED -> "Sonderberechtigung";
+            case EVENT_CHANGED -> "Geändert";
         };
         if (eventTitle == null) {
             return essence;

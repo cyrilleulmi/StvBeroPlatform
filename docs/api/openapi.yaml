@@ -375,8 +375,16 @@ paths:
       tags: [Me]
       operationId: logout
       summary: End the session and delete the session cookie
-      description: Succeeds even without a valid session, so logging out always works.
+      description: |
+        Succeeds even without a valid session, so logging out always works. The optional body names the push
+        endpoint of this device: its push subscription is removed, whoever it belongs to, so that the device
+        gets no more pushes for the person who left (F-19, E-137). Unknown or unusable values are ignored.
       security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LogoutInput' }
       responses:
         '204':
           description: Logged out
@@ -3516,6 +3524,12 @@ components:
       required: [signedIn]
       properties:
         signedIn: { type: boolean }
+    LogoutInput:
+      type: object
+      properties:
+        pushEndpoint:
+          type: [string, 'null']
+          description: Push endpoint of this device (`PushSubscription.endpoint`), if it has one (F-19, E-137)
     Tile:
       type: object
       required: [id, title, icon, route, color]
@@ -5539,6 +5553,7 @@ components:
             - EVENT_RESCHEDULED
             - DRIVER_LIST_CHANGED
             - EVENT_GRANTED
+            - EVENT_CHANGED
           description: Corresponds to BEN-01 to BEN-08 and DRV-11
         recipient: { $ref: '#/components/schemas/PersonSummary' }
         text: { type: string, examples: ['Anna Muster hat sich kurzfristig für Training Di 17.11. abgemeldet.'] }
@@ -5627,6 +5642,7 @@ components:
             - EVENT_RESCHEDULED
             - DRIVER_LIST_CHANGED
             - EVENT_GRANTED
+            - EVENT_CHANGED
         recipient: { $ref: '#/components/schemas/PersonSummary' }
         text: { type: string }
         eventId: { type: [string, 'null'], format: uuid }

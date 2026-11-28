@@ -30,6 +30,19 @@ export class NotificationsService {
     return list;
   }
 
+  /**
+   * Opened from an e-mail or a push (E-139): mark as read and reload the counter, as it may have been read
+   * already. Never fails: the event page opens anyway.
+   */
+  async markOpened(id: string): Promise<void> {
+    try {
+      await firstValueFrom(this.http.post<void>(`/api/notifications/${id}/read`, null));
+    } catch {
+      return;
+    }
+    await this.refreshCounter();
+  }
+
   async markRead(id: string): Promise<void> {
     await firstValueFrom(this.http.post<void>(`/api/notifications/${id}/read`, null));
     this.unread.update((n) => Math.max(0, n - 1));

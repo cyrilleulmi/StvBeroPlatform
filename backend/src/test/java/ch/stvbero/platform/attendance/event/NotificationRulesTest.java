@@ -80,6 +80,24 @@ class NotificationRulesTest {
     }
 
     @Test
+    void ben07PlaceChangedMeansAnotherNameOfThePlace() {
+        assertTrue(NotificationRules.placeChanged("Sporthalle Nord", "Halle Süd"));
+        assertTrue(NotificationRules.placeChanged(null, "Halle Süd"));
+        assertFalse(NotificationRules.placeChanged("Sporthalle Nord", " sporthalle nord "));
+        assertFalse(NotificationRules.placeChanged("Sporthalle Nord", null));
+        assertFalse(NotificationRules.placeChanged("Sporthalle Nord", "  "));
+    }
+
+    @Test
+    void ben07RemovedByTeamsAreTheMembersNoLongerIn() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        UUID c = UUID.randomUUID();
+        assertEquals(Set.of(a), NotificationRules.removedByTeams(List.of(a, b), List.of(b, c)));
+        assertEquals(Set.of(), NotificationRules.removedByTeams(List.of(a), List.of(a, b)));
+    }
+
+    @Test
     void triggerIsNotNotified() {
         UUID petra = UUID.randomUUID();
         UUID anna = UUID.randomUUID();
@@ -95,5 +113,11 @@ class NotificationRulesTest {
                 NotificationRules.reminderText("Training Di 17.11.", time("2026-11-16T18:30:00+01:00")));
         assertEquals("Training Di 17.11. ist verschoben auf Mi 18.11. 19:00.",
                 NotificationRules.rescheduledText("Training Di 17.11.", time("2026-11-18T19:00:00+01:00")));
+        assertEquals("Training Di 17.11. ist verschoben auf Mi 18.11. 19:00, neu in Halle Süd.",
+                NotificationRules.rescheduledText("Training Di 17.11.", time("2026-11-18T19:00:00+01:00"), " Halle Süd"));
+        assertEquals("Training Di 17.11. findet neu in Halle Süd statt.",
+                NotificationRules.placeChangedText("Training Di 17.11.", "Halle Süd"));
+        assertEquals("Training Di 17.11. findet ohne dein Team statt. Du bist nicht mehr dabei.",
+                NotificationRules.removedText("Training Di 17.11."));
     }
 }
