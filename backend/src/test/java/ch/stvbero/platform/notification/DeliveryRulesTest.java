@@ -89,6 +89,9 @@ class DeliveryRulesTest {
         assertEquals("Verschoben: Training",
                 DeliveryRules.subject(NotificationType.EVENT_RESCHEDULED, "Training", TUE_24_11_1830));
         assertEquals("Abgesagt", DeliveryRules.subject(NotificationType.EVENT_CANCELLED, null, null));
+        // Another place or the own team taken out (E-140)
+        assertEquals("Geändert: Training Di 24.11.",
+                DeliveryRules.subject(NotificationType.EVENT_CHANGED, "Training", TUE_24_11_1830));
     }
 
     @Test

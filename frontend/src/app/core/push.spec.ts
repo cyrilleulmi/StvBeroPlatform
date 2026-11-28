@@ -1,7 +1,10 @@
 import { logoutDevice, settle } from './push';
 
 function subscription(unsubscribe: () => Promise<boolean>): PushSubscription {
-  return { endpoint: 'https://push.example.test/this-device', unsubscribe } as unknown as PushSubscription;
+  return {
+    endpoint: 'https://push.example.test/this-device',
+    unsubscribe,
+  } as unknown as PushSubscription;
 }
 
 describe('logoutDevice (E-137)', () => {
@@ -48,7 +51,9 @@ describe('logoutDevice (E-137)', () => {
   it('a failing unsubscribe does not fail the logout', async () => {
     const logout = vi.fn().mockResolvedValue(undefined);
     await expect(
-      logoutDevice(logout, async () => subscription(() => Promise.reject(new Error('push service')))),
+      logoutDevice(logout, async () =>
+        subscription(() => Promise.reject(new Error('push service'))),
+      ),
     ).resolves.toBeUndefined();
     expect(logout).toHaveBeenCalledWith('https://push.example.test/this-device');
   });
@@ -56,7 +61,9 @@ describe('logoutDevice (E-137)', () => {
   it('unsubscribes also when the logout request fails, and reports the failure', async () => {
     const unsubscribe = vi.fn().mockResolvedValue(true);
     const logout = vi.fn().mockRejectedValue(new Error('offline'));
-    await expect(logoutDevice(logout, async () => subscription(unsubscribe))).rejects.toThrow('offline');
+    await expect(logoutDevice(logout, async () => subscription(unsubscribe))).rejects.toThrow(
+      'offline',
+    );
     expect(unsubscribe).toHaveBeenCalled();
   });
 });

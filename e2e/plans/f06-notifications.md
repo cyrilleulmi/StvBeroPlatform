@@ -30,7 +30,7 @@ Notifications `90000000-0000-4000-8000-0000000000NN` (Anna cancellation T03: 02,
 | K6 | S10 called-up player declines (BEN-04) | Reset, `eva` | `/termine/<T05>` → «nicht dabei» | Marc receives «Eva Steiner ist für Spieltag Sa 28.11. aufgeboten und hat sich abgemeldet.», Eva does not; Marc sees it with counter |
 | K7 | Call-up change (BEN-05) | Reset, `marc` | `/termine/<T05>/aufgebot`: tick Lea, untick Ella | Exactly Lea («neu aufgeboten») and Ella («nicht mehr aufgeboten») receive a notification, nobody else. A change in draft T04 (Petra) notifies nobody |
 | K8a | Cancellation (BEN-07) | Reset, `petra` | `/termine/<T01>` → cancel with reason | All 12 members of team 1 + 2 except Petra receive `EVENT_CANCELLED` with reason |
-| K8b | Rescheduling (BEN-07) | Reset, `petra` | `/termine/<T01>/bearbeiten` → start 19:00 | All 12 except Petra receive `EVENT_RESCHEDULED`. Changing only the location: none |
+| K8b | Rescheduling (BEN-07) | Reset, `petra` | `/termine/<T01>/bearbeiten` → start 19:00 | All 12 except Petra receive `EVENT_RESCHEDULED`. Changing only the name of the place: all 12 except Petra receive `EVENT_CHANGED` «… findet neu in <Ort> statt.»; only the address, the end or the notes: none. Taking Team 2 out: its members receive `EVENT_CHANGED` «… findet ohne dein Team statt.» (E-140) |
 | K9 | Interface (BEN-11) | Code | `Channel`, `AppChannel`, `Notifications.send`, test `ben11…` | Sending goes through the interface, backend test with `TestChannel` green |
 
 ## Edge cases

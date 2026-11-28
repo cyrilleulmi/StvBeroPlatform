@@ -12,7 +12,7 @@ Status legend: see [README](../../README.md#requirement-status).
 | BEN-04 | A called-up player cancels. | Coaches of the team | Decided |
 | BEN-05 | A published call-up is changed. | The affected players | Assumption |
 | BEN-06 | An imported match is moved or changed. | All members of the team | Accepted |
-| BEN-07 | An event is cancelled or moved. | All members of the participating teams | Assumption |
+| BEN-07 | An event is cancelled or moved (another start or another place, E-140). Whoever is no longer in an event because her team was taken out hears that as well (type `EVENT_CHANGED`, subject «Geändert»). | All members of the participating teams; for a team taken out its members | Assumption |
 | BEN-08 | Someone gets a special permission for an event or a series (type `EVENT_GRANTED`, subject «Sonderberechtigung», [RR-14](07-roles-permissions.md)). | The person, not the one who gave it | Assumption |
 | DRV-11 | A car of the driver list changes (F-20, type `DRIVER_LIST_CHANGED`, subject «Fahrerliste geändert»). | The people affected, never the one who made the change ([14 · Driver list](14-driver-list.md)) | Decided |
 

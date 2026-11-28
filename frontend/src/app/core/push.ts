@@ -122,7 +122,11 @@ export async function logoutDevice(
     null as PushSubscription | null,
   );
   const unsubscribed = subscription
-    ? settle(Promise.resolve().then(() => subscription.unsubscribe()), wait, false)
+    ? settle(
+        Promise.resolve().then(() => subscription.unsubscribe()),
+        wait,
+        false,
+      )
     : Promise.resolve(false);
   try {
     await logout(subscription?.endpoint ?? null);

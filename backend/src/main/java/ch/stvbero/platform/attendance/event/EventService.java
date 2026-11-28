@@ -165,6 +165,7 @@ public class EventService {
         MatchRules.checkReschedulable(matches.stream().anyMatch(match -> match.source == MatchSource.SWISS_UNIHOCKEY),
                 event.start, start);
         Instant oldStart = event.start;
+        String oldPlace = event.location == null ? null : event.location.name;
         String oldLabel = EventNotifications.label(event);
         List<UUID> previousMembers = EventNotifications.members(event);
         long days = ChronoUnit.DAYS.between(EventRules.date(event.start), EventRules.date(start));
@@ -179,11 +180,8 @@ public class EventService {
         if (event.series != null) {
             event.individuallyChanged = true;
         }
-        if (NotificationRules.rescheduled(oldStart, event.start)) {
-            notifications.rescheduled(user, event, oldLabel, previousMembers);
-        } else if (PreTrainingRules.changed(oldPreTraining, PreTrainingRules.of(event))) {
-            notifications.preTrainingChanged(user, event, oldPreTraining, previousMembers);
-        }
+        notifications.updated(user, event, new EventNotifications.Before(oldStart, oldPlace, oldLabel, oldPreTraining,
+                previousMembers));
         absences.applyForEvents(java.util.List.of(event.id));
         return get(user, event.id);
     }

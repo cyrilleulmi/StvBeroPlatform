@@ -12,7 +12,9 @@ async function open(url: string) {
   const markOpened = vi.fn().mockResolvedValue(undefined);
   TestBed.configureTestingModule({
     providers: [
-      provideRouter([{ path: 'termine/:eventId', canActivate: [notificationOpenedGuard], component: EventStub }]),
+      provideRouter([
+        { path: 'termine/:eventId', canActivate: [notificationOpenedGuard], component: EventStub },
+      ]),
       { provide: NotificationsService, useValue: { markOpened } },
     ],
   });

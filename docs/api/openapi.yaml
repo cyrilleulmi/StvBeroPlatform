@@ -5553,6 +5553,7 @@ components:
             - EVENT_RESCHEDULED
             - DRIVER_LIST_CHANGED
             - EVENT_GRANTED
+            - EVENT_CHANGED
           description: Corresponds to BEN-01 to BEN-08 and DRV-11
         recipient: { $ref: '#/components/schemas/PersonSummary' }
         text: { type: string, examples: ['Anna Muster hat sich kurzfristig für Training Di 17.11. abgemeldet.'] }
@@ -5641,6 +5642,7 @@ components:
             - EVENT_RESCHEDULED
             - DRIVER_LIST_CHANGED
             - EVENT_GRANTED
+            - EVENT_CHANGED
         recipient: { $ref: '#/components/schemas/PersonSummary' }
         text: { type: string }
         eventId: { type: [string, 'null'], format: uuid }
