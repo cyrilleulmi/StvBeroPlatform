@@ -133,7 +133,7 @@ Without permission a screen shows the text «Keine Berechtigung» (`role="alert"
 | Dialog | Opened from | Name (heading) |
 |---|---|---|
 | Maybe with comment | Response «vielleicht» (field «Kommentar», required; empty: message at the field) | «Vielleicht – bitte kurz begründen» |
-| Reason for declining | Response «nicht dabei», after it is already saved (field «Grund (freiwillig)», buttons «Grund speichern», «Überspringen») | «Nicht dabei» |
+| Reason for declining | Response «nicht dabei», after it is already saved (field «Grund (freiwillig)», buttons «Grund speichern», «Überspringen»); before saving when the variant requires a reason (VAR-12, «Nicht dabei speichern», «Abbrechen») or when the decline notifies the coaches (E-156, «Nicht dabei speichern», «Überspringen»). The button is not «Abmelden», which is logging out (E-174) | «Nicht dabei» |
 | Respond on behalf | Coach (any team) or admin in the overview, button next to a person | «Antwort für <Name> eintragen» (select «Antwort» with radio buttons, field «Kommentar (bei «vielleicht» Pflicht)», with a required reason «Kommentar (bei «vielleicht» und «nicht dabei» Pflicht)»; the comment is taken over only from «vielleicht» or «nicht dabei» and dropped when the answer changes to «dabei»; on a match day with «dabei» the checkbox «<Vorname> reist individuell an (braucht keinen Platz im Auto)», `on-behalf-travel`, ANM-13) |
 | Cancel event | Edit event, «Termin absagen» | «Termin absagen» (field «Grund», required) |
 | Delete line | Lines, «<Linie> löschen» (admins only) | «<Linie> löschen?» |

@@ -94,7 +94,8 @@ export const TEXTS = {
       'Gib kurz an, warum du nicht dabei bist. Den Grund sehen die Coaches und wer den Termin organisiert.',
     reasonRequiredLabel: 'Grund',
     reasonRequired: 'Bitte gib einen Grund an.',
-    declineWithReason: 'Abmelden',
+    /** Not «Abmelden»: that is logging out of the app (F7, E-174) */
+    declineWithReason: 'Nicht dabei speichern',
     saveReason: 'Grund speichern',
     skip: 'Überspringen',
     save: 'Speichern',
