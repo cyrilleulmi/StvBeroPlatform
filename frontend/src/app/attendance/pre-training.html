@@ -7,73 +7,71 @@
     >
   }
 </ng-template>
+
+<!-- C «Zeitbalken»: the times above the bar, each where its part begins; the parts to scale (E-124) -->
+<ng-template #drawing let-b>
+  <span class="tb" aria-hidden="true">
+    <span class="tb-times">
+      @for (l of b.labels; track l.at) {
+        <span class="tb-time" [attr.data-edge]="l.edge" [style.left.%]="l.at">{{ l.time }}</span>
+      }
+    </span>
+    <span class="tb-bar">
+      @for (s of b.segments; track $index) {
+        <span
+          class="tb-seg"
+          [attr.data-kind]="s.kind"
+          [style.left.%]="s.from"
+          [style.width]="'calc(' + (s.to - s.from) + '% - ' + (s.gap ? 3 : 0) + 'px)'"
+        ></span>
+      }
+    </span>
+  </span>
+</ng-template>
+
 @let n = count();
-@if (view(); as v) {
+@let b = bar();
+@if (design() === 'c' && b) {
   @if (place() === 'card') {
     <!-- On a card: inside the link to the event, so only text and drawings, nothing to tap -->
     <span>{{ day() }}</span>
-    @if (design() === 'c') {
-      <!-- C «Zeitbalken»: the evening to scale, the pre-training hatched -->
-      <span class="c" data-testid="pre-training" [style.--pt-share]="v.share + '%'">
-        <span class="visually-hidden">{{
-          t.spoken(v.title, v.start, v.practiceStart, v.end)
-        }}</span>
-        <span class="c-grid" aria-hidden="true">
-          <span class="c-time">{{ v.start }}</span>
-          <span class="c-time c-times"
-            ><span>{{ v.practiceStart }}</span
-            ><span>{{ v.end }}</span></span
-          >
-          <span class="c-segment c-pre"></span>
-          <span class="c-segment c-main"></span>
-        </span>
+    <span
+      class="c"
+      [attr.data-testid]="b.kind === 'pre-training' ? 'pre-training' : 'time-bar'"
+      [attr.data-kind]="b.kind"
+    >
+      <span class="visually-hidden">{{ spoken() }}</span>
+      <ng-container [ngTemplateOutlet]="drawing" [ngTemplateOutletContext]="{ $implicit: b }" />
+      @if (view(); as v) {
         <span class="c-legend"
-          ><span class="c-swatch c-pre" aria-hidden="true"></span
+          ><span class="c-swatch" data-kind="pre" aria-hidden="true"></span
           ><span class="c-name"
             >{{ v.title }}
             <ng-container [ngTemplateOutlet]="counter" [ngTemplateOutletContext]="{ $implicit: n }"
           /></span>
           <span class="c-note" aria-hidden="true">{{ lead() }}</span></span
         >
-      </span>
-    } @else {
-      <!-- B «Ablauf»: what happens in which order, top to bottom: two stops on a court line (E-121) -->
-      <span class="steps" data-testid="pre-training">
-        <span class="step" data-kind="pre">
-          <span class="time">{{ v.start }}</span>
-          <span class="what"
-            ><span class="visually-hidden">{{ t.label }}: </span>{{ v.title }}
-            <ng-container [ngTemplateOutlet]="counter" [ngTemplateOutletContext]="{ $implicit: n }"
-          /></span>
-        </span>
-        <span class="step">
-          <span class="time">{{ v.practiceStart }}</span>
-          <span class="what"
-            >{{ name() }} <span class="note">{{ t.until(v.end) }}</span></span
-          >
-        </span>
-      </span>
-    }
+      } @else if (b.kind === 'match-day') {
+        <span class="c-legend" aria-hidden="true"
+          ><span class="c-swatch" data-kind="match"></span>{{ t.match }}</span
+        >
+      }
+    </span>
   } @else {
-    <!-- On the event page: below the title, with room for the durations and the end -->
-    <div class="page" role="group" data-testid="pre-training" [attr.aria-label]="t.label">
-      @if (design() === 'c') {
-        <div class="card c pc" [style.--pt-share]="v.share + '%'">
-          <span class="visually-hidden">{{
-            t.spoken(v.title, v.start, v.practiceStart, v.end)
-          }}</span>
-          <div class="c-grid" aria-hidden="true">
-            <span class="c-time">{{ v.start }}</span>
-            <span class="c-time c-times"
-              ><span>{{ v.practiceStart }}</span
-              ><span>{{ v.end }}</span></span
-            >
-            <span class="c-segment c-pre"></span>
-            <span class="c-segment c-main"></span>
-          </div>
-          <div class="pc-legends">
+    <!-- On the event page: the bar larger, with a legend for every part -->
+    <div
+      class="page"
+      role="group"
+      [attr.data-testid]="b.kind === 'pre-training' ? 'pre-training' : 'time-bar'"
+      [attr.aria-label]="b.kind === 'pre-training' ? t.label : t.timeBar"
+    >
+      <div class="card c pc" [attr.data-kind]="b.kind">
+        <span class="visually-hidden">{{ spoken() }}</span>
+        <ng-container [ngTemplateOutlet]="drawing" [ngTemplateOutletContext]="{ $implicit: b }" />
+        <div class="pc-legends">
+          @if (view(); as v) {
             <span class="c-legend"
-              ><span class="c-swatch c-pre" aria-hidden="true"></span
+              ><span class="c-swatch" data-kind="pre" aria-hidden="true"></span
               ><span class="c-name"
                 ><strong>{{ v.title }}</strong>
                 <ng-container
@@ -82,43 +80,72 @@
               /></span>
               <span class="quiet">{{ t.label }} · {{ lead() }}</span></span
             >
-            <span class="c-legend"
-              ><span class="c-swatch c-main" aria-hidden="true"></span><strong>{{ name() }}</strong>
-              <span class="quiet">{{ practice() }}</span></span
+          }
+          @if (b.kind === 'match-day') {
+            <span class="c-legend" aria-hidden="true"
+              ><span class="c-swatch" data-kind="match"></span><strong>{{ t.match }}</strong></span
             >
-          </div>
+          } @else {
+            <span class="c-legend" aria-hidden="true"
+              ><span class="c-swatch" data-kind="main"></span><strong>{{ name() }}</strong>
+              <span class="quiet">{{ duration() }}</span></span
+            >
+          }
         </div>
-      } @else {
-        <div class="card schedule">
-          <p class="schedule-title">{{ t.schedule }}</p>
-          <ol class="stops">
-            <li data-kind="pre">
-              <span class="stop-time">{{ v.start }}</span>
-              <span class="stop-what"
-                ><span class="stop-name"
-                  ><strong>{{ v.title }}</strong>
-                  <ng-container
-                    [ngTemplateOutlet]="counter"
-                    [ngTemplateOutletContext]="{ $implicit: n }" /></span
-                ><span class="quiet">{{ t.label }} · {{ lead() }}</span></span
-              >
-            </li>
-            <li>
-              <span class="stop-time">{{ v.practiceStart }}</span>
-              <span class="stop-what"
-                ><strong>{{ name() }}</strong
-                ><span class="quiet">{{ practice() }}</span></span
-              >
-            </li>
-            <li data-kind="end">
-              <span class="stop-time">{{ v.end }}</span>
-              <span class="stop-what"
-                ><span class="quiet">{{ t.end }}</span></span
-              >
-            </li>
-          </ol>
-        </div>
-      }
+      </div>
+    </div>
+  }
+} @else if (view(); as v) {
+  @if (place() === 'card') {
+    <!-- B «Ablauf»: what happens in which order, top to bottom: two stops on a court line (E-121) -->
+    <span>{{ day() }}</span>
+    <span class="steps" data-testid="pre-training">
+      <span class="step" data-kind="pre">
+        <span class="time">{{ v.start }}</span>
+        <span class="what"
+          ><span class="visually-hidden">{{ t.label }}: </span>{{ v.title }}
+          <ng-container [ngTemplateOutlet]="counter" [ngTemplateOutletContext]="{ $implicit: n }"
+        /></span>
+      </span>
+      <span class="step">
+        <span class="time">{{ v.practiceStart }}</span>
+        <span class="what"
+          >{{ name() }} <span class="note">{{ t.until(v.end) }}</span></span
+        >
+      </span>
+    </span>
+  } @else {
+    <!-- On the event page: below the title, with room for the durations and the end -->
+    <div class="page" role="group" data-testid="pre-training" [attr.aria-label]="t.label">
+      <div class="card schedule">
+        <p class="schedule-title">{{ t.schedule }}</p>
+        <ol class="stops">
+          <li data-kind="pre">
+            <span class="stop-time">{{ v.start }}</span>
+            <span class="stop-what"
+              ><span class="stop-name"
+                ><strong>{{ v.title }}</strong>
+                <ng-container
+                  [ngTemplateOutlet]="counter"
+                  [ngTemplateOutletContext]="{ $implicit: n }" /></span
+              ><span class="quiet">{{ t.label }} · {{ lead() }}</span></span
+            >
+          </li>
+          <li>
+            <span class="stop-time">{{ v.practiceStart }}</span>
+            <span class="stop-what"
+              ><strong>{{ name() }}</strong
+              ><span class="quiet">{{ practice() }}</span></span
+            >
+          </li>
+          <li data-kind="end">
+            <span class="stop-time">{{ v.end }}</span>
+            <span class="stop-what"
+              ><span class="quiet">{{ t.end }}</span></span
+            >
+          </li>
+        </ol>
+      </div>
     </div>
   }
 } @else if (place() === 'card') {

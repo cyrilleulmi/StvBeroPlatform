@@ -3962,6 +3962,13 @@ components:
           type: string
           format: date-time
           description: Before the start of the practice, on the same day (Europe/Zurich), otherwise 400
+    MatchSlot:
+      type: object
+      description: When one match of a match day is played (TER-33, TML-02)
+      required: [start, end]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
     PreTrainingChoice:
       type: string
       description: What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
@@ -4048,6 +4055,13 @@ components:
           description: >-
             Responses to the pre-training of the players counted in `counts` (ANM-17); missing if there is no
             pre-training
+        matchSlots:
+          type: array
+          description: >-
+            Only for MATCH_DAY: when its matches are played, by start, for the time bar of the card (TER-33). The end
+            is the start plus the match duration of the team (the longest of its teams, TML-02). Missing for other
+            events, empty for a match day without matches
+          items: { $ref: '#/components/schemas/MatchSlot' }
     Event:
       allOf:
         - $ref: '#/components/schemas/EventSummary'

@@ -3208,6 +3208,13 @@ export interface components {
              */
             start: string;
         };
+        /** @description When one match of a match day is played (TER-33, TML-02) */
+        MatchSlot: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
         /**
          * @description What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
          * @enum {string}
@@ -3271,6 +3278,8 @@ export interface components {
             preTraining?: components["schemas"]["PreTraining"];
             /** @description Responses to the pre-training of the players counted in `counts` (ANM-17); missing if there is no pre-training */
             preTrainingCounts?: components["schemas"]["Counts"];
+            /** @description Only for MATCH_DAY: when its matches are played, by start, for the time bar of the card (TER-33). The end is the start plus the match duration of the team (the longest of its teams, TML-02). Missing for other events, empty for a match day without matches */
+            matchSlots?: components["schemas"]["MatchSlot"][];
         };
         Event: components["schemas"]["EventSummary"] & {
             /** @example Weisse Trikots mitnehmen */

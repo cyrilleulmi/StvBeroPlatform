@@ -125,3 +125,28 @@ test('TER-30 TER-32: A series of practices with a pre-training gives it to its e
   await expect(preTraining).toContainText('19:00');
   await expect(preTraining).toContainText('Joggen');
 });
+
+test('TER-33 E-124: Proposal C draws every event as a bar, a match day fills only its matches', async ({ page }) => {
+  const T01 = '40000000-0000-4000-8000-000000000001';
+  const T04 = '40000000-0000-4000-8000-000000000004';
+  await login(page, 'anna');
+  await page.goto('/termine?vortraining=c');
+
+  // A practice without a pre-training: one filled part from start to end
+  const practice = page.getByTestId(`event-card-${T01}`).getByTestId('time-bar');
+  await expect(practice).toHaveAttribute('data-kind', 'plain');
+
+  // A match day: the matches filled, the legend says what is filled
+  const matchDay = page.getByTestId(`event-card-${T04}`).getByTestId('time-bar');
+  await expect(matchDay).toHaveAttribute('data-kind', 'match-day');
+  await expect(matchDay).toContainText('Spiel');
+  await expect(matchDay).toContainText(/Spiele \d\d:\d\d, \d\d:\d\d/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  // The event page draws it larger
+  await page.goto(`/termine/${T04}?vortraining=c`);
+  await expect(page.getByTestId('time-bar')).toContainText('Spiel');
+  // Proposal B keeps the event page of a match day as before
+  await page.goto(`/termine/${T04}?vortraining=b`);
+  await expect(page.getByTestId('time-bar')).toHaveCount(0);
+});

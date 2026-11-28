@@ -183,6 +183,11 @@ export const TEXTS = {
     spoken: (title: string, start: string, practiceStart: string, end: string) =>
       `Vortraining ${title} ab ${start}, Training ${practiceStart} bis ${end}`,
     spokenCount: (n: number) => `, ${n} dabei`,
+    /** Proposal C: the filled parts of a match day are its matches (E-124) */
+    match: 'Spiel',
+    timeBar: 'Zeitplan',
+    spokenMatches: (period: string, times: string[]) =>
+      `${period}, ${times.length === 1 ? 'Spiel' : 'Spiele'} ${times.join(', ')}`,
     designs: { b: 'Ablauf', c: 'Zeitbalken' },
     switch: 'Design-Vorschlag für das Vortraining',
     switchLabel: (key: string, name: string) => `Design ${key} · ${name}`,

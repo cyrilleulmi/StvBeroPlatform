@@ -33,5 +33,7 @@ public record EventDto(UUID id, EventType type, String title, OffsetDateTime sta
                         @Schema(description = "Pre-training before the practice (TER-29); missing if there is none")
                         PreTrainingDto preTraining,
                         @Schema(description = "Responses to the pre-training of the players in counts (ANM-17); missing without one")
-                        CountsDto preTrainingCounts) {
+                        CountsDto preTrainingCounts,
+                        @Schema(description = "Only for MATCH_DAY: when its matches are played (TER-33)")
+                        List<MatchSlotDto> matchSlots) {
 }

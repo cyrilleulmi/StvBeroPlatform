@@ -411,4 +411,25 @@ class MatchDaysTest {
                 .post("/api/events/" + T04 + "/matches").then().statusCode(201);
         event(petra, T04).body("matches.opponentRank", org.hamcrest.Matchers.contains(1, 3, null));
     }
+
+    @Test
+    void ter33AMatchDayTellsWhenItsMatchesArePlayed() {
+        String petra = login("petra");
+        JsonPath detail = event(petra, T04).statusCode(200).extract().jsonPath();
+        List<String> starts = detail.getList("matches.startTime");
+        List<String> slotStarts = detail.getList("matchSlots.start");
+        assertThat(slotStarts.size(), equalTo(starts.size()));
+        // Each match lasts the match duration of the team, 50 minutes by default (TML-02)
+        java.time.OffsetDateTime start = java.time.OffsetDateTime.parse(detail.getString("matchSlots[0].start"));
+        java.time.OffsetDateTime end = java.time.OffsetDateTime.parse(detail.getString("matchSlots[0].end"));
+        assertThat(java.time.Duration.between(start, end).toMinutes(), equalTo(50L));
+        assertThat(start.toInstant(), equalTo(java.time.OffsetDateTime.parse(starts.get(0)).toInstant()));
+
+        // The event list carries them too, and only for match days
+        JsonPath list = given().cookie("stv_session", petra).get("/api/events?from=2026-11-01&to=2026-12-31").then()
+                .statusCode(200).extract().jsonPath();
+        assertThat(list.getList("find { it.id == '" + T04 + "' }.matchSlots.start"), equalTo(slotStarts));
+        assertThat(list.getList("findAll { it.type != 'MATCH_DAY' }.matchSlots"), everyItem(nullValue()));
+    }
 }
+

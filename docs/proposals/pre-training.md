@@ -1,6 +1,6 @@
 # Proposals: how the pre-training shows
 
-Status: **to decide between B «Ablauf» and C «Zeitbalken» (O-79, E-123)**. A, D and E are removed. B and C run in the app with the changes of E-121 (count with a person icon after the title, four buttons); switch with the bar at the bottom or `?vortraining=b` / `?vortraining=c`, without a choice B shows.
+Status: **to decide between B «Ablauf» and C «Zeitbalken» (O-79, E-123)**. A, D and E are removed. B and C run in the app with the changes of E-121 (count with a person icon after the title, four buttons); switch with the bar at the bottom or `?vortraining=b` / `?vortraining=c`, without a choice B shows. C draws every event as a bar: a practice without a pre-training filled, a match day with its matches filled and the rest light (E-124, `time-bar.ts`).
 
 ## Try them
 

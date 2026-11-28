@@ -77,16 +77,22 @@ const DEFAULT_SECTIONS: EventSection[] = [
         @if (t.variant || t.pinned) {
           <p class="chips">
             @if (t.variant; as v) {
-              <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{ v.name }}</span>
+              <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{
+                v.name
+              }}</span>
             }
             @if (t.pinned) {
               <app-pinned-chip [title]="texts.events.pinnedNote" />
             }
           </p>
         }
-        @if (t.preTraining) {
-          <app-pre-training place="page" [event]="t" [period]="period()" [tag]="t.variant?.color ?? null" />
-        }
+        <!-- The pre-training, or with proposal C the time bar of every event (E-124) -->
+        <app-pre-training
+          place="page"
+          [event]="t"
+          [period]="period()"
+          [tag]="t.variant?.color ?? null"
+        />
         <!-- Whoever may edit the event pins it to the start page of its teams (TER-26, TER-27) -->
         @if (t.canEdit) {
           <app-pin-action [event]="t" (changed)="pinned($event)" (failed)="fail($event)" />
@@ -211,7 +217,9 @@ const DEFAULT_SECTIONS: EventSection[] = [
                   <h2 id="event-my-attendance" class="section-title">
                     {{ texts.attendanceCheck.yourAttendance }}
                   </h2>
-                  <p>{{ texts.attendanceCheck.yourAttendanceText(texts.attendanceCheck.status[a]) }}</p>
+                  <p>
+                    {{ texts.attendanceCheck.yourAttendanceText(texts.attendanceCheck.status[a]) }}
+                  </p>
                 </section>
               }
               @if (attendanceSection(); as s) {
@@ -260,7 +268,9 @@ const DEFAULT_SECTIONS: EventSection[] = [
                   <dd>{{ period() }}</dd>
                   @if (t.preTraining; as pre) {
                     <dt>{{ texts.preTraining.label }}</dt>
-                    <dd data-testid="pre-training-fact">{{ texts.preTraining.fact(clockTime(pre.start), pre.title) }}</dd>
+                    <dd data-testid="pre-training-fact">
+                      {{ texts.preTraining.fact(clockTime(pre.start), pre.title) }}
+                    </dd>
                   }
                   <dt>{{ texts.events.teams }}</dt>
                   <dd>{{ teams() }}</dd>
@@ -474,9 +484,7 @@ export class EventPage {
       this.overview.set(overview);
     } catch (e) {
       const status = errorStatus(e);
-      this.error.set(
-        status === 404 || status === 400 ? TEXTS.events.notFound : errorText(e),
-      );
+      this.error.set(status === 404 || status === 400 ? TEXTS.events.notFound : errorText(e));
     } finally {
       this.loading.set(false);
     }

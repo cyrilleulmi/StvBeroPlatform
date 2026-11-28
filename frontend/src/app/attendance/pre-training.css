@@ -177,55 +177,82 @@
   gap: 2px 4px;
 }
 
-/* ---- PROTOTYPE (E-123): proposal C «Zeitbalken», the evening to scale ---- */
+/* ---- PROTOTYPE (E-123, E-124): proposal C «Zeitbalken», every event to scale ---- */
+
+:host:empty {
+  display: none;
+}
 
 .c {
   display: grid;
   gap: 6px;
 }
 
-/* One grid for the times and the bar, so that each time stands where its part begins */
-.c-grid {
+.tb {
   display: grid;
-  grid-template-columns: minmax(max-content, var(--pt-share)) minmax(0, 1fr);
   gap: 3px;
 }
 
-.c-time {
-  padding-right: 6px;
+/* The times, each where its part begins; the first and the last stand at the edges */
+.tb-times {
+  position: relative;
+  height: 1.35em;
   font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.c-times {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding-right: 0;
+.tb-time {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
 }
 
-.c-segment {
+.tb-time[data-edge='end'] {
+  transform: translateX(-100%);
+}
+
+.tb-bar {
+  position: relative;
   height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
 }
 
-.c-pre {
+.tb-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.tb-seg[data-kind='main'],
+.tb-seg[data-kind='match'],
+.c-swatch[data-kind='main'],
+.c-swatch[data-kind='match'] {
+  background: var(--pt);
+}
+
+.tb-seg[data-kind='pre'],
+.c-swatch[data-kind='pre'] {
   background:
     repeating-linear-gradient(135deg, var(--pt) 0 2px, transparent 2px 6px),
     var(--pt-soft);
   box-shadow: inset 0 0 0 1.5px var(--pt);
 }
 
-.c-main {
-  background: var(--pt);
+/* The rest of a match day: light, so that the matches stand out */
+.tb-seg[data-kind='rest'] {
+  background: var(--pt-soft);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pt) 45%, transparent);
+  border-radius: 6px;
 }
 
-.c-segment.c-pre {
+.tb-seg[data-kind='pre'] {
   border-radius: 6px 2px 2px 6px;
 }
 
-.c-segment.c-main {
-  border-radius: 2px 6px 6px 2px;
+.tb-seg[data-kind='match'] {
+  border-radius: 3px;
 }
 
 .c-legend {
@@ -244,28 +271,6 @@
   border-radius: 3px;
 }
 
-.pc {
-  gap: 10px;
-}
-
-.pc .c-time {
-  font-size: 17px;
-}
-
-.pc .c-segment {
-  height: 18px;
-}
-
-.pc-legends {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-}
-
-.pc .c-legend {
-  font-size: 15px;
-}
-
 .c-name {
   display: inline-flex;
   flex-wrap: wrap;
@@ -276,4 +281,27 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--muted);
+}
+
+.pc {
+  gap: 10px;
+}
+
+.pc .tb-times {
+  font-size: 17px;
+}
+
+.pc .tb-bar {
+  height: 18px;
+  border-radius: 8px;
+}
+
+.pc-legends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.pc .c-legend {
+  font-size: 15px;
 }
