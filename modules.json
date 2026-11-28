@@ -48,6 +48,7 @@
       "e2e": [
         "f03-events",
         "f04-responses",
+        "pre-training-responses",
         "f05-match-days",
         "f13-start-practices",
         "f14-attendance-check",
@@ -75,7 +76,7 @@
         "paths": ["swissunihockey"],
         "dependsOn": ["core"]
       },
-      "e2e": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "club-data", "driver-plan-swaps"]
+      "e2e": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "club-data", "driver-plan-swaps", "su-overview"]
     },
     "driver": {
       "purpose": "Tile «Fahrerliste»: driver list of a match day, driver plan of the season, routes and timeline.",
