@@ -297,7 +297,10 @@ test('F-03 K8 TER-09 TER-10: Response deadline per event, default 24 hours', { t
   await page.goto(`/serien/${SERIES_1}/bearbeiten`);
   await expect(page.getByText('Änderungen gelten für alle künftigen Termine der Serie.')).toBeVisible();
   await page.getByLabel('Antwortfrist: Stunden vor Beginn').fill('12');
-  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  // First what the change does (TER-19, E-165), then save it
+  await page.getByRole('button', { name: 'Auswirkung prüfen' }).click();
+  await expect(page.getByTestId('series-preview')).toContainText('Termine werden angepasst, die Antworten bleiben.');
+  await page.getByRole('button', { name: 'Änderungen übernehmen' }).click();
   await expect(page).toHaveURL(`/serien/${SERIES_1}`);
   await expect(page.getByText('12 Stunden vor Beginn')).toBeVisible();
   await page.goto(`/termine/${T01}`);
@@ -384,7 +387,7 @@ test('F-03 TER-09 TER-10: Response deadline outside 0 to 336 hours with a German
 
   await page.goto(`/serien/${SERIES_1}/bearbeiten`);
   await page.getByLabel('Antwortfrist: Stunden vor Beginn').fill('400');
-  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  await page.getByRole('button', { name: 'Auswirkung prüfen' }).click();
   await expect(page.getByText('Höchstens 336 Stunden (14 Tage).')).toBeVisible();
   await expect(page).toHaveURL(`/serien/${SERIES_1}/bearbeiten`);
 });

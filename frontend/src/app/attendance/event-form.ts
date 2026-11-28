@@ -31,19 +31,23 @@ import { AuthService } from '../core/auth.service';
 import { fieldErrorsOf, errorRule, errorStatus, errorText } from '../core/error-text';
 import { FeedbackService } from '../core/feedback.service';
 import { TEXTS } from '../core/texts';
-import { inputParts, zurich } from '../core/time';
+import { zurich } from '../core/time';
 import { showModal } from '../core/dialog';
 import {
   API_FIELDS,
   EMPTY,
   WEEKDAYS,
+  matchRow,
+  valuesOfEventDetail,
+  valuesOfSeriesData,
   type Field,
   type FormValues,
   type MatchRow,
 } from './event-form-model';
 import { checkForm, variantDefaults } from './event-form-checks';
 import { PreTrainingFields } from './pre-training-fields';
-import { eventPreTraining, seriesPreTraining, valuesOfEvent, valuesOfSeries } from './pre-training-form';
+import { SeriesPreviewBox, type SeriesPreview } from './series-preview';
+import { eventPreTraining, seriesPreTraining } from './pre-training-form';
 import { Time24 } from '../core/time-field';
 
 type FormMode = 'new' | 'event' | 'series';
@@ -57,7 +61,7 @@ type FormMode = 'new' | 'event' | 'series';
 @Component({
   selector: 'app-event-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PreTrainingFields, Time24],
+  imports: [RouterLink, PreTrainingFields, Time24, SeriesPreviewBox],
   templateUrl: './event-form.html',
   styleUrl: './event-form.css',
 })
@@ -107,6 +111,8 @@ export class EventForm {
   protected readonly saving = computed(() => this.runningAction() !== null);
   protected readonly reason = signal('');
   protected readonly matches = signal<MatchRow[]>([]);
+  /** «Serie bearbeiten»: what the change does, shown before it is saved (TER-19). Any change of a field drops it. */
+  protected readonly seriesPreview = signal<SeriesPreview | null>(null);
   /** Field errors of the matches, key `<key>-opponent` or `<key>-time`. */
   protected readonly matchErrors = signal<Record<string, string>>({});
   private nextKey = 1;
@@ -276,6 +282,7 @@ export class EventForm {
 
   protected set<F extends Field>(field: F, value: FormValues[F]): void {
     this.values.update((w) => ({ ...w, [field]: value }));
+    this.seriesPreview.set(null);
     if (this.fieldErrors()[field]) {
       this.fieldErrors.update((f) => ({ ...f, [field]: undefined }));
     }
@@ -418,6 +425,12 @@ export class EventForm {
           break;
         }
         case 'series': {
+          if (!this.seriesPreview()) {
+            // First what the change does to the upcoming events, then «Änderungen übernehmen» (TER-19, E-165)
+            const url = `/api/series/${this.series()!.id}/preview`;
+            this.seriesPreview.set(await firstValueFrom(this.http.post<SeriesPreview>(url, this.seriesData())));
+            break;
+          }
           const s = await firstValueFrom(
             this.http.put<Series>(`/api/series/${this.series()!.id}`, this.seriesData()),
           );
@@ -635,58 +648,12 @@ export class EventForm {
         const t = await firstValueFrom(this.http.get<EventDetail>(`/api/events/${eventId}`));
         this.event.set(t);
         this.addTeams(t.teams);
-        const b = inputParts(t.start);
-        this.values.set({
-          ...EMPTY,
-          type: t.type,
-          title: t.title,
-          date: b.date,
-          start: b.time,
-          end: inputParts(t.end).time,
-          teamIds: t.teams.map((x) => x.id),
-          optionalTeamIds: t.optionalTeamIds ?? [],
-          // Only a variant of the team's own is a choice; the standard one is the empty entry
-          variantId: t.variant && !t.variant.standard ? t.variant.id : '',
-          location: t.location?.name ?? '',
-          mapsUrl: t.location?.mapsUrl ?? '',
-          notes: t.notes ?? '',
-          responseDeadline: String(t.responseDeadlineHours ?? 24),
-          meetingPointTime: t.meetingPoint?.time ? inputParts(t.meetingPoint.time).time : '',
-          meetingPointLocation: t.meetingPoint?.location ?? '',
-          attendanceCheck: t.attendanceCheck ?? false,
-          ...valuesOfEvent(t),
-        });
-        this.matches.set(
-          (t.matches ?? []).map((m) => ({
-            key: this.nextKey++,
-            id: m.id,
-            source: m.source,
-            opponent: m.opponent,
-            time: inputParts(m.startTime).time,
-            home: m.home,
-            result: m.result ?? null,
-            missingAtSu: m.source !== 'MANUAL' && m.missingAtSu,
-          })),
-        );
+        this.values.set(valuesOfEventDetail(t));
+        this.matches.set((t.matches ?? []).map((m) => matchRow(m, this.nextKey++)));
       } else if (seriesId) {
         const s = await firstValueFrom(this.http.get<Series>(`/api/series/${seriesId}`));
         this.series.set(s);
-        this.values.set({
-          ...EMPTY,
-          type: s.type,
-          title: s.title,
-          weekday: s.weekday,
-          start: s.startTime,
-          end: s.endTime,
-          validFrom: s.validFrom,
-          validUntil: s.validUntil ?? '',
-          teamIds: s.teamIds,
-          optionalTeamIds: s.optionalTeamIds ?? [],
-          location: s.location?.name ?? '',
-          responseDeadline: String(s.responseDeadlineHours ?? 24),
-          attendanceCheck: s.attendanceCheck ?? false,
-          ...valuesOfSeries(s),
-        });
+        this.values.set(valuesOfSeriesData(s));
       } else {
         // New: the team in which the person is coach is preselected if there is exactly one.
         const coach = (this.auth.me()?.memberships ?? []).filter(

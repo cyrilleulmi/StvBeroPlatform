@@ -488,19 +488,25 @@
       </p>
     </div>
 
+    @if (seriesPreview(); as p) {
+      <app-series-preview [preview]="p" />
+    }
     <div class="buttons">
       <button
         type="submit"
         class="button button-primary"
+        data-testid="event-save"
         [disabled]="saving()"
         [attr.aria-busy]="runningAction() === 'save' ? 'true' : null"
       >
         {{
-          mode() !== 'new'
-            ? texts.eventForm.saveChanges
-            : asSeries()
-              ? texts.eventForm.saveSeries
-              : texts.eventForm.saveNew
+          mode() === 'series'
+            ? (seriesPreview() ? texts.seriesCard.apply : texts.seriesCard.check)
+            : mode() !== 'new'
+              ? texts.eventForm.saveChanges
+              : asSeries()
+                ? texts.eventForm.saveSeries
+                : texts.eventForm.saveNew
         }}
       </button>
       @if (mode() === 'event') {

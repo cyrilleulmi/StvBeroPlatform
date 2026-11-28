@@ -1,6 +1,7 @@
-import type { EventType, Match, SeriesInput } from '../api/types';
+import type { EventDetail, EventType, Match, Series, SeriesInput } from '../api/types';
 import { TEXTS } from '../core/texts';
-import { NO_PRE_TRAINING } from './pre-training-form';
+import { inputParts } from '../core/time';
+import { NO_PRE_TRAINING, valuesOfEvent, valuesOfSeries } from './pre-training-form';
 
 /** The values of the event form (`event-form.ts`), their start values and the names the API uses for them. */
 
@@ -100,3 +101,62 @@ export const API_FIELDS: Record<string, Field> = {
   'preTraining.start': 'preTrainingTime',
   'preTraining.startTime': 'preTrainingTime',
 };
+
+/** The form values of an event as the API delivers it. */
+export function valuesOfEventDetail(t: EventDetail): FormValues {
+  const b = inputParts(t.start);
+  return {
+    ...EMPTY,
+    type: t.type,
+    title: t.title,
+    date: b.date,
+    start: b.time,
+    end: inputParts(t.end).time,
+    teamIds: t.teams.map((x) => x.id),
+    optionalTeamIds: t.optionalTeamIds ?? [],
+    // Only a variant of the team's own is a choice; the standard one is the empty entry
+    variantId: t.variant && !t.variant.standard ? t.variant.id : '',
+    location: t.location?.name ?? '',
+    mapsUrl: t.location?.mapsUrl ?? '',
+    notes: t.notes ?? '',
+    responseDeadline: String(t.responseDeadlineHours ?? 24),
+    meetingPointTime: t.meetingPoint?.time ? inputParts(t.meetingPoint.time).time : '',
+    meetingPointLocation: t.meetingPoint?.location ?? '',
+    attendanceCheck: t.attendanceCheck ?? false,
+    ...valuesOfEvent(t),
+  };
+}
+
+/** A match of a match day as a row of the form. */
+export function matchRow(m: Match, key: number): MatchRow {
+  return {
+    key,
+    id: m.id,
+    source: m.source,
+    opponent: m.opponent,
+    time: inputParts(m.startTime).time,
+    home: m.home,
+    result: m.result ?? null,
+    missingAtSu: m.source !== 'MANUAL' && m.missingAtSu,
+  };
+}
+
+/** The form values of a series as the API delivers it. */
+export function valuesOfSeriesData(s: Series): FormValues {
+  return {
+    ...EMPTY,
+    type: s.type,
+    title: s.title,
+    weekday: s.weekday,
+    start: s.startTime,
+    end: s.endTime,
+    validFrom: s.validFrom,
+    validUntil: s.validUntil ?? '',
+    teamIds: s.teamIds,
+    optionalTeamIds: s.optionalTeamIds ?? [],
+    location: s.location?.name ?? '',
+    responseDeadline: String(s.responseDeadlineHours ?? 24),
+    attendanceCheck: s.attendanceCheck ?? false,
+    ...valuesOfSeries(s),
+  };
+}
