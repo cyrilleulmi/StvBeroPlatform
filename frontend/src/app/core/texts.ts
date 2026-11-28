@@ -87,6 +87,9 @@ export const TEXTS = {
     declinedText:
       'Du bist abgemeldet. Wenn du magst, gib einen Grund an. Ihn sehen nur die Coaches deines Teams.',
     reason: 'Grund (freiwillig)',
+    /** «nicht dabei» notifies the coaches: the reason is asked first (E-156) */
+    declinedTextNotify:
+      'Die Coaches deines Teams erfahren, dass du nicht dabei bist. Wenn du magst, gib einen Grund an. Er steht dann in ihrer Mitteilung.',
     declinedTextRequired:
       'Gib kurz an, warum du nicht dabei bist. Den Grund sehen die Coaches und wer den Termin organisiert.',
     reasonRequiredLabel: 'Grund',

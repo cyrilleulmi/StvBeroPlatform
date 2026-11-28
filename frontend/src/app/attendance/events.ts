@@ -263,6 +263,7 @@ interface Month {
                     [eventId]="t.id"
                     [response]="t.myResponse"
                     [reasonRequired]="!!t.variant?.declineReasonRequired"
+                    [deadline]="t.responseDeadline"
                     [name]="texts.response.myResponseFor(cardName(t))"
                     [locked]="t.status === 'CANCELLED' ? texts.response.cancelled : null"
                     (changed)="reload(t.id)"

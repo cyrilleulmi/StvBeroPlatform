@@ -135,6 +135,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
               [response]="t.myResponse"
               [name]="texts.response.myResponse"
               [reasonRequired]="!!t.variant?.declineReasonRequired"
+              [deadline]="t.responseDeadline"
+              [calledUp]="t.myCallUp === 'CALLED_UP'"
               [locked]="lock()"
               [details]="true"
               [travel]="t.type === 'MATCH_DAY'"
