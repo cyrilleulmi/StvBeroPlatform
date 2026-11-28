@@ -3539,9 +3539,12 @@ components:
               description: Time of the backend clock when loading, e.g. for «show the year only if it is not the current one» (F-03)
     Session:
       type: object
-      required: [signedIn]
+      required: [signedIn, admin]
       properties:
         signedIn: { type: boolean }
+        admin:
+          type: boolean
+          description: The signed-in person is an admin. Lets an admin set a current season while there is none (SAI-03, E-135)
     Tile:
       type: object
       required: [id, title, icon, route, color]

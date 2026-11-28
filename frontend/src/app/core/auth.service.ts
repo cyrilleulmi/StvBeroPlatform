@@ -21,7 +21,12 @@ export class AuthService {
   private readonly http = inject(HttpClient);
 
   readonly me = signal<Me | null>(null);
-  readonly isAdmin = computed(() => this.me()?.admin === true);
+  /**
+   * Signed in as an admin while no season is current (409 from `GET /api/me`): she may still set one on
+   * `/keine-saison` (E-135). From `GET /api/session`.
+   */
+  readonly adminWithoutSeason = signal(false);
+  readonly isAdmin = computed(() => this.me()?.admin === true || this.adminWithoutSeason());
   /**
    * Admins and coaches (coach of at least one team in the current season) manage every team: people,
    * team memberships, lines, events, responses on behalf, call-ups (RR-03, E-69). Deleting, seasons,
@@ -36,6 +41,7 @@ export class AuthService {
    */
   async load(): Promise<Me | null> {
     const session = await firstValueFrom(this.http.get<Session>('/api/session'));
+    this.adminWithoutSeason.set(false);
     if (!session.signedIn) {
       this.me.set(null);
       return null;
@@ -51,6 +57,7 @@ export class AuthService {
       }
       if (error instanceof HttpErrorResponse && error.status === 409) {
         this.me.set(null);
+        this.adminWithoutSeason.set(session.admin === true);
         throw new NoCurrentSeasonError();
       }
       throw error;

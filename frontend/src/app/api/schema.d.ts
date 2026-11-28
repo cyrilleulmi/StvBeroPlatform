@@ -2857,6 +2857,8 @@ export interface components {
         };
         Session: {
             signedIn: boolean;
+            /** @description The signed-in person is an admin. Lets an admin set a current season while there is none (SAI-03, E-135) */
+            admin: boolean;
         };
         Tile: {
             /** @example anwesenheit */

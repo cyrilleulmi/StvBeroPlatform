@@ -79,6 +79,23 @@ public class AuthTest {
         }
     }
 
+    /** E-135: without a current season an admin still sets one: the session says she is an admin. */
+    @Test
+    void adminSetsACurrentSeasonWhileThereIsNone() {
+        given().delete("/api/test/current-season").then().statusCode(204);
+        String anna = login("anna");
+        String alex = login("alex");
+        given().cookie("stv_session", anna).get("/api/session").then().body("admin", equalTo(false));
+        given().cookie("stv_session", alex).get("/api/session").then().body("signedIn", equalTo(true))
+                .body("admin", equalTo(true));
+        given().cookie("stv_session", anna).post("/api/seasons/60000000-0000-4000-8000-000000000002/activate").then()
+                .statusCode(403);
+        given().cookie("stv_session", alex).get("/api/seasons").then().statusCode(200);
+        given().cookie("stv_session", alex).post("/api/seasons/60000000-0000-4000-8000-000000000002/activate").then()
+                .statusCode(204);
+        given().cookie("stv_session", alex).get("/api/me").then().statusCode(200);
+    }
+
     @Test
     void meWithoutSessionGives401EvenWithoutCurrentSeason() {
         given().delete("/api/test/current-season").then().statusCode(204);
@@ -121,7 +138,7 @@ public class AuthTest {
         given().cookie("stv_session", "gibt-es-nicht").get("/api/session").then().statusCode(200)
                 .body("signedIn", equalTo(false));
         given().cookie("stv_session", login("anna")).get("/api/session").then().statusCode(200)
-                .body("signedIn", equalTo(true));
+                .body("signedIn", equalTo(true)).body("admin", equalTo(false));
     }
 
     /** Rework #26 K1: logout is idempotent, also with the same session one after the other. */

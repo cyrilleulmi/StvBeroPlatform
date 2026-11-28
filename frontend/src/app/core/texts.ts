@@ -1698,6 +1698,8 @@ export const TEXTS = {
       'Im Moment ist keine Saison als aktuelle Saison festgelegt. Deshalb kann die App noch nichts anzeigen.',
     administration:
       'Die Verwaltung des Vereins legt die aktuelle Saison fest. Versuche es danach nochmals.',
+    admin:
+      'Du bist Admin: Lege unten eine Saison an oder mache eine bestehende zur aktuellen Saison. Danach geht es weiter.',
     retry: 'Nochmals versuchen',
     logout: 'Abmelden',
   },

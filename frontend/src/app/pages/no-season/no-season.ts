@@ -3,21 +3,24 @@ import { Router } from '@angular/router';
 import { AuthService, safeTarget } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
 import { TEXTS } from '../../core/texts';
+import { Seasons } from '../administration/seasons';
 
 /**
  * Notice when no season is set as current (409 from `GET /api/me`, SAI-03).
- * Outside the shell, because navigation and pages require the current season.
+ * Outside the shell, because navigation and pages require the current season. An admin sets one right here
+ * (E-135): the seasons of `/verwaltung/saisons` below the notice.
  */
 @Component({
   selector: 'app-no-season',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Seasons],
   template: `
     <main class="login">
       <div class="card">
         <p class="eyebrow">{{ texts.appName }}</p>
         <h1>{{ texts.noSeason.title }}</h1>
         <p role="status" data-testid="no-season-notice">{{ texts.noSeason.notice }}</p>
-        <p>{{ texts.noSeason.administration }}</p>
+        <p>{{ auth.isAdmin() ? texts.noSeason.admin : texts.noSeason.administration }}</p>
         @if (error()) {
           <p class="message-error" role="alert">{{ error() }}</p>
         }
@@ -36,12 +39,24 @@ import { TEXTS } from '../../core/texts';
           </button>
         </div>
       </div>
+      @if (auth.isAdmin()) {
+        <section class="seasons" data-testid="no-season-seasons" [attr.aria-label]="texts.seasons.title">
+          <app-seasons [embedded]="true" (activated)="retry()" />
+        </section>
+      }
     </main>
   `,
   styleUrl: '../login/login.css',
+  styles: `
+    .seasons {
+      display: grid;
+      gap: 16px;
+      margin-top: 24px;
+    }
+  `,
 })
 export class NoSeason {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly texts = TEXTS;
   protected readonly error = signal('');
