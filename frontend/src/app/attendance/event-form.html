@@ -518,6 +518,12 @@
         >
           {{ texts.eventForm.cancelEvent }}
         </button>
+        @if (canDelete()) {
+          <!-- Deleting is for admins, an event entered by mistake (RR-08, E-168) -->
+          <button type="button" class="button button-secondary danger" data-testid="event-delete" [disabled]="saving()" (click)="askDelete()">
+            {{ texts.eventForm.deleteEvent }}
+          </button>
+        }
       }
     </div>
   </form>
@@ -571,6 +577,8 @@
     </div>
   </form>
 </dialog>
+
+<app-confirm-dialog testId="event-delete-dialog" />
 
 <dialog
   #attendanceOffDialog

@@ -838,7 +838,13 @@ export interface paths {
          */
         put: operations["updateEvent"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete an event entered by mistake (RR-08, admin)
+         * @description Only while nobody has responded by hand (declines set by an absence do not count) and no match of the match
+         *     day comes from swiss unihockey, otherwise 409 (E-168). Nobody is notified: the event disappears with what
+         *     belongs to it (matches, call-up, driver list, notifications). An archived season: 409.
+         */
+        delete: operations["deleteEvent"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6349,6 +6355,29 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+        };
+    };
+    deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["eventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     cancelEvent: {

@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -129,6 +130,21 @@ public class EventResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public EventDto update(@PathParam("eventId") UUID eventId, @Valid @NotNull EventInput input) {
         return departure.apply(auth.person(), events.update(auth.person(), eventId, input));
+    }
+
+    @DELETE
+    @Path("/{eventId}")
+    @Operation(operationId = "deleteEvent", summary = "Delete an event entered by mistake (RR-08, admin)")
+    @APIResponse(responseCode = "204", description = "Deleted")
+    @APIResponse(responseCode = "403", description = "Forbidden (RR-08)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "404", description = "Not found",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "Someone has responded, matches from swiss unihockey or archived season",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public Response delete(@PathParam("eventId") UUID eventId) {
+        events.delete(auth.person(), eventId);
+        return Response.noContent().build();
     }
 
     @POST

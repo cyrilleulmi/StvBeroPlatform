@@ -214,6 +214,32 @@ test('TER-07 RR-08 E-167: An admin removes a series exception entered by mistake
   await expect(exceptions.getByRole('listitem')).toHaveCount(0);
 });
 
+test('RR-08 E-168: An admin deletes an event entered by mistake, a coach cannot', async ({ page }) => {
+  await login(page, 'alex');
+  const response = await page.request.post('/api/events', {
+    data: {
+      type: 'OTHER',
+      title: 'Falsch erfasst',
+      start: '2026-12-06T10:00:00+01:00',
+      end: '2026-12-06T12:00:00+01:00',
+      teamIds: [TEAM_1],
+    },
+  });
+  const id = (await response.json()).id;
+  await page.goto(`/termine/${id}/bearbeiten`);
+  await page.getByTestId('event-delete').click();
+  const dialog = page.getByRole('dialog', { name: 'Termin löschen?' });
+  await expect(dialog).toContainText('niemand bekommt eine Mitteilung');
+  await dialog.getByTestId('event-delete-dialog-confirm').click();
+  await expect(page).toHaveURL('/termine');
+  expect((await page.request.get(`/api/events/${id}`)).status()).toBe(404);
+
+  await login(page, 'petra');
+  await page.goto(`/termine/${T01}/bearbeiten`);
+  await expect(page.getByRole('button', { name: 'Termin absagen' })).toBeVisible();
+  await expect(page.getByTestId('event-delete')).toHaveCount(0);
+});
+
 test('F-03 K5 TER-07: A series exception without reason is not saved', async ({ page }) => {
   await login(page, 'petra');
   await page.goto(`/serien/${SERIES_1}`);

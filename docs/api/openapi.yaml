@@ -1211,6 +1211,19 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/RuleViolation' }
+    delete:
+      tags: [Events]
+      operationId: deleteEvent
+      summary: Delete an event entered by mistake (RR-08, admin)
+      description: |
+        Only while nobody has responded by hand (declines set by an absence do not count) and no match of the match
+        day comes from swiss unihockey, otherwise 409 (E-168). Nobody is notified: the event disappears with what
+        belongs to it (matches, call-up, driver list, notifications). An archived season: 409.
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/events/{eventId}/cancel:
     parameters:
       - $ref: '#/components/parameters/eventId'

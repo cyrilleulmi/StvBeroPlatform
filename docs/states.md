@@ -58,6 +58,7 @@ stateDiagram-v2
     }
     Planned --> Planned: rescheduled (start changed)<br/>notification BEN-07
     Planned --> Cancelled: cancel + reason<br/>notification BEN-07
+    Planned --> [*]: deleted by an admin, nobody has responded (E-168)
     Planned --> Over: end reached
     Cancelled --> [*]
     Over --> [*]
@@ -76,6 +77,7 @@ stateDiagram-v2
 | Create, edit and cancel: admins and coaches (coach of at least one team in the current season), for every team (RR-03, E-69). Players: 403. | TER-01, TER-11, RR-06 |
 | End before start, no team, match day with more than one team, unknown team or an event in the past: 400 with field. Event in an archived season: 409 (SAI-02). | TER-04, AUF-03 |
 | Cancelled or past events can neither be changed nor cancelled again: 409, rule TER-06. | TER-06 |
+| An admin deletes an event entered by mistake (`DELETE /api/events/{id}`, others 403): only while nobody has responded by hand and no match comes from swiss unihockey (409, rule RR-08), not in an archived season (409). Nobody is notified; matches, call-up, driver list and notifications of the event go with it. A deleted event of a series does not come back. Reopening a cancelled event is open (O-95). | RR-08, E-168 |
 | Pinning (`pinned`) is a flag next to the state, not a state of its own: whoever may edit the event sets and clears it while the event is planned and not over (otherwise 409, rule TER-27; without the right 403). Cancelling keeps the flag; the start page leaves cancelled and past events out. | TER-26, TER-27 |
 | A different start time sets `rescheduled` (stays set afterwards). A series event changed this way no longer takes over later changes of the series. | TER-06 |
 | Response deadline = start minus `responseDeadlineHours` (0 to 336, default 24). Outside this range: «Mindestens 0 Stunden.» or «Höchstens 336 Stunden (14 Tage).», in the form and in the API. | TER-09, TER-10 |

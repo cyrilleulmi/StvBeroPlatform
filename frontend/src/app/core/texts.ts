@@ -912,6 +912,11 @@ export const TEXTS = {
     seriesNotice:
       'Änderungen gelten für alle künftigen Termine der Serie. Einzeln geänderte und abgesagte Termine bleiben, wie sie sind.',
     cancelEvent: 'Termin absagen',
+    deleteEvent: 'Termin löschen',
+    deleteTitle: 'Termin löschen?',
+    deleteText:
+      'Der Termin verschwindet ganz, niemand bekommt eine Mitteilung. Das geht nur, solange niemand geantwortet hat, und lässt sich nicht rückgängig machen.',
+    deleted: 'Der Termin ist gelöscht.',
     cancelTitle: 'Termin absagen',
     cancelText: 'Alle Mitglieder der Teams sehen die Absage mit dem Grund.',
     reason: 'Grund',
@@ -922,6 +927,7 @@ export const TEXTS = {
     rescheduled: 'Der Termin ist verschoben.',
     cancelled: 'Der Termin ist abgesagt.',
     notEditable: 'Dieser Termin ist abgesagt oder vorbei und lässt sich nicht mehr ändern.',
+    notEditableArchived: 'Dieser Termin gehört zu einer Saison im Archiv und lässt sich nicht mehr ändern.',
     required: (field: string) => `Bitte ${field} angeben.`,
     teamRequired: 'Bitte mindestens ein Team wählen.',
     reasonRequired: 'Bitte einen Grund angeben.',

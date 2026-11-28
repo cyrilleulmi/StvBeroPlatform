@@ -33,6 +33,7 @@ import { FeedbackService } from '../core/feedback.service';
 import { TEXTS } from '../core/texts';
 import { zurich } from '../core/time';
 import { showModal } from '../core/dialog';
+import { ConfirmDialog } from '../core/confirm-dialog';
 import {
   API_FIELDS,
   EMPTY,
@@ -61,7 +62,7 @@ type FormMode = 'new' | 'event' | 'series';
 @Component({
   selector: 'app-event-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PreTrainingFields, Time24, SeriesPreviewBox],
+  imports: [RouterLink, PreTrainingFields, Time24, SeriesPreviewBox, ConfirmDialog],
   templateUrl: './event-form.html',
   styleUrl: './event-form.css',
 })
@@ -122,6 +123,9 @@ export class EventForm {
   private readonly cancelDialog = viewChild<ElementRef<HTMLDialogElement>>('cancelDialog');
   private readonly attendanceOffDialog = viewChild<ElementRef<HTMLDialogElement>>('attendanceOffDialog');
   private readonly reasonField = viewChild<ElementRef<HTMLInputElement>>('reasonField');
+  private readonly confirm = viewChild(ConfirmDialog);
+  /** Deleting is for admins (RR-08, E-168). */
+  protected readonly canDelete = computed(() => this.auth.isAdmin());
 
   /** Who may create and edit: coaches (in any team) and admins (TER-11). */
   protected readonly canCreate = computed(() => this.auth.canManage());
@@ -150,7 +154,10 @@ export class EventForm {
       const t = this.event()!;
       const coach =
         t.teams.some((x) => x.myTeamRole === 'COACH') || this.auth.canManage() || !!t.myGrant;
-      return coach ? TEXTS.eventForm.notEditable : TEXTS.common.noPermission;
+      // Planned and ahead, yet not editable: its season is in the archive (SAI-02)
+      const over = t.status === 'CANCELLED' || Date.parse(t.end) <= Date.parse(this.auth.me()?.now ?? new Date().toISOString());
+      if (!coach) return TEXTS.common.noPermission;
+      return over ? TEXTS.eventForm.notEditable : TEXTS.eventForm.notEditableArchived;
     }
     return this.editable() ? null : TEXTS.common.noPermission;
   });
@@ -478,6 +485,26 @@ export class EventForm {
     } finally {
       this.runningAction.set(null);
     }
+  }
+
+  /** An admin deletes an event entered by mistake, as long as nobody has responded (RR-08, E-168). */
+  protected askDelete(): void {
+    const { id, seriesId } = this.event()!;
+    this.confirm()?.ask({
+      title: TEXTS.eventForm.deleteTitle,
+      text: TEXTS.eventForm.deleteText,
+      confirm: TEXTS.eventForm.deleteEvent,
+      action: async () => {
+        try {
+          await firstValueFrom(this.http.delete<void>(`/api/events/${id}`));
+          // The series page says so; the list of events simply no longer has it
+          if (seriesId) this.feedback.set(TEXTS.eventForm.deleted);
+          await this.router.navigate(seriesId ? ['/serien', seriesId] : ['/termine']);
+        } catch (e) {
+          this.showErrors(e);
+        }
+      },
+    });
   }
 
   private eventData(): EventInput {

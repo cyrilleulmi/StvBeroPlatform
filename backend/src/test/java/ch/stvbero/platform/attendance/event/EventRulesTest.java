@@ -184,4 +184,11 @@ class EventRulesTest {
         assertFalse(EventRules.followsSeriesChange(EventRules.instant(today, LocalTime.of(9, 30)), today,
                 LocalTime.of(19, 0), now));
     }
+
+    @Test
+    void rr08OnlyAnEventWithoutResponsesAndNotFromSwissUnihockeyIsDeleted() {
+        assertDoesNotThrow(() -> EventRules.checkDeletable(false, false));
+        assertEquals("RR-08", assertThrows(DomainError.class, () -> EventRules.checkDeletable(true, false)).rule());
+        assertEquals("RR-08", assertThrows(DomainError.class, () -> EventRules.checkDeletable(false, true)).rule());
+    }
 }
