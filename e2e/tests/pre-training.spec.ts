@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, login, reset, test } from './helpers';
 
 /**
@@ -126,6 +126,22 @@ test('TER-30 TER-32: A series of practices with a pre-training gives it to its e
   await expect(preTraining).toContainText('Joggen');
 });
 
+/**
+ * The legend lists the opponents below each other, never side by side (E-129): the numbers of the legend share a left
+ * edge. Asked again until it holds, because the event page moves in.
+ */
+async function expectOneOpponentPerLine(bar: Locator, matches: number) {
+  await expect(async () => {
+    const numbers = (await bar.getByTestId('match-number').all()).slice(matches);
+    const boxes = await Promise.all(numbers.map((n) => n.boundingBox()));
+    expect(boxes).toHaveLength(matches);
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i]!.x).toBeCloseTo(boxes[0]!.x, 0);
+      expect(boxes[i]!.y).toBeGreaterThan(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
+    }
+  }).toPass({ timeout: 5000 });
+}
+
 test('TER-33 TER-34 E-124 E-127: Every event is a time bar, a match day with its numbered opponents', async ({ page }) => {
   const T01 = '40000000-0000-4000-8000-000000000001';
   const T04 = '40000000-0000-4000-8000-000000000004';
@@ -148,10 +164,12 @@ test('TER-33 TER-34 E-124 E-127: Every event is a time bar, a match day with its
   // Every match numbered, in the bar and before its opponent in the legend
   await expect(matchDay.getByTestId('match-number')).toHaveCount(opponents.length * 2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expectOneOpponentPerLine(matchDay, opponents.length);
 
   // The event page draws it larger
   await page.goto(`/termine/${T04}`);
   await expect(page.getByTestId('time-bar')).toContainText(opponents[0]);
+  await expectOneOpponentPerLine(page.getByTestId('time-bar'), opponents.length);
 });
 
 test('E-125: Time fields take 24 hours, whatever the language of the browser', async ({ page }) => {
