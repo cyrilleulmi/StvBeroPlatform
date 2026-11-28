@@ -267,8 +267,12 @@ test('F-04 K7 S5 ANM-10: Late cancellation after the response deadline', async (
   expect(clock.status()).toBe(204);
   await login(page, 'anna');
   await page.goto(`/termine/${T01}`);
+  // She is «dabei» and the deadline is over: the page says what cancelling now means (E-180)
+  await expect(page.getByTestId('late-cancellation-ahead')).toBeVisible();
   await responseButton(page.getByRole('main'), 'declined').click();
   await page.getByRole('dialog', { name: 'Nicht dabei' }).getByRole('button', { name: 'Überspringen' }).click();
+  // Saved: the hint is gone and the response carries the mark
+  await expect(page.getByTestId('late-cancellation-ahead')).toHaveCount(0);
   await expect(page.getByTestId('my-response')).toContainText('kurzfristig abgemeldet');
   const api = await page.request.get(`/api/events/${T01}`);
   expect((await api.json()).myResponse.lateCancellation).toBe(true);

@@ -496,22 +496,26 @@ test('F-03: Long words in title, location and notes wrap on the event page', asy
   expect(widths.scroll).toBeLessThanOrEqual(widths.window);
 });
 
-test('TER-35 E-177: A change made in another tab in the meantime is not overwritten', async ({ page }) => {
-  await login(page, 'petra');
-  await page.goto(`/termine/${T02}/bearbeiten`);
-  const title = page.getByLabel('Titel', { exact: true });
-  await expect(title).toHaveValue('Training');
-  // Meanwhile someone else saves the event (here through the API, with the same session)
-  const loaded = await (await page.request.get(`/api/events/${T02}`)).json();
-  const changed = await page.request.put(`/api/events/${T02}`, {
-    data: {
-      type: loaded.type,
-      title: 'Training mit Gästen',
-      start: loaded.start,
-      end: loaded.end,
-      teamIds: loaded.teams.map((t: { id: string }) => t.id),
-      location: loaded.location,
-    },
+test.describe('edit conflict', () => {
+  // The browser reports the refused save (409) in the console.
+  test.use({ expectedConsoleErrors: [/status of 409/] });
+
+  test('TER-35 E-177: A change made in another tab in the meantime is not overwritten', async ({ page }) => {
+    await login(page, 'petra');
+    await page.goto(`/termine/${T02}/bearbeiten`);
+    const title = page.getByLabel('Titel', { exact: true });
+    await expect(title).toHaveValue('Training');
+    // Meanwhile someone else saves the event (here through the API, with the same session)
+    const loaded = await (await page.request.get(`/api/events/${T02}`)).json();
+    const changed = await page.request.put(`/api/events/${T02}`, {
+      data: {
+        type: loaded.type,
+        title: 'Training mit Gästen',
+        start: loaded.start,
+        end: loaded.end,
+        teamIds: loaded.teams.map((t: { id: string }) => t.id),
+        location: loaded.location,
+      },
   });
   expect(changed.ok()).toBeTruthy();
 
@@ -526,4 +530,5 @@ test('TER-35 E-177: A change made in another tab in the meantime is not overwrit
   await page.getByTestId('event-conflict-reload').click();
   await expect(title).toHaveValue('Training mit Gästen');
   await expect(conflict).toHaveCount(0);
+  });
 });
