@@ -134,11 +134,53 @@
   accent-color: var(--primary);
 }
 
+/* E-191: what «vielleicht» stands for at a practice with a pre-training */
+.maybe-scope {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.maybe-scope legend {
+  font-weight: 700;
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.scope-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.scope-option input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+
+.scope-option .scope-hint {
+  display: block;
+}
+
 /* Who is «dabei» is at the pre-training, skips it or has not said yet (ANM-17) */
 .chip[data-kind='pre-attending'],
 .chip[data-kind='pre-declined'],
+.chip[data-kind='pre-maybe'],
 .chip[data-kind='pre-pending'] {
   gap: 4px;
+}
+
+/* E-191: «vielleicht» at the pre-training alone */
+.chip[data-kind='pre-maybe'] {
+  background: var(--mustard-soft);
 }
 
 .chip[data-kind='pre-declined'] {

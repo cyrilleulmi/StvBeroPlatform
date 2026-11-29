@@ -43,9 +43,9 @@ record CalendarEntry(UUID id, EventType type, String title, Instant start, Insta
         }
     }
 
-    /** The person is at the practice, but said «nicht dabei» to the pre-training (ANM-14). */
+    /** The person is at the practice or «vielleicht», but said «nicht dabei» to the pre-training (ANM-14, E-191). */
     boolean withoutPreTraining() {
-        return preTraining != null && myResponse == ResponseStatus.ATTENDING
+        return preTraining != null && myResponse != ResponseStatus.DECLINED
                 && preTraining.myResponse() == ResponseStatus.DECLINED;
     }
 

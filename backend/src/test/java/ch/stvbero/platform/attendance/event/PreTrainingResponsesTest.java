@@ -108,9 +108,42 @@ class PreTrainingResponsesTest {
     }
 
     @Test
-    void anm14OnlyDabeiAndNichtDabeiAreAnswers() {
-        respond(anna, practice, "me", "{\"status\":\"ATTENDING\",\"preTraining\":\"MAYBE\"}").statusCode(400);
+    void anm14PendingIsNoAnswer() {
         respond(anna, practice, "me", "{\"status\":\"ATTENDING\",\"preTraining\":\"PENDING\"}").statusCode(400);
+    }
+
+    // ------------------------------------------------------------------ E-191: «vielleicht» at one of the two
+
+    @Test
+    void e191OnlyThePreTrainingMaybeIsDabeiAtThePractice() {
+        // Like every «vielleicht» it needs a comment (ANM-04)
+        respond(anna, practice, "me", "{\"status\":\"ATTENDING\",\"preTraining\":\"MAYBE\"}").statusCode(422)
+                .body("rule", equalTo("ANM-04")).body("fields[0].field", equalTo("comment"));
+        respond(anna, practice, "me", "{\"status\":\"ATTENDING\",\"preTraining\":\"MAYBE\",\"comment\":\"Zug\"}")
+                .statusCode(200).body("status", equalTo("ATTENDING")).body("preTraining", equalTo("MAYBE"))
+                .body("comment", equalTo("Zug"));
+        read(anna, practice).body("myResponse.preTraining", equalTo("MAYBE"));
+        JsonPath json = overview(petra, practice);
+        assertEquals("MAYBE", json.getString(ofPerson(ANNA)));
+        assertEquals(1, json.getInt("preTrainingTotal.maybe"));
+    }
+
+    @Test
+    void e191OnlyThePracticeMaybeIsNotAtThePreTraining() {
+        respond(anna, practice, "me", "{\"status\":\"MAYBE\",\"preTraining\":\"DECLINED\",\"comment\":\"Schule\"}")
+                .statusCode(200).body("status", equalTo("MAYBE")).body("preTraining", equalTo("DECLINED"));
+        // «vielleicht» again without a word on the pre-training keeps it
+        respond(anna, practice, "me", "{\"status\":\"MAYBE\",\"comment\":\"Schule, wohl spät\"}").statusCode(200)
+                .body("preTraining", equalTo("DECLINED"));
+        JsonPath json = overview(petra, practice);
+        assertEquals("DECLINED", json.getString(ofPerson(ANNA)));
+        assertEquals(1, json.getInt("preTrainingTotal.declined"));
+        // Both «vielleicht»
+        respond(anna, practice, "me", "{\"status\":\"MAYBE\",\"preTraining\":\"MAYBE\",\"comment\":\"Schule\"}")
+                .statusCode(200).body("preTraining", equalTo("MAYBE"));
+        // «vielleicht» at the pre-training alone is not possible without the practice
+        respond(anna, practice, "me", "{\"status\":\"DECLINED\",\"preTraining\":\"MAYBE\"}").statusCode(422)
+                .body("rule", equalTo("ANM-15")).body("detail", equalTo(PreTrainingResponseRules.MAYBE_NEEDS_PRACTICE));
     }
 
     // ------------------------------------------------------------------ ANM-15: not without the practice

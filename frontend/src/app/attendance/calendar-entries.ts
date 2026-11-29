@@ -11,11 +11,12 @@ export interface CalendarTimes {
 
 /**
  * When the event begins for the person (TER-31, as the calendar subscription, CAL): with the pre-training, unless
- * she is «dabei» at the practice and skips the pre-training (ANM-14).
+ * she is «dabei» or «vielleicht» at the practice and skips the pre-training (ANM-14, E-191).
  */
 export function beginOf(t: CalendarTimes): string {
   const pre = t.preTraining;
-  const skips = t.myResponse?.status === 'ATTENDING' && t.myResponse.preTraining === 'DECLINED';
+  const skips =
+    !!t.myResponse && t.myResponse.status !== 'DECLINED' && t.myResponse.preTraining === 'DECLINED';
   return pre && !skips ? pre.start : t.start;
 }
 

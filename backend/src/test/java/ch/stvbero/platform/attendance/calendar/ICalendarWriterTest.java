@@ -214,6 +214,12 @@ class ICalendarWriterTest {
             assertEquals(zurich(2026, 11, 19, 20, 0), with.begin());
             assertTrue(CalendarRules.description(with, APP).contains("\nVortraining: " + CalendarRules.responseLabel(answer)));
         }
+        // «vielleicht» at the practice and not at the pre-training: begins with the practice too (E-191)
+        CalendarEntry maybe = entry(ResponseStatus.MAYBE, declined);
+        assertTrue(maybe.withoutPreTraining());
+        assertEquals(maybe.start(), maybe.begin());
+        assertTrue(CalendarRules.description(maybe, APP).contains("\nVortraining: "
+                + CalendarRules.responseLabel(ResponseStatus.DECLINED)));
         // Not at the practice: the pre-training has no line of its own, the entry stays as it is
         CalendarEntry away = entry(ResponseStatus.DECLINED, declined);
         assertEquals(zurich(2026, 11, 19, 20, 0), away.begin());

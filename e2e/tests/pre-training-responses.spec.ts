@@ -129,11 +129,11 @@ test('ANM-16 ANM-17: A coach answers for herself and on behalf, the overview cou
   await expect(total).toContainText('Vortraining');
   await expect(total).toContainText('0 dabei');
 
-  // On behalf of Anna: the same four choices, none proposed
+  // On behalf of Anna: the same choices, «vielleicht» in its three meanings (E-191), none proposed
   await page.getByRole('button', { name: 'Antwort für Anna Muster eintragen' }).click();
   let dialog = page.getByRole('dialog', { name: 'Antwort für Anna Muster eintragen' });
   const answers = dialog.getByRole('group', { name: 'Antwort' });
-  await expect(answers.getByRole('radio')).toHaveCount(4);
+  await expect(answers.getByRole('radio')).toHaveCount(6);
   await expect(answers.getByRole('radio', { checked: true })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Bitte eine Antwort wählen.');
@@ -161,6 +161,82 @@ test('ANM-16 ANM-17: A coach answers for herself and on behalf, the overview cou
   await page.getByRole('button', { name: 'Antwort für Anna Muster eintragen' }).click();
   dialog = page.getByRole('dialog', { name: 'Antwort für Anna Muster eintragen' });
   await expect(dialog.getByRole('radio', { name: 'dabei, mit Vortraining' })).toBeChecked();
+});
+
+test('E-191 ANM-04: «Vielleicht» asks whether it is for both, only the pre-training or only the practice', async ({
+  page,
+}) => {
+  const id = await practiceWithPreTraining(page);
+  await login(page, 'anna');
+  await page.goto(`/termine/${id}`);
+  const mine = page.getByTestId('my-response');
+  const maybe = mine.getByTestId('response-maybe');
+  const person = page.getByTestId(`overview-person-${ANNA}`);
+  const dialog = page.getByRole('dialog', { name: 'Vielleicht – bitte kurz begründen' });
+  const scope = dialog.getByRole('group', { name: 'Wofür gilt «vielleicht»?' });
+
+  // Three meanings, both proposed
+  await maybe.click();
+  await expect(scope.getByRole('radio')).toHaveCount(3);
+  await expect(scope.getByRole('radio', { name: /Vortraining und Haupttraining/ })).toBeChecked();
+  await checkAccessibility(page);
+
+  // Only the pre-training: «dabei» at the practice, «vielleicht» at the pre-training; the comment is still needed
+  await scope.getByRole('radio', { name: /Nur Vortraining/ }).check();
+  await expect(scope).toContainText('Beim Haupttraining bist du dabei.');
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(dialog.getByText('Bei «vielleicht» bitte kurz begründen.')).toBeVisible();
+  await dialog.getByLabel('Kommentar').fill('Zug unsicher');
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(maybe).toHaveAttribute('aria-pressed', 'true');
+  await expect(mine.getByTestId('response-practice-only')).toHaveAttribute('aria-pressed', 'false');
+  await expect(mine).toHaveAttribute('data-response', 'ATTENDING');
+  await expect(mine.getByRole('status')).toHaveText(
+    'Gespeichert: vielleicht beim Vortraining, beim Haupttraining dabei.',
+  );
+  await expect(mine.getByTestId('maybe-scope-note')).toHaveText(
+    'Vielleicht beim Vortraining, beim Haupttraining dabei.',
+  );
+  await expect(person).toHaveAttribute('data-response', 'ATTENDING');
+  await expect(person.getByTestId('overview-pre-training')).toHaveText('Vortraining vielleicht');
+  await expect(page.getByTestId('overview-pre-training-total')).toContainText('1 vielleicht');
+
+  // Opening it again shows what is stored; only the practice: not at the pre-training
+  await maybe.click();
+  await expect(scope.getByRole('radio', { name: /Nur Vortraining/ })).toBeChecked();
+  await expect(dialog.getByLabel('Kommentar')).toHaveValue('Zug unsicher');
+  await scope.getByRole('radio', { name: /Nur Haupttraining/ }).check();
+  await expect(scope).toContainText('Beim Vortraining bist du nicht dabei.');
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(mine).toHaveAttribute('data-response', 'MAYBE');
+  await expect(mine.getByTestId('maybe-scope-note')).toHaveText(
+    'Vielleicht beim Haupttraining, beim Vortraining nicht dabei.',
+  );
+  await expect(person).toHaveAttribute('data-response', 'MAYBE');
+  await expect(person.getByTestId('overview-pre-training')).toHaveText('ohne Vortraining');
+  await page.reload();
+  await expect(maybe).toHaveAttribute('aria-pressed', 'true');
+  await expect(mine.getByTestId('maybe-scope-note')).toBeVisible();
+
+  // Both: no note, no mark of the pre-training
+  await maybe.click();
+  await expect(scope.getByRole('radio', { name: /Nur Haupttraining/ })).toBeChecked();
+  await scope.getByRole('radio', { name: /Vortraining und Haupttraining/ }).check();
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(mine.getByRole('status')).toHaveText('Gespeichert: vielleicht, Vor- und Haupttraining.');
+  await expect(mine.getByTestId('maybe-scope-note')).toHaveCount(0);
+  await expect(person.getByTestId('overview-pre-training')).toHaveCount(0);
+  await checkAccessibility(page);
+});
+
+test('E-191: Events without a pre-training keep the plain «Vielleicht»', async ({ page }) => {
+  await login(page, 'anna');
+  await page.goto('/termine');
+  await page.getByTestId('response-maybe').first().click();
+  const dialog = page.getByRole('dialog', { name: 'Vielleicht – bitte kurz begründen' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('maybe-scope')).toHaveCount(0);
 });
 
 test('ANM-14: «dabei» without a word on the pre-training asks to choose between the two', async ({ page }) => {
