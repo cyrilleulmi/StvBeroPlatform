@@ -70,11 +70,11 @@
   border-color: var(--mustard);
 }
 
-/* «dabei» without a word on the pre-training yet: the two buttons that answer it ask */
+/* «dabei» without a word on the pre-training yet: the two buttons that answer it ask with a dashed edge; the
+   sentence below says what is missing. No yellow: yellow is «vielleicht» (E-190). */
 .response-button[data-open='true'] {
   border-style: dashed;
-  border-color: var(--mustard);
-  background: var(--mustard-soft);
+  border-color: var(--primary);
 }
 
 .response-button:disabled {
