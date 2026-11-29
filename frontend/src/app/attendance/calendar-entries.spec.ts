@@ -42,6 +42,11 @@ describe('calendar entries (E-158)', () => {
     expect(entryTime(practice, '2026-11-19', until)).toBe('20:00');
     const skips = { ...practice, myResponse: { status: 'ATTENDING', preTraining: 'DECLINED' } };
     expect(entryTime(skips, '2026-11-19', until)).toBe('20:20');
+    // «vielleicht» at the practice, not at the pre-training (E-191)
+    const maybe = { ...practice, myResponse: { status: 'MAYBE', preTraining: 'DECLINED' } };
+    expect(entryTime(maybe, '2026-11-19', until)).toBe('20:20');
+    const away = { ...practice, myResponse: { status: 'DECLINED', preTraining: 'DECLINED' } };
+    expect(entryTime(away, '2026-11-19', until)).toBe('20:00');
   });
 
   it('places a pre-training before midnight on its own day', () => {

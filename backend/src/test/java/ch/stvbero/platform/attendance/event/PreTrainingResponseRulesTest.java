@@ -8,8 +8,10 @@ import static ch.stvbero.platform.attendance.event.ResponseStatus.DECLINED;
 import static ch.stvbero.platform.attendance.event.ResponseStatus.MAYBE;
 import static ch.stvbero.platform.attendance.event.ResponseStatus.PENDING;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Rules of the response to a pre-training (ANM-14, ANM-15, E-119). */
 class PreTrainingResponseRulesTest {
@@ -31,6 +33,14 @@ class PreTrainingResponseRulesTest {
         // An old answer does not count once the person is no longer «dabei»
         assertEquals(DECLINED, PreTrainingResponseRules.status(true, DECLINED, ATTENDING));
         assertEquals(MAYBE, PreTrainingResponseRules.status(true, MAYBE, ATTENDING));
+    }
+
+    @Test
+    void e191MaybeAtThePracticeCanGoWithoutThePreTraining() {
+        assertEquals(DECLINED, PreTrainingResponseRules.status(true, MAYBE, DECLINED));
+        assertEquals(MAYBE, PreTrainingResponseRules.status(true, ATTENDING, MAYBE));
+        // «nicht dabei» at the practice is «nicht dabei» at both, whatever is stored
+        assertEquals(DECLINED, PreTrainingResponseRules.status(true, DECLINED, MAYBE));
     }
 
     @Test
@@ -62,6 +72,38 @@ class PreTrainingResponseRulesTest {
         // Back to «dabei»: the answer from before the change does not come back
         assertNull(PreTrainingResponseRules.stored(true, DECLINED, ATTENDING, ATTENDING, null));
         assertNull(PreTrainingResponseRules.stored(true, MAYBE, DECLINED, ATTENDING, null));
+    }
+
+    @Test
+    void e191MaybeAtThePreTrainingAloneOrAtThePracticeAlone() {
+        // Only the pre-training «vielleicht»: «dabei» at the practice
+        assertEquals(MAYBE, PreTrainingResponseRules.stored(true, PENDING, null, ATTENDING, PreTrainingChoice.MAYBE));
+        // Only the practice «vielleicht»: «nicht dabei» at the pre-training
+        assertEquals(DECLINED, PreTrainingResponseRules.stored(true, PENDING, null, MAYBE, PreTrainingChoice.DECLINED));
+        // Both «vielleicht»: nothing of its own is stored, the pre-training follows the practice
+        assertNull(PreTrainingResponseRules.stored(true, MAYBE, DECLINED, MAYBE, PreTrainingChoice.MAYBE));
+        // Without a word on the pre-training the answer stays while the practice stays the same
+        assertEquals(DECLINED, PreTrainingResponseRules.stored(true, MAYBE, DECLINED, MAYBE, null));
+        assertEquals(MAYBE, PreTrainingResponseRules.stored(true, ATTENDING, MAYBE, ATTENDING, null));
+        assertNull(PreTrainingResponseRules.stored(true, ATTENDING, DECLINED, MAYBE, null));
+        assertNull(PreTrainingResponseRules.stored(true, MAYBE, DECLINED, ATTENDING, null));
+    }
+
+    @Test
+    void e191MaybeAtThePreTrainingNeedsTheComment() {
+        assertTrue(PreTrainingResponseRules.maybe(ATTENDING, MAYBE));
+        assertTrue(PreTrainingResponseRules.maybe(MAYBE, DECLINED));
+        assertFalse(PreTrainingResponseRules.maybe(ATTENDING, DECLINED));
+        assertFalse(PreTrainingResponseRules.maybe(DECLINED, null));
+    }
+
+    @Test
+    void e191MaybeAtThePreTrainingNeedsThePractice() {
+        DomainError error = assertThrows(DomainError.class, () -> PreTrainingResponseRules.stored(true, PENDING,
+                null, DECLINED, PreTrainingChoice.MAYBE));
+        assertEquals(422, error.status());
+        assertEquals("ANM-15", error.rule());
+        assertEquals(PreTrainingResponseRules.MAYBE_NEEDS_PRACTICE, error.getMessage());
     }
 
     @Test

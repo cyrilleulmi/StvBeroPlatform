@@ -19,7 +19,7 @@ The terms of the app and how they relate. This is a domain model, not a database
 | **Series** | Rule that creates recurring events («jeden Dienstag 18:30», every Tuesday 18:30). |
 | **Match day** | Event of type match day. Because of the tournament format it includes several matches in the same hall. |
 | **Match** | A single game within a match day, with opponent and start time. |
-| **Response** | A person's answer for an event: attending, declined or maybe. Without a response the status is pending («offen»). For a practice with a pre-training it carries a second answer: whether a person who is attending is at the pre-training too, attending or declined (ANM-14). Only the pre-training without the practice is not possible; without «dabei» at the practice the pre-training follows the practice (ANM-15). |
+| **Response** | A person's answer for an event: attending, declined or maybe. Without a response the status is pending («offen»). For a practice with a pre-training it carries a second answer: whether a person who is attending is at the pre-training too: attending, declined or maybe; a person who is maybe at the practice can be declined at the pre-training (ANM-14, E-191). Only the pre-training without the practice is not possible; otherwise the pre-training follows the practice (ANM-15). |
 | **Call-up** | Selection of the players who play on a match day. Created and published by the coach. |
 | **Attendance check** | Optional for each event or series, off by default: after the start the coach records who was really there (PRS, E-70). |
 | **Attendance** | The fact recorded by the coach per player: present («anwesend»), absent («abwesend») or excused («entschuldigt»). Separate from the response, which is the intention. |

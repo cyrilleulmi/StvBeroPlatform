@@ -3381,10 +3381,10 @@ export interface components {
             start: string;
         };
         /**
-         * @description What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
+         * @description What a person can say to the pre-training of a practice (ANM-14, E-191). Which goes with which response to the practice: see `ResponseInput.preTraining`
          * @enum {string}
          */
-        PreTrainingChoice: "ATTENDING" | "DECLINED";
+        PreTrainingChoice: "ATTENDING" | "DECLINED" | "MAYBE";
         /** @description Pre-training of every practice of a series (TER-30), with the time of day instead of a moment */
         SeriesPreTraining: {
             /** @example Kraft & Stabilität */
@@ -3721,17 +3721,17 @@ export interface components {
             lateCancellation: boolean;
             /** @description The person travels to the match day on her own and needs no seat (ANM-13); missing if not */
             travelsIndividually?: boolean;
-            /** @description Practices with a pre-training (ANM-14, ANM-15): the response to the pre-training. With `ATTENDING` at the practice what the person said (`ATTENDING` or `DECLINED`), `PENDING` until she says so; otherwise the status of the practice. Missing if the event has no pre-training */
+            /** @description Practices with a pre-training (ANM-14, ANM-15): the response to the pre-training. With `ATTENDING` at the practice what the person said (`ATTENDING`, `DECLINED` or `MAYBE`), `PENDING` until she says so; with `MAYBE` at the practice `DECLINED` if she said so (E-191), otherwise `MAYBE`; otherwise the status of the practice. Missing if the event has no pre-training */
             preTraining?: components["schemas"]["ResponseStatus"];
         };
         ResponseInput: {
             /** @enum {string} */
             status: "ATTENDING" | "DECLINED" | "MAYBE";
-            /** @description Required for MAYBE (ANM-04), optional for DECLINED (ANM-05) */
+            /** @description Required for MAYBE and for `preTraining` MAYBE (ANM-04, E-191), optional for DECLINED (ANM-05) */
             comment?: string | null;
             /** @description Match days: with ATTENDING, `true` marks the person as travelling on her own, `false` removes the mark (ANM-13, DRV-20). Missing: unchanged. Any other status removes the mark */
             travelsIndividually?: boolean | null;
-            /** @description Practices with a pre-training: with ATTENDING, whether the person is at the pre-training too (ANM-14). Missing: unchanged. `ATTENDING` without `ATTENDING` at the practice: 422 with rule ANM-15, field `preTraining`; an event without a pre-training: 400. Any other status of the practice removes it */
+            /** @description Practices with a pre-training (ANM-14, E-191): with ATTENDING at the practice `ATTENDING`, `DECLINED` or `MAYBE` (only the pre-training «vielleicht»; needs a comment like MAYBE, 422 with rule ANM-04); with MAYBE at the practice `DECLINED` (only the practice «vielleicht») or `MAYBE` (both). Missing: unchanged while the status of the practice stays the same, otherwise removed. `ATTENDING` without `ATTENDING` at the practice, or `MAYBE` with DECLINED at the practice: 422 with rule ANM-15, field `preTraining`; an event without a pre-training: 400 */
             preTraining?: components["schemas"]["PreTrainingChoice"] | null;
         };
         Overview: {

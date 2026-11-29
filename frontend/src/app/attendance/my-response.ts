@@ -19,11 +19,14 @@ import { ResponseService } from './response';
 import { showModal } from '../core/dialog';
 import {
   ChoiceKey,
+  MaybeKey,
   ResponseChoice,
   choiceInput,
   chosenKey,
   declineNotifies,
+  isMaybe,
   lateCancellationAhead,
+  maybeChoices,
   preTrainingOpen,
   responseChoices,
 } from './response-choice';
@@ -35,7 +38,8 @@ import { AuthService } from '../core/auth.service';
  * comment (ANM-04). If the event variant requires a reason (VAR-12), «nicht dabei» asks for it first
  * and is only saved with one. Disabled for cancelled or past events, with an explanation (TER-06).
  * A practice with a pre-training offers four buttons in a square, as wide as the counts above them: «Mit
- * Vortraining» and «Haupttraining» are both «dabei», with and without the pre-training (ANM-14).
+ * Vortraining» and «Haupttraining» are both «dabei», with and without the pre-training (ANM-14). There «Vielleicht»
+ * asks in its dialog what it stands for: both, only the pre-training or only the practice (E-191).
  */
 @Component({
   selector: 'app-my-response',
@@ -58,7 +62,7 @@ import { AuthService } from '../core/auth.service';
             [attr.data-kind]="c.kind"
             [attr.data-testid]="'response-' + c.key"
             [attr.data-open]="undecided() && c.status === 'ATTENDING' ? 'true' : null"
-            [attr.aria-pressed]="chosen() === c.key ? 'true' : 'false'"
+            [attr.aria-pressed]="pressed(c.key) ? 'true' : 'false'"
             [attr.aria-busy]="running() === c.key ? 'true' : null"
             [attr.aria-describedby]="locked() ? id('lock') : null"
             [disabled]="!!locked() || running() !== null"
@@ -74,6 +78,9 @@ import { AuthService } from '../core/auth.service';
       } @else if (undecided()) {
         <!-- «dabei» from before the pre-training existed: ask which of the two (ANM-14) -->
         <p class="secondary-text" data-testid="pre-training-open">{{ texts.preTrainingOpen }}</p>
+      } @else if (scopeNote(); as note) {
+        <!-- «vielleicht» only for one of the two (E-191) -->
+        <p class="secondary-text" data-testid="maybe-scope-note">{{ note }}</p>
       } @else if (lateAhead()) {
         <p class="secondary-text" data-testid="late-cancellation-ahead">{{ texts.lateCancellationAhead }}</p>
       }
@@ -121,6 +128,30 @@ import { AuthService } from '../core/auth.service';
       <form class="form" (submit)="saveMaybe($event)" novalidate>
         <h2 [id]="id('maybe-title')">{{ texts.maybeTitle }}</h2>
         <p class="secondary-text" [id]="id('maybe-text')">{{ texts.maybeText }}</p>
+        @if (hasPreTraining()) {
+          <!-- A practice with a pre-training: what «vielleicht» stands for (E-191) -->
+          <fieldset class="maybe-scope" data-testid="maybe-scope">
+            <legend class="label">{{ texts.maybeScope }}</legend>
+            @for (c of maybeOptions; track c.key) {
+              <label class="scope-option">
+                <input
+                  type="radio"
+                  [name]="id('maybe-scope')"
+                  [value]="c.key"
+                  [attr.data-testid]="'maybe-scope-' + c.key"
+                  [checked]="maybeScope() === c.key"
+                  (change)="maybeScope.set(scopeKey(c))"
+                />
+                <span>
+                  {{ texts.maybeScopeChoice[scopeKey(c)] }}
+                  @if (texts.maybeScopeHint[scopeKey(c)]; as hint) {
+                    <span class="secondary-text scope-hint">{{ hint }}</span>
+                  }
+                </span>
+              </label>
+            }
+          </fieldset>
+        }
         <div class="field">
           <label [for]="id('comment')">{{ texts.comment }}</label>
           <input
@@ -253,6 +284,15 @@ export class MyResponse {
   /** A practice with a pre-training sends `preTraining` with every response; then four choices (ANM-14). */
   protected readonly choices = computed(() => responseChoices(this.current().preTraining !== undefined));
   protected readonly chosen = computed(() => chosenKey(this.current()));
+  protected readonly hasPreTraining = computed(() => this.current().preTraining !== undefined);
+  /** The three meanings of «vielleicht» at a practice with a pre-training (E-191). */
+  protected readonly maybeOptions = maybeChoices();
+  protected readonly maybeScope = signal<MaybeKey>('maybe');
+  /** Under the buttons: «vielleicht» is only for the pre-training or only for the practice (E-191). */
+  protected readonly scopeNote = computed(() => {
+    const key = this.chosen();
+    return isMaybe(key) ? this.texts.maybeScopeNote[key] : null;
+  });
   protected readonly undecided = computed(() => preTrainingOpen(this.current()));
   /** «nicht dabei» would notify the coaches: ask for the reason first, so that it is in the notification (E-156). */
   protected readonly reasonFirst = computed(() =>
@@ -277,13 +317,25 @@ export class MyResponse {
     return `${this.prefix()}-${part}`;
   }
 
+  /** «Vielleicht» stays pressed whatever it stands for (E-191). */
+  protected pressed(key: ChoiceKey): boolean {
+    const chosen = this.chosen();
+    return key === 'maybe' ? isMaybe(chosen) : chosen === key;
+  }
+
+  protected scopeKey(choice: ResponseChoice): MaybeKey {
+    return choice.key as MaybeKey;
+  }
+
   protected async choose(choice: ResponseChoice): Promise<void> {
     if (this.locked() || this.running()) return;
     const previous = this.current();
     const w = choice.status;
     this.commentError.set(null);
-    if (w === 'MAYBE') {
-      this.comment.set(previous.status === 'MAYBE' ? (previous.comment ?? '') : '');
+    if (choice.kind === 'maybe') {
+      const before = chosenKey(previous);
+      this.comment.set(isMaybe(before) ? (previous.comment ?? '') : '');
+      this.maybeScope.set(isMaybe(before) ? before : 'maybe');
       this.open(this.maybeDialog());
       return;
     }
@@ -311,7 +363,11 @@ export class MyResponse {
       this.focus('comment');
       return;
     }
-    if (await this.save({ status: 'MAYBE', comment: comment })) {
+    // A practice with a pre-training: «vielleicht» at both, or at one of the two (E-191)
+    const scope = this.hasPreTraining()
+      ? choiceInput(this.maybeOptions.find((c) => c.key === this.maybeScope()) ?? this.maybeOptions[0])
+      : { status: 'MAYBE' as const };
+    if (await this.save({ ...scope, comment: comment }, false, false, 'maybe')) {
       this.maybeDialog()?.nativeElement.close();
     } else {
       this.focus('comment');
@@ -369,11 +425,13 @@ export class MyResponse {
     queueMicrotask(() => document.getElementById(this.id(part))?.focus());
   }
 
-  /** «dabei, mit Vortraining», «dabei, nur Haupttraining» or the status. */
+  /** «dabei, mit Vortraining», «vielleicht beim Vortraining, …» or the status (ANM-14, E-191). */
   private savedText(response: EventResponse): string {
     const key = chosenKey(response);
-    const withPre = key === 'with-pre-training' || key === 'practice-only';
-    return withPre ? TEXTS.response.onBehalfChoice[key] : TEXTS.response.status[response.status as ResponseStatus];
+    if (response.preTraining === undefined || key === null) {
+      return TEXTS.response.status[response.status as ResponseStatus];
+    }
+    return key === 'maybe' ? TEXTS.response.maybeBoth : TEXTS.response.onBehalfChoice[key];
   }
 
   /** Saves and reports the result. Errors on the comment appear at the field (ANM-04). */

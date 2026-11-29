@@ -91,18 +91,20 @@ public class ResponseService {
         ResponseRules.checkOpenForResponses(event.status, event.end, now);
         event.season.checkWritable();
         ResponseStatus newStatus = input.status().status();
-        ResponseRules.checkComment(newStatus, input.comment(), Variants.of(event).declineReasonRequired);
 
         Stored previous = locked(event.id, respondent);
         boolean lateCancellation = ResponseRules.lateCancellation(
                 previous == null ? ResponseStatus.PENDING : previous.status(), previous != null && previous.lateCancellation(), newStatus,
                 EventRules.responseDeadline(event.start, event.responseDeadlineHours), now);
         String comment = EventRules.blankToNull(input.comment());
-        // Whether she is at the pre-training too goes with «dabei» only (ANM-15)
+        // What she says to the pre-training depends on the response to the practice (ANM-15, E-191)
         boolean hasPreTraining = event.preTrainingTitle != null;
         ResponseStatus preTraining = PreTrainingResponseRules.stored(hasPreTraining,
                 previous == null ? ResponseStatus.PENDING : previous.status(),
                 previous == null ? null : previous.preTraining(), newStatus, input.preTraining());
+        // «vielleicht» at the pre-training alone needs a comment like every «vielleicht» (ANM-04, E-191)
+        ResponseRules.checkComment(PreTrainingResponseRules.maybe(newStatus, preTraining) ? ResponseStatus.MAYBE
+                : newStatus, input.comment(), Variants.of(event).declineReasonRequired);
         // A response given by hand no longer belongs to an absence (ABS-04)
         em.createNativeQuery("""
                         insert into response (event_id, person_id, status, comment, changed_at, entered_by, late_cancellation,

@@ -3,7 +3,10 @@ import {
   choiceInput,
   chosenKey,
   declineNotifies,
+  isMaybe,
   lateCancellationAhead,
+  maybeChoices,
+  onBehalfChoices,
   preTrainingOpen,
   responseChoices,
 } from './response-choice';
@@ -27,8 +30,45 @@ describe('responseChoices (ANM-08, ANM-14)', () => {
     expect(choiceInput(withPre)).toEqual({ status: 'ATTENDING', preTraining: 'ATTENDING' });
     expect(choiceInput(only)).toEqual({ status: 'ATTENDING', preTraining: 'DECLINED' });
     expect(choiceInput(declined)).toEqual({ status: 'DECLINED' });
-    expect(choiceInput(maybe)).toEqual({ status: 'MAYBE' });
+    // «vielleicht» at both says so for the pre-training too, so that an earlier «ohne Vortraining» goes (E-191)
+    expect(choiceInput(maybe)).toEqual({ status: 'MAYBE', preTraining: 'MAYBE' });
     expect(choiceInput(responseChoices(false)[0])).toEqual({ status: 'ATTENDING' });
+    expect(choiceInput(responseChoices(false)[2])).toEqual({ status: 'MAYBE' });
+  });
+});
+
+describe('«vielleicht» at a practice with a pre-training (E-191)', () => {
+  it('stands for both, only the pre-training or only the practice', () => {
+    expect(maybeChoices().map((c) => [c.key, choiceInput(c)])).toEqual([
+      ['maybe', { status: 'MAYBE', preTraining: 'MAYBE' }],
+      // Only the pre-training: «dabei» at the practice
+      ['maybe-pre-training', { status: 'ATTENDING', preTraining: 'MAYBE' }],
+      // Only the practice: not at the pre-training
+      ['maybe-practice', { status: 'MAYBE', preTraining: 'DECLINED' }],
+    ]);
+    expect(maybeChoices().every((c) => c.kind === 'maybe')).toBe(true);
+  });
+
+  it('is told apart in the response the API gives back', () => {
+    expect(chosenKey({ status: 'ATTENDING', preTraining: 'MAYBE' })).toBe('maybe-pre-training');
+    expect(chosenKey({ status: 'MAYBE', preTraining: 'DECLINED' })).toBe('maybe-practice');
+    expect(chosenKey({ status: 'MAYBE', preTraining: 'MAYBE' })).toBe('maybe');
+    expect(preTrainingOpen({ status: 'ATTENDING', preTraining: 'MAYBE' })).toBe(false);
+    expect(['maybe', 'maybe-pre-training', 'maybe-practice'].every((k) => isMaybe(k as 'maybe'))).toBe(true);
+    expect(isMaybe('practice-only')).toBe(false);
+    expect(isMaybe(null)).toBe(false);
+  });
+
+  it('the dialog on behalf offers all six answers (ANM-16)', () => {
+    expect(onBehalfChoices(true).map((c) => c.key)).toEqual([
+      'with-pre-training',
+      'practice-only',
+      'declined',
+      'maybe',
+      'maybe-pre-training',
+      'maybe-practice',
+    ]);
+    expect(onBehalfChoices(false).map((c) => c.key)).toEqual(['attending', 'declined', 'maybe']);
   });
 });
 

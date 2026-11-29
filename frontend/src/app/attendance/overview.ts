@@ -22,7 +22,7 @@ import { Icon } from '../core/icon';
 import { Scoreboard } from '../core/scoreboard';
 import { TEXTS } from '../core/texts';
 import { RESPONSE_ICON, ResponseService, responseKey } from './response';
-import { ChoiceKey, choiceInput, chosenKey, responseChoices } from './response-choice';
+import { ChoiceKey, choiceInput, chosenKey, onBehalfChoices } from './response-choice';
 import { Warnings } from './warnings';
 import { showModal } from '../core/dialog';
 
@@ -251,7 +251,7 @@ interface Target {
                   [checked]="choice() === c.key"
                   (change)="pick(c.key)"
                 />
-                {{ a.onBehalfChoice[c.key] }}
+                {{ label(c.key) }}
               </label>
             }
             @if (choiceError(); as m) {
@@ -324,7 +324,7 @@ export class OverviewSection {
   protected readonly icon = RESPONSE_ICON;
   protected readonly key = responseKey;
   /** Three choices, or four for a practice with a pre-training (ANM-14). */
-  protected readonly choices = computed(() => responseChoices(!!this.data().preTrainingTotal));
+  protected readonly choices = computed(() => onBehalfChoices(!!this.data().preTrainingTotal));
 
   readonly eventId = input.required<string>();
   readonly data = input.required<OverviewData>();
@@ -360,14 +360,24 @@ export class OverviewSection {
     return `${p.firstName} ${p.lastName}`;
   }
 
+  /** «vielleicht» at a practice with a pre-training names both (E-191). */
+  protected label(key: ChoiceKey): string {
+    return key === 'maybe' && this.data().preTrainingTotal ? this.a.maybeBoth : this.a.onBehalfChoice[key];
+  }
+
   protected status(a: EventResponse): ResponseStatus {
     return a.status;
   }
 
-  /** The mark of a person who is «dabei» at a practice with a pre-training (ANM-17); nothing for everyone else. */
-  protected preChip(r: EventResponse): 'ATTENDING' | 'DECLINED' | 'PENDING' | null {
-    if (r.status !== 'ATTENDING' || !r.preTraining) return null;
-    return r.preTraining === 'ATTENDING' || r.preTraining === 'DECLINED' ? r.preTraining : 'PENDING';
+  /**
+   * The mark of a person who is «dabei» at a practice with a pre-training (ANM-17), or «vielleicht» at the practice
+   * and not at the pre-training (E-191); nothing for everyone else.
+   */
+  protected preChip(r: EventResponse): 'ATTENDING' | 'DECLINED' | 'MAYBE' | 'PENDING' | null {
+    if (!r.preTraining) return null;
+    if (r.status === 'MAYBE') return r.preTraining === 'DECLINED' ? 'DECLINED' : null;
+    if (r.status !== 'ATTENDING') return null;
+    return r.preTraining === 'PENDING' ? 'PENDING' : r.preTraining;
   }
 
   /** Coaches and admins for everyone; not for themselves (ANM-11, RR-03, E-69). */
@@ -391,7 +401,7 @@ export class OverviewSection {
     this.choice.set(pending ? 'attending' : chosenKey(z.response));
     this.choiceError.set(null);
     // The comment belongs to «vielleicht» and «nicht dabei»; «dabei» starts without the old reason
-    this.comment.set(this.withComment(z.response.status) ? (z.response.comment ?? '') : '');
+    this.comment.set(this.withComment(z.response) ? (z.response.comment ?? '') : '');
     this.travelling.set(!!z.response.travelsIndividually);
     this.commentError.set(null);
     this.message.set(null);
@@ -399,13 +409,14 @@ export class OverviewSection {
     showModal(this.dialog()?.nativeElement, this.changes);
   }
 
-  /** The chosen answer is «dabei» (with or without the pre-training). */
+  /** The chosen answer is «dabei» (with or without the pre-training), not «vielleicht» at the pre-training. */
   protected readonly attending = computed(
-    () => this.choices().find((c) => c.key === this.choice())?.status === 'ATTENDING',
+    () => this.choices().find((c) => c.key === this.choice())?.kind === 'attending',
   );
 
-  private withComment(status: ResponseStatus): boolean {
-    return status === 'MAYBE' || status === 'DECLINED';
+  /** «vielleicht» and «nicht dabei» have a comment, «vielleicht» at the pre-training too (E-191). */
+  private withComment(r: EventResponse): boolean {
+    return r.status === 'MAYBE' || r.status === 'DECLINED' || r.preTraining === 'MAYBE';
   }
 
   /** Changing to «dabei» drops the reason taken over from the old answer: it is no reason any more. */
@@ -413,7 +424,7 @@ export class OverviewSection {
     this.choice.set(key);
     this.choiceError.set(null);
     const z = this.target();
-    const previous = z && this.withComment(z.response.status) ? (z.response.comment ?? '') : '';
+    const previous = z && this.withComment(z.response) ? (z.response.comment ?? '') : '';
     if (this.attending() && previous && this.comment().trim() === previous.trim()) {
       this.comment.set('');
     }
@@ -437,9 +448,9 @@ export class OverviewSection {
       return;
     }
     const comment = this.comment().trim();
-    // «vielleicht» always, «nicht dabei» when the variant requires a reason (ANM-04, VAR-12)
+    // «vielleicht» always, «nicht dabei» when the variant requires a reason (ANM-04, VAR-12, E-191)
     const missing =
-      choice.status === 'MAYBE'
+      choice.kind === 'maybe'
         ? this.a.commentRequired
         : choice.status === 'DECLINED' && this.reasonRequired()
           ? this.a.reasonRequired
@@ -454,7 +465,7 @@ export class OverviewSection {
     try {
       // «Reist individuell an» goes with «dabei» on a match day (ANM-13)
       const travel =
-        this.travel() && choice.status === 'ATTENDING' ? { travelsIndividually: this.travelling() } : {};
+        this.travel() && choice.kind === 'attending' ? { travelsIndividually: this.travelling() } : {};
       await this.responses.set(
         this.eventId(),
         { ...choiceInput(choice), comment: comment || null, ...travel },
@@ -462,7 +473,7 @@ export class OverviewSection {
       );
       this.close();
       this.message.set(
-        this.a.onBehalfSaved(this.name(z.person), this.a.onBehalfChoice[choice.key]),
+        this.a.onBehalfSaved(this.name(z.person), this.label(choice.key)),
       );
       this.changed.emit();
     } catch (e) {

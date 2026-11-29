@@ -74,6 +74,8 @@ export const TEXTS = {
       'practice-only': 'Haupttraining',
       declined: 'Nicht dabei',
       maybe: 'Vielleicht',
+      'maybe-pre-training': 'Vielleicht',
+      'maybe-practice': 'Vielleicht',
     },
     /** The same choices in the dialog «Antwort für … eintragen» and in «Gespeichert: …» */
     onBehalfChoice: {
@@ -82,6 +84,28 @@ export const TEXTS = {
       'practice-only': 'dabei, nur Haupttraining',
       declined: 'nicht dabei',
       maybe: 'vielleicht',
+      'maybe-pre-training': 'vielleicht beim Vortraining, beim Haupttraining dabei',
+      'maybe-practice': 'vielleicht beim Haupttraining, ohne Vortraining',
+    },
+    /** «vielleicht» at both of a practice with a pre-training (E-191) */
+    maybeBoth: 'vielleicht, Vor- und Haupttraining',
+    /** The dialog after «Vielleicht» at a practice with a pre-training (E-191) */
+    maybeScope: 'Wofür gilt «vielleicht»?',
+    maybeScopeChoice: {
+      maybe: 'Vortraining und Haupttraining',
+      'maybe-pre-training': 'Nur Vortraining',
+      'maybe-practice': 'Nur Haupttraining',
+    },
+    maybeScopeHint: {
+      maybe: null,
+      'maybe-pre-training': 'Beim Haupttraining bist du dabei.',
+      'maybe-practice': 'Beim Vortraining bist du nicht dabei.',
+    },
+    /** Under the buttons, when «vielleicht» is only for one of the two (E-191) */
+    maybeScopeNote: {
+      maybe: null,
+      'maybe-pre-training': 'Vielleicht beim Vortraining, beim Haupttraining dabei.',
+      'maybe-practice': 'Vielleicht beim Haupttraining, beim Vortraining nicht dabei.',
     },
     choiceRequired: 'Bitte eine Antwort wählen.',
     preTrainingOpen: 'Du bist dabei. Bitte wähle noch: mit Vortraining oder nur Haupttraining.',
@@ -219,7 +243,12 @@ export const TEXTS = {
   /** Response to the pre-training (ANM-14 to ANM-17) */
   preTrainingResponse: {
     /** Overview: mark of a person who is «dabei» */
-    chip: { ATTENDING: 'mit Vortraining', DECLINED: 'ohne Vortraining', PENDING: 'Vortraining offen' },
+    chip: {
+      ATTENDING: 'mit Vortraining',
+      DECLINED: 'ohne Vortraining',
+      MAYBE: 'Vortraining vielleicht',
+      PENDING: 'Vortraining offen',
+    },
     counter: 'Vortraining',
   },
   events: {
