@@ -842,6 +842,18 @@ button:disabled,
   background: color-mix(in srgb, var(--tag-soft, var(--primary-soft)) 55%, var(--surface));
 }
 
+/* A voluntary event (TER-15, E-190): the card is see-through, on the background of the page, with a dashed edge, so
+   that it stands apart from the events one is expected at. Text and buttons keep their contrast (--muted on --bg). */
+.event-tint[data-participation='OPTIONAL'] {
+  background: transparent;
+  border-style: dashed;
+  border-top-style: dashed;
+}
+
+.event-tint[data-participation='OPTIONAL'][data-filled='true'] {
+  background: color-mix(in srgb, var(--tag-soft, var(--primary-soft)) 35%, transparent);
+}
+
 .event-tint .tag-chip {
   background: var(--surface);
   box-shadow: inset 0 0 0 1.5px var(--tag, var(--border));

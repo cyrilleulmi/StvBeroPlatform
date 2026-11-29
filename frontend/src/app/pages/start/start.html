@@ -24,6 +24,7 @@
           [attr.data-filled]="filled().has(t.id) ? 'true' : null"
           [attr.data-pinned]="t.pinned ? 'true' : null"
           [attr.data-over]="shown().overIds.includes(t.id) ? 'true' : null"
+          [attr.data-participation]="t.myParticipation ?? null"
           [attr.aria-label]="cardName(t)"
         >
           @if (t.id === shown().firstPracticeId || shown().matchDayIds.includes(t.id) || t.pinned) {
