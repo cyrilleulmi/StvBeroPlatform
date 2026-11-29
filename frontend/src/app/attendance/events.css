@@ -55,25 +55,9 @@
   gap: 8px 16px;
 }
 
-/* E-111: one row of chips; on a phone it scrolls sideways instead of wrapping into several rows */
+/* E-111: the row of chips (.chip-row in styles.css) takes the room next to the switch */
 .chips {
-  display: flex;
   flex: 1 1 280px;
-  gap: 6px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* Room for the focus ring of the first and the last chip */
-  padding: 0 2px;
-  margin: 0 -2px;
-}
-
-.chips::-webkit-scrollbar {
-  display: none;
-}
-
-.team-chips {
-  display: contents;
 }
 
 
@@ -264,12 +248,6 @@ li[data-participation='OPTIONAL'] .event-title {
 
 
 @media (max-width: 479px) {
-  /* The chips run to the edge of the screen, so that a cut chip shows that the row goes on */
-  .chips {
-    margin-right: calc(-1 * var(--page-margin));
-    padding-right: var(--page-margin);
-  }
-
   .event-card {
     padding: 16px 14px;
   }

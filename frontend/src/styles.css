@@ -1171,6 +1171,30 @@ dialog.dialog[open]::backdrop {
   }
 }
 
+/* One row of filter chips (/termine, /termine/kalender; E-111, E-187): on a phone it scrolls sideways instead of wrapping into several rows */
+.chip-row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Room for the focus ring of the first and the last chip */
+  padding: 0 2px;
+  margin: 0 -2px;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 479px) {
+  /* The chips run to the edge of the screen, so that a cut chip shows that the row goes on */
+  .chip-row {
+    margin-right: calc(-1 * var(--page-margin));
+    padding-right: var(--page-margin);
+  }
+}
+
 /* Page title with actions next to it (events, calendar) */
 .title-row {
   display: flex;

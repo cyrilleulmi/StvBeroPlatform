@@ -21,6 +21,7 @@ import { TEXTS } from '../core/texts';
 import { MyResponse } from './my-response';
 import { EventMarkers, teamsLine } from './event-markers';
 import { PreTrainingDisplay } from './pre-training';
+import { TeamChipRow } from './team-chip-row';
 import { yearOf, month, monthKey, eventDate, clockTime, periodText } from '../core/time';
 import {
   apiTeams as teamsForApi,
@@ -46,7 +47,7 @@ interface Month {
 @Component({
   selector: 'app-events',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, LoadError, MyResponse, Scoreboard, EventMarkers, PreTrainingDisplay],
+  imports: [RouterLink, Icon, LoadError, MyResponse, Scoreboard, EventMarkers, PreTrainingDisplay, TeamChipRow],
   template: `
     <div class="title-row">
       <h1>{{ texts.events.title }}</h1>
@@ -55,6 +56,7 @@ interface Month {
         <a
           class="icon-action"
           routerLink="/termine/kalender"
+          [queryParams]="{ teams: teamsParam() }"
           data-testid="calendar-link"
           [attr.aria-label]="texts.calendarView.link"
           [title]="texts.calendarView.link"
@@ -104,7 +106,7 @@ interface Month {
       </nav>
       @if (optionalChip() || teamChips()) {
         <!-- One row of chips that scrolls sideways on a phone: voluntary events, then the teams (TER-17, E-111) -->
-        <div class="chips" role="group" [attr.aria-label]="texts.events.filters">
+        <div class="chips chip-row" role="group" [attr.aria-label]="texts.events.filters">
           @if (optionalChip()) {
             <label class="toggle-chip">
               <input
@@ -121,24 +123,15 @@ interface Month {
             </label>
           }
           @if (teamChips()) {
-            <span class="team-chips" role="group" [attr.aria-label]="texts.events.teams">
-              @for (t of options(); track t.id) {
-                <label class="toggle-chip">
-                  <input
-                    type="checkbox"
-                    name="events-team"
-                    [value]="t.id"
-                    [attr.data-testid]="'team-chip-' + t.id"
-                    [checked]="selected().includes(t.id)"
-                    [disabled]="locked() === t.id"
-                    [attr.aria-describedby]="locked() === t.id ? 'events-last-team' : null"
-                    (change)="toggleTeam(t.id, $any($event.target).checked)"
-                  />
-                  <span class="bubble"><app-icon class="tick" name="check" [size]="14" />{{ t.name }}</span>
-                </label>
-              }
-            </span>
-            <span id="events-last-team" class="visually-hidden">{{ texts.events.lastTeam }}</span>
+            <!-- The same chips as in the calendar view (E-187) -->
+            <app-team-chip-row
+              [options]="options()"
+              [selected]="selected()"
+              [locked]="locked()"
+              name="events-team"
+              testIdPrefix="team-chip-"
+              (toggled)="toggleTeam($event.id, $event.on)"
+            />
           }
         </div>
       }
@@ -309,6 +302,8 @@ export class Events {
   /** «Überarbeiten» hands over the team if exactly one is on (TER-21). */
   protected readonly singleTeam = computed(() => (this.selected().length === 1 ? this.selected()[0] : null));
   protected readonly apiTeams = computed(() => teamsForApi(this.selected(), this.defaults()).join(','));
+  /** The calendar view opens with the teams chosen here (E-187); `null` for the own teams. */
+  protected readonly teamsParam = computed(() => this.apiTeams() || null);
 
   /**
    * The chips: the own teams; coaches and admins choose from all teams and then see that team's events even

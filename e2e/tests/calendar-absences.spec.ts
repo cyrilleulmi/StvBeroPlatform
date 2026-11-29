@@ -110,7 +110,8 @@ test("KAL-03: a player in two teams sees both together and can narrow it down", 
   await expect(teams.getByRole("checkbox")).toHaveCount(2);
   await expect(teams.getByRole("checkbox", { name: "Team 1" })).toBeChecked();
   await expect(teams.getByRole("checkbox", { name: "Team 2" })).toBeChecked();
-  await expect(page.getByTestId("calendar-all-teams")).toHaveCount(0);
+  // The chips of the event list (E-187): the same choice, and «Liste» keeps it
+  await expect(page.getByTestId(`calendar-team-${TEAM_1}`)).toBeChecked();
   await expect(page.getByTestId("calendar-day-2026-11-22")).toHaveAttribute(
     "data-count",
     "1",
@@ -132,8 +133,15 @@ test("KAL-03: a player in two teams sees both together and can narrow it down", 
   );
   // The last team stays chosen
   await expect(teams.getByRole("checkbox", { name: "Team 2" })).toBeDisabled();
+  // «Liste» opens the event list with the same team (E-187)
+  await expect(page.getByTestId("event-list-link")).toHaveAttribute(
+    "href",
+    `/termine?teams=${TEAM_2}`,
+  );
 
-  await page.getByTestId("calendar-my-teams").click();
+  // Back to both own teams: the address carries no choice any more
+  await teams.getByRole("checkbox", { name: "Team 1" }).check();
+  await expect(page).not.toHaveURL(/teams=/);
   await expect(teams.getByRole("checkbox", { name: "Team 1" })).toBeChecked();
   await expect(page.getByTestId("calendar-day-2026-11-22")).toHaveAttribute(
     "data-count",
@@ -142,7 +150,7 @@ test("KAL-03: a player in two teams sees both together and can narrow it down", 
   await checkAccessibility(page);
 });
 
-test("KAL-04: a coach starts with all her teams and can show all teams", async ({
+test("KAL-04: a coach starts with all her teams and can show every team", async ({
   page,
 }) => {
   await login(page, "petra");
@@ -169,12 +177,13 @@ test("KAL-04: a coach starts with all her teams and can show all teams", async (
     "0",
   );
 
-  await page.getByTestId("calendar-all-teams").click();
-  await expect(page).toHaveURL(/alle=ja/);
+  // A team she is not in: one more chip, as in the event list (E-187)
+  await teams.getByRole("checkbox", { name: "Team 3" }).check();
+  await expect(page).toHaveURL(
+    new RegExp(`teams=${TEAM_1}(,|%2C)${TEAM_2}(,|%2C)${TEAM_3}`),
+  );
   for (const id of [TEAM_1, TEAM_2, TEAM_3]) {
-    await expect(
-      page.getByTestId(`calendar-team-${id}`).getByRole("checkbox"),
-    ).toBeChecked();
+    await expect(page.getByTestId(`calendar-team-${id}`)).toBeChecked();
   }
   await expect(page.getByTestId("calendar-day-2026-11-28")).toHaveAttribute(
     "data-count",
