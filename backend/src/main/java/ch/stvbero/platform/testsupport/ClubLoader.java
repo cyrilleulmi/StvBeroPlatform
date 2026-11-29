@@ -5,6 +5,7 @@ import ch.stvbero.platform.driver.MatchDayRoutes;
 import ch.stvbero.platform.driver.Place;
 import ch.stvbero.platform.driver.Routes;
 import ch.stvbero.platform.attendance.event.Event;
+import ch.stvbero.platform.attendance.event.EventRules;
 import ch.stvbero.platform.attendance.event.EventType;
 import ch.stvbero.platform.attendance.event.Match;
 import ch.stvbero.platform.attendance.event.MatchSource;
@@ -148,9 +149,11 @@ public class ClubLoader {
         if (synced.contains(pendingTeam) && !outdated(generation)) {
             QuarkusTransaction.requiringNew().run(() -> changeUpcomingMatch(pendingTeam, false));
         }
-        // Routes of the next match days, so that driver plan and timeline open without waiting (DRV-05)
+        // Routes of the next match days, so that driver plan and timeline open without waiting (DRV-05). The match
+        // days of today count as well, also when they have started: without a route the time bar of their card
+        // would show the matches only, without departure and return (TER-34, E-188).
         for (UUID team : synced) {
-            for (UUID eventId : QuarkusTransaction.requiringNew().call(() -> upcoming(team).stream().limit(4)
+            for (UUID eventId : QuarkusTransaction.requiringNew().call(() -> fromToday(team).stream().limit(4)
                     .map(event -> event.id).toList())) {
                 if (outdated(generation)) {
                     return;
@@ -175,6 +178,18 @@ public class ClubLoader {
                 .setParameter("team", team).setParameter("type", EventType.MATCH_DAY)
                 .setParameter("now", clock.now()).setParameter("source", MatchSource.SWISS_UNIHOCKEY)
                 .getResultList();
+    }
+
+    /** The imported match days the event list shows as upcoming: those of today, started or over, and the later ones. */
+    private List<Event> fromToday(UUID team) {
+        return em.createQuery("""
+                        select distinct e from Event e join e.teams t
+                        where t.id = :team and e.type = :type and e.season.current = true and e.end > :today
+                          and exists (select m.id from Match m where m.event = e and m.source = :source)
+                        order by e.start""", Event.class)
+                .setParameter("team", team).setParameter("type", EventType.MATCH_DAY)
+                .setParameter("today", EventRules.upcomingSince(clock.now()))
+                .setParameter("source", MatchSource.SWISS_UNIHOCKEY).getResultList();
     }
 
     /**
