@@ -38,7 +38,8 @@ public record DriverPlanDto(
         @Schema(description = "Changes of the plan, newest first (DRV-26)") List<HistoryEntry> history,
         @Schema(description = "People expected to travel to a match day of this team (DRV-29)") int expected,
         @Schema(description = "All players and coaches of the team: the number without a manual one (DRV-29)") int expectedDefault,
-        @Schema(description = "The number of the team was set by hand (DRV-29)") boolean expectedManual) {
+        @Schema(description = "The number of the team was set by hand (DRV-29)") boolean expectedManual,
+        @Schema(description = "Match days whose distance is still being calculated; a later view calculates the next ones (DRV-05)") int routesPending) {
 
     static final String EXPECTED_TEXT = "Bitte eine Zahl von 1 bis 60 angeben.";
 

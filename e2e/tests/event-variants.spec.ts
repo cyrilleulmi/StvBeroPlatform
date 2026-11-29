@@ -257,6 +257,9 @@ test('VAR-02: a variant of the team`s own can be chosen for an event', async ({ 
   // Deleted, the event falls back to the standard variant
   await page.goto(`/verwaltung/teams/${TEAM_1}?bereich=termine`);
   await variants(page).getByRole('button', { name: 'Variante «Cupspiel» löschen' }).click();
+  // It asks first (F8)
+  await expect(page.getByTestId('variant-remove-dialog')).toContainText('Variante «Cupspiel» löschen?');
+  await page.getByTestId('variant-remove-dialog-confirm').click();
   await expect(variants(page).getByRole('status')).toHaveText('Variante «Cupspiel» ist gelöscht.');
   await page.goto('/termine');
   await expect(page.getByRole('listitem', { name: /Cup-Achtelfinal/ }).getByTestId('event-variant')).toHaveText(
@@ -313,7 +316,7 @@ test('DRV-19 DRV-32: «Alle verteilen» gives everyone a seat, for coaches and p
   await expect(board.getByTestId('seat-waiting')).toContainText('Jana Wyss');
   // Petra's car is full; Jana gets a seat in Sara's car, which is already entered
   await board.getByTestId('seat-fill').click();
-  await expect(driverList(page).getByRole('status')).toHaveText('Alle haben einen Platz.');
+  await expect(board.getByTestId('seat-fill-result')).toHaveText('Alle haben einen Platz.');
   await expect(board.getByTestId('seat-waiting')).toHaveCount(0);
   await expect(board.getByRole('listitem', { name: 'Auto von Sara Brun' })).toContainText('Jana Wyss');
   await checkAccessibility(page);

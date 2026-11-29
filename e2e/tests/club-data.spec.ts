@@ -103,6 +103,7 @@ test('SUH-02: a coach links a team through the dialog with the teams of the club
   await expect(suSection(page).getByRole('button', { name: 'Jetzt abgleichen' })).toBeVisible();
 
   await link.getByRole('button', { name: 'Verknüpfung lösen: Damen KF 2. Liga (Team-ID 900002)' }).click();
+  await page.getByTestId('su-unlink-dialog-confirm').click();
   await expect(page.getByTestId('su-status')).toHaveText('Nicht verknüpft.');
 });
 

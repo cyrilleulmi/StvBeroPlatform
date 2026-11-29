@@ -4,6 +4,20 @@ import { formatDecimal } from './number';
  * Texts of the user interface in one place, so that tests and documentation use the same words
  * (docs/testability.md, rule 2).
  */
+/**
+ * What holidays or the end of a series take away (TER-07, TER-20, E-167): deleted events and those cancelled because
+ * someone has responded, never counted twice.
+ */
+function seriesGone(removed: number, cancelled: number): string {
+  if (removed + cancelled === 0) return 'Es fällt kein kommender Termin weg.';
+  const deleted = removed === 1 ? '1 kommender Termin wird gelöscht.' : `${removed} kommende Termine werden gelöscht.`;
+  const told =
+    cancelled === 1
+      ? '1 kommender Termin hat schon Antworten und wird abgesagt; alle bekommen eine Mitteilung.'
+      : `${cancelled} kommende Termine haben schon Antworten und werden abgesagt; alle bekommen eine Mitteilung.`;
+  return [removed > 0 ? deleted : '', cancelled > 0 ? told : ''].filter(Boolean).join(' ');
+}
+
 export const TEXTS = {
   appName: 'STV Bero',
   navigation: {
@@ -79,6 +93,8 @@ export const TEXTS = {
     yourComment: (comment: string) => `Dein Kommentar: ${comment}`,
     enteredBy: (name: string) => `eingetragen von ${name}`,
     lateCancellation: 'kurzfristig abgemeldet',
+    /** Under «dabei» once the deadline is over (ANM-10, E-180). */
+    lateCancellationAhead: 'Die Antwortfrist ist vorbei. Wer jetzt absagt, gilt als kurzfristig abgemeldet.',
     maybeTitle: 'Vielleicht – bitte kurz begründen',
     maybeText: 'Die Coaches deines Teams sehen den Kommentar, die anderen nicht.',
     comment: 'Kommentar',
@@ -87,11 +103,15 @@ export const TEXTS = {
     declinedText:
       'Du bist abgemeldet. Wenn du magst, gib einen Grund an. Ihn sehen nur die Coaches deines Teams.',
     reason: 'Grund (freiwillig)',
+    /** «nicht dabei» notifies the coaches: the reason is asked first (E-156) */
+    declinedTextNotify:
+      'Die Coaches deines Teams erfahren, dass du nicht dabei bist. Wenn du magst, gib einen Grund an. Er steht dann in ihrer Mitteilung.',
     declinedTextRequired:
       'Gib kurz an, warum du nicht dabei bist. Den Grund sehen die Coaches und wer den Termin organisiert.',
     reasonRequiredLabel: 'Grund',
     reasonRequired: 'Bitte gib einen Grund an.',
-    declineWithReason: 'Abmelden',
+    /** Not «Abmelden»: that is logging out of the app (F7, E-174) */
+    declineWithReason: 'Nicht dabei speichern',
     saveReason: 'Grund speichern',
     skip: 'Überspringen',
     save: 'Speichern',
@@ -102,6 +122,8 @@ export const TEXTS = {
     onBehalfSaved: (name: string, status: string) => `Antwort für ${name} gespeichert: ${status}.`,
     response: 'Antwort',
     commentOptional: 'Kommentar (bei «vielleicht» Pflicht)',
+    /** The variant requires a reason with «nicht dabei» (VAR-12) */
+    commentReasonRequired: 'Kommentar (bei «vielleicht» und «nicht dabei» Pflicht)',
   },
   overview: {
     title: 'Anmeldungen',
@@ -127,7 +149,11 @@ export const TEXTS = {
       n === 0
         ? `Keine Feldspielerinnen ${verb}`
         : `Nur ${n} ${n === 1 ? 'Feldspielerin' : 'Feldspielerinnen'} ${verb}`,
-    line: (line: string, n: number) => `${line} nur zu ${n}`,
+    /** «In Linie 2 nur 2 aufgeboten» (B16; before «Linie 2 nur zu 2») */
+    line: (line: string, n: number, verb: string) =>
+      line
+        ? `In ${line} ${n === 0 ? 'niemand' : `nur ${n}`} ${verb}`
+        : `${n === 0 ? 'Niemand' : `Nur ${n}`} ${verb}`,
     /** SUH-12 */
     matchChanged: (n: number) =>
       n === 1
@@ -160,6 +186,7 @@ export const TEXTS = {
       'Diese Personen verwalten alle Termine der Serie wie Coaches: bearbeiten, verschieben, absagen, für andere antworten und die Gründe sehen.',
     mine: 'Du hast für diesen Termin eine Sonderberechtigung.',
     none: 'Niemand. Den Termin verwalten die Coaches.',
+    noneSeries: 'Niemand. Die Serie verwalten die Coaches.',
     viaSeries: 'über die Serie',
     change: 'Personen wählen',
     dialogTitle: 'Sonderberechtigungen',
@@ -209,7 +236,6 @@ export const TEXTS = {
     cancelled: 'abgesagt',
     rescheduled: 'verschoben',
     cancelledWithReason: (reason: string) => `Abgesagt: ${reason}`,
-    cancelledNotice: 'Antworten ist nicht mehr möglich.',
     rescheduledNotice: 'Dieser Termin wurde verschoben.',
     notFound: 'Diesen Termin gibt es nicht.',
     card: (title: string, date: string, time: string) => `${title} ${date} ${time}`,
@@ -250,6 +276,10 @@ export const TEXTS = {
   matchDay: {
     matches: 'Spiele',
     noMatches: 'Für diesen Spieltag sind noch keine Spiele erfasst.',
+    /** E-142: all matches went to another match day that already existed */
+    matchesMoved: (title: string, day: string) =>
+      `swiss unihockey hat alle Spiele dieses Spieltags verschoben. Sie finden neu am ${title} vom ${day} statt. Gib dort Bescheid, ob du dabei bist.`,
+    toMovedMatchDay: 'Zum neuen Spieltag',
     home: 'Heim',
     away: 'Auswärts',
     pairing: (home: string, guest: string) => `${home} – ${guest}`,
@@ -270,6 +300,8 @@ export const TEXTS = {
     suChangeConfirmed: (pairing: string) => `Die Änderung bei ${pairing} ist als gesehen markiert.`,
     enterResult: 'Resultat erfassen',
     enterResultFor: (pairing: string) => `Resultat erfassen: ${pairing}`,
+    changeResult: 'Resultat ändern',
+    changeResultFor: (pairing: string) => `Resultat ändern: ${pairing}`,
     resultTitle: (pairing: string) => `Resultat: ${pairing}`,
     resultText:
       'Zuerst die Tore des Heimteams, dann die des Gastteams. Leer lassen, um es zu entfernen.',
@@ -342,10 +374,15 @@ export const TEXTS = {
     seatCars: (cars: number) => (cars === 0 ? 'Noch kein Auto' : cars === 1 ? '1 Auto' : `${cars} Autos`),
     seatMissing: (n: number) => (n === 1 ? 'Es fehlt 1 Platz.' : `Es fehlen ${n} Plätze.`),
     seatEnough: 'Genug Plätze.',
+    /** DRV-30, DRV-35 */
+    seatNoTrip: 'Heimspiel: niemand muss fahren.',
+    seatIgnored: 'In der Fahrerliste der Saison ausgelassen.',
+    /** E-143: the driver answered «nicht dabei», her car is still entered */
+    declinedDrivers: (names: string) =>
+      `${names}: nicht dabei, aber noch als Auto eingetragen. Diese Plätze zählen nicht.`,
     assignSeats: 'Plätze zuweisen',
     showCars: 'Autos zeigen',
     assignDone: 'Fertig',
-    planHint: 'Fahrerinnen und Fahrer trägst du in der Fahrerliste ein.',
     credit: (km: string) => `Gutschrift pro Auto: ${km} km (hin und zurück)`,
     unavailable:
       'Die Strecke lässt sich gerade nicht berechnen, der Routendienst ist nicht erreichbar. Die Fahrerliste funktioniert trotzdem, nur ohne Kilometer.',
@@ -383,7 +420,7 @@ export const TEXTS = {
     mine: 'Deine Fahrten',
     myTitle: 'Meine Fahrten',
     myHint:
-      'Wie oft du an Spieltage gefahren bist und wie viele Kilometer dir gutgeschrieben sind.',
+      'Wie oft du an Spieltagen gefahren bist und wie viele Kilometer dir gutgeschrieben sind.',
     myLink: 'Fahrten ansehen',
     toProfile: 'Zum Profil',
   },
@@ -419,7 +456,13 @@ export const TEXTS = {
       NO_MATCHES: 'Für diesen Spieltag sind noch keine Spiele erfasst.',
       MEETING_POINT_MISSING: 'Ohne Treffpunkt gibt es keine Abfahrt, Ankunft und Rückkehr.',
       DRIVE_TIME_UNKNOWN:
-        'Die Fahrzeit ist nicht bekannt. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+        'Die Fahrzeit liess sich noch nicht berechnen. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+      /** TML-07: why the driving time is missing */
+      VENUE_MISSING: 'Ohne Spielort gibt es keine Abfahrt, Ankunft und Rückkehr.',
+      ROUTE_NOT_FOUND:
+        'Zwischen Treffpunkt und Spielort ist keine Strecke gefunden worden. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
+      DRIVE_TIME_MANUAL:
+        'Die Kilometer sind von Hand erfasst, eine Fahrzeit fehlt. Abfahrt, Ankunft und Rückkehr fehlen deshalb.',
       ARRIVES_LATE: (lead: number) =>
         `Mit dieser Treffpunkt-Zeit ist das Team weniger als ${lead} Minuten vor dem ersten Spiel in der Halle.`,
     },
@@ -452,9 +495,7 @@ export const TEXTS = {
     fewer: (label: string) => `${label}: eine weniger`,
     more: (label: string) => `${label}: eine mehr`,
     expected: 'Personen pro Spieltag',
-    expectedAll: (n: number) => `Wir rechnen mit allen ${n} (Spielerinnen, Spieler und Coaches).`,
     expectedManual: (n: number) => `Von Hand gesetzt. Alle wären ${n}.`,
-    expectedReset: 'Wieder alle',
     expectedOf: (label: string) => `Personen am ${label}`,
     distribute: 'Fair verteilen',
     proposalTitle: 'Vorschlag',
@@ -472,9 +513,7 @@ export const TEXTS = {
       `${trips === 1 ? '1 Fahrt' : `${trips} Fahrten`} an ${days === 1 ? '1 kommenden Spieltag wird' : `${days} kommenden Spieltagen werden`} ` +
       'entfernt. Wer mitfährt, verliert den Platz. Alle Betroffenen bekommen eine Mitteilung.',
     removedAll: 'Alle geplanten Fahrten sind entfernt.',
-    distributeText: 'Die App teilt die Fahrten so ein, dass alle etwa gleich oft fahren.',
     distributed: 'Die Fahrten sind eingetragen. Wer fährt, bekommt eine Mitteilung.',
-    carsNeeded: (cars: number) => (cars === 1 ? 'braucht etwa 1 Auto' : `braucht etwa ${cars} Autos`),
     passed: (person: string, day: string) => `${person} fährt am ${day} nicht. Die nächste Person in der Reihe übernimmt.`,
     // «So 06.12.» ends with a dot already: no second one
     carAdded: (day: string) => `Ein Auto mehr am ${day.replace(/\.$/, '')}.`,
@@ -483,8 +522,9 @@ export const TEXTS = {
     handedOver: (from: string, to: string, day: string) => `${to} fährt am ${day} statt ${from}.`,
     filled: 'Alle haben einen Platz.',
     filledWith: (drivers: string) => `Alle haben einen Platz. Neu fährt auch: ${drivers}.`,
-    filledShort: (n: number) =>
-      n === 1 ? '1 Person hat noch keinen Platz: Es fehlt ein Auto.' : `${n} Personen haben noch keinen Platz: Es fehlt ein Auto.`,
+    /** DRV-19: who is left without a seat, by name */
+    filledShort: (names: string) =>
+      `Noch ohne Platz: ${names}. Niemand sonst kann fahren: trag ein weiteres Auto ein.`,
     filledNothing: 'Es gibt nichts zu verteilen.',
     home: 'Heimspiel · keine Fahrt nötig',
     ignore: 'Spieltag auslassen',
@@ -502,16 +542,14 @@ export const TEXTS = {
     missing: (n: number) => (n === 1 ? 'Es fehlt 1 Platz' : `Es fehlen ${n} Plätze`),
     attending: (n: number) => `${n} dabei`,
     distance: (km: string) => `${km} km`,
-    noDrivers: 'Noch niemand fährt.',
     openMatchDay: 'Zum Spieltag',
     past: (n: number) => `Vergangene Spieltage (${n})`,
     noMatchDays: 'In dieser Saison gibt es noch keinen Spieltag.',
     myTrips: (n: number) => (n === 1 ? 'Du fährst 1-mal' : `Du fährst ${n}-mal`),
-    myTripsNone: 'Du bist im Moment an keinem Spieltag als Fahrerin oder Fahrer eingeteilt.',
-    cannot: 'Ich kann nicht fahren',
-    cannotFor: (day: string) => `Ich kann nicht fahren am ${day}`,
     board: {
       cars: 'Autos',
+      /** E-143 */
+      declined: 'Nicht dabei – Plätze zählen nicht',
       carOf: (driver: string) => `Auto von ${driver}`,
       noCars: 'Noch kein Auto.',
       occupied: (taken: number, seats: number) => `${taken} von ${seats} Plätzen besetzt`,
@@ -520,7 +558,6 @@ export const TEXTS = {
       seatsOf: (driver: string) => `Plätze im Auto von ${driver}`,
       putHere: (first: string) => `${first} hier einsteigen`,
       takeOut: (first: string) => `${first} aussteigen`,
-      rideAlong: 'Mitfahren',
       leave: 'Aussteigen',
       waiting: 'Noch ohne Platz',
       hintPerson: 'Person antippen, dann das Auto wählen. Oder alle auf einmal:',
@@ -534,7 +571,7 @@ export const TEXTS = {
       spare: (driver: string) => `Alle haben Platz. Das Auto von ${driver} ist leer.`,
       allSeated: (free: number) =>
         free === 0 ? 'Alle haben Platz. Die Autos sind voll.' : `Alle haben Platz · ${free} ${free === 1 ? 'Platz' : 'Plätze'} frei`,
-      nobody: 'Noch niemand braucht einen Platz.',
+      nobody: 'Noch niemand mit «dabei» braucht einen Platz.',
       removeDriver: (driver: string) => `${driver} austragen`,
       removeTitle: (driver: string) => `${driver} austragen?`,
       removeText: (driver: string, n: number) =>
@@ -591,7 +628,8 @@ export const TEXTS = {
     legendProposed: 'Vorschlag',
     home: 'Heimspiel',
     ignored: 'ausgelassen',
-    places: 'Plätze',
+    /** Places of the cars and the people expected (DRV-29), not the responses: «12 / 13» */
+    places: 'Plätze / erwartet',
     of: (n: number) => ` / ${n}`,
     openDay: 'Autos zeigen',
     drives: (person: string, day: string) => `${person} fährt am ${day}`,
@@ -600,6 +638,11 @@ export const TEXTS = {
     legendEnough: 'genug Plätze',
     legendShort: 'zu wenig Plätze',
     nextDay: 'Nächster Spieltag',
+    /** DRV-05: the season page calculates a few routes per view */
+    routesPending: (n: number) =>
+      n === 1
+        ? 'Die Distanz eines Spieltags wird noch berechnet. Lade die Seite später neu.'
+        : `Die Distanzen von ${n} Spieltagen werden noch berechnet. Lade die Seite später neu.`,
     matchDay: 'Spieltag',
     expectedHere: 'Personen an diesem Spieltag',
     likeTeam: (n: number) => `Wieder ${n} wie sonst`,
@@ -613,57 +656,9 @@ export const TEXTS = {
     team: 'Team',
     edit: 'Bearbeiten',
     editFor: (label: string) => `Spieltag ${label} bearbeiten`,
-    closeEdit: 'Fertig',
-    swapTitle: 'Fahrt abgeben oder tauschen',
-    swapText:
-      'Gib deine Fahrt an jemanden ab oder tausche sie gegen eine Fahrt der anderen Person. Du kannst zuerst fragen oder es direkt eintragen, wenn ihr euch schon einig seid.',
-    swapDriver: 'Wessen Fahrt',
-    swapMatchDay: 'Fahrt am',
-    swapPartner: 'An wen',
-    swapReturn: 'Im Tausch gegen',
-    swapNoReturn: 'Nichts, nur abgeben',
-    swapAsk: 'Tausch anfragen',
-    swapDirect: 'Direkt tauschen',
-    swapNothing: 'Im Moment hast du keine Fahrt, die du abgeben kannst.',
-    swapChoose: 'Bitte wählen',
-    swapEventMissing: 'Bitte die Fahrt wählen.',
-    swapPartnerMissing: 'Bitte wählen, wer die Fahrt übernimmt.',
-    swapAsked: (partner: string) => `${partner} ist gefragt und bekommt eine Mitteilung.`,
-    swapDone: 'Getauscht. Die Fahrerliste ist angepasst.',
-    swapsTitle: 'Offene Anfragen',
-    swapRequest: (requester: string, partner: string, event: string, partnerEvent: string | null) =>
-      `${requester} fragt ${partner}: Fahrt am ${event}` + (partnerEvent ? ` gegen ${partnerEvent}` : ' übernehmen'),
-    accept: 'Annehmen',
-    decline: 'Ablehnen',
-    withdraw: 'Zurückziehen',
-    accepted: 'Angenommen. Die Fahrerliste ist angepasst.',
     declined: 'Abgelehnt.',
-    withdrawn: 'Die Anfrage ist zurückgezogen.',
-    tripsTitle: 'Weitere Fahrten',
-    tripsText:
-      'Fahrten für etwas, das kein Termin in der App ist, zum Beispiel ein Turnier. Sie zählen wie ein Spieltag: hin und zurück.',
-    noTrips: 'Noch keine weiteren Fahrten.',
     trip: (title: string, date: string, driver: string) => `${date} · ${title} · ${driver}`,
-    tripKm: (km: string) => `${km} km pro Weg`,
-    tripDate: 'Datum',
-    tripTitle: 'Wofür',
-    tripDriver: 'Wer ist gefahren',
-    tripKmField: 'Kilometer (einfacher Weg)',
-    tripAdd: 'Fahrt hinzufügen',
-    tripAdded: 'Die Fahrt ist hinzugefügt.',
-    tripRemove: 'Entfernen',
-    tripRemoveFor: (title: string) => `Fahrt «${title}» entfernen`,
-    tripRemoved: 'Die Fahrt ist entfernt.',
-    tripDateInvalid: 'Bitte ein Datum angeben.',
-    tripTitleInvalid: 'Bitte angeben, wofür die Fahrt war.',
-    tripKmInvalid: 'Bitte eine Zahl von 0.1 bis 2000 eingeben.',
-    historyTitle: 'Verlauf',
-    historyText: 'Was sich in der Fahrerliste geändert hat, das Neuste zuerst.',
-    noHistory: 'Noch keine Änderungen.',
-    historyBy: (who: string, when: string) => (who ? `${who} · ${when}` : when),
-    totalRow: 'Total',
     noTeam: 'Du bist in dieser Saison in keinem Team. Die Fahrerliste gehört immer zu einem Team.',
-    backToTeam: (team: string) => team,
     explanation:
       'Alle Spieltage der Saison auf einen Blick. Du kannst dich gleich für mehrere Spieltage eintragen.',
     matchDays: 'Spieltage',
@@ -680,27 +675,13 @@ export const TEXTS = {
       minutes === null ? `${km} km` : `${km} km · ${minutes} Min.`,
     openPlan: 'Fahrerliste öffnen',
     open: 'Zum Spieltag',
-    openFor: (label: string) => `Zum Spieltag ${label}`,
     remove: (driver: string) => `${driver} austragen`,
     removed: (driver: string, label: string) => `${driver} fährt am ${label} nicht mehr.`,
-    planTitle: 'Fahrten einplanen',
-    planText: 'Wähle die Spieltage, an denen diese Person fährt.',
     driver: 'Wer fährt',
     me: 'Ich',
     seats: 'Freie Plätze',
     seatsInvalid: 'Bitte eine Zahl von 1 bis 8 eingeben.',
-    chooseMatchDays: 'An diesen Spieltagen',
-    matchDayOption: (label: string, venue: string) => (venue ? `${label}, ${venue}` : label),
-    alreadyDrives: 'fährt schon',
-    selectWithoutCar: 'Alle ohne Auto wählen',
-    clearSelection: 'Auswahl leeren',
-    noneSelected: 'Bitte mindestens einen Spieltag wählen.',
-    nothingToPlan: 'Im Moment lässt sich an keinem Spieltag jemand eintragen.',
-    enter: 'Eintragen',
-    entered: (name: string, n: number) =>
-      n === 1 ? `${name} fährt an 1 Spieltag.` : `${name} fährt an ${n} Spieltagen.`,
     shares: 'Verteilung der Fahrten',
-    sharesText: 'So oft fährt jede Person in dieser Saison.',
     person: 'Person',
     done: 'Gefahren',
     planned: 'Geplant',
@@ -735,8 +716,32 @@ export const TEXTS = {
     empty: 'Wähle zuerst mindestens eine Spielerin aus.',
     noPlayers: 'Dieses Team hat noch keine Spielerinnen.',
     matchDayOnly: 'Nur ein Spieltag hat ein Aufgebot.',
+    /** The variant of the match day makes no call-up (VAR-06), as the backend says it */
+    noCallUp: 'Für diese Terminvariante gibt es kein Aufgebot. Es zählen die An- und Abmeldungen.',
     notEditable:
       'Der Spieltag ist abgesagt oder vorbei. Das Aufgebot lässt sich nicht mehr ändern.',
+    /** Published call-up, changes saved together (E-152) */
+    selectionHintTogether:
+      'Alle Spielerinnen des Teams, nach Linien. Du kannst auch Spielerinnen aufbieten, die «vielleicht» oder noch nicht geantwortet haben. Deine Änderungen gelten erst, wenn du sie speicherst.',
+    pendingMark: 'nicht gespeichert',
+    publishedNoticeTogether:
+      'Die Spielerinnen sehen, ob sie aufgeboten sind. Wen du neu aufbietest oder streichst, erfährt es, sobald du die Änderungen speicherst.',
+    unsaved: (n: number) =>
+      n === 1 ? '1 Änderung ist noch nicht gespeichert.' : `${n} Änderungen sind noch nicht gespeichert.`,
+    saveChanges: 'Änderungen speichern und mitteilen',
+    discard: 'Verwerfen',
+    saveTitle: 'Änderungen mitteilen?',
+    saveText: (added: string[], removed: string[]) =>
+      [
+        added.length ? `Neu aufgeboten: ${added.join(', ')}.` : '',
+        removed.length ? `Nicht mehr aufgeboten: ${removed.join(', ')}.` : '',
+        'Sie erhalten eine Benachrichtigung.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    saveConfirm: 'Speichern und mitteilen',
+    changesSaved: 'Die Änderungen sind gespeichert und mitgeteilt.',
+    discarded: 'Die Änderungen sind verworfen.',
   },
   attendanceCheck: {
     title: 'Präsenz erfassen',
@@ -759,6 +764,9 @@ export const TEXTS = {
     recordedBy: (name: string, date: string, time: string) =>
       `Zuletzt gespeichert von ${name} am ${date} ${time}.`,
     recorded: 'Präsenz ist erfasst.',
+    /** Archived season (PRS-10, E-155) */
+    view: 'Präsenz ansehen',
+    readOnly: 'Die Saison ist abgeschlossen. Die Präsenz lässt sich nur noch ansehen.',
     beforeStart: 'Die Präsenz lässt sich ab Beginn des Termins erfassen.',
     summary: (present: number, absent: number, excused: number) =>
       `${present} anwesend · ${absent} abwesend · ${excused} entschuldigt`,
@@ -766,6 +774,12 @@ export const TEXTS = {
     notAvailable: 'Für diesen Termin lässt sich keine Präsenz erfassen.',
     yourAttendance: 'Deine Präsenz',
     yourAttendanceText: (status: string) => `Der Coach hat dich als «${status}» erfasst.`,
+  },
+  /** Leaving a page with changes that are not saved yet (E-153) */
+  unsavedChanges: {
+    title: 'Seite verlassen?',
+    text: 'Deine Änderungen sind noch nicht gespeichert. Wenn du die Seite verlässt, gehen sie verloren.',
+    leave: 'Verlassen',
   },
   statistics: {
     title: 'Statistik',
@@ -835,6 +849,8 @@ export const TEXTS = {
     newTitle: 'Termin erfassen',
     editTitle: 'Termin bearbeiten',
     editSeriesTitle: 'Serie bearbeiten',
+    /** Someone changed the event or series in the meantime (TER-35); the sentence itself comes from the API. */
+    conflictReload: 'Aktuellen Stand laden',
     kind: 'Was möchtest du erfassen?',
     singleEvent: 'Einzelner Termin',
     series: 'Serie (jede Woche)',
@@ -898,6 +914,11 @@ export const TEXTS = {
     seriesNotice:
       'Änderungen gelten für alle künftigen Termine der Serie. Einzeln geänderte und abgesagte Termine bleiben, wie sie sind.',
     cancelEvent: 'Termin absagen',
+    deleteEvent: 'Termin löschen',
+    deleteTitle: 'Termin löschen?',
+    deleteText:
+      'Der Termin verschwindet ganz, niemand bekommt eine Mitteilung. Das geht nur, solange niemand geantwortet hat, und lässt sich nicht rückgängig machen.',
+    deleted: 'Der Termin ist gelöscht.',
     cancelTitle: 'Termin absagen',
     cancelText: 'Alle Mitglieder der Teams sehen die Absage mit dem Grund.',
     reason: 'Grund',
@@ -908,6 +929,10 @@ export const TEXTS = {
     rescheduled: 'Der Termin ist verschoben.',
     cancelled: 'Der Termin ist abgesagt.',
     notEditable: 'Dieser Termin ist abgesagt oder vorbei und lässt sich nicht mehr ändern.',
+    endDate: 'Enddatum',
+    endDateHint: 'Nur ändern, wenn der Termin an einem späteren Tag endet, zum Beispiel ein Lager.',
+    endDateBeforeStart: 'Das Enddatum darf nicht vor dem Datum liegen.',
+    notEditableArchived: 'Dieser Termin gehört zu einer Saison im Archiv und lässt sich nicht mehr ändern.',
     required: (field: string) => `Bitte ${field} angeben.`,
     teamRequired: 'Bitte mindestens ein Team wählen.',
     reasonRequired: 'Bitte einen Grund angeben.',
@@ -940,17 +965,25 @@ export const TEXTS = {
     period: 'Zeitraum',
     periodText: (from: string, until: string | null) => (until ? `${from} – ${until}` : `ab ${from}, ohne Enddatum`),
     eventsUntil: (day: string) => `Termine angelegt bis ${day}. Die App legt laufend neue an, immer ein Jahr im Voraus.`,
+    eventsUntilLabel: 'Termine',
     edit: 'Serie bearbeiten',
     exceptions: 'Ausnahmen',
     noExceptions: 'Keine Ausnahmen.',
     exceptionText: (reason: string, from: string, until: string) => `${reason}: ${from} – ${until}`,
     addException: 'Ausnahme hinzufügen',
+    addExceptionTitle: 'Ausnahme hinzufügen?',
     exceptionHint:
-      'Termine der Serie in diesem Zeitraum fallen weg. Hat schon jemand geantwortet, wird der Termin stattdessen abgesagt.',
+      'Kommende Termine in dieser Zeit fallen weg. Hat schon jemand geantwortet, wird der Termin abgesagt, und alle bekommen eine Mitteilung.',
     from: 'Von',
     until: 'Bis',
     reason: 'Grund, z.B. Herbstferien',
     exceptionCreated: (reason: string) => `Ausnahme «${reason}» hinzugefügt.`,
+    removeException: 'Entfernen',
+    removeExceptionLabel: (reason: string) => `Ausnahme «${reason}» entfernen`,
+    removeExceptionTitle: 'Ausnahme entfernen?',
+    removeExceptionText: (text: string) =>
+      `«${text}» wird entfernt. Die kommenden Tage in dieser Zeit bekommen ihren Termin wieder. Abgesagte Termine bleiben abgesagt.`,
+    exceptionRemoved: (reason: string) => `Ausnahme «${reason}» entfernt.`,
     notFound: 'Diese Serie gibt es nicht.',
     untilBeforeFrom: 'Das Ende muss nach dem Beginn liegen.',
   },
@@ -1000,7 +1033,6 @@ export const TEXTS = {
     rolePlayer: 'Spielerin oder Spieler',
     roleCoach: 'Coach',
     columns: 'Teams wählen',
-    columnsAll: 'Alle Teams',
     shown: (n: number, all: number) => `${n} von ${all} Personen`,
     resetFilters: 'Filter zurücksetzen',
     empty: 'Niemand passt zu den Filtern.',
@@ -1043,6 +1075,13 @@ export const TEXTS = {
     title: 'Neue Person erfassen',
     save: (role: string) => `Erfassen und als ${role} aufnehmen`,
   },
+  personDuplicates: {
+    title: 'Gibt es diese Person schon?',
+    text: 'Es gibt schon jemanden mit diesem Namen oder dieser E-Mail-Adresse. Ist es dieselbe Person?',
+    takeLabel: (name: string) => `${name} nehmen`,
+    born: (year: number) => `Jahrgang ${year}`,
+    createAnyway: 'Nein, trotzdem neu erfassen',
+  },
   teamWizard: {
     title: 'Neues Team',
     intro:
@@ -1052,7 +1091,6 @@ export const TEXTS = {
     back: 'Zurück',
     next: 'Weiter',
     skip: 'Überspringen',
-    finish: 'Fertig',
     steps: {
       name: 'Name',
       personen: 'Personen',
@@ -1132,10 +1170,8 @@ export const TEXTS = {
   seriesCard: {
     upcoming: (n: number) => (n === 0 ? 'Keine kommenden Termine' : n === 1 ? '1 kommender Termin' : `${n} kommende Termine`),
     next: (day: string) => `nächster ${day}`,
-    ended: 'beendet',
     view: 'Serie ansehen',
     change: 'Ändern',
-    holidays: 'Ferien eintragen',
     end: 'Serie beenden',
     cancel: 'Abbrechen',
     weekday: 'Wochentag',
@@ -1164,30 +1200,14 @@ export const TEXTS = {
           ? '1 einzeln geänderter oder abgesagter Termin bleibt, wie er ist.'
           : `${n} einzeln geänderte oder abgesagte Termine bleiben, wie sie sind.`,
     },
-    holidaysHint:
-      'Kommende Termine in dieser Zeit fallen weg. Hat schon jemand geantwortet, wird der Termin abgesagt, und alle bekommen eine Mitteilung.',
-    holidaysFrom: 'Von',
-    holidaysUntil: 'Bis',
-    holidaysReason: 'Grund, z.B. Herbstferien',
-    holidaysSave: 'Ferien eintragen',
-    holidaysSaved: (reason: string) => `«${reason}» ist eingetragen.`,
+    holidaysText: (reason: string, from: string, until: string, removed: number, cancelled: number) =>
+      `«${reason}» vom ${from} bis ${until}. ${seriesGone(removed, cancelled)}`,
     endHint: 'Ab diesem Tag gibt es keine Termine der Serie mehr. Vergangene Termine bleiben.',
     endFrom: 'Keine Termine mehr ab',
     endCheck: 'Weiter',
     endTitle: 'Serie beenden?',
     endText: (day: string, removed: number, cancelled: number) =>
-      [
-        `Ab ${day} gibt es keine Termine dieser Serie mehr.`,
-        removed + cancelled === 0
-          ? 'Es fällt kein kommender Termin weg.'
-          : `${removed + cancelled === 1 ? '1 kommender Termin wird' : `${removed + cancelled} kommende Termine werden`} gelöscht.`,
-        cancelled > 0
-          ? `${cancelled === 1 ? '1 davon hat' : `${cancelled} davon haben`} schon Antworten und ${cancelled === 1 ? 'wird' : 'werden'} abgesagt; alle bekommen eine Mitteilung.`
-          : '',
-        'Das lässt sich nicht rückgängig machen.',
-      ]
-        .filter(Boolean)
-        .join(' '),
+      `Ab ${day} gibt es keine Termine dieser Serie mehr. ${seriesGone(removed, cancelled)} Das lässt sich nicht rückgängig machen.`,
     endConfirm: 'Serie beenden',
     endDone: 'Die Serie ist beendet.',
     exceptions: (list: string) => `Ausnahmen: ${list}`,
@@ -1316,7 +1336,7 @@ export const TEXTS = {
     toProfile: 'Zum Profil',
     calendarState: 'Deine Termine im Kalender deines Handys',
     notificationsFallback: 'E-Mail und Push',
-    drivingFallback: 'Kannst du an Spieltage fahren?',
+    drivingFallback: 'Kannst du an Spieltagen fahren?',
     theme: 'Darstellung',
     light: 'Hell',
     dark: 'Dunkel',
@@ -1333,10 +1353,6 @@ export const TEXTS = {
     previous: 'Vorheriger Monat',
     next: 'Nächster Monat',
     today: 'Heute',
-    teams: 'Teams',
-    myTeams: 'Meine Teams',
-    allTeams: 'Alle Teams',
-    lastTeam: 'Mindestens ein Team bleibt gewählt.',
     weekdays: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
     weekdayNames: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
     grid: (month: string) => `Kalender ${month}`,
@@ -1346,8 +1362,9 @@ export const TEXTS = {
     dayEvents: (date: string) => `Termine am ${date}`,
     noEvents: 'An diesem Tag gibt es keine Termine.',
     absent: (reason: string) => `Du bist abwesend: ${reason}`,
-    absentShort: 'abwesend',
     shown: (teams: string) => `Angezeigt: ${teams}`,
+    /** An event over several days, on the days after its first (E-158): «bis 14:00», «bis So 14:00» */
+    until: (time: string) => `bis ${time}`,
   },
   /** ABS */
   absences: {
@@ -1355,7 +1372,6 @@ export const TEXTS = {
     intro:
       'Trag ein, wenn du länger weg bist, zum Beispiel in den Ferien oder wegen einer Verletzung. Trainings in dieser Zeit sagen wir automatisch für dich ab, mit dem Grund als Kommentar.',
     profileHint: 'Ferien oder Verletzung? Trainings in dieser Zeit werden automatisch abgesagt.',
-    profileLink: 'Abwesenheiten verwalten',
     stateNone: 'Keine Abwesenheit eingetragen',
     stateNow: (reason: string, to: string) => `Abwesend bis ${to} · ${reason}`,
     stateNext: (reason: string, period: string) => `Nächste: ${reason} ${period}`,
@@ -1374,6 +1390,8 @@ export const TEXTS = {
     noteMissing: 'Bei «Anderes» braucht es eine Bemerkung.',
     fromMissing: 'Bitte den ersten Tag wählen.',
     toMissing: 'Bitte den letzten Tag wählen.',
+    /** Checked in the form before sending (B12), the same sentence as the backend */
+    toBeforeFrom: 'Der letzte Tag liegt vor dem ersten.',
     create: 'Eintragen',
     save: 'Speichern',
     cancel: 'Abbrechen',
@@ -1550,6 +1568,7 @@ export const TEXTS = {
     genderMale: 'männlich',
     birthYear: 'Jahrgang (freiwillig)',
     birthYearInvalid: 'Bitte einen Jahrgang wie 2008 eingeben.',
+    birthYearFuture: (year: number) => `Der Jahrgang kann nicht nach ${year} liegen.`,
     email: 'E-Mail (freiwillig)',
     adminPermission: 'Admin: darf Personen, Teams und Saisons verwalten',
     save: 'Speichern',
@@ -1558,12 +1577,22 @@ export const TEXTS = {
     memberships: 'Teamzugehörigkeiten',
     noMemberships: 'In keinem Team.',
     notFound: 'Diese Person gibt es nicht.',
-    required: (field: string) => `Bitte ${field} eingeben.`,
+    firstNameRequired: 'Bitte einen Vornamen eingeben.',
+    lastNameRequired: 'Bitte einen Nachnamen eingeben.',
+    emailInvalid: 'Bitte eine gültige E-Mail-Adresse eingeben.',
     all: 'Alle Personen',
+    toExistingLabel: (name: string) => `Zu ${name}`,
+    delete: 'Person löschen',
+    deleteTitle: (name: string) => `${name} löschen?`,
+    deleteText: (name: string) =>
+      `${name} wird ganz gelöscht. Das geht nur bei Personen, die aus Versehen erfasst wurden und noch in keinem Team sind.`,
+    deleteConfirm: 'Löschen',
+    deleted: (name: string) => `${name} ist gelöscht.`,
   },
   teamAdmin: {
     title: 'Alle Teams',
     pageTitle: 'Team verwalten',
+    renameForm: 'Team umbenennen',
     areas: 'Bereich',
     areaMembers: 'Mitglieder',
     areaEvents: 'Termine',
@@ -1593,6 +1622,10 @@ export const TEXTS = {
       `${name} ist jetzt ${teamRole} in ${team}.`,
     teamRoleChanged: (name: string, teamRole: string) => `${name} ist jetzt ${teamRole}.`,
     remove: (name: string) => `${name} entfernen`,
+    removeTitle: (name: string) => `${name} aus dem Team nehmen?`,
+    removeText: (name: string, team: string) =>
+      `${name} ist dann nicht mehr in ${team} und sieht die Termine des Teams nicht mehr. Ihre Antworten bleiben. Nimmst du sie in dieser Saison wieder auf, ist sie wieder in ihrer Linie.`,
+    removeConfirm: 'Aus dem Team nehmen',
     removed: (name: string) => `${name} ist nicht mehr im Team.`,
     allTeams: 'Alle Teams',
     viewTeam: 'Team ansehen',
@@ -1628,6 +1661,9 @@ export const TEXTS = {
       `Verknüpft mit ${name}. swiss unihockey war aber nicht erreichbar: Die Spiele werden beim nächsten Abgleich geladen.`,
     unlink: 'Verknüpfung lösen',
     unlinkFor: (name: string) => `Verknüpfung lösen: ${name}`,
+    unlinkTitle: (name: string) => `Verknüpfung mit ${name} lösen?`,
+    unlinkText:
+      'Spiele und Resultate dieses Teams kommen danach nicht mehr von swiss unihockey. Bisherige Spieltage bleiben.',
     unlinked: 'Die Verknüpfung ist gelöst. Bisherige Spieltage bleiben.',
     statusFailed: (teams: string, time: string) =>
       `swiss unihockey war beim letzten Abgleich nicht erreichbar (${teams}, ${time}). Die Spiele sind vielleicht nicht aktuell. Die App funktioniert weiter.`,
@@ -1658,6 +1694,20 @@ export const TEXTS = {
     viewTeams: 'Teams ansehen',
     activate: 'Zur aktuellen Saison machen',
     activated: (name: string) => `${name} ist jetzt die aktuelle Saison.`,
+    activateTitle: (name: string) => `${name} zur aktuellen Saison machen?`,
+    activateText: (name: string, current: string | null, later: boolean) =>
+      `Alle sehen dann ${name} als aktuelle Saison, mit ihren Teams, Linien und Terminen.` +
+      (current === null
+        ? ''
+        : later
+          ? ` ${current} kommt ins Archiv: Man kann sie noch ansehen, aber nicht mehr ändern.`
+          : ` ${current} gilt danach als geplante Saison.`) +
+      ' Du kannst das später wieder umstellen.',
+    edit: 'Bearbeiten',
+    editLabel: (name: string) => `Saison ${name} bearbeiten`,
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    saved: (name: string) => `Saison ${name} ist gespeichert.`,
     new: 'Neue Saison',
     name: 'Name',
     from: 'Beginn',
@@ -1680,8 +1730,58 @@ export const TEXTS = {
       'Im Moment ist keine Saison als aktuelle Saison festgelegt. Deshalb kann die App noch nichts anzeigen.',
     administration:
       'Die Verwaltung des Vereins legt die aktuelle Saison fest. Versuche es danach nochmals.',
+    admin:
+      'Du bist Admin: Lege unten eine Saison an oder mache eine bestehende zur aktuellen Saison. Danach geht es weiter.',
     retry: 'Nochmals versuchen',
     logout: 'Abmelden',
+  },
+  /** Page when the backend or a part of the app cannot be loaded (E-171) */
+  unreachable: {
+    title: 'Gerade nicht erreichbar',
+    server: 'Die App bekommt im Moment keine Antwort vom Server. Bitte versuche es gleich nochmals.',
+  },
+  /** Browser titles of the routes (F15); the loaded event, team or person replaces the name (F14) */
+  pageTitles: {
+    of: (page: string) => `${page} · STV Bero`,
+    absences: 'Abwesenheiten',
+    administration: 'Verwaltung',
+    allTeams: 'Alle Teams',
+    attendanceCheck: 'Präsenz erfassen',
+    calendar: 'Kalender',
+    calendarSubscription: 'Kalender abonnieren',
+    callUp: 'Aufgebot',
+    createEvent: 'Termin erfassen',
+    createPerson: 'Person erfassen',
+    driverPlan: 'Fahrerliste',
+    driving: 'Fahren',
+    editEvent: 'Termin bearbeiten',
+    editPerson: 'Person bearbeiten',
+    editSeries: 'Serie bearbeiten',
+    event: 'Termin',
+    events: 'Termine',
+    league: 'Liga',
+    lines: 'Linien',
+    login: 'Anmelden',
+    manageTeam: 'Team verwalten',
+    myStatistics: 'Meine Statistik',
+    newTeam: 'Neues Team',
+    noSeason: 'Keine aktuelle Saison',
+    notFound: 'Nicht gefunden',
+    notifications: 'Benachrichtigungen',
+    people: 'Personen',
+    profile: 'Profil',
+    reworkEvents: 'Termine überarbeiten',
+    seasons: 'Saisons',
+    series: 'Serie',
+    start: 'Start',
+    statistics: 'Statistik',
+    swissUnihockey: 'swiss unihockey',
+    team: 'Team',
+    teamAssignment: 'Teamzuteilung',
+    teams: 'Teams',
+    testMode: 'Testmodus',
+    trips: 'Fahrten',
+    unreachable: 'Nicht erreichbar',
   },
   devLogin: {
     title: 'Anmelden als …',
@@ -1713,6 +1813,8 @@ export const TEXTS = {
     editFor: (name: string) => `Variante «${name}» bearbeiten`,
     remove: 'Löschen',
     removeFor: (name: string) => `Variante «${name}» löschen`,
+    removeTitle: (name: string) => `Variante «${name}» löschen?`,
+    removeText: 'Termine mit dieser Variante zeigen danach die Standardvariante ihrer Art.',
     dialogNew: 'Neue Terminvariante',
     dialogEdit: (name: string) => `Terminvariante «${name}»`,
     name: 'Name',
@@ -1817,7 +1919,7 @@ export const TEXTS = {
     placesInvalid: 'Bitte eine Zahl von 1 bis 10 eingeben.',
     place: (n: number) => `Platz ${n}`,
     label: (n: number) => `Position Platz ${n}`,
-    labelPlaceholder: 'Position (optional)',
+    labelPlaceholder: 'Position (freiwillig)',
     player: (n: number) => `Spielerin oder Spieler Platz ${n}`,
     noPlayer: '– frei –',
     emptyPlace: 'frei',
@@ -1835,7 +1937,6 @@ export const TEXTS = {
     self: 'Ich reise individuell an',
     selfUndo: 'Entfernen: Ich reise individuell an',
     mark: 'Reist individuell an',
-    markFor: (name: string) => `${name} reist individuell an`,
     undoFor: (name: string) => `Entfernen: ${name} reist individuell an`,
     undo: 'Entfernen',
     saved: (name: string) => `${name} reist individuell an und braucht keinen Platz.`,
@@ -1843,25 +1944,21 @@ export const TEXTS = {
     removedSelf: 'Du reist nicht mehr individuell an.',
     removed: (name: string) => `${name} reist nicht mehr individuell an.`,
     checkbox: 'Ich reise individuell an (ich brauche keinen Platz im Auto)',
+    /** On behalf, with the response (ANM-13) */
+    checkboxFor: (name: string) => `${name} reist individuell an (braucht keinen Platz im Auto)`,
     short: 'reist individuell an',
   },
   driving: {
     section: 'Fahren',
     intro:
-      'Für den Vorschlag der Fahrerliste: Kannst du an Spieltage fahren, und wie viele Plätze hat dein Auto?',
-    planSection: 'Wer kann fahren',
-    planIntro: 'Diese Angaben nutzt «Vorschlag erarbeiten» in der Fahrerliste eines Spieltags.',
+      'Für den Vorschlag der Fahrerliste: Kannst du an Spieltagen fahren, und wie viele Plätze hat dein Auto?',
     canDrive: 'Kann fahren',
     canDriveFor: (name: string) => `${name} kann fahren`,
     seats: 'Plätze im Auto (mit dir)',
     seatsFor: (name: string) => `Plätze im Auto von ${name} (mit Fahrerin oder Fahrer)`,
-    seatsShort: 'Plätze im Auto',
     seatsInvalid: 'Bitte eine Zahl von 2 bis 9 eingeben.',
     save: 'Speichern',
-    saveFor: (name: string) => `Angaben von ${name} speichern`,
     saved: 'Deine Angaben zum Fahren sind gespeichert.',
-    savedFor: (name: string) => `Die Angaben von ${name} sind gespeichert.`,
-    yes: (seats: number) => `fährt · ${seats} Plätze`,
     no: 'fährt nicht',
     stateYes: (seats: number) => `Kann fahren · ${seats} Plätze`,
     stateNo: 'Fährt nicht',
@@ -1874,6 +1971,11 @@ export const TEXTS = {
     notFound: 'Diese Seite gibt es nicht.',
     toStartPage: 'Zur Startseite',
     loadError: 'Das hat nicht geklappt. Bitte versuche es nochmals.',
+    /** Loading failed because the device has no connection (status 0, E-172) */
+    offline: 'Keine Verbindung zum Internet. Sobald du wieder online bist, versuche es nochmals.',
+    retry: 'Nochmals versuchen',
+    /** On a save button for a moment after saving (E-175) */
+    saved: 'Gespeichert',
     back: 'Zurück',
     cancel: 'Abbrechen',
   },

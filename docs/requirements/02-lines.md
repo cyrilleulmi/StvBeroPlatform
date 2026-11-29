@@ -17,7 +17,7 @@ Status legend: see [README](../../README.md#requirement-status).
 | LIN-07 | Coaches (of any team, RR-03) manage the lines: create, rename and reorder lines and assign players by drag and drop. Deleting a line is for admins only (RR-08). On the phone this must also work without drag and drop (touch). | Accepted |
 | LIN-08 | There are only standard lines. Different lines for a single event are not needed. | Decided |
 | LIN-09 | Lines have a name and an order (Linie 1, Linie 2, …). The order determines the display. | Assumption |
-| LIN-10 | Only people with the team role «Spielerin» (player) in the respective team can be assigned to a line or to the goalies. | Assumption |
+| LIN-10 | Only people with the team role «Spielerin» (player) in the respective team can be assigned to a line or to the goalies. Whoever becomes a coach leaves her line; a player again in the same season, or put back into the team in the same season, she is in her line again (E-131). | Assumption |
 | LIN-11 | Lines apply per season (see [09 · Seasons](09-seasons.md)). | Accepted |
 | LIN-12 | In responses and in the call-up, players are shown grouped by line (see [04](04-responses.md) and [05](05-match-days-call-up.md)). | Decided |
 

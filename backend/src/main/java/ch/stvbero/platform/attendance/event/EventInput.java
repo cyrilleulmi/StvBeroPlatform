@@ -36,5 +36,7 @@ public record EventInput(
         @Schema(nullable = true, description = "Teams of the event that are invited without obligation (TER-15); at least one team stays expected")
         List<@NotNull UUID> optionalTeamIds,
         @Schema(nullable = true, description = "Pre-training before the practice (TER-29); only for practices, missing or null removes it")
-        PreTrainingDto preTraining) {
+        PreTrainingDto preTraining,
+        @Schema(nullable = true, description = "Version of the event as it was loaded (`version`, TER-35); 409 if it changed since. Without it the change is not checked")
+        String version) {
 }

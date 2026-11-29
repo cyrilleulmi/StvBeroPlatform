@@ -16,7 +16,7 @@ const T06 = '40000000-0000-4000-8000-000000000006';
 
 /** The cards of the start page in display order. */
 function cards(page: Page): Locator {
-  return page.getByTestId('start-events').getByTestId(/^(start-practice-|start-pinned-|next-match-day$)/);
+  return page.getByTestId('start-events').getByTestId(/^(start-practice-|start-pinned-|start-match-day-|next-match-day$)/);
 }
 
 function responseButton(area: Locator, choice: 'attending' | 'declined' | 'maybe'): Locator {
@@ -60,10 +60,37 @@ test('TER-25 AUF-35 TER-26: this week\'s practices, the next match day and the p
   await checkAccessibility(page);
 });
 
-test('TER-25: later in the week only the practices that are not over yet', async ({ page }) => {
-  // Tue 17.11. 20:30: the Tuesday practice is over
+test('TER-25 E-188: a practice that is over stays until the end of its day, with its time bar and without responding', async ({ page }) => {
+  // Tue 17.11. 20:30: the Tuesday practice is over, but the day is not
   await setClock(page, '2026-11-17T20:30:00+01:00');
   await login(page, 'anna');
+  await page.goto('/');
+  await expect(cards(page)).toHaveCount(4);
+  const over = page.getByTestId(`start-practice-${T01}`);
+  await expect(cards(page).nth(0)).toHaveAccessibleName('Training Di 17.11. 18:30');
+  await expect(over).toHaveAttribute('data-over', 'true');
+  await expect(over.getByTestId(/^(time-bar|pre-training)$/)).toBeVisible();
+  await expect(responseButton(over, 'attending')).toBeDisabled();
+  await expect(over).toContainText('Der Termin ist vorbei. Antworten sind nicht mehr möglich.');
+  // The week stands above the next practice that is not over
+  await expect(cards(page).nth(1)).toHaveAccessibleName('Training Do 19.11. 19:00');
+  await expect(cards(page).nth(1).getByTestId('start-week')).toHaveText('Diese Woche');
+  await checkAccessibility(page);
+
+  // The same in the event list: still among the upcoming events, not yet among the past ones
+  await page.goto('/termine');
+  const card = page.getByTestId(`event-card-${T01}`);
+  await expect(card.getByTestId(/^(time-bar|pre-training)$/)).toBeVisible();
+  await expect(responseButton(card, 'attending')).toBeDisabled();
+  await expect(card).not.toHaveAttribute('data-filled', 'true');
+  await page.goto('/termine?ansicht=vergangen');
+  await expect(page.getByTestId(/^event-card-/).first()).toBeVisible();
+  await expect(page.getByTestId(`event-card-${T01}`)).toHaveCount(0);
+
+  // Wed 18.11.: gone from the start page and the upcoming events, now among the past ones
+  await setClock(page, '2026-11-18T06:00:00+01:00');
+  await page.reload();
+  await expect(page.getByTestId(`event-card-${T01}`)).toBeVisible();
   await page.goto('/');
   await expect(cards(page)).toHaveCount(3);
   await expect(cards(page).nth(0)).toHaveAccessibleName('Training Do 19.11. 19:00');
@@ -99,7 +126,7 @@ test('TER-25: a week without practices is skipped, the cancelled practice does n
   await expect(page.getByTestId('start-week')).toHaveAttribute('data-week', 'later');
 
   // Christmas holidays: after Tue 15.12. the next practice of Team 2 is in January
-  await setClock(page, '2026-12-15T21:00:00+01:00');
+  await setClock(page, '2026-12-16T06:00:00+01:00');
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).nth(0)).toHaveAccessibleName('Training Di 05.01.2027 18:30');
@@ -156,7 +183,8 @@ test('F-13 K6: With only one practice left there is no placeholder', async ({ pa
 test('F-13 K6: Without events the empty state stays', async ({ page }) => {
   await login(page, 'alex');
   await page.goto('/');
-  await expect(page.getByTestId('start-empty')).toHaveText('Keine kommenden Termine');
+  // Alex is in no team: the start page says so (N13)
+  await expect(page.getByTestId('start-empty')).toHaveText('Du bist noch in keinem Team.');
   await expect(page.getByTestId('start-events')).toHaveCount(0);
   await expect(page.getByTestId('my-response')).toHaveCount(0);
   await expect(page.getByTestId('all-events')).toBeVisible();

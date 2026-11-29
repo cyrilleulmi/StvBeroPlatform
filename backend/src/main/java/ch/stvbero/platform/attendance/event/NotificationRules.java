@@ -72,6 +72,27 @@ public final class NotificationRules {
         return !oldStart.equals(newStart);
     }
 
+    /**
+     * The event takes place somewhere else (BEN-07, E-140): the name of the place changed or a place was given
+     * where there was none. Only the address or the map link, other case or spaces, or removing the place: no.
+     */
+    public static boolean placeChanged(String oldName, String newName) {
+        if (newName == null || newName.isBlank()) {
+            return false;
+        }
+        return oldName == null || !oldName.strip().equalsIgnoreCase(newName.strip());
+    }
+
+    /**
+     * Who no longer takes part because her teams were taken out of the event (BEN-07, E-140): members before the
+     * change who are no member of a participating team after it.
+     */
+    public static Set<UUID> removedByTeams(Collection<UUID> before, Collection<UUID> after) {
+        Set<UUID> removed = new LinkedHashSet<>(before);
+        removed.removeAll(after);
+        return removed;
+    }
+
     // ------------------------------------------------------------------ Who
 
     /**
@@ -151,6 +172,21 @@ public final class NotificationRules {
 
     public static String rescheduledText(String event, Instant newStart) {
         return event + " ist verschoben auf " + instant(newStart) + ".";
+    }
+
+    /** Rescheduled and at another place at once (E-140). */
+    public static String rescheduledText(String event, Instant newStart, String newPlace) {
+        return event + " ist verschoben auf " + instant(newStart) + ", neu in " + newPlace.strip() + ".";
+    }
+
+    /** Only the place changed (E-140). */
+    public static String placeChangedText(String event, String newPlace) {
+        return event + " findet neu in " + newPlace.strip() + " statt.";
+    }
+
+    /** The own teams were taken out of the event (E-140). */
+    public static String removedText(String event) {
+        return event + " findet ohne dein Team statt. Du bist nicht mehr dabei.";
     }
 
     /** Pre-training added, changed or removed, the event stays where it is (TER-31). */

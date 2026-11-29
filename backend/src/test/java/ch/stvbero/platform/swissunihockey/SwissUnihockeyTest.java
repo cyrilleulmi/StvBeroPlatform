@@ -337,6 +337,51 @@ class SwissUnihockeyTest {
                 contains(T04));
     }
 
+    private static final String MATCH_40_WEID = """
+            {"suMatchId":5000040,"startTime":"2026-11-29T09:00:00+01:00","homeTeam":"Team 1",
+             "awayTeam":"UHC Drei","hall":"Turnhalle Weid","location":"Beispielstadt"}""";
+
+    @Test
+    void e142AllMatchesMovedToAnExistingMatchDayLeaveAWarning() {
+        String alex = login("alex");
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[" + MATCH_01_SU + "," + match02("11:45") + ","
+                + MATCH_40_WEID + "]}");
+        String other = sync(alex, TEAM_1).statusCode(200).body("created", equalTo(1))
+                .extract().jsonPath().getList("affectedEvents", String.class).get(0);
+        int warningsBefore = event(T04).getInt("warningCount");
+
+        // Both matches of T04 move to the day and hall of the other match day
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[" + MATCH_40_WEID + ","
+                + MATCH_01_29.replace("Sporthalle Seefeld", "Turnhalle Weid") + ","
+                + MATCH_02_29.replace("Sporthalle Seefeld", "Turnhalle Weid") + "]}");
+        sync(alex, TEAM_1).statusCode(200).body("changed", equalTo(2));
+
+        JsonPath emptied = event(T04);
+        assertThat(emptied.getList("matches"), hasSize(0));
+        assertEquals("PLANNED", emptied.getString("status"));
+        assertEquals(other, emptied.getString("matchesMovedTo.eventId"));
+        assertEquals("2026-11-29T09:00:00+01:00", emptied.getString("matchesMovedTo.start"));
+        assertEquals(warningsBefore + 1, emptied.getInt("warningCount"), "Coaches see it as a warning");
+        assertThat(event(other).getList("matches"), hasSize(3));
+        List<Map<String, Object>> moved = newNotifications().stream()
+                .filter(notification -> ((String) notification.get("text")).contains("alle Spiele")).toList();
+        assertThat(moved.stream().map(notification -> notification.get("eventId")).distinct().toList(),
+                contains(other));
+        assertThat(moved.stream().map(notification -> (Object) ((Map<?, ?>) notification.get("recipient")).get("firstName"))
+                .toList(), hasItem((Object) "Anna"));
+        assertThat((String) moved.get(0).get("text"), containsString(
+                "Spieltag So 22.11.: alle Spiele finden neu am Spieltag So 29.11. statt"));
+
+        // swiss unihockey moves them back: they return to T04 and the warning is gone
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[" + MATCH_01_SU + "," + match02("11:45") + ","
+                + MATCH_40_WEID + "]}");
+        sync(alex, TEAM_1).statusCode(200);
+        JsonPath back = event(T04);
+        assertThat(back.getList("matches"), hasSize(2));
+        assertThat(back.getMap(""), not(org.hamcrest.Matchers.hasKey("matchesMovedTo")));
+        assertThat(event(other).getList("matches"), hasSize(1));
+    }
+
     @Test
     void suh08ResultIsAppliedWithoutNotification() {
         presetSimulator("{\"suTeamId\":900001,\"matches\":[" + MATCH_01_SU.replace("\"hall\"", "\"result\":\"5:3\",\"hall\"")
@@ -361,6 +406,34 @@ class SwissUnihockeyTest {
         // Now the coach may delete it (SUH-06)
         given().cookie("stv_session", login("petra")).delete("/api/events/" + T04 + "/matches/" + MATCH_02)
                 .then().statusCode(204);
+    }
+
+    @Test
+    void suh12MissingMatchesNoLongerSetTheTimeOfTheMatchDay() {
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[" + match02("11:45") + "]}");
+        sync(login("alex"), TEAM_1).statusCode(200).body("missing", equalTo(1));
+        JsonPath matchDay = event(T04);
+        assertEquals("2026-11-22T11:45:00+01:00", matchDay.getString("start"));
+        assertEquals("2026-11-22T12:35:00+01:00", matchDay.getString("end"));
+    }
+
+    @Test
+    void tml02AChangedMatchDurationMovesTheEndAtTheNextSync() {
+        String alex = login("alex");
+        given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"matchDurationMinutes\":60,\"arrivalLeadMinutes\":70,\"meetingPoint\":null}")
+                .put("/api/teams/" + TEAM_1 + "/match-day-settings").then().statusCode(200);
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[" + MATCH_01_SU + "," + match02("11:45") + "]}");
+        sync(alex, TEAM_1).statusCode(200).body("changed", equalTo(0));
+        assertEquals("2026-11-22T12:45:00+01:00", event(T04).getString("end"));
+    }
+
+    @Test
+    void suh09AnAnswerWithoutAnyMatchChangesNothing() {
+        JsonPath before = event(T04);
+        presetSimulator("{\"suTeamId\":900001,\"matches\":[]}");
+        sync(login("alex"), TEAM_1).statusCode(502).body("rule", equalTo("SUH-09"));
+        assertEquals(before.getList("matches"), event(T04).getList("matches"));
     }
 
     @Test

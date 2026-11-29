@@ -49,6 +49,27 @@ test.describe('without current season', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Noch keine aktuelle Saison');
   });
 
+  test('E-135: an admin sets the current season right on the notice and goes on to the target', async ({ page }) => {
+    await login(page, 'alex');
+    await page.goto('/teams');
+    await expect(page).toHaveURL('/keine-saison?ziel=%2Fteams');
+    const seasons = page.getByTestId('no-season-seasons');
+    await expect(seasons.getByRole('listitem', { name: '2026/27' })).toBeVisible();
+
+    await seasons.getByRole('listitem', { name: '2026/27' }).getByRole('button', { name: 'Zur aktuellen Saison machen' }).click();
+    await page.getByTestId('season-activate-dialog-confirm').click();
+
+    await expect(page).toHaveURL('/teams');
+  });
+
+  test('E-135: a player sees no seasons on the notice', async ({ page }) => {
+    await login(page, 'anna');
+    await page.goto('/');
+    await expect(page).toHaveURL('/keine-saison');
+    await expect(page.getByTestId('no-season-notice')).toBeVisible();
+    await expect(page.getByTestId('no-season-seasons')).toHaveCount(0);
+  });
+
   test('SAI-03: signing out from the notice leads to sign-in', async ({ page }) => {
     await login(page, 'alex');
     await page.goto('/');

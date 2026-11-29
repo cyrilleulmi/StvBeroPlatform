@@ -201,7 +201,11 @@ test('TER-20 TER-07: holidays and ending a series, each with a clear warning', a
   await card.getByLabel('Von').fill('2026-11-26');
   await card.getByLabel('Bis').fill('2026-11-26');
   await card.getByLabel('Grund, z.B. Herbstferien').fill('Hallenputz');
-  await card.getByRole('button', { name: 'Ferien eintragen' }).last().click();
+  await card.getByRole('button', { name: 'Ausnahme hinzufügen' }).last().click();
+  // First what the holidays take away (E-167), then save them; same words as the series page (E-183)
+  const holidays = page.getByRole('dialog', { name: 'Ausnahme hinzufügen?' });
+  await expect(holidays).toContainText('1 kommender Termin wird gelöscht.');
+  await holidays.getByRole('button', { name: 'Ausnahme hinzufügen' }).click();
   await expect(card).toContainText('Ausnahmen: Hallenputz (26.11.2026 – 26.11.2026)');
 
   await card.getByTestId(`series-end-${SERIES_2}`).click();

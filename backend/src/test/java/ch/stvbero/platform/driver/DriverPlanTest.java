@@ -67,6 +67,31 @@ class DriverPlanTest {
     }
 
     @Test
+    void drv05TheSeasonPageCalculatesAFewRoutesPerViewAndRetriesUnavailableOnes() {
+        String petra = login("petra");
+        given().contentType(ContentType.JSON).body("{\"unavailable\":true}").put("/api/test/routing").then()
+                .statusCode(204);
+        for (String day : List.of("2026-12-06", "2026-12-13", "2026-12-20", "2027-01-10")) {
+            createMatchDay(petra, day, "Bahnhof Beromünster");
+        }
+        // Without the service every ready match day still waits for its distance
+        JsonPath first = plan(petra, TEAM_1).statusCode(200).extract().jsonPath();
+        int ready = first.getList("matchDays.findAll { it.ready && !it.cancelled }").size();
+        assertEquals(ready, first.getInt("routesPending"));
+        given().contentType(ContentType.JSON).body("""
+                {"routes":[{"from":"Bahnhof Beromünster","to":"Sporthalle Seefeld","distanceKm":19.8,
+                 "durationMinutes":22},{"from":"Parkplatz Sporthalle Nord","to":"Sporthalle Seefeld",
+                 "distanceKm":23.4,"durationMinutes":26}]}""").put("/api/test/routing").then().statusCode(204);
+        // Unavailable routes are tried again only after ten minutes (DRV-07), then three per view
+        assertEquals(ready, plan(petra, TEAM_1).extract().jsonPath().getInt("routesPending"));
+        given().contentType(ContentType.JSON).body("{\"now\":\"2026-11-16T06:11:00+01:00\"}").put("/api/test/clock")
+                .then().statusCode(204);
+        assertEquals(ready - 3, plan(petra, TEAM_1).extract().jsonPath().getInt("routesPending"));
+        plan(petra, TEAM_1).statusCode(200);
+        assertEquals(0, plan(petra, TEAM_1).extract().jsonPath().getInt("routesPending"));
+    }
+
+    @Test
     void drv14PlanShowsEveryMatchDayOfTheSeasonWithItsCars() {
         String petra = login("petra");
         String december = createMatchDay(petra, "2026-12-06", "Parkplatz Sporthalle Nord");

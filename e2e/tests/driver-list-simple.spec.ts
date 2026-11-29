@@ -60,7 +60,7 @@ test('DRV-03 DRV-19: right before the match the coach seats everyone with one ta
   await board(page).getByRole('button', { name: 'Jana aussteigen' }).click();
   await expect(board(page).getByTestId('seat-waiting')).toContainText('Jana');
   await board(page).getByTestId('seat-fill').click();
-  await expect(page.getByRole('status')).toContainText('Alle haben einen Platz');
+  await expect(board(page).getByTestId('seat-fill-result')).toContainText('Alle haben einen Platz');
   await expect(board(page).getByTestId('seat-waiting')).toHaveCount(0);
   await checkAccessibility(page);
 });
@@ -212,4 +212,34 @@ test('DRV-35: the coach leaves a match day out of the driver list and takes it i
   await expect(page.getByRole('status')).toContainText('zählt wieder');
   await expect(page.getByTestId(`cell-${SARA}-${T04}`)).toHaveAttribute('aria-pressed', 'true');
   await expect(saraTotal).toHaveAttribute('data-trips', '1');
+});
+
+test('DRV-34: on a phone only the grid scrolls sideways, never the whole page', async ({ page }) => {
+  await openPlan(page, 'petra');
+  // Four more match days, so that the grid is wider than the phone
+  for (const day of ['2026-12-13', '2026-12-20', '2027-01-10', '2027-01-17']) {
+    const response = await page.request.post('/api/events', {
+      data: {
+        type: 'MATCH_DAY',
+        title: 'Spieltag',
+        start: `${day}T10:00:00+01:00`,
+        end: `${day}T14:00:00+01:00`,
+        teamIds: [TEAM_1],
+        location: { name: 'Sporthalle Seefeld' },
+        meetingPoint: { time: null, location: 'Parkplatz Sporthalle Nord' },
+      },
+    });
+    expect(response.status()).toBe(201);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of [`/teams/${TEAM_1}/fahrerliste`, '/fahrerliste']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: 'Fahrerliste' })).toBeVisible();
+    // «Fahrerliste» of the navigation opens with Petra's other team: go to the team with the many match days
+    if (path === '/fahrerliste') {
+      await page.getByRole('combobox', { name: 'Team', exact: true }).selectOption({ label: 'Team 1' });
+    }
+    await expect(page.getByTestId(`plan-row-${SARA}`)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
 });

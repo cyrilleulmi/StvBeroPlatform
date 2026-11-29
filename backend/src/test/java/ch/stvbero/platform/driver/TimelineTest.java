@@ -164,6 +164,19 @@ class TimelineTest {
     }
 
     @Test
+    void tml09TheEventListFollowsChangedMatchesBeforeTheMatchDayIsOpened() {
+        String petra = login("petra");
+        String matchDay = createMatchDay(petra, "Parkplatz Sporthalle Nord");
+        addMatch(petra, matchDay, "10:00");
+        given().cookie("stv_session", petra).get("/api/events/" + matchDay).then()
+                .body("meetingPoint.time", equalTo("2026-12-06T08:20:00+01:00"));
+        // An earlier match (as after a sync): the list shows the new departure without opening the match day
+        addMatch(petra, matchDay, "09:00");
+        given().cookie("stv_session", petra).get("/api/events?from=2026-12-06&to=2026-12-06").then().statusCode(200)
+                .body("find { it.id == '" + matchDay + "' }.departure", equalTo("2026-12-06T07:20:00+01:00"));
+    }
+
+    @Test
     void tml09ATimeEnteredByHandIsNeverOverwritten() {
         String petra = login("petra");
         String matchDay = createMatchDay(petra, "Parkplatz Sporthalle Nord");

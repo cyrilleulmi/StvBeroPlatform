@@ -352,6 +352,21 @@ class AttendanceTest {
     // ------------------------------------------------------------------ PRS-10 permissions
 
     @Test
+    void prs10ArchivedSeasonCanBeLookedAtButNotChanged() {
+        String alex = login("alex");
+        String season = given().cookie("stv_session", alex).contentType(ContentType.JSON)
+                .body("{\"name\":\"2027/28\",\"startDate\":\"2027-07-01\",\"endDate\":\"2028-06-30\","
+                        + "\"copyFrom\":\"60000000-0000-4000-8000-000000000002\"}")
+                .post("/api/seasons").then().statusCode(201).extract().path("id");
+        given().cookie("stv_session", alex).post("/api/seasons/" + season + "/activate").then().statusCode(204);
+        // The event page says it is recorded but offers no recording (E-155) ...
+        event(alex, T10).body("attendanceRecorded", equalTo(true)).body("canRecordAttendance", equalTo(false));
+        // ... the list can be read, a change is refused (SAI-02)
+        attendance(alex, T10).statusCode(200).body("recorded", equalTo(true));
+        record(alex, T10, Map.of(ANNA, "ABSENT")).statusCode(409);
+    }
+
+    @Test
     void prs10CoachesOfAnyTeamAndAdminsMayRecord() {
         attendance(login("marc"), T09).statusCode(200);
         attendance(login("ruth"), T09).statusCode(200);

@@ -121,7 +121,7 @@ final class EventReader {
             travel.forEach(row -> individual.computeIfAbsent((UUID) row[0], key -> new java.util.HashSet<>())
                     .add((UUID) row[1]));
             if (!user.allTeams()) {
-                granted.addAll(granted(em, ids, user.personId()));
+                granted.addAll(EventGrants.granted(em, ids, user.personId()));
             }
             List<UUID> matchDays = events.stream().filter(event -> event.type == EventType.MATCH_DAY)
                     .map(event -> event.id).toList();
@@ -135,18 +135,6 @@ final class EventReader {
                         .add(new MatchSlotRules.Stored(instant(row[1]), (String) row[2], Boolean.TRUE.equals(row[3]))));
             }
         }
-    }
-
-    /** The events among {@code ids} the person has a special permission for, in one query (RR-09, RR-10). */
-    private static List<UUID> granted(EntityManager em, List<UUID> ids, UUID person) {
-        @SuppressWarnings("unchecked")
-        List<UUID> rows = em.createNativeQuery("""
-                        select event_id from event_grant where event_id in (:ids) and person_id = :person
-                        union
-                        select e.id from event e join series_grant g on g.series_id = e.series_id
-                        where e.id in (:ids) and g.person_id = :person""")
-                .setParameter("ids", ids).setParameter("person", person).getResultList();
-        return rows;
     }
 
     /**
@@ -232,8 +220,9 @@ final class EventReader {
             return 0;
         }
         Map<UUID, StoredResponse> eventResponses = responses.getOrDefault(event.id, Map.of());
-        int[] su = suWarnings.getOrDefault(event.id, new int[2]);
-        int count = WarningRules.suWarnings(null, su[0], su[1]).size();
+        int[] su = suWarnings.getOrDefault(event.id, new int[3]);
+        // A match day whose matches all moved to another one counts as one more warning (E-142)
+        int count = WarningRules.suWarnings(null, su[0], su[1]).size() + su[2];
         for (Team team : event.teams) {
             if (optional(event).contains(team.id)) {
                 // A team invited without obligation has no minimums to meet (TER-15)
@@ -300,29 +289,13 @@ final class EventReader {
                 event.attendanceCheck, attendanceRecorded, canRecordAttendance, myAttendance, base.variant(),
                 standing, base.optionalTeamIds(), base.myParticipation(), user.eventGrant() ? Boolean.TRUE : null,
                 base.pinned(), base.preTraining(), base.preTrainingCounts(), base.matchSlots(),
-                base.departure(), base.approximateReturn());
+                base.departure(), base.approximateReturn(),
+                matchDay && matches.isEmpty() ? SuWarnings.movedTo(event) : null, EditVersion.of(event));
     }
 
-    /**
-     * Per event the number of matches with an unconfirmed change by swiss unihockey and of matches it no longer
-     * delivers (SUH-12): {@code [changed, missing]}.
-     */
+    /** Per event {@code [changed, missing, moved]} from the sync with swiss unihockey ({@link SuWarnings}). */
     static Map<UUID, int[]> suWarnings(EntityManager em, Collection<UUID> eventIds) {
-        Map<UUID, int[]> counts = new HashMap<>();
-        if (eventIds.isEmpty()) {
-            return counts;
-        }
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("""
-                        select event_id, count(*) filter (where su_changed_at is not null),
-                               count(*) filter (where missing_at_su)
-                        from match where event_id in (:ids) and (su_changed_at is not null or missing_at_su)
-                        group by event_id""")
-                .setParameter("ids", eventIds).getResultList();
-        for (Object[] row : rows) {
-            counts.put((UUID) row[0], new int[] {((Number) row[1]).intValue(), ((Number) row[2]).intValue()});
-        }
-        return counts;
+        return SuWarnings.counts(em, eventIds);
     }
 
     /** Teams by name, with the name in the season of the event (SAI-02) and the caller's own team role. */

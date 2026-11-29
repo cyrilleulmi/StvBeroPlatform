@@ -265,7 +265,9 @@ export interface paths {
         put?: never;
         /**
          * End the session and delete the session cookie
-         * @description Succeeds even without a valid session, so logging out always works.
+         * @description Succeeds even without a valid session, so logging out always works. The optional body names the push
+         *     endpoint of this device: its push subscription is removed, whoever it belongs to, so that the device
+         *     gets no more pushes for the person who left (F-19, E-137). Unknown or unusable values are ignored.
          */
         post: operations["logout"];
         delete?: never;
@@ -290,6 +292,30 @@ export interface paths {
          *     season are carried over. Name already taken or period overlaps with another season: 409.
          */
         post: operations["createSeason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/seasons/{seasonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seasonId: components["parameters"]["seasonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct name and period of a season (SAI-07, admin)
+         * @description The same checks as creating: name already taken or period overlaps with another season: 409.
+         *     An archived season stays as it is (409, rule SAI-02). A period that would leave events of the
+         *     season outside of it: 409 with rule SAI-07.
+         */
+        put: operations["updateSeason"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -705,8 +731,30 @@ export interface paths {
         /**
          * Create a person (admin, coach)
          * @description Only admins may set `admin` to true; a coach doing so gets 403 (RR-04, E-69).
+         *     A year of birth after the current year: 400 (PTF-15). Someone with the same first and last name or
+         *     the same e-mail exists: 409 with rule PTF-01, unless `allowDuplicate=true` (E-134).
          */
         post: operations["createPerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/persons/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People with the same first and last name or the same e-mail (PTF-01, admin, coach)
+         * @description Asked before creating a person, so that nobody is entered twice by mistake (E-134).
+         */
+        get: operations["listPersonDuplicates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -728,10 +776,16 @@ export interface paths {
          * Update a person (admin, coach)
          * @description The admin permission cannot be taken away from the last person who has it (409, RR-04).
          *     Only admins change `admin`. For a coach a missing `admin` keeps the flag, a different value gives 403 (E-69).
+         *     A year of birth after the current year: 400 (PTF-15).
          */
         put: operations["updatePerson"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete a person entered by mistake (PTF-18, RR-08, admin)
+         * @description Only while nothing hangs on her: a team membership in any season, a login or entries such as
+         *     responses, attendance, call-ups or absences give 409 with rule PTF-18. The last admin stays (409, RR-04).
+         */
+        delete: operations["deletePerson"];
         options?: never;
         head?: never;
         patch?: never;
@@ -832,13 +886,20 @@ export interface paths {
          * Update or reschedule an event (TER-06, TER-12, coach)
          * @description A changed start time counts as rescheduling (`rescheduled`) and notifies all members of the teams involved (BEN-07).
          *     Responses are kept. For an event of a series, the change applies only to this event; it no longer takes over
-         *     later changes to the series (TER-06). Cancelled or past events: 409.
+         *     later changes to the series (TER-06). Cancelled or past events: 409. With `version` and the event changed
+         *     since it was loaded: 409, rule TER-35.
          *     Match day moved to another day: manually entered matches move with it. If it has matches from swiss unihockey,
          *     it can only be rescheduled on the same day (422 on field `start`, rule SUH-05, assumption O-48).
          */
         put: operations["updateEvent"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete an event entered by mistake (RR-08, admin)
+         * @description Only while nobody has responded by hand (declines set by an absence do not count) and no match of the match
+         *     day comes from swiss unihockey, otherwise 409 (E-168). Nobody is notified: the event disappears with what
+         *     belongs to it (matches, call-up, driver list, notifications). An archived season: 409.
+         */
+        delete: operations["deleteEvent"];
         options?: never;
         head?: never;
         patch?: never;
@@ -951,7 +1012,7 @@ export interface paths {
          * Update a series. Applies to future events; given responses are kept (TER-08, coach).
          * @description Future events take over the new data. Individually changed and cancelled events stay unchanged.
          *     Events that no longer fit the series are removed, or cancelled («Serie geändert») if someone
-         *     has already responded.
+         *     has already responded. With `version` and the series changed since it was loaded: 409, rule TER-35.
          */
         put: operations["updateSeries"];
         post?: never;
@@ -1053,6 +1114,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/series/{seriesId}/exceptions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: components["parameters"]["seriesId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which upcoming events a series exception would remove or cancel; changes nothing (TER-07, coach)
+         * @description `removed` and `cancelled` count the planned upcoming events of the series in the period, `from` is the
+         *     first of them (E-167). The other counts are 0.
+         */
+        post: operations["previewSeriesException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{seriesId}/exceptions/{exceptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: components["parameters"]["seriesId"];
+                exceptionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a series exception entered by mistake (TER-07, RR-08, admin)
+         * @description The days of its period that are still ahead and have no event get their event again, with the details of
+         *     the series (E-167). Events cancelled because of the exception stay cancelled.
+         */
+        delete: operations["deleteSeriesException"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{eventId}/overview": {
         parameters: {
             query?: never;
@@ -1141,7 +1249,8 @@ export interface paths {
         /**
          * Add a match to a match day (AUF-14, coach)
          * @description Only for match days (otherwise 409, rule AUF-01), as long as the match day is neither cancelled nor over (409, TER-06).
-         *     The start time lies on the day of the match day (otherwise 400 on field `startTime`).
+         *     The start time lies on the day of the match day (otherwise 400 on field `startTime`). A result only once the
+         *     match has started (otherwise 409, rule AUF-15).
          */
         post: operations["addMatch"];
         delete?: never;
@@ -1163,7 +1272,9 @@ export interface paths {
         get?: never;
         /**
          * Update a match, e.g. enter the result (AUF-15, coach). Imported fields are read-only (409).
-         * @description The result (home:away) can also be entered after the match day; only a cancelled match day gives 409 (TER-06).
+         * @description The result (home:away) can be entered once the match has started, also after the match day; a new or changed
+         *     result of a match that has not started gives 409 (rule AUF-15, E-178), so does a cancelled match day (TER-06).
+         *     Keeping or removing the result always works.
          *     For matches from swiss unihockey, opponent, start time and home/away are read-only (409, rule SUH-06).
          */
         put: operations["updateMatch"];
@@ -1298,12 +1409,39 @@ export interface paths {
         get: operations["getCallUp"];
         /**
          * Save the selection (coach). If the call-up is published, the players affected are notified (AUF-27).
-         * @description Replaces the whole selection. Every player of the team can be called up, regardless of her response (AUF-22).
+         * @description Replaces the whole selection; the app uses `POST …/call-up/change`, which changes only the players named
+         *     (E-151). Every player of the team can be called up, regardless of her response (AUF-22).
          *     Coaches or persons outside the team: 422 (rule AUF-28). Not a match day, cancelled or over: 409.
          *     A published call-up stays published. Players who are added or removed are notified (BEN-05).
          */
         put: operations["setCallUp"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/call-up/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["eventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add and remove players, everyone else stays (coach, AUF-21, AUF-27, E-151)
+         * @description Changes only the players named, so two coaches (or two tabs) changing different players do not undo each
+         *     other (E-151). Adding a player already called up or removing one not called up changes nothing. The same
+         *     player in `add` and `remove`: 422. Otherwise the same rules as `PUT`: coaches or persons outside the team
+         *     in `add`: 422 (rule AUF-28); not a match day, cancelled or over: 409. A published call-up stays published;
+         *     players who are added or removed are notified (BEN-05).
+         */
+        post: operations["changeCallUp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1543,7 +1681,8 @@ export interface paths {
         /**
          * Calculate the route again with the routing service (DRV-07, coach)
          * @description Only coaches and admins (otherwise 403). Replaces kilometres entered by hand. If the service is unavailable
-         *     or finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200). Same 409 cases as `addCar`.
+         *     and no distance is known, or it finds nothing, the route has the status UNAVAILABLE or NOT_FOUND (still 200);
+         *     unavailable with a known distance keeps it (503). Same 409 cases as `addCar`.
          */
         post: operations["recalculateRoute"];
         delete?: never;
@@ -2685,7 +2824,7 @@ export interface components {
             to: string;
             /** @description Teams to choose from: own teams, for coaches and admins all teams of the current season */
             teams: components["schemas"]["CalendarTeam"][];
-            /** @description Teams shown without a choice: coaches their coached teams, everyone else all own teams (KAL-03, KAL-04) */
+            /** @description Teams shown without a choice: all own teams, an admin without a team all teams (KAL-03, KAL-04, E-157) */
             defaultTeamIds: string[];
             /** @description Teams shown now */
             teamIds: string[];
@@ -2833,6 +2972,12 @@ export interface components {
         };
         Session: {
             signedIn: boolean;
+            /** @description The signed-in person is an admin. Lets an admin set a current season while there is none (SAI-03, E-135) */
+            admin: boolean;
+        };
+        LogoutInput: {
+            /** @description Push endpoint of this device (`PushSubscription.endpoint`), if it has one (F-19, E-137) */
+            pushEndpoint?: string | null;
         };
         Tile: {
             /** @example anwesenheit */
@@ -2922,6 +3067,14 @@ export interface components {
              */
             copyFrom?: string | null;
         };
+        SeasonInput: {
+            /** @example 2027/28 */
+            name: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+        };
         Team: {
             /** Format: uuid */
             id: string;
@@ -2975,7 +3128,7 @@ export interface components {
             perLine: number;
         };
         /**
-         * @description GOALIES fewer goalies than the minimum («Kein Goalie angemeldet»), FIELD_PLAYERS fewer field players (all players outside the goalies, including «Ohne Linie»), LINE a line with at least one but fewer players than the line minimum («Linie 2 nur zu 1»), MATCH_CHANGED `count` matches changed by swiss unihockey and not confirmed yet, MATCH_MISSING `count` matches swiss unihockey no longer delivers (SUH-12; both belong to the match day, `minimum` is 0)
+         * @description GOALIES fewer goalies than the minimum («Kein Goalie angemeldet»), FIELD_PLAYERS fewer field players (all players outside the goalies, including «Ohne Linie»), LINE a line with at least one but fewer players than the line minimum («In Linie 2 nur 1 angemeldet»), MATCH_CHANGED `count` matches changed by swiss unihockey and not confirmed yet, MATCH_MISSING `count` matches swiss unihockey no longer delivers (SUH-12; both belong to the match day, `minimum` is 0)
          * @enum {string}
          */
         WarningType: "GOALIES" | "FIELD_PLAYERS" | "LINE" | "MATCH_CHANGED" | "MATCH_MISSING";
@@ -3218,6 +3371,15 @@ export interface components {
             opponent: string;
             home: boolean;
         };
+        /** @description The match day that all matches of an emptied imported match day moved to (E-142) */
+        MatchesMovedTo: {
+            /** Format: uuid */
+            eventId: string;
+            /** @example Spieltag */
+            title: string;
+            /** Format: date-time */
+            start: string;
+        };
         /**
          * @description What a person can say to the pre-training of a practice (ANM-14); there is no MAYBE
          * @enum {string}
@@ -3319,6 +3481,10 @@ export interface components {
             myGrant?: boolean;
             /** @description Pre-training before the practice (TER-29); missing if there is none */
             preTraining?: components["schemas"]["PreTraining"];
+            /** @description Only for an imported MATCH_DAY without matches: swiss unihockey moved all of them to this other, already existing match day (E-142). Responses and call-up stay here; missing otherwise. */
+            matchesMovedTo?: components["schemas"]["MatchesMovedTo"];
+            /** @description Version of what the event form edits (TER-35, E-177): it changes whenever one of these fields changes, not with responses or pins. Sent back as `version` of `EventInput` */
+            version: string;
         };
         EventInput: {
             type: components["schemas"]["EventType"];
@@ -3330,13 +3496,10 @@ export interface components {
             teamIds: string[];
             location?: components["schemas"]["Location"] | null;
             notes?: string | null;
-            /**
-             * @description Hours before the start (TER-09, TER-10)
-             * @default 24
-             */
-            responseDeadlineHours: number;
+            /** @description Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed */
+            responseDeadlineHours?: number;
             meetingPoint?: components["schemas"]["MeetingPoint"] | null;
-            /** @description Switch «Präsenz erfassen» (PRS-01). Missing: off for a new event, unchanged for an existing one. */
+            /** @description Switch «Präsenz erfassen» (PRS-01). Missing: that of the variant for a new event (VAR-09), unchanged for an existing one. */
             attendanceCheck?: boolean;
             /**
              * Format: uuid
@@ -3347,6 +3510,8 @@ export interface components {
             optionalTeamIds?: string[] | null;
             /** @description Pre-training before the practice (TER-29). Only for type PRACTICE (400 otherwise). Missing or `null`: none, an existing one is removed */
             preTraining?: components["schemas"]["PreTraining"] | null;
+            /** @description `version` of the event as it was loaded (TER-35). If the event changed since, the change is refused with 409 (rule TER-35) instead of overwriting the other change. Missing: not checked */
+            version?: string | null;
         };
         /**
          * @description How a person takes part in an event (TER-15): EXPECTED if she belongs to a team that is expected, OPTIONAL if all her teams of the event are invited without obligation
@@ -3460,17 +3625,16 @@ export interface components {
              */
             validUntil?: string | null;
             location?: components["schemas"]["Location"] | null;
-            /**
-             * @description Hours before the start (TER-09, TER-10)
-             * @default 24
-             */
-            responseDeadlineHours: number;
-            /** @description Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: off for a new series, unchanged for an existing one. */
+            /** @description Hours before the start (TER-09, TER-10). Missing: that of the variant for a new event or series (VAR-09), 24 when an existing one is changed */
+            responseDeadlineHours?: number;
+            /** @description Switch «Präsenz erfassen» for all events of the series (PRS-01). Missing: that of the variant for a new series (VAR-09), unchanged for an existing one. */
             attendanceCheck?: boolean;
             /** @description Teams of `teamIds` that are invited without obligation («freiwillig», TER-15): their members respond if they like, are not reminded and do not count as «offen». At least one team stays expected (400) */
             optionalTeamIds?: string[] | null;
             /** @description Pre-training of every practice of the series (TER-30). Only for type PRACTICE (400 otherwise). Missing or `null`: none; on a change the upcoming events of the series lose theirs (not the individually changed ones) */
             preTraining?: components["schemas"]["SeriesPreTraining"] | null;
+            /** @description In a change: `version` of the series as it was loaded (TER-35). If the series changed since, the change and its preview are refused with 409 (rule TER-35). Missing: not checked. In `Series`: the current version, it changes whenever a field of the series changes, not with its exceptions */
+            version?: string | null;
         };
         /** @description A series of a team with its upcoming events (TER-18) */
         SeriesOverview: {
@@ -3530,6 +3694,11 @@ export interface components {
             from: string;
         };
         SeriesException: {
+            /**
+             * Format: uuid
+             * @description Set by the app; ignored in a request (E-167)
+             */
+            id?: string | null;
             /** Format: date */
             startDate: string;
             /** Format: date */
@@ -3709,10 +3878,10 @@ export interface components {
             items: components["schemas"]["TimelineItem"][];
         };
         /**
-         * @description NO_MATCHES the match day has no matches yet; MEETING_POINT_MISSING no meeting point, so no departure, arrival or return; DRIVE_TIME_UNKNOWN meeting point and venue are set but there is no driving time (no route found, service unavailable, kilometres entered by hand); ARRIVES_LATE with the set meeting time the team arrives later than its arrival lead wants
+         * @description NO_MATCHES the match day has no matches yet; MEETING_POINT_MISSING no meeting point, so no departure, arrival or return; VENUE_MISSING no venue, likewise; DRIVE_TIME_UNKNOWN meeting point and venue are set but the routing service is unavailable or has not answered yet; ROUTE_NOT_FOUND it found no route; DRIVE_TIME_MANUAL kilometres entered by hand without a driving time; ARRIVES_LATE with the set meeting time the team arrives later than its arrival lead wants
          * @enum {string}
          */
-        TimelineHint: "NO_MATCHES" | "MEETING_POINT_MISSING" | "DRIVE_TIME_UNKNOWN" | "ARRIVES_LATE";
+        TimelineHint: "NO_MATCHES" | "MEETING_POINT_MISSING" | "DRIVE_TIME_UNKNOWN" | "VENUE_MISSING" | "ROUTE_NOT_FOUND" | "DRIVE_TIME_MANUAL" | "ARRIVES_LATE";
         /** @description A line of the timeline. `end` and `minutes` only for spans; the match fields only for a match. */
         TimelineItem: {
             kind: components["schemas"]["TimelineKind"];
@@ -4146,6 +4315,10 @@ export interface components {
             defaultSeats: number;
             /** @description Everyone who still needs a seat, by name: the players without a seat and the coaches who responded «dabei» (DRV-19) */
             needSeat: components["schemas"]["PersonSummary"][];
+            /** @description The meeting point is the venue (home match day), nobody has to drive; the page shows no missing places (DRV-30) */
+            noTrip: boolean;
+            /** @description Left out of the driver list of the season (DRV-35); the page shows no missing places */
+            ignored: boolean;
         };
         /** @description A car with its driver and passengers (DRV-02, DRV-03) */
         Car: {
@@ -4163,6 +4336,8 @@ export interface components {
              * @description Credited kilometres for the return trip; missing without distance or if cancelled (DRV-05, DRV-10)
              */
             creditKm?: number | null;
+            /** @description The driver answered «nicht dabei» (or left the team): the car stays until someone removes it, but it is flagged and its seats are not free (`freeSeats` 0, not counted in the places of the season plan, E-143) */
+            declined: boolean;
         };
         /** @description Route from the meeting point to the venue (DRV-05, DRV-07) */
         Route: {
@@ -4279,6 +4454,11 @@ export interface components {
             expectedDefault: number;
             /** @description The number of the team was set by hand (DRV-29) */
             expectedManual: boolean;
+            /**
+             * Format: int32
+             * @description Match days whose distance is still being calculated. A view calculates at most three routes (the geocoder is asked at most once per second); later views calculate the next ones (DRV-05, DRV-15)
+             */
+            routesPending: number;
         };
         /** @description The assumed number of people who travel; `null` goes back to the default (DRV-29) */
         DriverPlanExpectedInput: {
@@ -4637,7 +4817,7 @@ export interface components {
              * @description Corresponds to BEN-01 to BEN-08 and DRV-11
              * @enum {string}
              */
-            type: "REMINDER" | "LATE_CANCELLATION" | "CALL_UP_PUBLISHED" | "CALL_UP_CHANGED" | "CALLED_UP_PLAYER_DECLINED" | "MATCH_CHANGED" | "EVENT_CANCELLED" | "EVENT_RESCHEDULED" | "DRIVER_LIST_CHANGED" | "EVENT_GRANTED";
+            type: "REMINDER" | "LATE_CANCELLATION" | "CALL_UP_PUBLISHED" | "CALL_UP_CHANGED" | "CALLED_UP_PLAYER_DECLINED" | "MATCH_CHANGED" | "EVENT_CANCELLED" | "EVENT_RESCHEDULED" | "DRIVER_LIST_CHANGED" | "EVENT_GRANTED" | "EVENT_CHANGED";
             recipient: components["schemas"]["PersonSummary"];
             /** @example Anna Muster hat sich kurzfristig für Training Di 17.11. abgemeldet. */
             text: string;
@@ -4700,7 +4880,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "REMINDER" | "LATE_CANCELLATION" | "CALL_UP_PUBLISHED" | "CALL_UP_CHANGED" | "CALLED_UP_PLAYER_DECLINED" | "MATCH_CHANGED" | "EVENT_CANCELLED" | "EVENT_RESCHEDULED" | "DRIVER_LIST_CHANGED" | "EVENT_GRANTED";
+            type: "REMINDER" | "LATE_CANCELLATION" | "CALL_UP_PUBLISHED" | "CALL_UP_CHANGED" | "CALLED_UP_PLAYER_DECLINED" | "MATCH_CHANGED" | "EVENT_CANCELLED" | "EVENT_RESCHEDULED" | "DRIVER_LIST_CHANGED" | "EVENT_GRANTED" | "EVENT_CHANGED";
             recipient: components["schemas"]["PersonSummary"];
             text: string;
             /** Format: uuid */
@@ -5231,7 +5411,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LogoutInput"];
+            };
+        };
         responses: {
             /** @description Logged out */
             204: {
@@ -5279,6 +5463,36 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Season"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seasonId: components["parameters"]["seasonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6031,7 +6245,10 @@ export interface operations {
     };
     createPerson: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Create her even though someone with the same name or e-mail exists (PTF-01) */
+                allowDuplicate?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6052,6 +6269,32 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listPersonDuplicates: {
+        parameters: {
+            query?: {
+                firstName?: string;
+                lastName?: string;
+                email?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
             403: components["responses"]["Forbidden"];
         };
     };
@@ -6104,6 +6347,29 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deletePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["personId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
@@ -6171,6 +6437,7 @@ export interface operations {
                 /** @description Teams to show (repeatable, E-111) */
                 team?: string[];
                 type?: components["schemas"]["EventType"];
+                /** @description `upcoming`: events that end after the begin of today (Europe/Zurich), so an event stays for the whole day on which it ends (E-188). `past`: events that ended before today. */
                 view?: "upcoming" | "past";
             };
             header?: never;
@@ -6303,6 +6570,29 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+        };
+    };
+    deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["eventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     cancelEvent: {
@@ -6523,6 +6813,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     previewSeriesEnd: {
@@ -6609,6 +6900,62 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    previewSeriesException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: components["parameters"]["seriesId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesException"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteSeriesException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: components["parameters"]["seriesId"];
+                exceptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The series after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series"];
+                };
+            };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
@@ -6925,6 +7272,42 @@ export interface operations {
             content: {
                 "application/json": {
                     personIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallUp"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
+        };
+    };
+    changeCallUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["eventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Players to call up */
+                    add: string[];
+                    /** @description Players to take out of the call-up */
+                    remove: string[];
                 };
             };
         };
@@ -7303,6 +7686,15 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            /** @description The routing service is unavailable while a distance of the current places is known (calculated or entered by hand): that distance stays, nothing is stored (rule DRV-07) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     setIndividualTravel: {

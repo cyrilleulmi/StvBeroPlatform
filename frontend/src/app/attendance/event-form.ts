@@ -31,21 +31,30 @@ import { AuthService } from '../core/auth.service';
 import { fieldErrorsOf, errorRule, errorStatus, errorText } from '../core/error-text';
 import { FeedbackService } from '../core/feedback.service';
 import { TEXTS } from '../core/texts';
-import { inputParts, zurich } from '../core/time';
+import { zurich } from '../core/time';
 import { showModal } from '../core/dialog';
+import { FEATURES } from '../core/features';
+import { ConfirmDialog } from '../core/confirm-dialog';
 import {
   API_FIELDS,
   EMPTY,
   WEEKDAYS,
+  matchRow,
+  valuesOfEventDetail,
+  valuesOfSeriesData,
   type Field,
   type FormValues,
   type MatchRow,
 } from './event-form-model';
+import { checkForm, variantDefaults } from './event-form-checks';
 import { PreTrainingFields } from './pre-training-fields';
-import { eventPreTraining, preTrainingErrors, seriesPreTraining, valuesOfEvent, valuesOfSeries } from './pre-training-form';
+import { SeriesPreviewBox, type SeriesPreview } from './series-preview';
+import { PreTrainingFollow, eventPreTraining, seriesPreTraining } from './pre-training-form';
 import { Time24 } from '../core/time-field';
 
 type FormMode = 'new' | 'event' | 'series';
+/** After saving, the form leaves the history: «Zurück» does not lead into it again (review B9). */
+const DONE = { replaceUrl: true };
 
 /**
  * Create an event (`/termine/neu`, `?art=serie` for a series), edit and cancel an event
@@ -56,7 +65,7 @@ type FormMode = 'new' | 'event' | 'series';
 @Component({
   selector: 'app-event-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PreTrainingFields, Time24],
+  imports: [RouterLink, PreTrainingFields, Time24, SeriesPreviewBox, ConfirmDialog],
   templateUrl: './event-form.html',
   styleUrl: './event-form.css',
 })
@@ -100,21 +109,30 @@ export class EventForm {
   protected readonly teams = signal<Team[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** Someone else changed the event or series since it was loaded (TER-35): what was typed stays until reloaded. */
+  protected readonly conflict = signal<string | null>(null);
   protected readonly fieldErrors = signal<Partial<Record<Field | 'reason', string>>>({});
   /** `save` or `cancelEvent`: aria-busy only there, `disabled` for all. */
   protected readonly runningAction = signal<string | null>(null);
   protected readonly saving = computed(() => this.runningAction() !== null);
   protected readonly reason = signal('');
   protected readonly matches = signal<MatchRow[]>([]);
+  /** «Serie bearbeiten»: what the change does, shown before it is saved (TER-19). Any change of a field drops it. */
+  protected readonly seriesPreview = signal<SeriesPreview | null>(null);
   /** Field errors of the matches, key `<key>-opponent` or `<key>-time`. */
   protected readonly matchErrors = signal<Record<string, string>>({});
   private nextKey = 1;
 
   protected readonly matchDay = computed(() => !this.asSeries() && this.values().type === 'MATCH_DAY');
+  /** Field «Enddatum» of a single event, behind the switch `multiDayEvents` (E-170). */
+  protected readonly multiDay = computed(() => FEATURES.multiDayEvents && !this.asSeries() && !this.matchDay());
 
   private readonly cancelDialog = viewChild<ElementRef<HTMLDialogElement>>('cancelDialog');
   private readonly attendanceOffDialog = viewChild<ElementRef<HTMLDialogElement>>('attendanceOffDialog');
   private readonly reasonField = viewChild<ElementRef<HTMLInputElement>>('reasonField');
+  private readonly confirm = viewChild(ConfirmDialog);
+  /** Deleting is for admins (RR-08, E-168). */
+  protected readonly canDelete = computed(() => this.auth.isAdmin());
 
   /** Who may create and edit: coaches (in any team) and admins (TER-11). */
   protected readonly canCreate = computed(() => this.auth.canManage());
@@ -143,7 +161,10 @@ export class EventForm {
       const t = this.event()!;
       const coach =
         t.teams.some((x) => x.myTeamRole === 'COACH') || this.auth.canManage() || !!t.myGrant;
-      return coach ? TEXTS.eventForm.notEditable : TEXTS.common.noPermission;
+      // Planned and ahead, yet not editable: its season is in the archive (SAI-02)
+      const over = t.status === 'CANCELLED' || Date.parse(t.end) <= Date.parse(this.auth.me()?.now ?? new Date().toISOString());
+      if (!coach) return TEXTS.common.noPermission;
+      return over ? TEXTS.eventForm.notEditable : TEXTS.eventForm.notEditableArchived;
     }
     return this.editable() ? null : TEXTS.common.noPermission;
   });
@@ -219,7 +240,22 @@ export class EventForm {
       const first = this.chosenTeams()[0]?.id ?? null;
       untracked(() => void this.loadVariants(first));
     });
+    // A new event or series starts with the defaults of its variant, again when type, team or variant change (E-164)
+    effect(() => {
+      const defaults = this.defaults();
+      if (!defaults || this.mode() !== 'new') return;
+      // What was set by hand stays, unless type or variant were chosen again since
+      const apply: Partial<FormValues> = JSON.parse(defaults);
+      this.touched.forEach((field) => delete apply[field]);
+      untracked(() => this.values.update((w) => ({ ...w, ...apply })));
+    });
   }
+
+  /** The defaults of the variant as text, so they apply only when they change, not on every keystroke (VAR-09). */
+  private readonly defaults = computed(() => {
+    const d = variantDefaults(this.variants(), this.values().type, this.asSeries() ? '' : this.values().variantId);
+    return d ? JSON.stringify(d) : null;
+  });
 
   /** Variants of the first chosen team; a chosen variant of another team is dropped. */
   private async loadVariants(teamId: string | null): Promise<void> {
@@ -243,15 +279,14 @@ export class EventForm {
     }
   }
 
-  /** Choosing a variant for a new event fills in its defaults (VAR-09). */
+  /** Choosing a variant for a new event fills in its defaults (VAR-09, see `defaults`). */
   protected selectVariant(id: string): void {
+    this.touched.clear();
     this.set('variantId', id);
-    const variant = this.variants().find((v) => v.id === id);
-    if (variant && this.mode() === 'new') {
-      this.set('responseDeadline', String(variant.responseDeadlineHours));
-      this.set('attendanceCheck', variant.attendanceCheck);
-    }
   }
+
+  /** Defaults of the variant changed by hand (VAR-09, E-164). */
+  private readonly touched = new Set<'responseDeadline' | 'attendanceCheck'>();
 
   protected setParticipation(teamId: string, optional: boolean): void {
     const ids = this.values().optionalTeamIds.filter((id) => id !== teamId);
@@ -267,8 +302,14 @@ export class EventForm {
     return this.matchDay() ? [] : w.optionalTeamIds.filter((id) => w.teamIds.includes(id));
   }
 
+  /** The pre-training moves with the start of the practice until its time is typed (E-179). */
+  protected readonly follow = new PreTrainingFollow();
+
   protected set<F extends Field>(field: F, value: FormValues[F]): void {
-    this.values.update((w) => ({ ...w, [field]: value }));
+    const moved = field === 'start' ? this.follow.moved(value as string, this.values()) : null;
+    this.values.update((w) => ({ ...w, [field]: value, ...(moved ? { preTrainingTime: moved } : {}) }));
+    this.seriesPreview.set(null);
+    if (field === 'responseDeadline' || field === 'attendanceCheck') this.touched.add(field);
     if (this.fieldErrors()[field]) {
       this.fieldErrors.update((f) => ({ ...f, [field]: undefined }));
     }
@@ -277,6 +318,7 @@ export class EventForm {
   protected selectType(type: EventType): void {
     const old = this.values();
     const defaultTitle = Object.values(TEXTS.events.type) as string[];
+    this.touched.clear();
     this.set('type', type);
     if (!old.title || defaultTitle.includes(old.title)) {
       this.set('title', TEXTS.events.type[type]);
@@ -386,14 +428,14 @@ export class EventForm {
           if (this.asSeries()) {
             const s = await firstValueFrom(this.http.post<Series>('/api/series', this.seriesData()));
             this.feedback.set(TEXTS.eventForm.seriesCreated);
-            await this.router.navigate(['/serien', s.id]);
+            await this.router.navigate(['/serien', s.id], DONE);
           } else {
             const t = await firstValueFrom(
               this.http.post<EventDetail>('/api/events', this.eventData()),
             );
             const matchErrors = await this.saveMatches(t, null);
             this.feedback.set(matchErrors ?? TEXTS.eventForm.created);
-            await this.router.navigate(['/termine', t.id]);
+            await this.router.navigate(['/termine', t.id], DONE);
           }
           break;
         case 'event': {
@@ -407,15 +449,21 @@ export class EventForm {
             matchErrors ??
               (rescheduled ? TEXTS.eventForm.rescheduled : TEXTS.eventForm.saved),
           );
-          await this.router.navigate(['/termine', t.id]);
+          await this.router.navigate(['/termine', t.id], DONE);
           break;
         }
         case 'series': {
+          if (!this.seriesPreview()) {
+            // First what the change does to the upcoming events, then «Änderungen übernehmen» (TER-19, E-165)
+            const url = `/api/series/${this.series()!.id}/preview`;
+            this.seriesPreview.set(await firstValueFrom(this.http.post<SeriesPreview>(url, this.seriesData())));
+            break;
+          }
           const s = await firstValueFrom(
             this.http.put<Series>(`/api/series/${this.series()!.id}`, this.seriesData()),
           );
           this.feedback.set(TEXTS.eventForm.saved);
-          await this.router.navigate(['/serien', s.id]);
+          await this.router.navigate(['/serien', s.id], DONE);
           break;
         }
       }
@@ -451,13 +499,34 @@ export class EventForm {
       await firstValueFrom(this.http.post<EventDetail>(`/api/events/${id}/cancel`, { reason: reason }));
       this.closeCancel();
       this.feedback.set(TEXTS.eventForm.cancelled);
-      await this.router.navigate(['/termine', id]);
+      await this.router.navigate(['/termine', id], DONE);
     } catch (e) {
       this.closeCancel();
       this.showErrors(e);
     } finally {
       this.runningAction.set(null);
     }
+  }
+
+  /** An admin deletes an event entered by mistake, as long as nobody has responded (RR-08, E-168). */
+  protected askDelete(): void {
+    const { id, seriesId } = this.event()!;
+    this.confirm()?.ask({
+      title: TEXTS.eventForm.deleteTitle,
+      text: TEXTS.eventForm.deleteText,
+      confirm: TEXTS.eventForm.deleteEvent,
+      destructive: true,
+      action: async () => {
+        try {
+          await firstValueFrom(this.http.delete<void>(`/api/events/${id}`));
+          // The series page says so; the list of events simply no longer has it
+          if (seriesId) this.feedback.set(TEXTS.eventForm.deleted);
+          await this.router.navigate(seriesId ? ['/serien', seriesId] : ['/termine'], DONE);
+        } catch (e) {
+          this.showErrors(e);
+        }
+      },
+    });
   }
 
   private eventData(): EventInput {
@@ -467,7 +536,8 @@ export class EventForm {
       type: w.type,
       title: w.title.trim(),
       start: zurich(w.date, w.start),
-      end: zurich(w.date, w.end),
+      // A match day ends on its day; a single event may end on a later one (E-170)
+      end: zurich(this.matchDay() || !w.endDate ? w.date : w.endDate, w.end),
       teamIds: w.teamIds,
       location: this.location(before?.location ?? null, true),
       notes: w.notes.trim() || null,
@@ -479,6 +549,7 @@ export class EventForm {
         : null,
       optionalTeamIds: this.optionalTeams(),
       preTraining: eventPreTraining(w),
+      version: before?.version ?? null,
     };
   }
 
@@ -552,6 +623,7 @@ export class EventForm {
       attendanceCheck: w.attendanceCheck,
       optionalTeamIds: this.optionalTeams(),
       preTraining: seriesPreTraining(w),
+      version: this.series()?.version ?? null,
     };
   }
 
@@ -569,56 +641,24 @@ export class EventForm {
     return base;
   }
 
-  /** Check required fields in the browser; the backend checks the other rules. */
+  /** Check the fields in the browser (`event-form-checks.ts`); the backend checks the other rules. */
   private validate(): boolean {
-    const w = this.values();
-    const f: Partial<Record<Field, string>> = {};
-    const required = TEXTS.eventForm.required;
-    if (!w.title.trim()) f.title = required('einen Titel');
-    if (this.asSeries()) {
-      if (!w.validFrom) f.validFrom = required('ein Datum');
-      if (w.validUntil && w.validFrom && w.validUntil < w.validFrom) f.validUntil = TEXTS.series.untilBeforeFrom;
-    } else if (!w.date) {
-      f.date = required('ein Datum');
-    }
-    if (!w.start) f.start = required('eine Zeit');
-    if (!w.end) f.end = required('eine Zeit');
-    else if (w.start && w.end <= w.start) f.end = TEXTS.eventForm.endAfterStart;
-    Object.assign(f, preTrainingErrors(w));
-    if (w.teamIds.length === 0) f.teamIds = TEXTS.eventForm.teamRequired;
     const optional = this.optionalTeams();
-    if (optional.length > 0 && optional.length >= w.teamIds.length) {
-      this.participationError.set(TEXTS.participation.oneExpected);
-      f.optionalTeamIds = TEXTS.participation.oneExpected;
-    }
-    if (!this.asSeries() && w.mapsUrl.trim()) {
-      if (!w.location.trim()) f.location = required('den Ort');
-      if (!/^https:\/\/\S+$/.test(w.mapsUrl.trim())) f.mapsUrl = TEXTS.eventForm.mapsUrlFormat;
-    }
-    const matchFieldErrors: Record<string, string> = {};
-    if (this.matchDay()) {
-      const time = !!w.meetingPointTime;
-      const location = !!w.meetingPointLocation.trim();
-      if (time && !location) f.meetingPointLocation = TEXTS.eventForm.meetingPointBoth;
-      for (const z of this.matches()) {
-        if (z.source !== 'MANUAL') continue;
-        if (!z.opponent.trim()) matchFieldErrors[`${z.key}-opponent`] = required('den Gegner');
-        if (!z.time) matchFieldErrors[`${z.key}-time`] = required('eine Zeit');
-      }
-    }
-    this.matchErrors.set(matchFieldErrors);
-    const deadline = Number(w.responseDeadline);
-    if (w.responseDeadline.trim() === '' || !Number.isInteger(deadline))
-      f.responseDeadline = required('eine ganze Zahl');
-    else if (deadline < 0) f.responseDeadline = TEXTS.eventForm.responseDeadlineMin;
-    else if (deadline > 336) f.responseDeadline = TEXTS.eventForm.responseDeadlineMax;
-    this.fieldErrors.set(f);
-    const first = Object.keys(f)[0];
+    const check = checkForm(this.values(), {
+      asSeries: this.asSeries(), matchDay: this.matchDay(), optionalTeamIds: optional, matches: this.matches(),
+    });
+    // Times typed without leaving the field are shown as they are sent (E-163)
+    this.values.set(check.values);
+    this.matches.set(check.matches);
+    this.participationError.set(check.fields.optionalTeamIds ?? null);
+    this.matchErrors.set(check.matchFields);
+    this.fieldErrors.set(check.fields);
+    const first = Object.keys(check.fields)[0];
     if (first) {
       document.getElementById(`event-${first}`)?.focus();
       return false;
     }
-    const firstMatch = Object.keys(matchFieldErrors)[0];
+    const firstMatch = Object.keys(check.matchFields)[0];
     if (firstMatch) {
       document.getElementById(`match-${firstMatch}`)?.focus();
       return false;
@@ -626,7 +666,14 @@ export class EventForm {
     return true;
   }
 
+  /** «Aktuellen Stand laden» after a conflict (TER-35): the values typed are replaced by the stored ones. */
+  protected reloadCurrent(): void {
+    this.seriesPreview.set(null);
+    void this.load(this.eventId(), this.seriesId());
+  }
+
   private showErrors(e: unknown): void {
+    if (errorRule(e) === 'TER-35') return this.conflict.set(errorText(e));
     const fields = fieldErrorsOf(e);
     const assigned: Partial<Record<Field, string>> = {};
     // Match day with matches from swiss unihockey: can only be moved within the same day, the message belongs to the date (SUH-05).
@@ -649,6 +696,7 @@ export class EventForm {
   private async load(eventId: string | undefined, seriesId: string | undefined): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    this.conflict.set(null);
     this.fieldErrors.set({});
     this.event.set(null);
     this.series.set(null);
@@ -660,58 +708,12 @@ export class EventForm {
         const t = await firstValueFrom(this.http.get<EventDetail>(`/api/events/${eventId}`));
         this.event.set(t);
         this.addTeams(t.teams);
-        const b = inputParts(t.start);
-        this.values.set({
-          ...EMPTY,
-          type: t.type,
-          title: t.title,
-          date: b.date,
-          start: b.time,
-          end: inputParts(t.end).time,
-          teamIds: t.teams.map((x) => x.id),
-          optionalTeamIds: t.optionalTeamIds ?? [],
-          // Only a variant of the team's own is a choice; the standard one is the empty entry
-          variantId: t.variant && !t.variant.standard ? t.variant.id : '',
-          location: t.location?.name ?? '',
-          mapsUrl: t.location?.mapsUrl ?? '',
-          notes: t.notes ?? '',
-          responseDeadline: String(t.responseDeadlineHours ?? 24),
-          meetingPointTime: t.meetingPoint?.time ? inputParts(t.meetingPoint.time).time : '',
-          meetingPointLocation: t.meetingPoint?.location ?? '',
-          attendanceCheck: t.attendanceCheck ?? false,
-          ...valuesOfEvent(t),
-        });
-        this.matches.set(
-          (t.matches ?? []).map((m) => ({
-            key: this.nextKey++,
-            id: m.id,
-            source: m.source,
-            opponent: m.opponent,
-            time: inputParts(m.startTime).time,
-            home: m.home,
-            result: m.result ?? null,
-            missingAtSu: m.source !== 'MANUAL' && m.missingAtSu,
-          })),
-        );
+        this.values.set(valuesOfEventDetail(t));
+        this.matches.set((t.matches ?? []).map((m) => matchRow(m, this.nextKey++)));
       } else if (seriesId) {
         const s = await firstValueFrom(this.http.get<Series>(`/api/series/${seriesId}`));
         this.series.set(s);
-        this.values.set({
-          ...EMPTY,
-          type: s.type,
-          title: s.title,
-          weekday: s.weekday,
-          start: s.startTime,
-          end: s.endTime,
-          validFrom: s.validFrom,
-          validUntil: s.validUntil ?? '',
-          teamIds: s.teamIds,
-          optionalTeamIds: s.optionalTeamIds ?? [],
-          location: s.location?.name ?? '',
-          responseDeadline: String(s.responseDeadlineHours ?? 24),
-          attendanceCheck: s.attendanceCheck ?? false,
-          ...valuesOfSeries(s),
-        });
+        this.values.set(valuesOfSeriesData(s));
       } else {
         // New: the team in which the person is coach is preselected if there is exactly one.
         const coach = (this.auth.me()?.memberships ?? []).filter(
@@ -727,6 +729,7 @@ export class EventForm {
         this.error.set(errorText(e));
       }
     } finally {
+      this.follow.reset(this.values().start);
       this.loading.set(false);
     }
   }

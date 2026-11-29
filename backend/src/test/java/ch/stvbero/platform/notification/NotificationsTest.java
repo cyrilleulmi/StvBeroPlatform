@@ -259,6 +259,50 @@ class NotificationsTest {
         assertThat(texts(created), everyItem(equalTo("Training Di 17.11. ist verschoben auf Mi 18.11. 19:00.")));
     }
 
+    /** E-140: another place notifies like a rescheduling; a changed address, end or notes alone do not. */
+    @Test
+    void ben07AnotherPlaceNotifiesAllMembers() {
+        String petra = login("petra");
+        update(petra, "2026-11-17T18:30:00+01:00", "2026-11-17T20:15:00+01:00",
+                "{\"name\":\"Sporthalle Nord\",\"address\":\"Nordstrasse 1\"}", TEAM_1, TEAM_2);
+        assertThat(newOnes("EVENT_CHANGED", T01), empty());
+
+        update(petra, "2026-11-17T18:30:00+01:00", "2026-11-17T20:00:00+01:00", "{\"name\":\"Halle Süd\"}",
+                TEAM_1, TEAM_2);
+        List<Map<String, Object>> created = newOnes("EVENT_CHANGED", T01);
+        assertThat(recipientIds(created), containsInAnyOrder(TEAM_1_AND_2_WITHOUT_PETRA));
+        assertThat(texts(created), everyItem(equalTo("Training Di 17.11. findet neu in Halle Süd statt.")));
+        assertThat(newOnes("EVENT_RESCHEDULED", T01), empty());
+    }
+
+    @Test
+    void ben07RescheduledToAnotherPlaceSaysBothInOneNotification() {
+        update(login("petra"), "2026-11-18T19:00:00+01:00", "2026-11-18T20:30:00+01:00", "{\"name\":\"Halle Süd\"}",
+                TEAM_1, TEAM_2);
+        List<Map<String, Object>> created = newOnes("EVENT_RESCHEDULED", T01);
+        assertThat(recipientIds(created), containsInAnyOrder(TEAM_1_AND_2_WITHOUT_PETRA));
+        assertThat(texts(created),
+                everyItem(equalTo("Training Di 17.11. ist verschoben auf Mi 18.11. 19:00, neu in Halle Süd.")));
+        assertThat(newOnes("EVENT_CHANGED", T01), empty());
+    }
+
+    /** E-140: whoever is no longer in the event because her team was taken out hears it, the others nothing. */
+    @Test
+    void ben07TeamTakenOutNotifiesItsMembers() {
+        update(login("petra"), "2026-11-17T18:30:00+01:00", "2026-11-17T20:00:00+01:00",
+                "{\"name\":\"Sporthalle Nord\"}", TEAM_1);
+        List<Map<String, Object>> created = newOnes("EVENT_CHANGED", T01);
+        assertThat(recipientIds(created), containsInAnyOrder(MARC, EVA, LARA, ZOE, ELLA));
+        assertThat(texts(created),
+                everyItem(equalTo("Training Di 17.11. findet ohne dein Team statt. Du bist nicht mehr dabei.")));
+
+        // Moved afterwards: only the remaining team hears of it
+        update(login("petra"), "2026-11-17T19:00:00+01:00", "2026-11-17T20:30:00+01:00",
+                "{\"name\":\"Sporthalle Nord\"}", TEAM_1);
+        assertThat(recipientIds(newOnes("EVENT_RESCHEDULED", T01)),
+                containsInAnyOrder(ANNA, LEA, MIA, SARA, NINA, JANA, KIM));
+    }
+
     @Test
     void ben07CancellationBySeriesExceptionNotifiesAllMembers() {
         String petra = login("petra");
@@ -292,7 +336,7 @@ class NotificationsTest {
 
         List<Map<String, Object>> created = newOnes("EVENT_CANCELLED", T02);
         assertThat(recipientIds(created), containsInAnyOrder(ANNA, LEA, MIA, SARA, NINA, JANA, KIM));
-        assertThat(texts(created), everyItem(equalTo("Training Do 19.11. ist abgesagt: Serie geändert")));
+        assertThat(texts(created), everyItem(equalTo("Training Do 19.11. ist abgesagt: Serie geändert, neu jeweils am Freitag um 19:00")));
         JsonPath all = given().get("/api/test/notifications").then().extract().jsonPath();
         assertThat(all.getList("findAll { it.type == 'EVENT_CANCELLED' && !it.id.startsWith('90000000') }"),
                 hasSize(7));
@@ -318,6 +362,14 @@ class NotificationsTest {
         given().cookie("stv_session", session).contentType(ContentType.JSON).body("""
                         {"type":"PRACTICE","title":"%s","start":"%s","end":"%s","teamIds":["%s","%s"],
                          "location":{"name":"Sporthalle Nord"}}""".formatted(title, start, end, TEAM_1, TEAM_2))
+                .put("/api/events/" + T01).then().statusCode(200);
+    }
+
+    private static void update(String session, String start, String end, String location, String... teams) {
+        String ids = String.join(",", List.of(teams).stream().map(id -> "\"" + id + "\"").toList());
+        given().cookie("stv_session", session).contentType(ContentType.JSON).body("""
+                        {"type":"PRACTICE","title":"Training","start":"%s","end":"%s","teamIds":[%s],"location":%s}"""
+                        .formatted(start, end, ids, location))
                 .put("/api/events/" + T01).then().statusCode(200);
     }
 }

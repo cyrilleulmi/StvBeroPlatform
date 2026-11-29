@@ -2,6 +2,7 @@ package ch.stvbero.platform.core.me;
 
 import ch.stvbero.platform.core.auth.CurrentUser;
 import ch.stvbero.platform.core.auth.AuthContext;
+import ch.stvbero.platform.core.auth.LogoutListener;
 import ch.stvbero.platform.core.auth.Public;
 import ch.stvbero.platform.core.auth.SessionService;
 import ch.stvbero.platform.core.error.Problem;
@@ -9,6 +10,9 @@ import ch.stvbero.platform.core.person.Person;
 import ch.stvbero.platform.core.season.Season;
 import ch.stvbero.platform.core.season.SeasonDto;
 import ch.stvbero.platform.core.team.TeamService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -19,13 +23,23 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.logging.Logger;
+
+import java.io.IOException;
 import ch.stvbero.platform.core.clock.BackendClock;
 
 @Path("/api")
 @Tag(name = "Me")
 public class MeResource {
+
+    private static final Logger LOG = Logger.getLogger(MeResource.class);
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    /** Longer values are no push endpoint (the column holds 1000 characters); they are ignored. */
+    private static final int MAX_ENDPOINT = 1000;
 
     @Inject
     AuthContext auth;
@@ -38,6 +52,9 @@ public class MeResource {
 
     @Inject
     BackendClock clock;
+
+    @Inject
+    Instance<LogoutListener> logoutListeners;
 
     @GET
     @Path("/me")
@@ -62,9 +79,38 @@ public class MeResource {
     @Path("/logout")
     @Public
     @Operation(operationId = "logout", summary = "End the session and delete the session cookie")
+    @RequestBody(required = false, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+            schema = @Schema(implementation = LogoutInput.class)))
     @APIResponse(responseCode = "204", description = "Abgemeldet")
-    public Response logout() {
+    public Response logout(String body) {
         auth.token().ifPresent(sessions::end);
+        // This device gets no more pushes for the person who left, also with an expired session (F-19, E-137)
+        String endpoint = pushEndpoint(body);
+        if (!endpoint.isEmpty() && endpoint.length() <= MAX_ENDPOINT) {
+            for (LogoutListener listener : logoutListeners) {
+                try {
+                    listener.loggedOut(endpoint);
+                } catch (RuntimeException e) {
+                    LOG.warn("Logout: a listener failed; the logout still succeeds", e);
+                }
+            }
+        }
         return Response.noContent().cookie(sessions.deletionCookie()).build();
+    }
+
+    /**
+     * The push endpoint of the body ({@link LogoutInput}), empty if there is none. Read by hand, so that no content
+     * type, no body or an unusable body never fail the logout.
+     */
+    static String pushEndpoint(String body) {
+        if (body == null || body.isBlank()) {
+            return "";
+        }
+        try {
+            JsonNode value = JSON.readTree(body).get("pushEndpoint");
+            return value != null && value.isTextual() ? value.asText().trim() : "";
+        } catch (IOException | RuntimeException e) {
+            return "";
+        }
     }
 }

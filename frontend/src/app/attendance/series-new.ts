@@ -17,8 +17,10 @@ import { errorText, fieldErrorsOf } from '../core/error-text';
 import { TEXTS } from '../core/texts';
 import { PreTrainingFields } from './pre-training-fields';
 import { Time24 } from '../core/time-field';
+import { checkTimes } from './event-form-checks';
 import {
   NO_PRE_TRAINING,
+  PreTrainingFollow,
   preTrainingErrors,
   seriesPreTraining,
   type PreTrainingValues,
@@ -147,6 +149,7 @@ const API_FIELDS: Record<string, Field> = {
         (enabledChange)="setPre({ preTraining: $event })"
         (titleChange)="setPre({ preTrainingTitle: $event })"
         (timeChange)="setPre({ preTrainingTime: $event })"
+        (edited)="follow.edited()"
       />
       <div class="field-row">
         @for (f of dates; track f.field) {
@@ -223,6 +226,8 @@ export class SeriesNew {
     validFrom: '',
     validUntil: '',
   });
+  /** The pre-training moves with the start of the practice until its time is typed (E-179). */
+  protected readonly follow = new PreTrainingFollow(this.values().startTime);
   protected readonly errors = signal<Partial<Record<Field, string>>>({});
   protected readonly saving = signal(false);
   protected readonly message = signal<string | null>(null);
@@ -263,12 +268,19 @@ export class SeriesNew {
     value: string,
   ): void {
     this.values.update((v) => ({ ...v, [field]: value }));
+    const moved = field === 'startTime' ? this.follow.moved(value, this.pre()) : null;
+    if (moved) this.pre.update((p) => ({ ...p, preTrainingTime: moved }));
   }
 
   protected async save(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
     if (this.saving()) return;
-    const v = this.values();
+    // Times typed without leaving the field count as they are sent (E-163)
+    const times = checkTimes(this.values(), ['startTime', 'endTime'] as const);
+    const pre = checkTimes(this.pre(), this.pre().preTraining ? (['preTrainingTime'] as const) : []);
+    this.values.set(times.values);
+    this.pre.set(pre.values);
+    const v = times.values;
     const errors: Partial<Record<Field, string>> = {};
     if (!this.title().trim()) errors.title = this.t.required;
     for (const f of ['startTime', 'endTime', 'validFrom'] as const) {
@@ -278,8 +290,8 @@ export class SeriesNew {
       errors.endTime = TEXTS.series.untilBeforeFrom;
     if (v.validUntil && !errors.validFrom && v.validUntil < v.validFrom)
       errors.validUntil = TEXTS.series.untilBeforeFrom;
-    const preForm = { ...this.pre(), type: 'PRACTICE', date: '', start: v.startTime };
-    Object.assign(errors, preTrainingErrors(preForm));
+    const preForm = { ...pre.values, type: 'PRACTICE', date: '', start: v.startTime };
+    Object.assign(errors, preTrainingErrors(preForm), times.errors, pre.errors);
     this.errors.set(errors);
     const first = Object.keys(errors)[0];
     if (first) {
@@ -296,8 +308,7 @@ export class SeriesNew {
       validFrom: v.validFrom,
       validUntil: v.validUntil || null,
       location: this.location().trim() ? { name: this.location().trim() } : null,
-      // Like a new series in the event form: answers until 24 hours before (TER-09)
-      responseDeadlineHours: 24,
+      // Response deadline and attendance check: those of the variant of the team (VAR-09, E-164)
       preTraining: seriesPreTraining(preForm),
     };
     this.saving.set(true);

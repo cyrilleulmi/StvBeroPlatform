@@ -38,14 +38,14 @@ test('VAR-12: a coach switches the reason on, players must give one', async ({ p
   await expect(reason.getByLabel('Grund', { exact: true })).toBeVisible();
   await checkAccessibility(page);
   // Nothing is saved before the reason is there
-  await reason.getByRole('button', { name: 'Abmelden' }).click();
+  await reason.getByRole('button', { name: 'Nicht dabei speichern' }).click();
   await expect(reason.getByText('Bitte gib einen Grund an.')).toBeVisible();
   await reason.getByRole('button', { name: 'Abbrechen' }).click();
   await expect(page.getByTestId(`overview-person-${NINA}`)).toHaveAttribute('data-response', 'PENDING');
 
   await responseButton(page.getByRole('main'), 'declined').click();
   await reason.getByLabel('Grund', { exact: true }).fill('Prüfung');
-  await reason.getByRole('button', { name: 'Abmelden' }).click();
+  await reason.getByRole('button', { name: 'Nicht dabei speichern' }).click();
   await expect(reason).toBeHidden();
   await expect(page.getByTestId(`overview-person-${NINA}`)).toHaveAttribute('data-response', 'DECLINED');
   await expect(page.getByTestId('my-response')).toContainText('Dein Kommentar: Prüfung');

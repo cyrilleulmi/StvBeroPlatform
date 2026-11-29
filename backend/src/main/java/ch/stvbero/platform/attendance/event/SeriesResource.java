@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -33,6 +34,9 @@ public class SeriesResource {
 
     @Inject
     SeriesService series;
+
+    @Inject
+    SeriesExceptions exceptions;
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
@@ -84,6 +88,8 @@ public class SeriesResource {
     @APIResponse(responseCode = "403", description = "Forbidden (RR-07)",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     @APIResponse(responseCode = "404", description = "Not found",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "The series changed since it was loaded (TER-35)",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public SeriesPlanDto.Preview preview(@PathParam("seriesId") UUID seriesId, @Valid @NotNull SeriesInput input) {
         return series.preview(auth.person(), seriesId, input);
@@ -178,6 +184,43 @@ public class SeriesResource {
     @APIResponse(responseCode = "409", description = "Conflicts with the current state",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public Response createException(@PathParam("seriesId") UUID seriesId, @Valid @NotNull SeriesExceptionDto input) {
-        return Response.status(201).entity(series.createException(auth.person(), seriesId, input)).build();
+        return Response.status(201).entity(exceptions.create(auth.person(), seriesId, input)).build();
+    }
+
+    @POST
+    @Path("/{seriesId}/exceptions/preview")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "previewSeriesException",
+            summary = "Which upcoming events a series exception would remove or cancel; changes nothing (TER-07, coach)")
+    @APIResponse(responseCode = "200", description = "OK",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SeriesPlanDto.Preview.class)))
+    @APIResponse(responseCode = "400", description = "Invalid request",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "403", description = "Forbidden (RR-07)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "404", description = "Not found",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "Archived season (SAI-02)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public SeriesPlanDto.Preview previewException(@PathParam("seriesId") UUID seriesId,
+                                                  @Valid @NotNull SeriesExceptionDto input) {
+        return exceptions.preview(auth.person(), seriesId, input);
+    }
+
+    @DELETE
+    @Path("/{seriesId}/exceptions/{exceptionId}")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "deleteSeriesException", summary = "Remove a series exception entered by mistake (TER-07, RR-08, admin)")
+    @APIResponse(responseCode = "200", description = "The series after the change",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SeriesDto.class)))
+    @APIResponse(responseCode = "403", description = "Forbidden (RR-08)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "404", description = "Not found",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "Archived season (SAI-02)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public SeriesDto deleteException(@PathParam("seriesId") UUID seriesId, @PathParam("exceptionId") UUID exceptionId) {
+        return exceptions.delete(auth.person(), seriesId, exceptionId);
     }
 }

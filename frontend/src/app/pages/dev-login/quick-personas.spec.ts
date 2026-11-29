@@ -54,6 +54,43 @@ describe('quickPersonas (E-112)', () => {
   it('shows nothing without people', () => {
     expect(quickPersonas([])).toEqual([]);
   });
+
+  it("adds a player of each of the first two women's teams (E-186)", () => {
+    const W1 = { teamId: 'w1', teamName: 'Damen KF 1. Liga' };
+    const W2 = { teamId: 'w2', teamName: 'Damen KF 3. Liga II' };
+    const M1 = { teamId: 'm1', teamName: 'Herren KF 3. Liga' };
+    const reto = person('reto', 'Reto', 'Amrein', [{ ...M1, teamRole: 'COACH' }]);
+    const kevin = person('kevin', 'Kevin', 'Arnold', [{ ...M1, teamRole: 'PLAYER' }]);
+    const kim = person('kim', 'Kim', 'Bossert', [{ ...W1, teamRole: 'PLAYER' }]);
+    const lea = person('lea', 'Lea', 'Brun', [{ ...W1, teamRole: 'PLAYER' }]);
+    const veraA = person('vera', 'Vera', 'Achermann', [{ ...W2, teamRole: 'PLAYER' }]);
+    const keller = person('petra', 'Petra', 'Keller', [
+      { ...W1, teamRole: 'COACH' },
+      { ...W2, teamRole: 'PLAYER' },
+    ]);
+    const quick = quickPersonas([keller, lea, kim, veraA, kevin, reto, alex]);
+    expect(quick.map((q) => [q.role, q.person.loginKey])).toEqual([
+      ['admin', 'alex'],
+      ['coach', 'reto'],
+      ['player', 'kevin'],
+      ['women-1', 'kim'],
+      ['women-2', 'vera'],
+      ['coach-player', 'petra'],
+    ]);
+    expect(quick.find((q) => q.role === 'women-2')?.why).toBe('Spielerin Damen KF 3. Liga II');
+  });
+
+  it("does not name a person twice: the player tile already is of the first women's team", () => {
+    const W1 = { teamId: 'w1', teamName: 'Damen KF 1. Liga' };
+    const coach = person('moni', 'Monika', 'Stalder', [{ ...W1, teamRole: 'COACH' }]);
+    const kim = person('kim', 'Kim', 'Bossert', [{ ...W1, teamRole: 'PLAYER' }]);
+    const lea = person('lea', 'Lea', 'Brun', [{ ...W1, teamRole: 'PLAYER' }]);
+    expect(quickPersonas([lea, kim, coach]).map((q) => [q.role, q.person.loginKey])).toEqual([
+      ['coach', 'moni'],
+      ['player', 'kim'],
+      ['women-1', 'lea'],
+    ]);
+  });
 });
 
 describe('rolesLine', () => {

@@ -15,4 +15,8 @@ public interface TeamListener {
     /** A person joined a team. */
     default void memberJoined(UUID personId) {
     }
+
+    /** A person was taken out of a team (PTF-11, PTF-17). */
+    default void memberLeft(UUID personId) {
+    }
 }

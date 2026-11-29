@@ -1,7 +1,9 @@
-<div class="header">
-  <a class="back" routerLink="/verwaltung">{{ texts.administration.toAdministration }}</a>
-  <h1>{{ texts.seasons.title }}</h1>
-</div>
+@if (!embedded()) {
+  <div class="header">
+    <a class="back" routerLink="/verwaltung">{{ texts.administration.toAdministration }}</a>
+    <h1>{{ texts.seasons.title }}</h1>
+  </div>
+}
 
 @if (!auth.isAdmin()) {
   <p class="message-error" role="alert">{{ texts.common.noPermission }}</p>
@@ -10,7 +12,11 @@
     <p class="message-success" role="status">{{ message }}</p>
   }
   @if (error(); as message) {
-    <p class="message-error" role="alert">{{ message }}</p>
+    @if (loadFailed()) {
+      <app-load-error [message]="message" (retry)="retryLoad()" />
+    } @else {
+      <p class="message-error" role="alert">{{ message }}</p>
+    }
   }
 
   <section class="card" aria-labelledby="seasons-list" [attr.aria-busy]="loading() ? 'true' : null">
@@ -32,9 +38,23 @@
             </div>
             <span class="secondary-text">{{ texts.seasons.period(date(s.startDate), date(s.endDate)) }}</span>
             <div class="actions">
-              <a routerLink="/verwaltung/teams" [queryParams]="{ saison: s.id }">{{
-                texts.seasons.viewTeams
-              }}</a>
+              @if (!embedded()) {
+                <a routerLink="/verwaltung/teams" [queryParams]="{ saison: s.id }">{{
+                  texts.seasons.viewTeams
+                }}</a>
+              }
+              @if (!s.archived && editing()?.id !== s.id) {
+                <button
+                  type="button"
+                  class="button button-secondary button-small"
+                  [attr.data-testid]="'season-edit-' + s.id"
+                  [attr.aria-label]="texts.seasons.editLabel(s.name)"
+                  [disabled]="saving()"
+                  (click)="startEdit(s)"
+                >
+                  {{ texts.seasons.edit }}
+                </button>
+              }
               @if (!s.current) {
                 <button
                   type="button"
@@ -47,6 +67,56 @@
                 </button>
               }
             </div>
+            @if (editing(); as e) {
+              @if (e.id === s.id) {
+                <form
+                  class="edit"
+                  (submit)="saveEdit($event)"
+                  novalidate
+                  [attr.aria-label]="texts.seasons.editLabel(s.name)"
+                  data-testid="season-edit-form"
+                >
+                  @for (f of fields; track f.field) {
+                    <div class="field">
+                      <label [for]="'season-edit-' + f.field">{{ f.label }}</label>
+                      <input
+                        [name]="'season-edit-' + f.field"
+                        [id]="'season-edit-' + f.field"
+                        [type]="f.type"
+                        autocomplete="off"
+                        [attr.maxlength]="f.type === 'text' ? 20 : null"
+                        [value]="e[f.field]"
+                        (input)="setEdit(f.field, $any($event.target).value)"
+                        [attr.aria-invalid]="editErrors()[f.field] ? 'true' : null"
+                        [attr.aria-describedby]="editErrors()[f.field] ? 'season-edit-' + f.field + '-error' : null"
+                      />
+                      @if (editErrors()[f.field]; as m) {
+                        <p class="field-error" [id]="'season-edit-' + f.field + '-error'">{{ m }}</p>
+                      }
+                    </div>
+                  }
+                  <div class="edit-buttons">
+                    <button
+                      type="submit"
+                      class="button button-primary button-small"
+                      data-testid="season-edit-save"
+                      [disabled]="saving()"
+                      [attr.aria-busy]="runningAction() === 'edit:' + s.id ? 'true' : null"
+                    >
+                      {{ texts.seasons.save }}
+                    </button>
+                    <button
+                      type="button"
+                      class="button button-secondary button-small"
+                      [disabled]="saving()"
+                      (click)="editing.set(null)"
+                    >
+                      {{ texts.seasons.cancel }}
+                    </button>
+                  </div>
+                </form>
+              }
+            }
           </li>
         }
       </ul>
@@ -102,4 +172,5 @@
       {{ texts.seasons.create }}
     </button>
   </form>
+  <app-confirm-dialog testId="season-activate-dialog" />
 }

@@ -9,6 +9,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -18,8 +19,9 @@ import { fieldErrorsOf, errorStatus, errorText } from '../core/error-text';
 import { date } from '../core/format';
 import { FeedbackService } from '../core/feedback.service';
 import { TEXTS } from '../core/texts';
+import { ConfirmDialog } from '../core/confirm-dialog';
+import { exceptionErrors, holidaysText, type ExceptionField, type Holidays, type SeriesPreview } from './series-preview';
 
-type ExceptionField = 'from' | 'until' | 'reason';
 
 /**
  * Series (`/serien/:seriesId`): rule, teams, period and series exceptions (TER-05, TER-07). Coaches of a
@@ -28,7 +30,7 @@ type ExceptionField = 'from' | 'until' | 'reason';
 @Component({
   selector: 'app-series',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Grants],
+  imports: [RouterLink, Grants, ConfirmDialog],
   template: `
     <div class="header">
       <a class="back" routerLink="/termine">{{ texts.events.allEvents }}</a>
@@ -62,6 +64,10 @@ type ExceptionField = 'from' | 'until' | 'reason';
             }
             <dt>{{ texts.series.period }}</dt>
             <dd>{{ texts.series.periodText(date(s.validFrom), s.validUntil ? date(s.validUntil) : null) }}</dd>
+            @if (s.eventsUntil && (!s.validUntil || s.eventsUntil < s.validUntil)) {
+              <dt>{{ texts.series.eventsUntilLabel }}</dt>
+              <dd data-testid="series-events-until">{{ texts.series.eventsUntil(date(s.eventsUntil)) }}</dd>
+            }
             <dt>{{ texts.events.teams }}</dt>
             <dd>{{ teams() }}</dd>
             @if (s.location) {
@@ -72,11 +78,30 @@ type ExceptionField = 'from' | 'until' | 'reason';
             <dd>{{ s.responseDeadlineHours ?? 24 }} Stunden vor Beginn</dd>
           </dl>
           @if (canEdit()) {
-            <a
-              class="button button-secondary button-small"
-              [routerLink]="['/serien', s.id, 'bearbeiten']"
-              >{{ texts.series.edit }}</a
-            >
+            <div class="buttons">
+              <a
+                class="button button-secondary button-small"
+                [routerLink]="['/serien', s.id, 'bearbeiten']"
+                >{{ texts.series.edit }}</a
+              >
+              @if (!s.validUntil || s.validUntil >= today()) {
+                <!-- «Serie beenden» as on «Termine überarbeiten» (TER-20, E-169) -->
+                <button type="button" class="button button-secondary button-small button-destructive" data-testid="series-end"
+                        [attr.aria-expanded]="ending()" (click)="ending.set(!ending())">{{ texts.seriesCard.end }}</button>
+              }
+            </div>
+            @if (ending()) {
+              <form class="form exception" (submit)="askEnd($event)" novalidate [attr.aria-label]="texts.seriesCard.end">
+                <p class="secondary-text">{{ texts.seriesCard.endHint }}</p>
+                <div class="field">
+                  <label for="series-end-from">{{ texts.seriesCard.endFrom }}</label>
+                  <input id="series-end-from" name="series-end-from" type="date" [value]="endFrom() || today()"
+                         (input)="endFrom.set($any($event.target).value)" />
+                </div>
+                <button type="submit" class="button button-primary button-small" data-testid="series-end-check"
+                        [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ texts.seriesCard.endCheck }}</button>
+              </form>
+            }
           }
         </section>
 
@@ -91,7 +116,15 @@ type ExceptionField = 'from' | 'until' | 'reason';
           } @else {
             <ul class="list" [attr.aria-label]="texts.series.exceptions">
               @for (a of s.exceptions; track $index) {
-                <li class="row">{{ exceptionText(a) }}</li>
+                <li class="row">
+                  <span>{{ exceptionText(a) }}</span>
+                  @if (auth.isAdmin() && a.id) {
+                    <!-- Deleting is for admins (RR-08, E-167) -->
+                    <button type="button" class="button button-secondary button-small" [disabled]="saving()"
+                            [attr.data-testid]="'exception-remove-' + a.id" [attr.aria-label]="texts.series.removeExceptionLabel(a.reason)"
+                            (click)="removeException(a)">{{ texts.series.removeException }}</button>
+                  }
+                </li>
               }
             </ul>
           }
@@ -157,6 +190,7 @@ type ExceptionField = 'from' | 'until' | 'reason';
         </section>
       }
     </div>
+    <app-confirm-dialog testId="series-dialog" />
   `,
   styleUrl: './event.css',
   styles: `
@@ -172,11 +206,20 @@ type ExceptionField = 'from' | 'until' | 'reason';
     .exception .button {
       justify-self: start;
     }
+    .row {
+      justify-content: space-between;
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
   `,
 })
 export class SeriesPage {
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
+  private readonly confirm = viewChild(ConfirmDialog);
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
   protected readonly date = date;
@@ -195,6 +238,10 @@ export class SeriesPage {
   protected readonly success = signal<string | null>(null);
   protected readonly fieldErrors = signal<Partial<Record<ExceptionField, string>>>({});
   protected readonly newException = signal<Record<ExceptionField, string>>({ from: '', until: '', reason: '' });
+  /** The form «Serie beenden» is open. */
+  protected readonly ending = signal(false);
+  protected readonly today = computed(() => (this.auth.me()?.now ?? new Date().toISOString()).slice(0, 10));
+  protected readonly endFrom = signal('');
 
   protected readonly rule = computed(() => {
     const s = this.series();
@@ -244,31 +291,80 @@ export class SeriesPage {
     domEvent.preventDefault();
     if (this.saving()) return;
     const n = this.newException();
-    const f: Partial<Record<ExceptionField, string>> = {};
-    if (!n.from) f.from = TEXTS.eventForm.required('ein Datum');
-    if (!n.until) f.until = TEXTS.eventForm.required('ein Datum');
-    else if (n.from && n.until < n.from) f.until = TEXTS.series.untilBeforeFrom;
-    if (!n.reason.trim()) f.reason = TEXTS.eventForm.reasonRequired;
+    const f = exceptionErrors(n);
     this.fieldErrors.set(f);
     const first = Object.keys(f)[0];
     if (first) {
       document.getElementById(`exception-${first}`)?.focus();
       return;
     }
+    // First what the exception takes away, then the question (TER-07, E-167)
+    const url = `/api/series/${this.seriesId()}/exceptions`;
+    const h: Holidays = { startDate: n.from, endDate: n.until, reason: n.reason.trim() };
+    const p = await this.run(() => firstValueFrom(this.http.post<SeriesPreview>(`${url}/preview`, h)));
+    if (!p) return;
+    this.confirm()?.ask({
+      title: TEXTS.series.addExceptionTitle,
+      text: holidaysText(h, p),
+      confirm: TEXTS.series.addException,
+      action: async () => {
+        const s = await this.run(() => firstValueFrom(this.http.post<SeriesData>(url, h)));
+        if (!s) return;
+        this.series.set(s);
+        this.newException.set({ from: '', until: '', reason: '' });
+        this.success.set(TEXTS.series.exceptionCreated(h.reason));
+      },
+    });
+  }
+
+  /** «Serie beenden»: first what goes, then the question, as on the series card (TER-20, E-169). */
+  protected async askEnd(domEvent: Event): Promise<void> {
+    domEvent.preventDefault();
+    const from = this.endFrom() || this.today();
+    const url = `/api/series/${this.seriesId()}/end`;
+    const p = await this.run(() => firstValueFrom(this.http.post<SeriesPreview>(`${url}/preview`, { from })));
+    if (!p) return;
+    this.confirm()?.ask({
+      title: TEXTS.seriesCard.endTitle,
+      text: TEXTS.seriesCard.endText(date(from), p.removed, p.cancelled),
+      confirm: TEXTS.seriesCard.endConfirm,
+      destructive: true,
+      action: async () => {
+        const s = await this.run(() => firstValueFrom(this.http.post<SeriesData>(url, { from })));
+        if (!s) return;
+        this.series.set(s);
+        this.ending.set(false);
+        this.success.set(TEXTS.seriesCard.endDone);
+      },
+    });
+  }
+
+  /** An admin removes an exception entered by mistake; the free days get their events again (RR-08, E-167). */
+  protected removeException(a: SeriesException): void {
+    this.confirm()?.ask({
+      title: TEXTS.series.removeExceptionTitle,
+      text: TEXTS.series.removeExceptionText(this.exceptionText(a)),
+      confirm: TEXTS.series.removeException,
+      destructive: true,
+      action: async () => {
+        const s = await this.run(() =>
+          firstValueFrom(this.http.delete<SeriesData>(`/api/series/${this.seriesId()}/exceptions/${a.id}`)),
+        );
+        if (!s) return;
+        this.series.set(s);
+        this.success.set(TEXTS.series.exceptionRemoved(a.reason));
+      },
+    });
+  }
+
+  /** Runs a request with the busy state; field errors go to the form, others above it. `null` if it failed. */
+  private async run<T>(request: () => Promise<T>): Promise<T | null> {
+    if (this.saving()) return null;
     this.saving.set(true);
     this.error.set(null);
     this.success.set(null);
     try {
-      const s = await firstValueFrom(
-        this.http.post<SeriesData>(`/api/series/${this.seriesId()}/exceptions`, {
-          startDate: n.from,
-          endDate: n.until,
-          reason: n.reason.trim(),
-        }),
-      );
-      this.series.set(s);
-      this.newException.set({ from: '', until: '', reason: '' });
-      this.success.set(TEXTS.series.exceptionCreated(n.reason.trim()));
+      return await request();
     } catch (e) {
       const fields = fieldErrorsOf(e, { startDate: 'from', endDate: 'until' });
       if (Object.keys(fields).length > 0) {
@@ -276,6 +372,7 @@ export class SeriesPage {
       } else {
         this.error.set(errorText(e));
       }
+      return null;
     } finally {
       this.saving.set(false);
     }

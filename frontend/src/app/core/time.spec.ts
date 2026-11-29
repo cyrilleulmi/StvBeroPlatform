@@ -1,13 +1,16 @@
 import {
   clockTime,
+  clockTimeOnDay,
   dayKey,
   dayLabel,
   eventDate,
   inputParts,
+  lastDayKey,
   month,
   monthKey,
   monthName,
   parts,
+  periodText,
   weekday,
   yearOf,
   zurich,
@@ -195,6 +198,35 @@ describe('time (Europe/Zurich)', () => {
   });
 });
 
+describe('lastDayKey, periodText (E-158)', () => {
+  it('keeps an event of one day on its day', () => {
+    expect(lastDayKey('2026-11-17T17:30:00Z', '2026-11-17T19:00:00Z')).toBe('2026-11-17');
+    expect(periodText('2026-11-17T17:30:00Z', '2026-11-17T19:00:00Z')).toBe('18:30–20:00');
+  });
+
+  it('does not let an event that ends at midnight touch the next day', () => {
+    // 22:00 to 00:00 in Zurich (UTC+1)
+    expect(lastDayKey('2026-11-27T21:00:00Z', '2026-11-27T23:00:00Z')).toBe('2026-11-27');
+    expect(periodText('2026-11-27T21:00:00Z', '2026-11-27T23:00:00Z')).toBe('22:00–00:00');
+  });
+
+  it('names the days of an event over midnight or a weekend', () => {
+    expect(lastDayKey('2026-11-27T17:00:00Z', '2026-11-29T13:00:00Z')).toBe('2026-11-29');
+    expect(periodText('2026-11-27T17:00:00Z', '2026-11-29T13:00:00Z')).toBe('Fr 18:00 – So 14:00');
+    expect(periodText('2026-11-27T21:00:00Z', '2026-11-28T01:30:00Z')).toBe('Fr 22:00 – Sa 02:30');
+  });
+
+  it('names the dates when the end is a week or more later', () => {
+    expect(periodText('2026-11-27T17:00:00Z', '2026-12-05T13:00:00Z')).toBe(
+      'Fr 27.11. 18:00 – Sa 05.12. 14:00',
+    );
+  });
+
+  it('never goes before the day of the start', () => {
+    expect(lastDayKey('2026-11-17T17:30:00Z', '2026-11-17T17:30:00Z')).toBe('2026-11-17');
+  });
+});
+
 describe('normalizeTime (E-125)', () => {
   it('reads what people type as a time of day in 24 hours', () => {
     expect(normalizeTime('17:30')).toBe('17:30');
@@ -212,5 +244,14 @@ describe('normalizeTime (E-125)', () => {
     expect(normalizeTime('18:60')).toBeNull();
     expect(normalizeTime('6pm')).toBeNull();
     expect(normalizeTime('12345')).toBeNull();
+  });
+});
+
+describe('clockTimeOnDay (TML-06)', () => {
+  it('names the day only when it is another one', () => {
+    expect(clockTimeOnDay('2026-11-22T18:00:00+01:00', '2026-11-22T10:00:00+01:00')).toBe('18:00');
+    expect(clockTimeOnDay('2026-11-23T00:30:00+01:00', '2026-11-22T20:00:00+01:00')).toBe(
+      'Mo 00:30',
+    );
   });
 });

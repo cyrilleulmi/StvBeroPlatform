@@ -26,6 +26,10 @@ describe('error-text', () => {
       expect(errorText(http(500, 'plain text body'))).toBe(TEXTS.common.loadError);
     });
 
+    it('says that there is no connection when no answer came (status 0, E-172)', () => {
+      expect(errorText(http(0))).toBe(TEXTS.common.offline);
+    });
+
     it('falls back to the generic text for errors that are not HTTP errors', () => {
       expect(errorText(new Error('boom'))).toBe(TEXTS.common.loadError);
       expect(errorText(undefined)).toBe(TEXTS.common.loadError);

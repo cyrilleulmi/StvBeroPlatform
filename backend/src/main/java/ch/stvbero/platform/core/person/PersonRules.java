@@ -42,6 +42,30 @@ public final class PersonRules {
         return wasAdmin;
     }
 
+    /** The year of birth lies at most in the current year (PTF-15): 400 on the field otherwise. */
+    public static void checkBirthYear(Integer birthYear, int currentYear) {
+        if (birthYear != null && birthYear > currentYear) {
+            throw DomainError.invalidField("birthYear",
+                    "Der Jahrgang kann nicht nach " + currentYear + " liegen.");
+        }
+    }
+
+    /**
+     * Whether an existing person looks like the new one (PTF-01): the same first and last name, or the same e-mail
+     * address, ignoring case and surrounding spaces. The e-mail is not unique: a family may share one (E-134).
+     */
+    public static boolean looksLikeTheSame(String firstName, String lastName, String email,
+                                           String otherFirstName, String otherLastName, String otherEmail) {
+        boolean sameName = same(firstName, otherFirstName) && same(lastName, otherLastName);
+        return sameName || same(email, otherEmail);
+    }
+
+    private static boolean same(String a, String b) {
+        String x = clean(a);
+        String y = clean(b);
+        return x != null && x.equalsIgnoreCase(y);
+    }
+
     /** Strips surrounding whitespace; an empty text (e.g. an empty email) becomes {@code null}. */
     public static String clean(String text) {
         if (text == null) {

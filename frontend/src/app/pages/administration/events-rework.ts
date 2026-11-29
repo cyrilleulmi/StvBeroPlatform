@@ -8,6 +8,7 @@ import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
 import { Icon } from '../../core/icon';
 import { TEXTS } from '../../core/texts';
+import { isOver } from '../../attendance/event-markers';
 import { EventVariantsSection } from '../../attendance/event-variants';
 import { MatchDaySettingsForm } from '../../attendance/match-day-settings-form';
 import { SuConnectionSection } from '../../swissunihockey/su-connection';
@@ -210,8 +211,12 @@ export class EventsRework {
     return (all.find((t) => t.myTeamRole === 'COACH') ?? all[0])?.id ?? null;
   });
   protected readonly season = computed(() => this.seasons().find((s) => s.current) ?? null);
-  /** Single events: the next ones that belong to no series. */
-  protected readonly single = computed(() => this.events().filter((e) => !e.seriesId).slice(0, 8));
+  /** Single events: the next ones that belong to no series. An event that is over is no longer edited (E-188). */
+  protected readonly single = computed(() =>
+    this.events()
+      .filter((e) => !e.seriesId && !isOver(e, this.auth.me()?.now))
+      .slice(0, 8),
+  );
   private readonly year = computed(() => yearOf(this.auth.me()?.now));
 
   constructor() {

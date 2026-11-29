@@ -149,6 +149,27 @@ class EventsTest {
         listEvents(login("alex"), "").body("$", empty());
     }
 
+    @Test
+    void e188AnEventStaysUpcomingUntilTheEndOfItsDay() {
+        String anna = login("anna");
+        // Tue 17.11. 21:00: the practice of 18:30 is over, but the day is not
+        setClock("2026-11-17T21:00:00+01:00");
+        assertThat(eventIds(anna, "").get(0), equalTo(T01));
+        assertThat(eventIds(anna, "?view=past"), not(hasItem(T01)));
+        // Tue 23:59: still there
+        setClock("2026-11-17T23:59:00+01:00");
+        assertThat(eventIds(anna, "").get(0), equalTo(T01));
+        // Wed 00:00: past, the newest of the past events
+        setClock("2026-11-18T00:00:00+01:00");
+        assertThat(eventIds(anna, ""), not(hasItem(T01)));
+        assertThat(eventIds(anna, "?view=past").get(0), equalTo(T01));
+    }
+
+    private static void setClock(String now) {
+        given().contentType(ContentType.JSON).body("{\"now\":\"" + now + "\"}").put("/api/test/clock").then()
+                .statusCode(204);
+    }
+
     /** Test finding F-03: the series showed only the own teams (TER-11). */
     @Test
     void ter11SeriesNamesAllTeamsIncludingOthers() {
@@ -377,7 +398,7 @@ class EventsTest {
                 "2026-11-27T19:00:00+01:00", "2026-12-04T19:00:00+01:00", "2026-12-11T19:00:00+01:00",
                 "2026-12-18T19:00:00+01:00", "2026-12-25T19:00:00+01:00"));
         given().cookie("stv_session", petra).get("/api/events/" + T02).then().statusCode(200)
-                .body("status", equalTo("CANCELLED")).body("cancellationReason", equalTo("Serie geändert"));
+                .body("status", equalTo("CANCELLED")).body("cancellationReason", equalTo("Serie geändert, neu jeweils am Freitag um 19:00"));
         // Without responses an event is removed: Thu 26.11.
         given().cookie("stv_session", petra).get("/api/events/" + UUID.nameUUIDFromBytes("termin-2-2026-11-26".getBytes()))
                 .then().statusCode(404);

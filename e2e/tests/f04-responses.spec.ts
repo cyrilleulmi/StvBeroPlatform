@@ -267,8 +267,12 @@ test('F-04 K7 S5 ANM-10: Late cancellation after the response deadline', async (
   expect(clock.status()).toBe(204);
   await login(page, 'anna');
   await page.goto(`/termine/${T01}`);
+  // She is «dabei» and the deadline is over: the page says what cancelling now means (E-180)
+  await expect(page.getByTestId('late-cancellation-ahead')).toBeVisible();
   await responseButton(page.getByRole('main'), 'declined').click();
   await page.getByRole('dialog', { name: 'Nicht dabei' }).getByRole('button', { name: 'Überspringen' }).click();
+  // Saved: the hint is gone and the response carries the mark
+  await expect(page.getByTestId('late-cancellation-ahead')).toHaveCount(0);
   await expect(page.getByTestId('my-response')).toContainText('kurzfristig abgemeldet');
   const api = await page.request.get(`/api/events/${T01}`);
   expect((await api.json()).myResponse.lateCancellation).toBe(true);
@@ -424,7 +428,8 @@ test('F-04 K9: Start screen shows the next own event with response buttons', asy
 test('F-04 K9: Without a team the start screen shows no event', async ({ page }) => {
   await login(page, 'alex');
   await page.goto('/');
-  await expect(page.getByTestId('start-empty')).toHaveText('Keine kommenden Termine');
+  // Alex is in no team: the start page says so (N13)
+  await expect(page.getByTestId('start-empty')).toHaveText('Du bist noch in keinem Team.');
   await expect(page.getByTestId('my-response')).toHaveCount(0);
 });
 

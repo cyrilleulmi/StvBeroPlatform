@@ -1,4 +1,4 @@
-import { clockTime } from '../core/time';
+import { clockTime, clockTimeOnDay, dayKey, lastDayKey, parts, weekday } from '../core/time';
 import { preTrainingView, WithPreTraining } from './pre-training-model';
 
 /**
@@ -94,9 +94,15 @@ export function timeBar(event: WithTimes): TimeBar | null {
     segments: [{ kind: 'main', from: 0, to: 100, gap: false }],
     labels: [
       { time: clockTime(event.start), at: 0, edge: 'start', kind: 'time' },
-      { time: clockTime(event.end), at: 100, edge: 'end', kind: 'time' },
+      { time: endLabel(event.start, event.end), at: 100, edge: 'end', kind: 'time' },
     ],
   };
+}
+
+/** The end names its day where it is not the day of the start (E-158): «So 14:00» for a weekend camp. */
+function endLabel(start: string, end: string): string {
+  const time = clockTime(end);
+  return lastDayKey(start, end) === dayKey(start) ? time : `${weekday(parts(end))} ${time}`;
 }
 
 /** From the departure to the return, or over the matches where those are unknown (TER-34). */
@@ -130,7 +136,12 @@ function matchDay(
     labels.push({ time: clockTime(s.start), at: matches[i].from, edge: null, kind: 'match' }),
   );
   if (back !== null)
-    labels.push({ time: clockTime(iso(back)), at: at(back), edge: null, kind: 'return' });
+    labels.push({
+      time: clockTimeOnDay(iso(back), event.start),
+      at: at(back),
+      edge: null,
+      kind: 'return',
+    });
   return {
     kind: 'match-day',
     segments: [
@@ -145,7 +156,8 @@ function matchDay(
       number: i + 1,
     })),
     departure: departure === null ? null : clockTime(iso(departure)),
-    approximateReturn: back === null ? null : clockTime(iso(back)),
+    // A return after midnight names its day (TML-06)
+    approximateReturn: back === null ? null : clockTimeOnDay(iso(back), event.start),
   };
 }
 

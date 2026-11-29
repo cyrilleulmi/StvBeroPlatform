@@ -183,6 +183,12 @@ class ICalendarWriterTest {
         assertEquals("Vortraining 20:00: Joggen · Training 20:20–21:50", CalendarRules.preTrainingLine(with));
         assertTrue(CalendarRules.description(with, APP).startsWith("Vortraining 20:00: Joggen · Training 20:20–21:50\n"));
         assertFalse(CalendarRules.description(plain, APP).contains("Vortraining"));
+        // Cancelled: the cancellation comes first, before the pre-training (CAL-03)
+        CalendarEntry cancelled = new CalendarEntry(plain.id(), plain.type(), plain.title(), plain.start(), plain.end(),
+                true, "Halle besetzt", plain.teams(), null, null, null, null, null, null, null, null, List.of(),
+                ResponseStatus.PENDING, null, with.preTraining());
+        assertTrue(CalendarRules.description(cancelled, APP).startsWith(
+                "Abgesagt: Halle besetzt\nVortraining 20:00: Joggen · Training 20:20–21:50\n"));
         String feed = ICalendarWriter.write("STV Bero", zurich(2026, 11, 15, 12, 0), APP, List.of(with));
         assertTrue(feed.contains("DTSTART;TZID=Europe/Zurich:20261119T200000"));
         assertTrue(feed.contains("DTEND;TZID=Europe/Zurich:20261119T215000"));

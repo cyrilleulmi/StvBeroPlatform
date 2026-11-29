@@ -98,8 +98,13 @@ public class SuLinks {
         SuLink link = SuLink.<SuLink>findByIdOptional(linkId).filter(l -> l.team.id.equals(team.id))
                 .orElseThrow(() -> DomainError.notFound("Diese Verknüpfung gibt es nicht."));
         UUID season = link.season.id;
+        // The league page shows the first link: its league data goes with it and is loaded again (SUH-11, F-17)
+        boolean primary = SuLink.primary(team.id, season).map(first -> first.id.equals(link.id)).orElse(false);
         link.delete();
         em.flush();
+        if (primary) {
+            ch.stvbero.platform.swissunihockey.league.LeagueSnapshot.deleteById(team.id);
+        }
         if (SuLink.count("team.id = ?1 and season.id = ?2", team.id, season) == 0) {
             em.createNativeQuery("""
                             update match set missing_at_su = true
@@ -109,6 +114,13 @@ public class SuLinks {
                     .setParameter(1, team.id).setParameter(2, season).setParameter(3, clock.now())
                     .executeUpdate();
         }
+    }
+
+    /** The team still has a link in the current season. */
+    @Transactional
+    public boolean linked(UUID teamId) {
+        return Season.current().map(season -> SuLink.count("team.id = ?1 and season.id = ?2", teamId, season.id) > 0)
+                .orElse(false);
     }
 
     /**

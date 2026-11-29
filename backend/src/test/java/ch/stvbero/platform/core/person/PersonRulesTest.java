@@ -52,4 +52,24 @@ class PersonRulesTest {
         assertNull(PersonRules.clean("   "));
         assertEquals("Anna", PersonRules.clean(" Anna "));
     }
+
+    @org.junit.jupiter.api.Test
+    void e134SameNameOrSameEmailLooksLikeTheSame() {
+        org.junit.jupiter.api.Assertions.assertTrue(
+                PersonRules.looksLikeTheSame(" anna ", "MUSTER", null, "Anna", "Muster", "anna@example.ch"));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                PersonRules.looksLikeTheSame("Lena", "Graf", "Anna@Example.ch", "Anna", "Muster", "anna@example.ch"));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                PersonRules.looksLikeTheSame("Anna", "Graf", "", "Anna", "Muster", null));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                PersonRules.looksLikeTheSame("Anna", "Muster", null, "Anna", "Muster-Frei", null));
+    }
+
+    @org.junit.jupiter.api.Test
+    void ptf15YearOfBirthAtMostThisYear() {
+        PersonRules.checkBirthYear(null, 2026);
+        PersonRules.checkBirthYear(2026, 2026);
+        org.junit.jupiter.api.Assertions.assertThrows(ch.stvbero.platform.core.error.DomainError.class,
+                () -> PersonRules.checkBirthYear(2027, 2026));
+    }
 }

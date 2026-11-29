@@ -10,6 +10,7 @@ import ch.stvbero.platform.core.team.TeamMembership;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -96,16 +97,35 @@ public class EventNotifications {
                 p -> new Message(NotificationType.EVENT_CANCELLED, p, event.id, text));
     }
 
+    /** An event as it was before a change: start, name of the place, label, pre-training and members. */
+    record Before(Instant start, String place, String label, PreTrainingRules.Moment preTraining,
+                  Collection<UUID> members) {
+    }
+
     /**
-     * Event rescheduled: all members of the participating teams (BEN-07, TER-12), before and after the change,
-     * so that a removed team learns about it as well. The label uses the previous date.
+     * Event changed (BEN-07, TER-12, E-140). Whoever no longer takes part because her teams were taken out hears
+     * that she is no longer in it. The members after the change hear of a rescheduling (with the new place, if it
+     * changed as well), otherwise of a new place, otherwise of a changed pre-training (TER-31). A changed end, notes
+     * or address alone notify nobody. Labels use the previous date.
      */
-    void rescheduled(CurrentUser user, Event event, String oldLabel, Collection<UUID> previousMembers) {
-        Set<UUID> all = new LinkedHashSet<>(previousMembers);
-        all.addAll(members(event));
-        String text = NotificationRules.rescheduledText(oldLabel, event.start);
-        send(NotificationRules.withoutTrigger(all, user.personId()),
-                p -> new Message(NotificationType.EVENT_RESCHEDULED, p, event.id, text));
+    void updated(CurrentUser user, Event event, Before before) {
+        List<UUID> now = members(event);
+        String removedText = NotificationRules.removedText(before.label());
+        send(NotificationRules.withoutTrigger(NotificationRules.removedByTeams(before.members(), now), user.personId()),
+                p -> new Message(NotificationType.EVENT_CHANGED, p, event.id, removedText));
+        String place = event.location == null ? null : event.location.name;
+        boolean placeChanged = NotificationRules.placeChanged(before.place(), place);
+        Set<UUID> recipients = NotificationRules.withoutTrigger(now, user.personId());
+        if (NotificationRules.rescheduled(before.start(), event.start)) {
+            String text = placeChanged ? NotificationRules.rescheduledText(before.label(), event.start, place)
+                    : NotificationRules.rescheduledText(before.label(), event.start);
+            send(recipients, p -> new Message(NotificationType.EVENT_RESCHEDULED, p, event.id, text));
+        } else if (placeChanged) {
+            String text = NotificationRules.placeChangedText(before.label(), place);
+            send(recipients, p -> new Message(NotificationType.EVENT_CHANGED, p, event.id, text));
+        } else if (PreTrainingRules.changed(before.preTraining(), PreTrainingRules.of(event))) {
+            preTrainingChanged(user, event, before.preTraining(), now);
+        }
     }
 
     /** All members (any team role) of the participating teams in the season of the event, by name. */

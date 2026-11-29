@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -19,6 +20,7 @@ import type {
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
 import { FeedbackService } from '../core/feedback.service';
+import { LoadError } from '../core/load-error';
 import { TEXTS } from '../core/texts';
 import { Grants } from './grants';
 import { MyResponse } from './my-response';
@@ -29,7 +31,9 @@ import { EventLineupsSection } from './event-lineups';
 import { OverviewSection } from './overview';
 import { PinAction, PinnedChip } from './pin';
 import { PreTrainingDisplay } from './pre-training';
-import { yearOf, eventDate, clockTime } from '../core/time';
+import { yearOf, eventDate, clockTime, periodText } from '../core/time';
+import { pinnedNow, teamsLine } from './event-markers';
+import { EventPlace } from './event-place';
 
 /** Sections of a match day if the variant names none; «Anmeldungen» first (VAR-07). */
 const DEFAULT_SECTIONS: EventSection[] = [
@@ -55,6 +59,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
+    LoadError,
     Grants,
     MyResponse,
     MatchDay,
@@ -65,6 +70,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
     PinAction,
     PinnedChip,
     PreTrainingDisplay,
+    EventPlace,
   ],
   template: `
     <div class="header">
@@ -74,14 +80,14 @@ const DEFAULT_SECTIONS: EventSection[] = [
         <p class="secondary-text">
           <span class="when">{{ date(t.start) }} · {{ period() }}</span> · {{ teams() }}
         </p>
-        @if (t.variant || t.pinned) {
+        @if (t.variant || pinnedNow()) {
           <p class="chips">
             @if (t.variant; as v) {
               <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{
                 v.name
               }}</span>
             }
-            @if (t.pinned) {
+            @if (pinnedNow()) {
               <app-pinned-chip [title]="texts.events.pinnedNote" />
             }
           </p>
@@ -93,6 +99,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
           [period]="period()"
           [tag]="t.variant?.color ?? null"
         />
+        <app-event-place [location]="t.location" />
         <!-- Whoever may edit the event pins it to the start page of its teams (TER-26, TER-27) -->
         @if (t.canEdit) {
           <app-pin-action [event]="t" (changed)="pinned($event)" (failed)="fail($event)" />
@@ -103,7 +110,15 @@ const DEFAULT_SECTIONS: EventSection[] = [
       <p class="message-success" role="status">{{ message }}</p>
     }
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      @if (event() || loading()) {
+        <p class="message-error" role="alert">{{ message }}</p>
+      } @else {
+        <app-load-error
+          [message]="message"
+          [retryable]="message !== texts.events.notFound"
+          (retry)="load(eventId())"
+        />
+      }
     }
     <div class="sections" [attr.aria-busy]="loading() ? 'true' : null">
       @if (loading()) {
@@ -111,8 +126,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
       } @else if (event(); as t) {
         @if (t.status === 'CANCELLED') {
           <div class="message-error status" data-testid="event-status">
+            <!-- That responses are closed says «Meine Antwort» below (B16) -->
             <strong>{{ texts.events.cancelledWithReason(t.cancellationReason ?? '') }}</strong>
-            <span>{{ texts.events.cancelledNotice }}</span>
           </div>
         } @else if (t.rescheduled) {
           <p class="message-notice" data-testid="event-status">
@@ -135,6 +150,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
               [response]="t.myResponse"
               [name]="texts.response.myResponse"
               [reasonRequired]="!!t.variant?.declineReasonRequired"
+              [deadline]="t.responseDeadline"
+              [calledUp]="t.myCallUp === 'CALLED_UP'"
               [locked]="lock()"
               [details]="true"
               [travel]="t.type === 'MATCH_DAY'"
@@ -153,6 +170,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
                   [allTeams]="auth.canManage() || !!t.myGrant"
                   [meId]="auth.me()?.id ?? null"
                   [responsesOpen]="!lock()"
+                  [travel]="t.type === 'MATCH_DAY'"
+                  [reasonRequired]="!!t.variant?.declineReasonRequired"
                   (changed)="reload()"
                 />
               }
@@ -252,6 +271,17 @@ const DEFAULT_SECTIONS: EventSection[] = [
                           : texts.attendanceCheck.record
                       }}</a
                     >
+                  } @else if (s === 'view') {
+                    <!-- Archived season: read-only (PRS-10, SAI-02, E-155) -->
+                    <p data-testid="attendance-recorded" [attr.data-recorded]="true">
+                      {{ texts.attendanceCheck.recorded }}
+                    </p>
+                    <a
+                      class="button button-secondary button-small"
+                      data-testid="attendance-view"
+                      [routerLink]="['/termine', t.id, 'praesenz']"
+                      >{{ texts.attendanceCheck.view }}</a
+                    >
                   } @else {
                     <p class="secondary-text">{{ texts.attendanceCheck.beforeStart }}</p>
                   }
@@ -349,6 +379,8 @@ const DEFAULT_SECTIONS: EventSection[] = [
 })
 export class EventPage {
   private readonly http = inject(HttpClient);
+  /** The browser title names the loaded one (F14). */
+  private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
@@ -369,7 +401,13 @@ export class EventPage {
 
   protected readonly period = computed(() => {
     const t = this.event();
-    return t ? TEXTS.events.period(clockTime(t.start), clockTime(t.end)) : '';
+    return t ? periodText(t.start, t.end) : '';
+  });
+
+  /** «Angeheftet» only while it is true: planned and not over (TER-26, E-160). */
+  protected readonly pinnedNow = computed(() => {
+    const t = this.event();
+    return !!t && pinnedNow(t, this.auth.me()?.now);
   });
 
   /** Sections in the order of the event variant (VAR-07); «Angaben» is always among them. */
@@ -399,12 +437,14 @@ export class EventPage {
 
   /**
    * Section «Präsenz» for coaches and admins (PRS-02): `open` from the start on, `later` with the check on
-   * but before the start, otherwise not shown (check off, cancelled).
+   * but before the start, `view` for what is recorded in an archived season (PRS-10, E-155), otherwise not shown
+   * (check off, cancelled).
    */
-  protected readonly attendanceSection = computed<'open' | 'later' | null>(() => {
+  protected readonly attendanceSection = computed<'open' | 'later' | 'view' | null>(() => {
     const t = this.event();
     if (!t || !this.coachOrAdmin() || !t.attendanceCheck || t.status === 'CANCELLED') return null;
     if (t.canRecordAttendance) return 'open';
+    if (t.attendanceRecorded) return 'view';
     const now = this.auth.me()?.now;
     return now && Date.parse(now) < Date.parse(t.start) ? 'later' : null;
   });
@@ -422,12 +462,7 @@ export class EventPage {
   /** Teams of the event; the ones invited without obligation are named as such (TER-17). */
   protected readonly teams = computed(() => {
     const t = this.event();
-    const optional = t?.optionalTeamIds ?? [];
-    return TEXTS.events.joinTeams(
-      (t?.teams ?? []).map((x) =>
-        optional.includes(x.id) ? TEXTS.participation.optionalTeam(x.name) : x.name,
-      ),
-    );
+    return t ? teamsLine(t) : '';
   });
 
   constructor() {
@@ -465,12 +500,13 @@ export class EventPage {
       this.event.set(event);
       this.overview.set(overview);
       this.version.update((v) => v + 1);
+      this.error.set(null);
     } catch (e) {
       this.error.set(errorText(e));
     }
   }
 
-  private async load(id: string): Promise<void> {
+  protected async load(id: string): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     this.event.set(null);
@@ -482,6 +518,7 @@ export class EventPage {
       ]);
       this.event.set(event);
       this.overview.set(overview);
+      this.pageTitle.setTitle(TEXTS.pageTitles.of(event.title));
     } catch (e) {
       const status = errorStatus(e);
       this.error.set(status === 404 || status === 400 ? TEXTS.events.notFound : errorText(e));

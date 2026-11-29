@@ -71,3 +71,31 @@ export function preTrainingOpen(response: Given): boolean {
 export function choiceInput(choice: ResponseChoice): Pick<ResponseInput, 'status' | 'preTraining'> {
   return choice.preTraining ? { status: choice.status, preTraining: choice.preTraining } : { status: choice.status };
 }
+
+/**
+ * Whether «nicht dabei» after this response notifies the coaches: a late cancellation, i.e. from «dabei» once the
+ * response deadline has passed (BEN-02, ANM-10), or a called-up player of a published call-up (BEN-04, AUF-26).
+ * Then the reason is asked before saving, so that it is in the notification (E-156).
+ */
+export function declineNotifies(
+  previous: ResponseStatus,
+  now: string | undefined,
+  deadline: string | null | undefined,
+  calledUp: boolean,
+): boolean {
+  if (previous === 'DECLINED') return false;
+  if (calledUp) return true;
+  return previous === 'ATTENDING' && !!now && !!deadline && Date.parse(now) >= Date.parse(deadline);
+}
+
+/**
+ * «dabei» after the response deadline: changing now counts as a late cancellation (ANM-10), so the response says it
+ * quietly beforehand (E-180). «now» is the backend's.
+ */
+export function lateCancellationAhead(
+  status: ResponseStatus,
+  now: string | undefined,
+  deadline: string | null | undefined,
+): boolean {
+  return status === 'ATTENDING' && !!now && !!deadline && Date.parse(now) >= Date.parse(deadline);
+}

@@ -10,6 +10,9 @@ const T04 = '40000000-0000-4000-8000-000000000004';
 
 test.beforeEach(async ({ request }) => {
   await reset(request);
+  // A result is entered once the match has started (AUF-15, E-178): both matches of 22.11. have begun
+  const clock = await request.put('/api/test/clock', { data: { now: '2026-11-22T12:00:00+01:00' } });
+  expect(clock.ok()).toBeTruthy();
 });
 
 test('NB-75 K1 AUF-15: Every «Resultat erfassen» button contains the visible text and is unique per match', async ({

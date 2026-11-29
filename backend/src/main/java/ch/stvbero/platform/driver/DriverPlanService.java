@@ -43,7 +43,7 @@ import java.util.UUID;
 public class DriverPlanService {
 
     /** Routes calculated per view of the plan, so that a first view never asks the routing service too often. */
-    static final int ROUTES_PER_VIEW = 12;
+    static final int ROUTES_PER_VIEW = 3;
 
     @Inject
     EntityManager em;
@@ -72,6 +72,9 @@ public class DriverPlanService {
     @Inject
     Notifications notifications;
 
+    @Inject
+    DriverDeclines declines;
+
     record Context(Team team, Season season, List<TeamMembership> members, boolean member,
                            boolean canManage, UUID caller, CurrentUser user) {
     }
@@ -79,19 +82,14 @@ public class DriverPlanService {
     private record Car(UUID id, UUID eventId, UUID driver, int seats) {
     }
 
-    /** The plan. Calculates missing routes first (DRV-05), outside of a transaction. */
+    /**
+     * The plan. Calculates a few missing routes first (DRV-05), outside of a transaction: at most
+     * {@link #ROUTES_PER_VIEW} per view, the rest on later views ({@code routesPending}), so that the page does not
+     * wait for every route and the free geocoder is not asked in a burst (DRV-15).
+     */
     public DriverPlanDto get(CurrentUser user, UUID teamId, UUID seasonId) {
-        Map<UUID, Place[]> toEnsure = QuarkusTransaction.requiringNew().call(() -> {
-            Context c = context(user, teamId, seasonId);
-            Map<UUID, Place[]> map = new LinkedHashMap<>();
-            for (Event event : matchDays(c)) {
-                if (map.size() < ROUTES_PER_VIEW && event.status != EventStatus.CANCELLED
-                        && MatchDayRoutes.missing(event).isEmpty() && matchDayRoutes.current(event).isEmpty()) {
-                    map.put(event.id, matchDayRoutes.places(event));
-                }
-            }
-            return map;
-        });
+        Map<UUID, Place[]> toEnsure = QuarkusTransaction.requiringNew().call(() -> matchDayRoutes.toCalculate(
+                matchDays(context(user, teamId, seasonId)), ROUTES_PER_VIEW, clock.now()));
         toEnsure.forEach((id, places) -> routes.ensure(id, places[0], places[1]));
         return QuarkusTransaction.requiringNew().call(() -> dto(context(user, teamId, seasonId)));
     }
@@ -258,6 +256,7 @@ public class DriverPlanService {
         Integer ofTeam = c.team().in(c.season()).map(ts -> ts.expectedTravellers).orElse(null);
         int memberCount = (int) c.members().stream().map(m -> m.person.id).distinct().count();
         Map<UUID, Integer> attending = attending(ids);
+        Set<UUID> declined = declines.declinedCars(ids);
 
         List<DriverPlanDto.MatchDay> matchDays = new ArrayList<>();
         List<DriverPlanRules.Trip> trips = new ArrayList<>();
@@ -275,10 +274,11 @@ public class DriverPlanService {
             for (Car car : carsPerEvent.getOrDefault(event.id, List.of())) {
                 List<PersonSummary> passengers = passengersPerCar.getOrDefault(car.id(), List.of()).stream()
                         .sorted(PersonSummary.ORDER).toList();
-                int free = Math.max(0, car.seats() - passengers.size());
+                boolean off = declined.contains(car.id());
+                int free = off ? 0 : Math.max(0, car.seats() - passengers.size());
                 freeSeats += free;
                 cars.add(new DriverListDto.CarDto(car.id(), person.apply(car.driver()), car.seats(), free,
-                        passengers, creditKm));
+                        passengers, creditKm, off));
                 boolean counts = IgnoredMatchDays.counts(cancelled, ignored);
                 trips.add(new DriverPlanRules.Trip(car.driver(), !counts, over, distance));
             }
@@ -293,7 +293,8 @@ public class DriverPlanService {
                     DriverRules.minutes(route.map(Routes.Stored::effectiveDurationSeconds).orElse(null)), changeable, cars,
                     freeSeats, DriverDistributionRules.expected(event.expectedTravellers, ofTeam, memberCount),
                     event.expectedTravellers != null,
-                    DriverDistributionRules.places(cars.stream().map(DriverListDto.CarDto::seats).toList()),
+                    DriverDistributionRules.places(cars.stream().filter(car -> !car.declined())
+                            .map(DriverListDto.CarDto::seats).toList()),
                     attending.getOrDefault(event.id, 0), noTrip(event), ignored));
         }
 
@@ -334,11 +335,12 @@ public class DriverPlanService {
                 c.member() && writable, c.canManage() && writable, matchDays, shares, members, drivers, sum,
                 swaps.visible(c.user(), c.team().id, c.season().id), others,
                 history.of(c.team().id, c.season().id, ids),
-                DriverDistributionRules.expected(null, ofTeam, memberCount), Math.max(1, memberCount), ofTeam != null);
+                DriverDistributionRules.expected(null, ofTeam, memberCount), Math.max(1, memberCount), ofTeam != null,
+                (int) events.stream().filter(event -> matchDayRoutes.pending(event, now)).count());
     }
 
     /** The meeting point is the venue: a home match day without a trip (DRV-30). */
-    private static boolean noTrip(Event event) {
+    static boolean noTrip(Event event) {
         return event.location != null && DriverDistributionRules.samePlace(event.meetingPointLocation,
                 event.location.name, event.location.address);
     }
@@ -358,12 +360,20 @@ public class DriverPlanService {
         return counts;
     }
 
-    /** People who responded «nicht dabei», per match day. */
+    /**
+     * People who are not coming, per match day: they responded «nicht dabei», travel on their own (DRV-20), or an
+     * absence covers a day of it (ABS-03 declines only practices; here it keeps her out of proposals, unseen).
+     */
     private Map<UUID, Set<UUID>> declined(Set<UUID> eventIds) {
         Map<UUID, Set<UUID>> result = new HashMap<>();
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(
-                        "select event_id, person_id from response where event_id in (:ids) and status = 'DECLINED'")
+        List<Object[]> rows = em.createNativeQuery("""
+                        select event_id, person_id from response where event_id in (:ids) and status = 'DECLINED'
+                        union select e.id, a.person_id from event e join absence a
+                        on a.first_day <= cast(e.ends_at at time zone 'Europe/Zurich' as date)
+                        and a.last_day >= cast(e.starts_at at time zone 'Europe/Zurich' as date)
+                        where e.id in (:ids)
+                        union select event_id, person_id from individual_travel where event_id in (:ids)""")
                 .setParameter("ids", eventIds).getResultList();
         rows.forEach(row -> result.computeIfAbsent((UUID) row[0], k -> new HashSet<>()).add((UUID) row[1]));
         return result;
@@ -380,7 +390,9 @@ public class DriverPlanService {
         Map<UUID, Event> byId = new LinkedHashMap<>();
         matchDays(c).stream()
                 .filter(e -> e.status != EventStatus.CANCELLED && e.end.isAfter(now)
-                        && MatchDayRoutes.missing(e).isEmpty() && !noTrip(e) && !e.ignoredInDriverPlan)
+                        && MatchDayRoutes.missing(e).isEmpty() && !noTrip(e) && !e.ignoredInDriverPlan
+                        // Every match gone at swiss unihockey: it will hardly take place (SUH-12)
+                        && !ch.stvbero.platform.attendance.event.Match.allMissingAtSu(e.id))
                 .forEach(e -> byId.put(e.id, e));
         return byId;
     }
@@ -411,7 +423,7 @@ public class DriverPlanService {
                 Set<UUID> unavailable = new HashSet<>(declined.getOrDefault(day.eventId(), Set.of()));
                 day.cars().forEach(car -> unavailable.add(car.driver().id()));
                 toFill.add(new DriverDistributionRules.Day(day.eventId(), day.expected(), day.places(),
-                        day.distanceKm() == null ? null : DriverRules.meters(day.distanceKm()), unavailable));
+                        day.distanceKm() == null ? null : (int) Math.round(day.distanceKm() * 1000), unavailable));
             }
             List<DriverPlanDto.ProposedTrip> trips = new ArrayList<>();
             for (DriverDistributionRules.Assignment a : DriverDistributionRules.distribute(toFill, candidates(plan))) {
@@ -446,9 +458,9 @@ public class DriverPlanService {
             }
             Map<UUID, Person> persons = new HashMap<>();
             c.members().forEach(m -> persons.put(m.person.id, m.person));
-            Map<UUID, Set<UUID>> driving = new HashMap<>();
+            Map<UUID, Set<UUID>> taken = byId.isEmpty() ? new HashMap<>() : declined(byId.keySet());
             if (!byId.isEmpty()) {
-                cars(byId.keySet()).forEach(car -> driving.computeIfAbsent(car.eventId(), k -> new HashSet<>())
+                cars(byId.keySet()).forEach(car -> taken.computeIfAbsent(car.eventId(), k -> new HashSet<>())
                         .add(car.driver()));
             }
             Map<UUID, List<Event>> added = new LinkedHashMap<>();
@@ -461,8 +473,8 @@ public class DriverPlanService {
                 if (driver == null || !driver.canDrive) {
                     throw DomainError.conflict("Kann nicht fahren", DriverRules.DISTRIBUTION_OUTDATED, "DRV-30");
                 }
-                if (!driving.computeIfAbsent(event.id, k -> new HashSet<>()).add(driver.id)) {
-                    throw DomainError.conflict("Fährt schon", DriverRules.DISTRIBUTION_OUTDATED, "DRV-30");
+                if (!taken.computeIfAbsent(event.id, k -> new HashSet<>()).add(driver.id)) {
+                    throw DomainError.conflict("Nicht mehr frei", DriverRules.DISTRIBUTION_OUTDATED, "DRV-30");
                 }
                 DriverRules.checkSeats(trip.seats(), 0);
                 drivers.enterCar(event, user.personId(), driver, trip.seats());

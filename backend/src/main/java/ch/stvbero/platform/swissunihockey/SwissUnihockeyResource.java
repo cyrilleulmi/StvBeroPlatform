@@ -95,6 +95,10 @@ public class SwissUnihockeyResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public Response removeLink(@PathParam("teamId") UUID teamId, @PathParam("linkId") UUID linkId) {
         links.remove(auth.person(), teamId, linkId);
+        // The next link, if there is one, shows its league right away (SUH-11). Never fails the request (SUH-09).
+        if (links.linked(teamId)) {
+            job.load(teamId);
+        }
         return Response.noContent().build();
     }
 

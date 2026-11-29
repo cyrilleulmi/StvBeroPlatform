@@ -27,6 +27,28 @@ class DeliveryRulesTest {
         assertFalse(DeliveryRules.emailOn("  ", true));
     }
 
+    /** E-138: only the push services of the list, never another address (no request to an address of choice). */
+    @Test
+    void ben17OnlyTheAllowedPushServices() {
+        java.util.List<String> allowed = java.util.List.of("fcm.googleapis.com", "*.push.services.mozilla.com",
+                "*.notify.windows.com", "*.push.apple.com");
+        assertTrue(DeliveryRules.pushServiceAllowed("https://fcm.googleapis.com/fcm/send/abc:def", allowed));
+        assertTrue(DeliveryRules.pushServiceAllowed("https://updates.push.services.mozilla.com/wpush/v2/x", allowed));
+        assertTrue(DeliveryRules.pushServiceAllowed("https://wns2-am3p.notify.windows.com/w/?token=x", allowed));
+        assertTrue(DeliveryRules.pushServiceAllowed("https://web.push.apple.com/QAbc", allowed));
+        assertTrue(DeliveryRules.pushServiceAllowed("https://FCM.googleapis.com/fcm/send/x", allowed));
+        // Not https, other hosts, look-alikes, the bare domain of a wildcard, user info, garbage
+        assertFalse(DeliveryRules.pushServiceAllowed("http://fcm.googleapis.com/fcm/send/x", allowed));
+        assertFalse(DeliveryRules.pushServiceAllowed("https://169.254.169.254/latest/meta-data", allowed));
+        assertFalse(DeliveryRules.pushServiceAllowed("https://localhost:8080/api/test/reset", allowed));
+        assertFalse(DeliveryRules.pushServiceAllowed("https://fcm.googleapis.com.evil.example/x", allowed));
+        assertFalse(DeliveryRules.pushServiceAllowed("https://evilpush.apple.com/x", allowed));
+        assertFalse(DeliveryRules.pushServiceAllowed("https://push.apple.com/x", allowed));
+        assertFalse(DeliveryRules.pushServiceAllowed("https://x@fcm.googleapis.com/x", allowed));
+        assertFalse(DeliveryRules.pushServiceAllowed("not a url", allowed));
+        assertFalse(DeliveryRules.pushServiceAllowed("https://fcm.googleapis.com/x", java.util.List.of()));
+    }
+
     @Test
     void criterion7RetriesAfter1_5_30And120MinutesThenGivesUp() {
         assertEquals(Optional.of(NOW.plusSeconds(60)), DeliveryRules.nextAttempt(1, NOW));
@@ -67,12 +89,16 @@ class DeliveryRulesTest {
         assertEquals("Verschoben: Training",
                 DeliveryRules.subject(NotificationType.EVENT_RESCHEDULED, "Training", TUE_24_11_1830));
         assertEquals("Abgesagt", DeliveryRules.subject(NotificationType.EVENT_CANCELLED, null, null));
+        // Another place or the own team taken out (E-140)
+        assertEquals("Geändert: Training Di 24.11.",
+                DeliveryRules.subject(NotificationType.EVENT_CHANGED, "Training", TUE_24_11_1830));
     }
 
     @Test
     void ben12PathLeadsToTheEvent() {
-        assertEquals("/termine/" + EVENT, DeliveryRules.path(EVENT));
-        assertEquals("/benachrichtigungen", DeliveryRules.path(null));
+        UUID notification = UUID.fromString("90000000-0000-4000-8000-000000000001");
+        assertEquals("/termine/" + EVENT + "?benachrichtigung=" + notification, DeliveryRules.path(EVENT, notification));
+        assertEquals("/benachrichtigungen", DeliveryRules.path(null, notification));
     }
 
     @Test
@@ -90,7 +116,7 @@ class DeliveryRulesTest {
 
                 --\s
                 STV Bero
-                Du bekommst diese E-Mail, weil E-Mails in deinem Profil eingeschaltet sind. Ausschalten kannst du sie im Profil unter «Benachrichtigungen»: https://app.example.ch/profil
+                Du bekommst diese E-Mail, weil E-Mails in deinem Profil eingeschaltet sind. Ausschalten kannst du sie im Profil unter «Benachrichtigungen»: https://app.example.ch/profil/benachrichtigungen
                 """, email.text());
         String html = email.html();
         assertTrue(html.contains("<html lang=\"de-CH\">"), html);
@@ -99,7 +125,7 @@ class DeliveryRulesTest {
         assertTrue(html.contains("<p style=\"margin:0 0 24px;font-size:17px;line-height:1.5;\">Training Di 24.11. ist abgesagt: Halle besetzt</p>"), html);
         assertTrue(html.contains("<a href=\"https://app.example.ch/termine/" + EVENT + "\""), html);
         assertTrue(html.contains(">Termin ansehen</a>"), html);
-        assertTrue(html.contains("<a href=\"https://app.example.ch/profil\""), html);
+        assertTrue(html.contains("<a href=\"https://app.example.ch/profil/benachrichtigungen\""), html);
         assertTrue(html.contains("Ausschalten kannst du sie im Profil unter «Benachrichtigungen»"), html);
     }
 

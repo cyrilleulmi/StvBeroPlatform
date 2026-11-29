@@ -63,6 +63,11 @@ public class TimelineService implements MatchDayTimes.Source {
             return MatchDayTimes.NONE;
         }
         TimelineRules.Plan plan = plan(event);
+        if (event.meetingPointTimeAuto && autoApplies(event) && plan.suggestedDeparture() != null
+                && !plan.suggestedDeparture().equals(event.meetingPointTime)) {
+            // The automatic departure follows changed matches before anybody opens the match day again (TML-09)
+            plan = plan(event, plan.suggestedDeparture());
+        }
         Instant back = plan.items().stream().filter(item -> item.kind() == TimelineRules.Kind.RETURN)
                 .map(TimelineRules.Item::start).findFirst().orElse(null);
         return new MatchDayTimes(plan.departure(), back);
@@ -167,11 +172,15 @@ public class TimelineService implements MatchDayTimes.Source {
     }
 
     private TimelineRules.Plan plan(Event event) {
+        return plan(event, event.meetingPointTime);
+    }
+
+    private TimelineRules.Plan plan(Event event, Instant meetingTime) {
         List<TimelineRules.MatchSlot> matches = Match.of(event.id).stream().filter(match -> !match.missingAtSu)
                 .map(match -> new TimelineRules.MatchSlot(match.id, match.startTime, match.opponent, match.home))
                 .toList();
         return TimelineRules.plan(matches, Duration.ofMinutes(matchDuration(event)),
-                Duration.ofMinutes(arrivalLead(event)), event.meetingPointTime, drive(event));
+                Duration.ofMinutes(arrivalLead(event)), meetingTime, drive(event));
     }
 
     private static int matchDuration(Event event) {
@@ -193,8 +202,10 @@ public class TimelineService implements MatchDayTimes.Source {
         }
         if (event.meetingPointLocation == null || event.meetingPointLocation.isBlank()) {
             hints.add(TimelineDto.Hint.MEETING_POINT_MISSING);
+        } else if (event.location == null || event.location.name == null) {
+            hints.add(TimelineDto.Hint.VENUE_MISSING);
         } else if (drive == null && event.status != EventStatus.CANCELLED) {
-            hints.add(TimelineDto.Hint.DRIVE_TIME_UNKNOWN);
+            hints.add(TimelineRules.driveHint(route.map(Routes.Stored::status).orElse(null)));
         }
         if (plan.arrivesLate()) {
             hints.add(TimelineDto.Hint.ARRIVES_LATE);

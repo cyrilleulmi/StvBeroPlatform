@@ -13,6 +13,7 @@ import java.util.List;
 import static ch.stvbero.platform.core.auth.AuthTest.login;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
@@ -246,6 +247,34 @@ class MatchDaysTest {
     }
 
     @Test
+    void e151ChangeTouchesOnlyThePlayersNamed() {
+        String petra = login("petra");
+        String marc = login("marc");
+        // Both coaches loaded the same selection (Anna called up, Kim not); each changes one player.
+        changeCallUp(petra, T04, "[\"" + KIM + "\"]", "[]").statusCode(200).body("calledUpCount", equalTo(6));
+        changeCallUp(marc, T04, "[]", "[\"" + ANNA + "\"]").statusCode(200).body("calledUpCount", equalTo(5));
+        JsonPath json = callUp(petra, T04).extract().jsonPath();
+        assertThat(json.getList("groups.entries.flatten().findAll { it.calledUp }.person.id"),
+                allOf(hasItem(KIM), not(hasItem(ANNA))));
+        // Adding twice or removing someone not called up changes nothing
+        changeCallUp(petra, T04, "[\"" + KIM + "\"]", "[\"" + ANNA + "\"]").statusCode(200)
+                .body("calledUpCount", equalTo(5));
+        // Rules as for the whole selection
+        changeCallUp(petra, T04, "[\"" + KIM + "\"]", "[\"" + KIM + "\"]").statusCode(422);
+        changeCallUp(petra, T04, "[\"" + PETRA + "\"]", "[]").statusCode(422).body("rule", equalTo("AUF-28"));
+        changeCallUp(login("anna"), T04, "[]", "[]").statusCode(403);
+        changeCallUp(petra, T01, "[]", "[]").statusCode(409);
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{\"add\":[]}")
+                .post("/api/events/" + T04 + "/call-up/change").then().statusCode(400);
+    }
+
+    private static ValidatableResponse changeCallUp(String session, String id, String add, String remove) {
+        return given().cookie("stv_session", session).contentType(ContentType.JSON)
+                .body("{\"add\":" + add + ",\"remove\":" + remove + "}")
+                .post("/api/events/" + id + "/call-up/change").then();
+    }
+
+    @Test
     void concurrentSaveNeverGives500() {
         String petra = login("petra");
         List<Integer> codes = Concurrently.statusCodes(4,
@@ -317,6 +346,22 @@ class MatchDaysTest {
     }
 
     @Test
+    void auf15NoResultBeforeTheMatchHasStarted() {
+        String petra = login("petra");
+        String withResult = """
+                {"opponent":"UHC Musterdorf","startTime":"2026-11-22T09:30:00+01:00","home":true,"result":"5:3"}""";
+        updateMatch(petra, T04, MATCH_01, withResult).statusCode(409).body("rule", equalTo("AUF-15"))
+                .body("detail", equalTo("Ein Resultat lässt sich erst eintragen, wenn das Spiel begonnen hat."));
+        addMatch(petra, T04, """
+                {"opponent":"UHC Drei","startTime":"2026-11-22T12:30:00+01:00","home":true,"result":"1:1"}""")
+                .statusCode(409).body("rule", equalTo("AUF-15"));
+        // Changing the match without a result still works
+        updateMatch(petra, T04, MATCH_01, withResult.replace(",\"result\":\"5:3\"", "")).statusCode(200);
+        clock("2026-11-22T09:30:00+01:00");
+        updateMatch(petra, T04, MATCH_01, withResult).statusCode(200).body("result", equalTo("5:3"));
+    }
+
+    @Test
     void suh06ImportedMatchesAreProtected() {
         String petra = login("petra");
         updateMatch(petra, T04, MATCH_02, """
@@ -367,6 +412,7 @@ class MatchDaysTest {
                         {"type":"MATCH_DAY","title":"Spieltag","start":"2026-11-22T09:00:00+01:00",
                          "end":"2026-11-22T13:00:00+01:00","teamIds":["%s"]}""".formatted(TEAM_1))
                 .put("/api/events/" + T04).then().statusCode(200);
+        clock("2026-11-22T10:00:00+01:00");
         updateMatch(petra, T04, MATCH_01, """
                 {"opponent":"UHC Musterdorf","startTime":"2026-11-22T09:30:00+01:00","home":true,"result":"2:1"}""")
                 .statusCode(200).body("result", equalTo("2:1"));

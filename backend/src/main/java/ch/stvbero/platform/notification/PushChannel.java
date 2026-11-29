@@ -34,7 +34,7 @@ public class PushChannel implements Channel {
             return;
         }
         String subject = settings.subject(message);
-        String path = DeliveryRules.path(message.eventId());
+        String path = DeliveryRules.path(message.eventId(), notificationId);
         for (PushSubscription device : devices) {
             Delivery delivery = Delivery.pending(notificationId, NotificationChannel.PUSH, device.endpoint, subject,
                     message.text(), path, instant);

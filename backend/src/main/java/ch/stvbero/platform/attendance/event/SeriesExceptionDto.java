@@ -9,5 +9,7 @@ import java.time.LocalDate;
 
 /** Period that is excluded from a series, e.g. holidays (TER-07). */
 @Schema(name = "SeriesException")
-public record SeriesExceptionDto(@NotNull LocalDate startDate, @NotNull LocalDate endDate, @NotBlank @Size(max = 200) String reason) {
+public record SeriesExceptionDto(
+        @Schema(description = "Set by the app; ignored in a request (E-167)") java.util.UUID id,
+        @NotNull LocalDate startDate, @NotNull LocalDate endDate, @NotBlank @Size(max = 200) String reason) {
 }

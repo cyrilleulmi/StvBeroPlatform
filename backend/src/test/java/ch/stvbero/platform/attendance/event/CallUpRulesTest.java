@@ -52,6 +52,19 @@ class CallUpRulesTest {
     }
 
     @Test
+    void e151AChangeNamesAPlayerOnlyOnce() {
+        assertDoesNotThrow(() -> CallUpRules.checkChange(List.of(ANNA), List.of(KIM)));
+        assertDoesNotThrow(() -> CallUpRules.checkChange(List.of(), List.of()));
+        DomainError error = assertThrows(DomainError.class,
+                () -> CallUpRules.checkChange(List.of(ANNA, KIM), List.of(KIM)));
+        assertEquals(422, error.status());
+        assertEquals("add", error.toProblem().fields().get(0).field());
+        DomainError outsider = assertThrows(DomainError.class,
+                () -> CallUpRules.checkCanBeCalledUp("add", List.of(PETRA), Set.of(ANNA)));
+        assertEquals("add", outsider.toProblem().fields().get(0).field());
+    }
+
+    @Test
     void auf23StatusAndPublish() {
         assertEquals(CallUpStatus.NONE, CallUpRules.status(false, 0));
         assertEquals(CallUpStatus.DRAFT, CallUpRules.status(false, 3));
@@ -93,6 +106,19 @@ class CallUpRulesTest {
                 () -> MatchRules.checkOnMatchDay(Instant.parse("2026-11-22T23:30:00Z"), MATCH_DAY)); // 00:30 on 23.11.
         assertEquals(400, error.status());
         assertEquals("startTime", error.toProblem().fields().get(0).field());
+    }
+
+    @Test
+    void auf15ResultOnlyOnceTheMatchHasStarted() {
+        Instant before = MATCH_DAY.minusSeconds(60);
+        DomainError error = assertThrows(DomainError.class, () -> MatchRules.checkResult(null, "5:3", MATCH_DAY, before));
+        assertEquals(409, error.status());
+        assertEquals("AUF-15", error.rule());
+        assertThrows(DomainError.class, () -> MatchRules.checkResult("5:3", "5:4", MATCH_DAY, before));
+        // From the start on, keeping the stored result, and removing it always work
+        assertDoesNotThrow(() -> MatchRules.checkResult(null, "5:3", MATCH_DAY, MATCH_DAY));
+        assertDoesNotThrow(() -> MatchRules.checkResult("5:3", "5:3", MATCH_DAY, before));
+        assertDoesNotThrow(() -> MatchRules.checkResult("5:3", null, MATCH_DAY, before));
     }
 
     @Test

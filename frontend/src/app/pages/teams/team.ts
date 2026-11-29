@@ -9,12 +9,15 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { PersonSummary, Season, TeamDetail, WarningMinimums } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
 import { errorStatus, errorText, fieldErrorsOf } from '../../core/error-text';
 import { teamRoleText, name } from '../../core/format';
+import { LoadError } from '../../core/load-error';
+import { SavedFlash, SavedLabel } from '../../core/saved-label';
 import { TEXTS } from '../../core/texts';
 
 /**
@@ -24,7 +27,7 @@ import { TEXTS } from '../../core/texts';
 @Component({
   selector: 'app-team',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, LoadError, SavedLabel],
   template: `
     <div class="header">
       <a class="back" routerLink="/teams">{{ texts.teams.allTeams }}</a>
@@ -41,7 +44,11 @@ import { TEXTS } from '../../core/texts';
       }
     }
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      <app-load-error
+        [message]="message"
+        [retryable]="message !== texts.teams.notFound"
+        (retry)="load(teamId(), season())"
+      />
     }
     <div class="sections" [attr.aria-busy]="loading() ? 'true' : null">
       @if (loading()) {
@@ -189,7 +196,7 @@ import { TEXTS } from '../../core/texts';
                   [disabled]="savingMinimums()"
                   [attr.aria-busy]="savingMinimums() ? 'true' : null"
                 >
-                  {{ w.saveMinimums }}
+                  <app-saved-label [label]="w.saveMinimums" [saved]="minimumsSaved.shown()" />
                 </button>
               </div>
             </form>
@@ -225,6 +232,12 @@ import { TEXTS } from '../../core/texts';
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px;
     }
+    /* On a line of its own below «Liga ansehen» or the admin link, not touching it (B16) */
+    .su-page-link {
+      display: block;
+      width: fit-content;
+      margin-top: 12px;
+    }
     .group-title {
       margin: 12px 0 0;
       font-size: 13px;
@@ -235,6 +248,8 @@ import { TEXTS } from '../../core/texts';
 })
 export class Team {
   private readonly http = inject(HttpClient);
+  /** The browser title names the loaded one (F14). */
+  private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
   protected readonly name = name;
@@ -264,6 +279,8 @@ export class Team {
   protected readonly savingMinimums = signal(false);
   protected readonly minimumsMessage = signal<string | null>(null);
   protected readonly minimumsError = signal<string | null>(null);
+  /** The button reads «Gespeichert» for a moment (E-175). */
+  protected readonly minimumsSaved = new SavedFlash();
 
   /** Only coaches and admins get the minimums from the API; changed in the current season only (F-16). */
   protected readonly minimums = computed(() =>
@@ -341,6 +358,7 @@ export class Team {
       this.team.update((x) => (x ? { ...x, warningMinimums: saved } : x));
       this.minimumInput.set({});
       this.minimumsMessage.set(TEXTS.warnings.minimumsSaved);
+      this.minimumsSaved.show();
     } catch (e) {
       const fields = fieldErrorsOf(e);
       if (Object.keys(fields).length > 0) {
@@ -361,7 +379,7 @@ export class Team {
     });
   }
 
-  private async load(teamId: string, seasonId: string | undefined): Promise<void> {
+  protected async load(teamId: string, seasonId: string | undefined): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     this.team.set(null);
@@ -375,9 +393,11 @@ export class Team {
     }
     try {
       const params: Record<string, string> = seasonId ? { season: seasonId } : {};
-      this.team.set(
-        await firstValueFrom(this.http.get<TeamDetail>(`/api/teams/${teamId}`, { params })),
+      const team = await firstValueFrom(
+        this.http.get<TeamDetail>(`/api/teams/${teamId}`, { params }),
       );
+      this.team.set(team);
+      this.pageTitle.setTitle(TEXTS.pageTitles.of(team.name));
       if (seasonId) {
         const seasons = await firstValueFrom(this.http.get<Season[]>('/api/seasons'));
         this.seasonData.set(seasons.find((s) => s.id === seasonId) ?? null);

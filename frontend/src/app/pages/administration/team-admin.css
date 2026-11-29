@@ -29,6 +29,7 @@
 
 /* Each area as wide as its word plus an equal share of the rest: «Einstellungen» stays on one line at 375px. */
 .areas a {
+  position: relative;
   flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
@@ -40,6 +41,13 @@
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
+}
+
+/* The hit area reaches over the padding of the bar: 46px high without changing the look (NF-04). */
+.areas a::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
 }
 
 .areas a[aria-current='page'] {

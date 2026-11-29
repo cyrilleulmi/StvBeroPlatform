@@ -21,6 +21,16 @@ public final class IgnoredMatchDays {
         }
     }
 
+    /**
+     * On the match day page (DRV-35, E-144): a member enters no car on a match day that is left out; coaches and
+     * admins still may, its trips just do not count.
+     */
+    public static void checkIncluded(Event event, boolean canManage) {
+        if (!canManage) {
+            checkIncluded(event);
+        }
+    }
+
     /** A trip of the match day counts in the season plan: not cancelled (DRV-10) and not left out. */
     public static boolean counts(boolean cancelled, boolean ignored) {
         return !cancelled && !ignored;

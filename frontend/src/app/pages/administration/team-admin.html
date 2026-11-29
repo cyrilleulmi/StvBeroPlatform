@@ -127,6 +127,7 @@
             (teamRoleChange)="changeTeamRole($event.member, $event.teamRole)"
             (remove)="remove($event)"
           />
+          <app-confirm-dialog testId="member-remove-dialog" />
         }
         @case ('events') {
           <div class="card links">
@@ -160,7 +161,7 @@
           }
         }
         @case ('settings') {
-          <form class="card form" (submit)="rename($event)" novalidate aria-label="Team umbenennen">
+          <form class="card form" (submit)="rename($event)" novalidate [attr.aria-label]="texts.teamAdmin.renameForm">
             <div class="field">
               <label for="team-name">{{ texts.teamAdmin.teamnameField }}</label>
               <input

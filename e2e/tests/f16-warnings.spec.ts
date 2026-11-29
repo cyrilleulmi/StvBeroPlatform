@@ -39,7 +39,7 @@ test('F-16 criteria 1, 7, 9: event 02 warns that no goalie, too few field player
   await expect(section.getByRole('listitem')).toHaveText([
     'Kein Goalie angemeldet',
     'Nur 1 Feldspielerin angemeldet',
-    'Linie 1 nur zu 1',
+    'In Linie 1 nur 1 angemeldet',
   ]);
   // Criterion 7: not only a colour; type as attribute, and announced as a live region
   await expect(warnings(page, 'event-warnings')).toHaveCount(3);
@@ -57,12 +57,12 @@ test('F-16 criterion 1: an event of two teams warns per team with the team name'
   await page.goto(`/termine/${T01}`);
   await expect(warnings(page, 'event-warnings')).toHaveText([
     'Team 1: Nur 4 Feldspielerinnen angemeldet',
-    'Team 1: Linie 1 nur zu 2',
-    'Team 1: Linie 2 nur zu 1',
+    'Team 1: In Linie 1 nur 2 angemeldet',
+    'Team 1: In Linie 2 nur 1 angemeldet',
     'Team 2: Kein Goalie angemeldet',
     'Team 2: Nur 3 Feldspielerinnen angemeldet',
-    'Team 2: Linie 1 nur zu 2',
-    'Team 2: Linie 2 nur zu 1',
+    'Team 2: In Linie 1 nur 2 angemeldet',
+    'Team 2: In Linie 2 nur 1 angemeldet',
   ]);
 });
 
@@ -74,7 +74,7 @@ test('F-16 criterion 1: the goalie warning disappears once the goalie responds �
   const dialog = page.getByRole('dialog', { name: 'Antwort für Jana Wyss eintragen' });
   await dialog.getByRole('radio', { name: 'dabei', exact: true }).check();
   await dialog.getByRole('button', { name: 'Speichern' }).click();
-  await expect(warnings(page, 'event-warnings')).toHaveText(['Nur 1 Feldspielerin angemeldet', 'Linie 1 nur zu 1']);
+  await expect(warnings(page, 'event-warnings')).toHaveText(['Nur 1 Feldspielerin angemeldet', 'In Linie 1 nur 1 angemeldet']);
 });
 
 test('F-16 criterion 2: the call-up warns from the selection and updates while selecting', async ({ page }) => {
@@ -82,17 +82,17 @@ test('F-16 criterion 2: the call-up warns from the selection and updates while s
   await page.goto(`/termine/${T04}/aufgebot`);
   const list = warnings(page, 'call-up-warnings');
   // Draft: Anna, Lea, Mia, Sara, Jana
-  await expect(list).toHaveText(['Nur 4 Feldspielerinnen aufgeboten', 'Linie 2 nur zu 1']);
+  await expect(list).toHaveText(['Nur 4 Feldspielerinnen aufgeboten', 'In Linie 2 nur 1 aufgeboten']);
   await expect(page.getByTestId('call-up-warnings')).toHaveAttribute('aria-live', 'polite');
 
   await page.getByTestId(`call-up-person-${JANA}`).getByRole('checkbox', { name: 'Jana Wyss' }).uncheck();
   await expect(page.getByRole('status')).toHaveText('Jana Wyss ist nicht mehr aufgeboten.');
-  await expect(list).toHaveText(['Kein Goalie aufgeboten', 'Nur 4 Feldspielerinnen aufgeboten', 'Linie 2 nur zu 1']);
+  await expect(list).toHaveText(['Kein Goalie aufgeboten', 'Nur 4 Feldspielerinnen aufgeboten', 'In Linie 2 nur 1 aufgeboten']);
 
   // Nina has not responded: selected anyway, Linie 2 now has two
   await page.getByTestId(`call-up-person-${NINA}`).getByRole('checkbox', { name: 'Nina Roth' }).check();
   await expect(page.getByRole('status')).toHaveText('Nina Roth ist aufgeboten.');
-  await expect(list).toHaveText(['Kein Goalie aufgeboten', 'Nur 5 Feldspielerinnen aufgeboten', 'Linie 2 nur zu 2']);
+  await expect(list).toHaveText(['Kein Goalie aufgeboten', 'Nur 5 Feldspielerinnen aufgeboten', 'In Linie 2 nur 2 aufgeboten']);
   await checkAccessibility(page);
 });
 
@@ -103,7 +103,7 @@ test('F-16 criterion 3: publishing with warnings is allowed and the dialog repea
   const dialog = page.getByRole('dialog', { name: 'Aufgebot veröffentlichen?' });
   await expect(dialog.getByRole('region', { name: 'Achtung:' }).getByRole('listitem')).toHaveText([
     'Nur 4 Feldspielerinnen aufgeboten',
-    'Linie 2 nur zu 1',
+    'In Linie 2 nur 1 aufgeboten',
   ]);
   await checkAccessibility(page);
   await dialog.getByRole('button', { name: 'Veröffentlichen' }).click();
@@ -138,7 +138,7 @@ test('F-16 criterion 4: coaches change the minimums on the team page', async ({ 
   await expect(section.getByLabel('Pro Linie mindestens')).toHaveValue('2');
 
   await page.goto(`/termine/${T02}`);
-  await expect(warnings(page, 'event-warnings')).toHaveText(['Linie 1 nur zu 1']);
+  await expect(warnings(page, 'event-warnings')).toHaveText(['In Linie 1 nur 1 angemeldet']);
 });
 
 test('F-16 criteria 4, 6: players see neither warnings nor the minimums', async ({ page }) => {
@@ -171,6 +171,11 @@ test('F-16 criterion 5: no warnings for cancelled, other and past events', async
   await page.goto(`/termine/${T02}`);
   await expect(page.getByTestId('overview')).toBeVisible();
   await expect(warnings(page, 'event-warnings')).toHaveCount(0);
+  // Over, but still among the upcoming events until the end of the day (E-188)
+  await page.goto('/termine');
+  await expect(page.getByTestId(`event-card-${T02}`)).toBeVisible();
+  await expect(page.getByTestId(`event-card-${T02}`).getByTestId('event-warnings')).toHaveCount(0);
+  await setClock(request, '2026-11-20T06:00:00+01:00');
   await page.goto('/termine?ansicht=vergangen');
   await expect(page.getByTestId(`event-card-${T02}`)).toBeVisible();
   await expect(page.getByTestId(`event-card-${T02}`).getByTestId('event-warnings')).toHaveCount(0);

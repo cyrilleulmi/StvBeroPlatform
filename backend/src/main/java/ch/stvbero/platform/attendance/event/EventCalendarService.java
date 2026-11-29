@@ -12,6 +12,7 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -23,8 +24,8 @@ import java.util.UUID;
 
 /**
  * Calendar view (KAL): events of the chosen teams in a period, past and upcoming together, plus the own
- * absences. Players see their own teams together, coaches start with the teams they coach and, like admins, may
- * show every team (RR-03, E-69).
+ * absences. Everyone starts with all own teams together (E-157); coaches and admins may show every team (RR-03,
+ * E-69).
  */
 @ApplicationScoped
 public class EventCalendarService {
@@ -45,6 +46,10 @@ public class EventCalendarService {
     @Inject
     AbsenceService absences;
 
+    /** Switch of E-157: {@code true} brings back the start of a coach with only the teams she coaches. */
+    @ConfigProperty(name = "stv.calendar.coach-starts-with-coached-teams", defaultValue = "false")
+    boolean coachStartsWithCoachedTeams;
+
     public CalendarViewDto view(CurrentUser user, LocalDate from, LocalDate to, List<UUID> chosen, boolean all) {
         CalendarRules.checkPeriod(from, to);
         Season season = Season.currentOrFail();
@@ -59,7 +64,8 @@ public class EventCalendarService {
         Map<UUID, TeamRole> ownByName = new LinkedHashMap<>();
         names.keySet().stream().filter(own::containsKey).forEach(id -> ownByName.put(id, own.get(id)));
 
-        List<UUID> defaults = CalendarRules.defaults(ownByName, user.coach(), names.keySet());
+        List<UUID> defaults = CalendarRules.defaults(ownByName, coachStartsWithCoachedTeams && user.coach(),
+                names.keySet());
         Set<UUID> selection = CalendarRules.selection(chosen, all, user.allTeams(), own.keySet(), names.keySet(),
                 defaults);
         List<CalendarViewDto.Team> teams = names.entrySet().stream()

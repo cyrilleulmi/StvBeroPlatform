@@ -24,8 +24,19 @@ public final class MatchRules {
     public static final String ONLY_MATCH_DAY = "Nur ein Spieltag hat Spiele.";
     public static final String IMPORTED_RESCHEDULE = "Der Spieltag hat Spiele von swiss unihockey. Er lässt sich nur am selben Tag verschieben; das Datum kommt von swiss unihockey.";
     public static final String CANCELLED = "Der Spieltag ist abgesagt. Spiele lassen sich nicht mehr ändern.";
+    public static final String NOT_STARTED = "Ein Resultat lässt sich erst eintragen, wenn das Spiel begonnen hat.";
 
     private MatchRules() {
+    }
+
+    /**
+     * A result is entered once the match has started (AUF-15, E-178): a new or changed result of a match that starts
+     * later is refused (409). Removing a result and keeping the stored one always work.
+     */
+    public static void checkResult(String oldResult, String newResult, Instant startTime, Instant now) {
+        if (newResult != null && !newResult.equals(oldResult) && startTime.isAfter(now)) {
+            throw DomainError.conflict("Spiel noch nicht begonnen", NOT_STARTED, "AUF-15");
+        }
     }
 
     /** Only match days have matches (AUF-01, AUF-14). */

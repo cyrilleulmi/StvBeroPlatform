@@ -131,6 +131,9 @@ test('F-07 K1 SUH-02: Unlink', async ({ page }) => {
   await login(page, 'alex');
   await page.goto(`/verwaltung/teams/${TEAM_1}?bereich=einstellungen`);
   await section(page).getByRole('button', { name: /^Verknüpfung lösen/ }).click();
+  // It asks first (F8)
+  await expect(page.getByTestId('su-unlink-dialog')).toContainText('Verknüpfung mit');
+  await page.getByTestId('su-unlink-dialog-confirm').click();
   await expect(page.getByRole('status')).toHaveText('Die Verknüpfung ist gelöst. Bisherige Spieltage bleiben.');
   await expect(section(page).getByTestId('su-status')).toHaveText('Nicht verknüpft.');
   await expect(section(page).getByRole('button', { name: 'Jetzt abgleichen' })).toHaveCount(0);

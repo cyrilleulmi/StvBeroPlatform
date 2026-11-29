@@ -57,7 +57,8 @@ public class EventService {
     ch.stvbero.platform.attendance.absence.AbsenceService absences;
 
     /**
-     * Events of the caller's own teams (TER-13). Upcoming ones ascending from "now", past ones descending.
+     * Events of the caller's own teams (TER-13). Upcoming ones ascending from the begin of today, so that an event
+     * stays in the list for the whole day on which it ends (E-188); past ones descending.
      * Own teams means: member of a participating team in the season of the event. With a team filter (one or
      * more teams, E-111), admins and coaches see the events of these teams even without being a member (RR-03, E-69).
      */
@@ -81,8 +82,8 @@ public class EventService {
                     """);
             parameters.put("person", user.personId());
         }
-        parameters.put("now", now);
-        jpql.append(past ? " and t.end <= :now" : " and t.end > :now");
+        parameters.put("today", EventRules.upcomingSince(now));
+        jpql.append(past ? " and t.end <= :today" : " and t.end > :today");
         if (from != null) {
             jpql.append(" and t.start >= :startDate");
             parameters.put("startDate", from.atStartOfDay(BackendClock.ZONE).toInstant());
@@ -129,6 +130,7 @@ public class EventService {
         Event event = Event.create();
         event.season = season;
         apply(event, input, teams);
+        VariantDefaults.fill(event, input.responseDeadlineHours(), input.attendanceCheck());
         event.persist();
         // A practice in the time of an absence is declined by itself (ABS-04)
         absences.applyForEvents(java.util.List.of(event.id));
@@ -144,6 +146,7 @@ public class EventService {
         Event event = find(eventId);
         EventRules.checkCanCreate(user.allTeams(), teamRoles(user, event.teams, event.season));
         EventRules.checkChangeable(event.status, event.end, clock.now());
+        EditVersion.check(input.version(), event);
         Instant start = input.start().toInstant();
         Instant end = input.end().toInstant();
         Set<Team> teams = teams(input.teamIds());
@@ -165,6 +168,7 @@ public class EventService {
         MatchRules.checkReschedulable(matches.stream().anyMatch(match -> match.source == MatchSource.SWISS_UNIHOCKEY),
                 event.start, start);
         Instant oldStart = event.start;
+        String oldPlace = event.location == null ? null : event.location.name;
         String oldLabel = EventNotifications.label(event);
         List<UUID> previousMembers = EventNotifications.members(event);
         long days = ChronoUnit.DAYS.between(EventRules.date(event.start), EventRules.date(start));
@@ -179,11 +183,8 @@ public class EventService {
         if (event.series != null) {
             event.individuallyChanged = true;
         }
-        if (NotificationRules.rescheduled(oldStart, event.start)) {
-            notifications.rescheduled(user, event, oldLabel, previousMembers);
-        } else if (PreTrainingRules.changed(oldPreTraining, PreTrainingRules.of(event))) {
-            notifications.preTrainingChanged(user, event, oldPreTraining, previousMembers);
-        }
+        notifications.updated(user, event, new EventNotifications.Before(oldStart, oldPlace, oldLabel, oldPreTraining,
+                previousMembers));
         absences.applyForEvents(java.util.List.of(event.id));
         return get(user, event.id);
     }
@@ -202,6 +203,24 @@ public class EventService {
         event.cancellationReason = reason.strip();
         notifications.cancelled(user, event);
         return get(user, event.id);
+    }
+
+    /**
+     * Delete an event entered by mistake (RR-08, E-168): admins only, while nobody has responded by hand and no match
+     * comes from swiss unihockey. Nobody is notified: the event disappears with what belongs to it.
+     */
+    @Transactional
+    public void delete(CurrentUser user, UUID eventId) {
+        user.checkAdmin();
+        Event event = find(eventId);
+        event.season.checkWritable();
+        // Declines set by an absence do not count: nobody answered by hand (ABS-04)
+        long responses = ((Number) em.createNativeQuery(
+                        "select count(*) from response where event_id = ?1 and absence_id is null")
+                .setParameter(1, event.id).getSingleResult()).longValue();
+        boolean imported = Match.of(event.id).stream().anyMatch(match -> match.source == MatchSource.SWISS_UNIHOCKEY);
+        EventRules.checkDeletable(responses > 0, imported);
+        event.delete();
     }
 
     // ------------------------------------------------------------------ shared with SeriesService

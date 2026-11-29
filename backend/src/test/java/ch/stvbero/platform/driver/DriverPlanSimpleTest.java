@@ -245,6 +245,58 @@ class DriverPlanSimpleTest {
     }
 
     @Test
+    void drv31SomeoneAwayOnTheMatchDayIsNotNextInLine() {
+        String petra = login("petra");
+        JsonPath json = given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{}")
+                .post(PLAN + "/match-days/" + december + "/next").then().statusCode(200).extract().jsonPath();
+        String first = drivers(json, december).get(0);
+        String car = json.getString("matchDays.find { it.eventId == '" + december + "' }.cars[0].id");
+        given().cookie("stv_session", petra).delete("/api/events/" + december + "/driver-list/cars/" + car)
+                .then().statusCode(200);
+        // She is on holiday that weekend: her match day response stays open, but she is not proposed (ABS-03)
+        given().cookie("stv_session", login(first.toLowerCase())).contentType(ContentType.JSON)
+                .body("{\"from\":\"2026-12-05\",\"to\":\"2026-12-06\",\"reason\":\"VACATION\"}")
+                .post("/api/me/absences").then().statusCode(201);
+        json = given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{}")
+                .post(PLAN + "/match-days/" + december + "/next").then().statusCode(200).extract().jsonPath();
+        assertFalse(drivers(json, december).contains(first));
+        JsonPath preview = preview(petra).statusCode(200).extract().jsonPath();
+        assertFalse(preview.getList("trips.findAll { it.eventId == '" + december + "' }.driver.firstName")
+                .contains(first));
+    }
+
+    @Test
+    void drv30AVeryShortRouteCanBeDistributed() {
+        given().contentType(ContentType.JSON).body("""
+                {"routes":[{"from":"Parkplatz Sporthalle Nord","to":"Sporthalle Seefeld","distanceKm":0.03,
+                 "durationMinutes":1}]}""").put("/api/test/routing").then().statusCode(204);
+        String petra = login("petra");
+        given().cookie("stv_session", petra).post("/api/events/" + december + "/driver-list/route/recalculate")
+                .then().statusCode(200);
+        preview(petra).statusCode(200);
+    }
+
+    @Test
+    void drv20SomeoneTravellingOnHerOwnIsNeverProposedAndKeepsHerMark() {
+        String petra = login("petra");
+        List<Map<String, Object>> trips = preview(petra).statusCode(200).extract().jsonPath()
+                .getList("trips.findAll { it.eventId == '" + december + "' }");
+        @SuppressWarnings("unchecked")
+        String first = (String) ((Map<String, Object>) trips.get(0).get("driver")).get("id");
+        given().cookie("stv_session", petra).put("/api/events/" + december + "/driver-list/individual/" + first)
+                .then().statusCode(200);
+        // The proposal made before she said so no longer fits (DRV-30)
+        enter(petra, trips).statusCode(409);
+        JsonPath json = given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{}")
+                .post(PLAN + "/match-days/" + december + "/next").then().statusCode(200).extract().jsonPath();
+        assertFalse(json.getList("matchDays.find { it.eventId == '" + december + "' }.cars.driver.id").contains(first));
+        assertFalse(preview(petra).extract().jsonPath()
+                .getList("trips.findAll { it.eventId == '" + december + "' }.driver.id").contains(first));
+        given().cookie("stv_session", petra).get("/api/events/" + december + "/driver-list").then()
+                .body("individual.id", org.hamcrest.Matchers.hasItem(first));
+    }
+
+    @Test
     void drv31NextInLineTakesOverOrAddsACar() {
         String petra = login("petra");
         // One more car in December: the first by name who has no trip yet

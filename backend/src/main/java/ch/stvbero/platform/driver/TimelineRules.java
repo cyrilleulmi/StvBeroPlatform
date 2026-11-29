@@ -140,4 +140,12 @@ public final class TimelineRules {
     public static int longest(List<Integer> minutes, int fallback) {
         return minutes.stream().mapToInt(Integer::intValue).max().orElse(fallback);
     }
+
+    /** Why a match day with meeting point and venue has no driving time, from the status of its route (TML-07). */
+    public static TimelineDto.Hint driveHint(RouteStatus status) {
+        if (status == RouteStatus.NOT_FOUND) {
+            return TimelineDto.Hint.ROUTE_NOT_FOUND;
+        }
+        return status == RouteStatus.MANUAL ? TimelineDto.Hint.DRIVE_TIME_MANUAL : TimelineDto.Hint.DRIVE_TIME_UNKNOWN;
+    }
 }

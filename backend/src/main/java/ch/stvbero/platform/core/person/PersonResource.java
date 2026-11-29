@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -55,8 +56,23 @@ public class PersonResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     @APIResponse(responseCode = "403", description = "Forbidden (RR-07)",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
-    public Response create(@Valid @NotNull PersonInput input) {
-        return Response.status(201).entity(persons.create(auth.person(), input)).build();
+    @APIResponse(responseCode = "409", description = "Someone with the same name or e-mail exists (PTF-01)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public Response create(@QueryParam("allowDuplicate") boolean allowDuplicate, @Valid @NotNull PersonInput input) {
+        return Response.status(201).entity(persons.create(auth.person(), input, allowDuplicate)).build();
+    }
+
+    @GET
+    @Path("/duplicates")
+    @Operation(operationId = "listPersonDuplicates",
+            summary = "People with the same first and last name or the same e-mail (PTF-01, admin, coach)")
+    @APIResponse(responseCode = "200", description = "OK",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = PersonDto.class)))
+    @APIResponse(responseCode = "403", description = "Forbidden (RR-07)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public List<PersonDto> duplicates(@QueryParam("firstName") String firstName, @QueryParam("lastName") String lastName,
+                                      @QueryParam("email") String email) {
+        return persons.duplicates(auth.person(), firstName, lastName, email);
     }
 
     @GET
@@ -88,5 +104,19 @@ public class PersonResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public PersonDto update(@PathParam("personId") UUID personId, @Valid @NotNull PersonInput input) {
         return persons.update(auth.person(), personId, input);
+    }
+
+    @DELETE
+    @Path("/{personId}")
+    @Operation(operationId = "deletePerson", summary = "Delete a person entered by mistake (PTF-18, RR-08, admin)")
+    @APIResponse(responseCode = "204", description = "Deleted")
+    @APIResponse(responseCode = "403", description = "Forbidden (RR-07)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "404", description = "Not found",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "Something hangs on the person (team membership, responses, login)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public void delete(@PathParam("personId") UUID personId) {
+        persons.delete(auth.person(), personId);
     }
 }

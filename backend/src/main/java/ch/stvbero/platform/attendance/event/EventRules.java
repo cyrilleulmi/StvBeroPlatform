@@ -116,6 +116,21 @@ public final class EventRules {
     }
 
     /**
+     * An event entered by mistake can be deleted only while nobody has responded by hand and no match comes from swiss
+     * unihockey, which would bring it back (409, RR-08, E-168). Otherwise it is cancelled.
+     */
+    public static void checkDeletable(boolean hasResponses, boolean fromSwissUnihockey) {
+        if (hasResponses) {
+            throw DomainError.conflict("Schon Antworten", "Jemand hat schon geantwortet. Sag den Termin ab, dann"
+                    + " bekommen alle eine Mitteilung.", "RR-08");
+        }
+        if (fromSwissUnihockey) {
+            throw DomainError.conflict("Spiele von swiss unihockey", "Der Spieltag kommt von swiss unihockey und käme"
+                    + " beim nächsten Abgleich wieder. Sag ihn ab.", "RR-08");
+        }
+    }
+
+    /**
      * Cancelled and past events can neither be pinned nor unpinned (409, TER-27). Cancelling keeps the pin; the start
      * page does not show cancelled events anyway (TER-25).
      */
@@ -208,6 +223,15 @@ public final class EventRules {
         return exceptions.stream().anyMatch(p -> p.contains(day));
     }
 
+    /**
+     * TER-13, E-188: an event stays among the upcoming ones for the whole day on which it ends. Upcoming is what ends
+     * after this instant, the begin of today in Zurich; what ended up to it is past. An event that ends at midnight
+     * belongs to the day before.
+     */
+    public static Instant upcomingSince(Instant now) {
+        return LocalDate.ofInstant(now, BackendClock.ZONE).atStartOfDay(BackendClock.ZONE).toInstant();
+    }
+
     /** Instant of a series event in the time zone of the domain logic (handles summer and winter time). */
     public static Instant instant(LocalDate day, LocalTime time) {
         return day.atTime(time).atZone(BackendClock.ZONE).toInstant();
@@ -216,6 +240,15 @@ public final class EventRules {
     /** New series exception: remove an event without responses, cancel one with responses (TER-07, docs/states.md). */
     public static Outcome onException(boolean hasResponses) {
         return hasResponses ? Outcome.CANCEL : Outcome.REMOVE;
+    }
+
+    /**
+     * An upcoming event of the series takes part in a change of the series (TER-08) only while the new start on its
+     * day is still ahead. A practice later today whose new time has already passed stays as it is: it is neither
+     * moved into the past nor cancelled (E-162).
+     */
+    public static boolean followsSeriesChange(Instant eventStart, LocalDate day, LocalTime newStart, Instant now) {
+        return eventStart.isAfter(now) && instant(day, newStart).isAfter(now);
     }
 
     /**

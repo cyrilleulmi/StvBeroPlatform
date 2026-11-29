@@ -39,5 +39,9 @@ public record EventDto(UUID id, EventType type, String title, OffsetDateTime sta
                             @Schema(description = "Only for MATCH_DAY: meeting time or suggested departure (TER-34, TML-04)")
                             OffsetDateTime departure,
                             @Schema(description = "Only for MATCH_DAY: approximate return (TER-34, TML-06)")
-                            OffsetDateTime approximateReturn) {
+                            OffsetDateTime approximateReturn,
+                            @Schema(description = "Only for an imported MATCH_DAY without matches: where swiss unihockey moved all of them (E-142)")
+                            MatchesMovedDto matchesMovedTo,
+                            @Schema(description = "Version of what the event form edits; sent back with a change (TER-35)")
+                            String version) {
 }

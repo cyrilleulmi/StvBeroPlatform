@@ -23,39 +23,8 @@ import type {
 import { errorText, fieldErrorsOf } from '../core/error-text';
 import { TEXTS } from '../core/texts';
 import { showModal } from '../core/dialog';
-
-const COLORS: VariantColor[] = [
-  'GREEN',
-  'TEAL',
-  'BLUE',
-  'VIOLET',
-  'PINK',
-  'RED',
-  'ORANGE',
-  'YELLOW',
-  'GREY',
-];
-const TYPES: EventType[] = ['PRACTICE', 'MATCH_DAY', 'OTHER'];
-const MATCH_DAY_SECTIONS: EventSection[] = [
-  'RESPONSES',
-  'MATCHES',
-  'CALL_UP',
-  'TIMELINE',
-  'DRIVER_LIST',
-  'LINEUPS',
-  'ATTENDANCE',
-  'DETAILS',
-];
-const PLAIN_SECTIONS: EventSection[] = ['RESPONSES', 'ATTENDANCE', 'DETAILS'];
-
-interface SectionRow {
-  section: EventSection;
-  shown: boolean;
-}
-
-function sectionsOf(type: EventType): EventSection[] {
-  return type === 'MATCH_DAY' ? MATCH_DAY_SECTIONS : PLAIN_SECTIONS;
-}
+import { ConfirmDialog } from '../core/confirm-dialog';
+import { COLORS, SectionRow, TYPES, rowsFor } from './event-variant-options';
 
 /**
  * Section «Terminvarianten» of a team (VAR): the four standard variants and the team's own, each with name,
@@ -65,6 +34,7 @@ function sectionsOf(type: EventType): EventSection[] {
 @Component({
   selector: 'app-event-variants',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ConfirmDialog],
   template: `
     <section
       class="card variants"
@@ -121,7 +91,7 @@ function sectionsOf(type: EventType): EventSection[] {
                     class="button button-secondary button-small button-destructive"
                     [attr.aria-label]="s.removeFor(v.name)"
                     [disabled]="running()"
-                    (click)="remove(v)"
+                    (click)="askRemove(v)"
                   >
                     {{ s.remove }}
                   </button>
@@ -142,6 +112,7 @@ function sectionsOf(type: EventType): EventSection[] {
       }
     </section>
 
+    <app-confirm-dialog testId="variant-remove-dialog" />
     <dialog #dialog class="card dialog" aria-modal="true" aria-labelledby="variant-dialog-title">
       <form class="form" (submit)="save($event)" novalidate>
         <h2 id="variant-dialog-title">
@@ -519,6 +490,7 @@ export class EventVariantsSection {
   protected readonly declineReasonRequired = signal(false);
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly confirmRemove = viewChild.required(ConfirmDialog);
   private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');
   private readonly url = computed(() => `/api/teams/${this.teamId()}/event-variants`);
 
@@ -556,7 +528,7 @@ export class EventVariantsSection {
     this.autoDeparture.set(v?.autoDeparture ?? true);
     this.deadline.set(String(v?.responseDeadlineHours ?? 24));
     this.attendanceCheck.set(v?.attendanceCheck ?? false);
-    this.rows.set(this.rowsFor(v?.eventType ?? 'PRACTICE', v?.sections));
+    this.rows.set(rowsFor(v?.eventType ?? 'PRACTICE', v?.sections));
     this.nameError.set(null);
     this.deadlineError.set(null);
     this.dialogError.set(null);
@@ -573,7 +545,7 @@ export class EventVariantsSection {
   /** A new variant of another type has other sections. */
   protected setType(type: EventType): void {
     this.eventType.set(type);
-    this.rows.set(this.rowsFor(type, undefined));
+    this.rows.set(rowsFor(type, undefined));
   }
 
   protected setShown(index: number, shown: boolean): void {
@@ -647,7 +619,18 @@ export class EventVariantsSection {
     }
   }
 
-  protected async remove(v: EventVariant): Promise<void> {
+  /** Asks first: events of this variant fall back to the standard variant (F8). */
+  protected askRemove(v: EventVariant): void {
+    this.confirmRemove().ask({
+      title: this.s.removeTitle(v.name),
+      text: this.s.removeText,
+      confirm: this.s.remove,
+      destructive: true,
+      action: () => this.remove(v),
+    });
+  }
+
+  private async remove(v: EventVariant): Promise<void> {
     if (this.running()) return;
     this.running.set(true);
     this.message.set(null);
@@ -661,16 +644,6 @@ export class EventVariantsSection {
     } finally {
       this.running.set(false);
     }
-  }
-
-  /** The shown sections in their order, then the hidden ones the event type has. */
-  private rowsFor(type: EventType, shown: EventSection[] | undefined): SectionRow[] {
-    const all = sectionsOf(type);
-    const visible = (shown ?? all).filter((x) => all.includes(x));
-    return [
-      ...visible.map((section) => ({ section, shown: true })),
-      ...all.filter((x) => !visible.includes(x)).map((section) => ({ section, shown: false })),
-    ];
   }
 
   private async load(showLoading = true): Promise<void> {

@@ -2,7 +2,14 @@ import type { TestPerson } from '../../api/types';
 import { TEXTS } from '../../core/texts';
 
 /** The roles of the tiles «Oft gebraucht» (E-112): part of the test ID `dev-login-quick-<role>`. */
-export type QuickRole = 'admin' | 'coach' | 'player' | 'coach-player' | 'no-team';
+export type QuickRole =
+  | 'admin'
+  | 'coach'
+  | 'player'
+  | 'women-1'
+  | 'women-2'
+  | 'coach-player'
+  | 'no-team';
 
 export interface QuickPersona {
   role: QuickRole;
@@ -30,11 +37,42 @@ export function rolesLine(person: TestPerson): string {
   return parts.length > 0 ? parts.join(', ') : TEXTS.devLogin.noTeam;
 }
 
+/** A women's team by its name, as the club names them: «Damen KF 1. Liga», «Damen KF 3. Liga II». */
+const WOMEN = /^Damen\b/;
+
+/**
+ * A player of each of the first two women's teams by name (E-186): «Damen 1» and «Damen 2» of the club data. She
+ * plays only in that team and is not yet among the tiles. A data set without such teams gets none.
+ */
+function womenPlayers(sorted: TestPerson[], taken: Set<string>): [QuickRole, TestPerson][] {
+  const teams = new Map<string, string>();
+  for (const p of sorted) {
+    for (const m of p.teams) if (WOMEN.test(m.teamName)) teams.set(m.teamId, m.teamName);
+  }
+  const firstTwo = [...teams].sort((a, b) => a[1].localeCompare(b[1], 'de-CH')).slice(0, 2);
+  const chosen: [QuickRole, TestPerson][] = [];
+  firstTwo.forEach(([teamId], i) => {
+    const player = sorted.find(
+      (p) =>
+        !p.admin &&
+        !taken.has(p.loginKey) &&
+        p.teams.length === 1 &&
+        p.teams[0].teamId === teamId &&
+        p.teams[0].teamRole === 'PLAYER',
+    );
+    if (!player) return;
+    taken.add(player.loginKey);
+    chosen.push([i === 0 ? 'women-1' : 'women-2', player]);
+  });
+  return chosen;
+}
+
 /**
  * The people most often needed for trying things out by hand (E-112), chosen by role so that it works in both
- * data sets: an admin, a coach who only coaches, a player of that coach's team (or any player), a person who is
- * coach in one team and player in another, and a person without a team. A role nobody has is left out. Among
- * several candidates the first by name wins, so the choice is the same on every load.
+ * data sets: an admin, a coach who only coaches, a player of that coach's team (or any player), a player of each
+ * of the first two women's teams (E-186), a person who is coach in one team and player in another, and a person
+ * without a team. A role nobody has is left out. Among several candidates the first by name wins, so the choice is
+ * the same on every load.
  */
 export function quickPersonas(people: readonly TestPerson[]): QuickPersona[] {
   const sorted = [...people].sort(byName);
@@ -45,10 +83,12 @@ export function quickPersonas(people: readonly TestPerson[]): QuickPersona[] {
   const player = players.find((p) => p.teams.some((m) => coachTeams.has(m.teamId))) ?? players[0];
   const dual = sorted.find((p) => !p.admin && coaches(p).length > 0 && plays(p).length > 0);
   const noTeam = sorted.find((p) => !p.admin && p.teams.length === 0);
+  const taken = new Set([admin, coach, player, dual, noTeam].flatMap((p) => (p ? [p.loginKey] : [])));
   const chosen: [QuickRole, TestPerson | undefined][] = [
     ['admin', admin],
     ['coach', coach],
     ['player', player],
+    ...womenPlayers(sorted, taken),
     ['coach-player', dual],
     ['no-team', noTeam],
   ];

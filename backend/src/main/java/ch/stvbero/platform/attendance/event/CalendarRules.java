@@ -38,11 +38,12 @@ public final class CalendarRules {
     }
 
     /**
-     * KAL-03, KAL-04: teams shown when nothing is chosen. A coach sees the teams she coaches, everyone else all
-     * own teams (a player in two teams sees both together). An admin without a team sees all teams.
+     * KAL-03, KAL-04: teams shown when nothing is chosen: all own teams (a player in two teams sees both together,
+     * E-157). Only with {@code coachedOnly} (the switch of E-157) a coach sees just the teams she coaches. An admin
+     * without a team sees all teams.
      */
-    public static List<UUID> defaults(Map<UUID, TeamRole> own, boolean coach, Collection<UUID> all) {
-        if (coach) {
+    public static List<UUID> defaults(Map<UUID, TeamRole> own, boolean coachedOnly, Collection<UUID> all) {
+        if (coachedOnly) {
             List<UUID> coached = own.entrySet().stream().filter(e -> e.getValue() == TeamRole.COACH)
                     .map(Map.Entry::getKey).toList();
             if (!coached.isEmpty()) {

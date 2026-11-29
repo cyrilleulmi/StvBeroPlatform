@@ -121,6 +121,36 @@ class EventGrantsTest {
     }
 
     @Test
+    void rr12PermissionEndsWhenTheHolderLeavesTheTeams() {
+        String petra = login("petra");
+        String kim = login("kim");
+        grant(petra, "/api/events/" + T01, KIM).statusCode(200);
+        grant(petra, "/api/series/" + SERIES_1, KIM).statusCode(200);
+        update(kim, T01, T01_BODY.formatted(TEAM_1, TEAM_2)).statusCode(200);
+
+        // Kim is taken out of Team 1, her only team of the event
+        given().cookie("stv_session", petra).delete("/api/teams/" + TEAM_1 + "/members/" + KIM).then().statusCode(204);
+
+        update(kim, T01, T01_BODY.formatted(TEAM_1, TEAM_2)).statusCode(403);
+        given().cookie("stv_session", kim).contentType(ContentType.JSON).body("{\"status\":\"ATTENDING\"}")
+                .put("/api/events/" + T01 + "/responses/" + NINA).then().statusCode(403);
+        String later = seriesEvent("2026-12-01");
+        given().cookie("stv_session", kim).get("/api/events/" + later).then().statusCode(403);
+        assertThat(canEditInList(kim, "").values(), not(hasItem(true)));
+        // The lists show only valid holders
+        given().cookie("stv_session", petra).get("/api/events/" + T01 + "/grants").then().statusCode(200)
+                .body("grants", hasSize(0));
+        given().cookie("stv_session", petra).get("/api/series/" + SERIES_1 + "/grants").then().statusCode(200)
+                .body("grants", hasSize(0));
+
+        // Back in the team, the permission works again
+        given().cookie("stv_session", petra).contentType(ContentType.JSON)
+                .body("{\"personId\":\"" + KIM + "\",\"teamRole\":\"PLAYER\"}")
+                .post("/api/teams/" + TEAM_1 + "/members").then().statusCode(201);
+        update(kim, T01, T01_BODY.formatted(TEAM_1, TEAM_2)).statusCode(200);
+    }
+
+    @Test
     void rr13MembersSeeWhoHasAPermission() {
         grant(login("petra"), "/api/events/" + T01, KIM).statusCode(200);
         given().cookie("stv_session", login("anna")).get("/api/events/" + T01 + "/grants").then().statusCode(200)

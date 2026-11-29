@@ -68,7 +68,7 @@ test('PRS-01: the switch «Präsenz erfassen» is offered for events and series 
 
   // Single event with the switch on
   await page.getByRole('radio', { name: 'Einzelner Termin' }).check();
-  await page.getByLabel('Datum').fill('2026-11-20');
+  await page.getByLabel('Datum', { exact: true }).fill('2026-11-20');
   await page.getByRole('checkbox', { name: 'Team 1' }).check();
   await check.check();
   await page.getByRole('button', { name: 'Termin speichern' }).click();

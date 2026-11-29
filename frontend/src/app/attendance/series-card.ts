@@ -6,17 +6,18 @@ import type { components } from '../api/schema';
 import type { SeriesInput } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { ConfirmDialog } from '../core/confirm-dialog';
-import { errorText, fieldErrorsOf } from '../core/error-text';
+import { errorRule, errorText, fieldErrorsOf } from '../core/error-text';
 import { date } from '../core/format';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
 import { eventDate, yearOf } from '../core/time';
 import { PreTrainingFields } from './pre-training-fields';
-import { NO_PRE_TRAINING, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
+import { NO_PRE_TRAINING, PreTrainingFollow, preTrainingErrors, seriesPreTraining, valuesOfSeries, type PreTrainingValues } from './pre-training-form';
 import { Time24 } from '../core/time-field';
+import { checkTimes } from './event-form-checks';
+import { changesSomething, exceptionErrors, holidaysText, SeriesPreviewBox, type ExceptionField, type Holidays, type SeriesPreview as Preview } from './series-preview';
 
 type Overview = components['schemas']['SeriesOverview'];
-type Preview = components['schemas']['SeriesPreview'];
 type Weekday = SeriesInput['weekday'];
 type Panel = 'change' | 'holidays' | 'end' | null;
 const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
@@ -29,7 +30,7 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
 @Component({
   selector: 'app-series-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, ConfirmDialog, PreTrainingFields, Time24],
+  imports: [RouterLink, Icon, ConfirmDialog, PreTrainingFields, Time24, SeriesPreviewBox],
   template: `
     @let s = overview().series;
     <article class="series" [attr.aria-labelledby]="'series-' + s.id + '-title'" [attr.data-testid]="'series-card-' + s.id">
@@ -55,6 +56,11 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
       }
       @if (error(); as m) {
         <p class="message-error" role="alert">{{ m }}</p>
+        @if (conflict()) {
+          <button type="button" class="button button-secondary button-small" data-testid="series-conflict-reload" (click)="reloadCurrent()">
+            {{ texts.eventForm.conflictReload }}
+          </button>
+        }
       }
       <div class="actions">
         @if (showView()) {
@@ -78,7 +84,7 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
               [attr.data-testid]="'series-holidays-' + s.id"
               (click)="open('holidays')"
             >
-              {{ c.holidays }}
+              {{ x.addException }}
             </button>
             <button
               type="button"
@@ -142,22 +148,14 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
                 (enabledChange)="editPre({ preTraining: $event })"
                 (titleChange)="editPre({ preTrainingTitle: $event })"
                 (timeChange)="editPre({ preTrainingTime: $event })"
+                (edited)="follow.edited()"
               />
             }
             @if (fieldError(); as m) {
               <p class="field-error">{{ m }}</p>
             }
             @if (preview(); as p) {
-              <div class="preview" [attr.data-state]="p.cancelled > 0 ? 'warn' : 'ok'" data-testid="series-preview" aria-live="polite">
-                @for (line of previewLines(p); track $index) {
-                  <p [class.warn]="line.warn">
-                    @if (line.warn) {
-                      <app-icon name="triangle-alert" [size]="16" />
-                    }
-                    {{ line.text }}
-                  </p>
-                }
-              </div>
+              <app-series-preview [preview]="p" />
             } @else if (stale()) {
               <p class="secondary-text">{{ c.recheck }}</p>
             }
@@ -178,29 +176,37 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
           </form>
         }
         @case ('holidays') {
-          <form class="panel form" (submit)="holidays($event)" novalidate [attr.aria-label]="c.holidays">
-            <p class="secondary-text">{{ c.holidaysHint }}</p>
+          <form class="panel form" (submit)="holidays($event)" novalidate [attr.aria-label]="x.addException">
+            <p class="secondary-text">{{ x.exceptionHint }}</p>
             <div class="field-row">
               <div class="field">
-                <label [for]="id('h-from')">{{ c.holidaysFrom }}</label>
-                <input [id]="id('h-from')" [name]="id('h-from')" type="date" [value]="hFrom()" (input)="hFrom.set($any($event.target).value)" />
+                <label [for]="id('h-from')">{{ x.from }}</label>
+                <input [id]="id('h-from')" [name]="id('h-from')" type="date" [value]="hFrom()" (input)="setHoliday('from', $any($event.target).value)"
+                       [attr.aria-invalid]="hErrors().from ? 'true' : null" [attr.aria-describedby]="hErrors().from ? id('h-from-error') : null" />
+                @if (hErrors().from; as m) {
+                  <p class="field-error" [id]="id('h-from-error')">{{ m }}</p>
+                }
               </div>
               <div class="field">
-                <label [for]="id('h-until')">{{ c.holidaysUntil }}</label>
-                <input [id]="id('h-until')" [name]="id('h-until')" type="date" [value]="hUntil()" (input)="hUntil.set($any($event.target).value)" />
+                <label [for]="id('h-until')">{{ x.until }}</label>
+                <input [id]="id('h-until')" [name]="id('h-until')" type="date" [value]="hUntil()" (input)="setHoliday('until', $any($event.target).value)"
+                       [attr.aria-invalid]="hErrors().until ? 'true' : null" [attr.aria-describedby]="hErrors().until ? id('h-until-error') : null" />
+                @if (hErrors().until; as m) {
+                  <p class="field-error" [id]="id('h-until-error')">{{ m }}</p>
+                }
               </div>
               <div class="field">
-                <label [for]="id('h-reason')">{{ c.holidaysReason }}</label>
-                <input [id]="id('h-reason')" [name]="id('h-reason')" type="text" maxlength="200" autocomplete="off"
-                       [value]="hReason()" (input)="hReason.set($any($event.target).value)" />
+                <label [for]="id('h-reason')">{{ x.reason }}</label>
+                <input [id]="id('h-reason')" [name]="id('h-reason')" type="text" maxlength="200" autocomplete="off" [value]="hReason()" (input)="setHoliday('reason', $any($event.target).value)"
+                       [attr.aria-invalid]="hErrors().reason ? 'true' : null" [attr.aria-describedby]="hErrors().reason ? id('h-reason-error') : null" />
+                @if (hErrors().reason; as m) {
+                  <p class="field-error" [id]="id('h-reason-error')">{{ m }}</p>
+                }
               </div>
             </div>
-            @if (fieldError(); as m) {
-              <p class="field-error">{{ m }}</p>
-            }
             <div class="buttons">
               <button type="submit" class="button button-primary button-small" [disabled]="busy()"
-                      [attr.aria-busy]="busy() === 'holidays' ? 'true' : null">{{ c.holidaysSave }}</button>
+                      [attr.aria-busy]="busy() === 'holidays' ? 'true' : null">{{ x.addException }}</button>
               <button type="button" class="button button-secondary button-small" (click)="open(null)">{{ c.cancel }}</button>
             </div>
           </form>
@@ -267,24 +273,6 @@ const WEEKDAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRID
       padding-top: 12px;
       border-top: 1px solid var(--border);
     }
-    .preview {
-      display: grid;
-      gap: 4px;
-      padding: 10px 12px;
-      border-radius: var(--radius-icon);
-      border: 1.5px solid var(--primary);
-      background: var(--primary-soft);
-    }
-    .preview[data-state='warn'] {
-      border-color: var(--coral);
-      background: var(--coral-soft);
-    }
-    .preview .warn {
-      display: flex;
-      gap: 6px;
-      align-items: flex-start;
-      font-weight: 700;
-    }
   `,
 })
 export class SeriesCard {
@@ -292,6 +280,8 @@ export class SeriesCard {
   private readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
   protected readonly c = TEXTS.seriesCard;
+  /** Series exceptions use the words of the series page (E-183). */
+  protected readonly x = TEXTS.series;
   protected readonly date = date;
   protected readonly weekdays = WEEKDAYS;
   private readonly confirm = viewChild(ConfirmDialog);
@@ -307,14 +297,19 @@ export class SeriesCard {
   protected readonly message = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly fieldError = signal<string | null>(null);
+  /** Someone else changed the series since it was loaded (TER-35). */
+  protected readonly conflict = signal(false);
   protected readonly draft = signal({ weekday: 'MONDAY' as Weekday, startTime: '', endTime: '', location: '', validUntil: '', ...NO_PRE_TRAINING });
   protected readonly preErrors = signal<{ preTrainingTitle?: string; preTrainingTime?: string }>({});
   protected readonly preview = signal<Preview | null>(null);
+  /** The pre-training moves with the start of the practice until its time is typed (E-179). */
+  protected readonly follow = new PreTrainingFollow();
   /** The draft changed after the last preview. */
   protected readonly stale = signal(false);
   protected readonly hFrom = signal('');
   protected readonly hUntil = signal('');
   protected readonly hReason = signal('');
+  protected readonly hErrors = signal<Partial<Record<ExceptionField, string>>>({});
   protected readonly endFrom = signal('');
 
   private readonly today = computed(() => (this.auth.me()?.now ?? new Date().toISOString()).slice(0, 10));
@@ -327,10 +322,7 @@ export class SeriesCard {
       .series.exceptions.map((e) => `${e.reason} (${date(e.startDate)} – ${date(e.endDate)})`)
       .join(', '),
   );
-  protected readonly changesSomething = computed(() => {
-    const p = this.preview();
-    return !!p && p.adjusted + p.created + p.removed + p.cancelled > 0;
-  });
+  protected readonly changesSomething = computed(() => changesSomething(this.preview()));
 
   protected id(part: string): string {
     return `series-${this.overview().series.id}-${part}`;
@@ -356,14 +348,22 @@ export class SeriesCard {
       ...valuesOfSeries(s),
     });
     this.preErrors.set({});
+    this.follow.reset(s.startTime);
     this.hFrom.set(this.today());
     this.hUntil.set(this.today());
     this.hReason.set('');
+    this.hErrors.set({});
     this.endFrom.set(this.today());
   }
 
+  protected setHoliday(field: ExceptionField, value: string): void {
+    ({ from: this.hFrom, until: this.hUntil, reason: this.hReason })[field].set(value);
+    this.hErrors.update((e) => ({ ...e, [field]: undefined }));
+  }
+
   protected edit(field: 'weekday' | 'startTime' | 'endTime' | 'location' | 'validUntil', value: string): void {
-    this.draft.update((d) => ({ ...d, [field]: value }));
+    const moved = field === 'startTime' ? this.follow.moved(value, this.draft()) : null;
+    this.draft.update((d) => ({ ...d, [field]: value, ...(moved ? { preTrainingTime: moved } : {}) }));
     if (this.preview()) this.stale.set(true);
     this.preview.set(null);
   }
@@ -394,29 +394,22 @@ export class SeriesCard {
       attendanceCheck: s.attendanceCheck,
       optionalTeamIds: s.optionalTeamIds,
       preTraining: seriesPreTraining({ ...d, type: s.type, date: '', start: d.startTime }),
+      version: s.version,
     };
-  }
-
-  protected previewLines(p: Preview): { text: string; warn: boolean }[] {
-    if (p.adjusted + p.created + p.removed + p.cancelled === 0) {
-      return [{ text: this.c.preview.nothing, warn: false }];
-    }
-    const lines = [{ text: this.c.preview.from(p.from ? date(p.from) : ''), warn: false }];
-    if (p.adjusted) lines.push({ text: this.c.preview.adjusted(p.adjusted), warn: false });
-    if (p.created) lines.push({ text: this.c.preview.created(p.created), warn: false });
-    if (p.removed) lines.push({ text: this.c.preview.removed(p.removed), warn: false });
-    if (p.cancelled) lines.push({ text: this.c.preview.cancelled(p.cancelled), warn: true });
-    if (p.keptAsTheyAre) lines.push({ text: this.c.preview.kept(p.keptAsTheyAre), warn: false });
-    return lines;
   }
 
   /** «Auswirkung prüfen» (TER-19). */
   protected async check(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
-    const d = this.draft();
-    const errors = preTrainingErrors({ ...d, type: this.overview().series.type, date: '', start: d.startTime });
+    // Times typed without leaving the field count as they are sent (E-163)
+    const times = checkTimes(this.draft(), ['startTime', 'endTime', ...(this.draft().preTraining ? (['preTrainingTime'] as const) : [])]);
+    const d = times.values;
+    this.draft.set(d);
+    const errors = { ...preTrainingErrors({ ...d, type: this.overview().series.type, date: '', start: d.startTime }) };
+    if (times.errors.preTrainingTime) errors.preTrainingTime = times.errors.preTrainingTime;
     this.preErrors.set(errors);
-    if (Object.keys(errors).length > 0) return;
+    this.fieldError.set(times.errors.startTime ?? times.errors.endTime ?? null);
+    if (Object.keys(errors).length > 0 || this.fieldError()) return;
     await this.run('check', async () => {
       this.preview.set(
         await firstValueFrom(
@@ -442,24 +435,37 @@ export class SeriesCard {
   protected async holidays(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
     const reason = this.hReason().trim();
-    if (!this.hFrom() || !this.hUntil() || !reason) {
-      this.fieldError.set(TEXTS.seriesNew.required);
+    // The same check and words as on the series page (E-183)
+    this.hErrors.set(exceptionErrors({ from: this.hFrom(), until: this.hUntil(), reason }));
+    const first = Object.keys(this.hErrors())[0];
+    if (first) {
+      document.getElementById(this.id(`h-${first}`))?.focus();
       return;
     }
-    const done = await this.run('holidays', async () => {
-      await firstValueFrom(
-        this.http.post(`/api/series/${this.overview().series.id}/exceptions`, {
-          startDate: this.hFrom(),
-          endDate: this.hUntil(),
-          reason,
-        }),
-      );
-      return this.c.holidaysSaved(reason);
+    // First what the holidays take away, then the question (TER-07, E-167)
+    const url = `/api/series/${this.overview().series.id}/exceptions`;
+    const h: Holidays = { startDate: this.hFrom(), endDate: this.hUntil(), reason };
+    let p: Preview | null = null;
+    await this.run('holidays', async () => {
+      p = await firstValueFrom(this.http.post<Preview>(`${url}/preview`, h));
+      return null;
     });
-    if (done) {
-      this.panel.set(null);
-      this.changed.emit();
-    }
+    if (!p) return;
+    this.confirm()?.ask({
+      title: this.x.addExceptionTitle,
+      text: holidaysText(h, p),
+      confirm: this.x.addException,
+      action: async () => {
+        const done = await this.run('holidays', async () => {
+          await firstValueFrom(this.http.post(url, h));
+          return this.x.exceptionCreated(reason);
+        });
+        if (done) {
+          this.panel.set(null);
+          this.changed.emit();
+        }
+      },
+    });
   }
 
   /** «Serie beenden»: first what goes, then the question (TER-20). */
@@ -481,6 +487,7 @@ export class SeriesCard {
       title: this.c.endTitle,
       text: this.c.endText(date(from), preview.removed, preview.cancelled),
       confirm: this.c.endConfirm,
+      destructive: true,
       action: async () => {
         const done = await this.run('end', async () => {
           await firstValueFrom(this.http.post(`/api/series/${this.overview().series.id}/end`, { from }));
@@ -494,11 +501,20 @@ export class SeriesCard {
     });
   }
 
+  /** «Aktuellen Stand laden» (TER-35): the page loads the series again, the draft goes. */
+  protected reloadCurrent(): void {
+    this.error.set(null);
+    this.conflict.set(false);
+    this.panel.set(null);
+    this.changed.emit();
+  }
+
   private async run(key: string, action: () => Promise<string | null>): Promise<boolean> {
     if (this.busy()) return false;
     this.busy.set(key);
     this.error.set(null);
     this.fieldError.set(null);
+    this.conflict.set(false);
     this.message.set(null);
     try {
       const text = await action();
@@ -508,6 +524,7 @@ export class SeriesCard {
       const fields = Object.values(fieldErrorsOf(e));
       if (fields.length > 0) this.fieldError.set(fields.join(' '));
       else this.error.set(errorText(e));
+      this.conflict.set(errorRule(e) === 'TER-35');
       return false;
     } finally {
       this.busy.set(null);

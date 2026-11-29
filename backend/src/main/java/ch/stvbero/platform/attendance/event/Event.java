@@ -117,6 +117,13 @@ public class Event extends PanacheEntityBase {
     @Column(name = "pinned_by")
     public UUID pinnedBy;
 
+    /**
+     * Imported match day whose matches all moved to this other match day (E-142); only applies while it has no
+     * matches. {@code null}: none moved away.
+     */
+    @Column(name = "su_matches_moved_to")
+    public UUID suMatchesMovedTo;
+
     @ManyToMany
     @JoinTable(name = "event_team",
             joinColumns = @JoinColumn(name = "event_id"),

@@ -1,24 +1,9 @@
 :host {
   display: grid;
+  /* minmax(0, …): a long row of chips scrolls inside its row instead of widening the page */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--section-gap);
   min-width: 0;
-}
-
-.team-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.team-actions:empty {
-  display: none;
-}
-
-/* ---- Team choice: one pill per team (.pill-option in styles.css) ---- */
-
-.teams {
-  display: grid;
-  gap: 10px;
 }
 
 /* ---- Layout: grid and the chosen day side by side from 1400px ---- */

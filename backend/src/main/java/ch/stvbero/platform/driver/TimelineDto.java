@@ -38,8 +38,14 @@ public record TimelineDto(
         NO_MATCHES,
         /** No meeting point: no route, so no departure, arrival or return. */
         MEETING_POINT_MISSING,
-        /** Meeting point and venue are set, but there is no driving time (no route found, service unavailable, kilometres entered by hand). */
+        /** Meeting point and venue are set, but there is no driving time: the routing service is unavailable or has not answered yet. */
         DRIVE_TIME_UNKNOWN,
+        /** No venue: no route, so no departure, arrival or return. */
+        VENUE_MISSING,
+        /** The routing service found no route between meeting point and venue. */
+        ROUTE_NOT_FOUND,
+        /** Kilometres entered by hand, without a driving time (DRV-07, DRV-21). */
+        DRIVE_TIME_MANUAL,
         /** With the set meeting time the team arrives later than its arrival lead wants. */
         ARRIVES_LATE
     }

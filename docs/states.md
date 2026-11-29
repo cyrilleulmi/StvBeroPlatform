@@ -58,6 +58,7 @@ stateDiagram-v2
     }
     Planned --> Planned: rescheduled (start changed)<br/>notification BEN-07
     Planned --> Cancelled: cancel + reason<br/>notification BEN-07
+    Planned --> [*]: deleted by an admin, nobody has responded (E-168)
     Planned --> Over: end reached
     Cancelled --> [*]
     Over --> [*]
@@ -65,7 +66,7 @@ stateDiagram-v2
 
 - Only `PLANNED` or `CANCELLED` is stored. "Past deadline", "running" and "over" follow from the backend clock.
 - A reminder (BEN-01) goes out 12 hours before the response deadline to all members of the participating teams (any team role) with response PENDING, at most once per person and event (BEN-13, table `reminder`). After the deadline there are no more reminders. The 12 hours are an assumption (O-18). The check runs every minute; in tests immediately when the clock is set (`PUT /api/test/clock`).
-- Cancelling and rescheduling (individually, or through an exception or change of the series that cancels an event with responses) notify all members of the participating teams (BEN-07). When rescheduling, also the members of teams that were removed in the process. A changed series time is not a rescheduling (O-41). A series event without responses that is removed by an exception or change of the series notifies nobody (assumption F-06, O-52).
+- Cancelling and rescheduling (individually, or through an exception or change of the series that cancels an event with responses) notify all members of the participating teams (BEN-07). Members of teams that were taken out of a single event hear that they are no longer in it («… findet ohne dein Team statt.», `EVENT_CHANGED`), the others of the rescheduling. Another place (its name) notifies all members as well: with the rescheduling in one notification, otherwise «… findet neu in <Ort> statt.» (`EVENT_CHANGED`). A changed end, address or notes alone notify nobody (E-140). A changed series time is not a rescheduling (O-41). A series event without responses that is removed by an exception or change of the series notifies nobody (assumption F-06, O-52).
 - Adding, changing (title or start) or removing the pre-training of a practice notifies the same people with the notification of a rescheduling, unless the event itself was rescheduled in the same change (TER-31). A series carries it as a time of day and gives it to its events; an event of the series whose pre-training is changed by hand counts as individually changed (TER-30).
 - Rescheduling keeps all responses. Whether «dabei» still applies after a rescheduling is up to the person.
 - A practice with a pre-training has a second answer per person (ANM-14, ANM-15): «Mit Vortraining» and «Haupttraining» both set «dabei» and say whether with the pre-training; «dabei» from elsewhere without that word leaves it open until the person chooses; every other response to the practice empties it, and it then follows the practice. Changing the pre-training keeps the answers, removing it removes them. Nobody is reminded of an open answer to the pre-training and nobody is notified when one changes (ANM-17).
@@ -76,10 +77,11 @@ stateDiagram-v2
 | Create, edit and cancel: admins and coaches (coach of at least one team in the current season), for every team (RR-03, E-69). Players: 403. | TER-01, TER-11, RR-06 |
 | End before start, no team, match day with more than one team, unknown team or an event in the past: 400 with field. Event in an archived season: 409 (SAI-02). | TER-04, AUF-03 |
 | Cancelled or past events can neither be changed nor cancelled again: 409, rule TER-06. | TER-06 |
-| Pinning (`pinned`) is a flag next to the state, not a state of its own: whoever may edit the event sets and clears it while the event is planned and not over (otherwise 409, rule TER-27; without the right 403). Cancelling keeps the flag; the start page leaves cancelled and past events out. | TER-26, TER-27 |
+| An admin deletes an event entered by mistake (`DELETE /api/events/{id}`, others 403): only while nobody has responded by hand and no match comes from swiss unihockey (409, rule RR-08), not in an archived season (409). Nobody is notified; matches, call-up, driver list and notifications of the event go with it. A deleted event of a series does not come back. Reopening a cancelled event is open (O-95). | RR-08, E-168 |
+| Pinning (`pinned`) is a flag next to the state, not a state of its own: whoever may edit the event sets and clears it while the event is planned and not over (otherwise 409, rule TER-27; without the right 403). Cancelling keeps the flag; the start page leaves cancelled and past events out, and the marker «Angeheftet» shows only while the event is planned and not over (E-160). | TER-26, TER-27 |
 | A different start time sets `rescheduled` (stays set afterwards). A series event changed this way no longer takes over later changes of the series. | TER-06 |
 | Response deadline = start minus `responseDeadlineHours` (0 to 336, default 24). Outside this range: «Mindestens 0 Stunden.» or «Höchstens 336 Stunden (14 Tage).», in the form and in the API. | TER-09, TER-10 |
-| List: upcoming = end after "now", ascending; past = end reached, descending. The team chips (E-111, `?teams=<id>,<id>`, the old `?team=<id>` as one team) show the user's own events in which one of these teams takes part (coaches and admins: all events of these teams, E-69); the own teams are on by default and the URL carries nothing then; the last team that is on stays on. A chosen team that is not one of the user's teams (e.g. a shared link) gets a chip as well, so that chips and list match. | TER-13, TER-24 |
+| List: upcoming = end after the begin of today in Zurich, ascending, so an event stays for the whole day on which it ends (E-188); past = ended before today, descending. A card of an event that is over keeps its time bar and counts; its response buttons are locked (TER-06). The team chips (E-111, `?teams=<id>,<id>`, the old `?team=<id>` as one team) show the user's own events in which one of these teams takes part (coaches and admins: all events of these teams, E-69); the own teams are on by default and the URL carries nothing then; the last team that is on stays on. A chosen team that is not one of the user's teams (e.g. a shared link) gets a chip as well, so that chips and list match. | TER-13, TER-24 |
 
 ## Series
 
@@ -88,7 +90,7 @@ stateDiagram-v2
     direction LR
     [*] --> Active: created, generates events one year ahead (TER-22)
     Active --> Active: changed, affects future events (TER-08)
-    Active --> Active: exception added (TER-07)
+    Active --> Active: exception added or removed (TER-07, E-167)
     Active --> Active: time goes on, the missing events are created (TER-22)
     Active --> Ended: last day reached, or ended (TER-20, TER-23)
     Ended --> [*]
@@ -104,9 +106,9 @@ This is an assumption.
 | Rule | Reference |
 |---|---|
 | Creating generates an event for every weekday in the validity period that has not started yet, up to one year from today. The last day is optional: without it the series runs on; a last day before the first one is refused (400). | TER-05, TER-22, TER-23 |
-| As time goes on the events that are missing are created, so they always exist one year ahead: the days after the day up to which the series has its events (`eventsUntil`), up to its last day at most. A job runs every six hours (in test mode also right after the clock is set). Excluded days stay excluded; an event that was removed does not come back; a series is not ended by the end of its season. An upcoming event whose day lies outside its season (created before the season of its day existed) moves into the season of its day as soon as that season has all teams of the event. | TER-22 |
-| An exception affects future **planned** events of the series whose date lies within the period (including individually rescheduled ones). Cancelled ones stay. | TER-07 |
-| Changing affects only future events: planned events that were not changed individually take over the new details (responses stay, `rescheduled` is not set). New dates get an event. Events whose date no longer fits the series are removed or cancelled as with an exception (reason «Serie geändert»). Past, cancelled and individually changed events stay. | TER-08 |
+| As time goes on the events that are missing are created, so they always exist one year ahead: the days after the day up to which the series has its events (`eventsUntil`), up to its last day at most. A job runs every six hours (in test mode also right after the clock is set). Excluded days stay excluded; an event that was removed does not come back; a series is not ended by the end of its season. An upcoming event whose day lies outside its season (created before the season of its day existed) moves into the season of its day as soon as that season has all teams of the event. When another season becomes the current one, a series that still runs into it moves into it if all its teams are part of it; otherwise it stays in its season, can still be ended and given holidays, and a change answers 409 (E-161). | TER-22 |
+| An exception affects future **planned** events of the series whose date lies within the period (including individually rescheduled ones). Cancelled ones stay. Before it is saved the app says how many events are removed and how many cancelled (`POST …/exceptions/preview`). An admin can remove an exception (RR-08): the days of its period that are still ahead, up to `eventsUntil`, and have no event get one again; events it cancelled stay cancelled; nobody is notified (E-167). | TER-07 |
+| Changing affects only future events: planned events that were not changed individually take over the new details (responses stay, `rescheduled` is not set). New dates get an event. Events whose date no longer fits the series are removed or cancelled as with an exception (reason «Serie geändert», with another weekday «Serie geändert, neu jeweils am Freitag um 19:00»). Events in the next 14 days whose start or pre-training changes notify like a moved event (E-166). Past, cancelled and individually changed events stay, and so does an event later today whose new start time has already passed (E-162). | TER-08 |
 | Permissions as for events. Viewing: members of the series' teams, coaches and admins (403). | TER-11, RR-06 |
 
 ## Call-up of a match day
@@ -142,11 +144,11 @@ stateDiagram-v2
 | Rule | Reference |
 |---|---|
 | Coaches of the team and admins may view, select and publish, otherwise 403. An event that is not a match day has no call-up (409, rule AUF-02). | RR-03, AUF-02 |
-| Saving replaces the whole selection. Only players of the team, no coaches and nobody from outside: 422 with rule AUF-28. Empty selection in a draft: back to NONE. | AUF-22, AUF-28 |
+| A change adds and removes only the players it names (`POST …/call-up/change`, E-151); `PUT` replaces the whole selection. Only players of the team, no coaches and nobody from outside: 422 with rule AUF-28. Empty selection in a draft: back to NONE. | AUF-22, AUF-28 |
 | Only a draft with at least one player can be published, and only once (otherwise 409, rule AUF-23). After that it stays published, even if the coach changes the selection (assumption O-46). | AUF-23 |
 | Before publication, people without coach permission see `callUpStatus: NONE` and `myCallUp: NO_CALL_UP_YET` (assumption O-45). `myCallUp` exists only for players of the team. | AUF-23, AUF-24 |
 | Cancelled or past match day: selecting and publishing give 409 (TER-06), viewing works. Concurrent changes never give 500. | TER-06 |
-| Publishing notifies all players of the team, each with «aufgeboten» or «nicht aufgeboten» (BEN-03). A later change notifies only those who are added or removed (BEN-05). Changes in a draft notify nobody. | AUF-24, AUF-27 |
+| Publishing notifies all players of the team, each with «aufgeboten» or «nicht aufgeboten» (BEN-03). A later change notifies only those who are added or removed (BEN-05). Changes in a draft notify nobody. In the app the changes to a published call-up wait on the page until «Änderungen speichern und mitteilen» (E-152, switch `callUpSaveTogether`). | AUF-24, AUF-27 |
 
 ## Attendance check of an event
 
@@ -163,7 +165,7 @@ stateDiagram-v2
 
 | Rule | Reference |
 |---|---|
-| The switch is off by default. A series passes it on to the events it creates or changes (only future, not individually changed events, TER-08); changing it on a single event makes the event individually changed. Missing in the request: off for new, unchanged for existing events and series. | PRS-01 |
+| The switch is off by default, unless the variant of a new event or series switches it on (VAR-09, E-164). A series passes it on to the events it creates or changes (only future, not individually changed events, TER-08); changing it on a single event makes the event individually changed. Missing in the request: that of the variant for new, unchanged for existing events and series. | PRS-01 |
 | Recording only with the switch on (409 rule PRS-07), not for a cancelled event (409 rule PRS-09), only from the start time on (409 rule PRS-02). No end. Archived season: 409 (SAI-02). | PRS-02, PRS-07, PRS-09 |
 | Coaches (any team) and admins see and save the list, everyone else 403. The list contains the players of the involved teams by team and line (as in the overview), no coaches (save with a coach or an outsider: 422 rule PRS-05). | PRS-05, PRS-10 |
 | Without a recorded value the status is the preselection: ATTENDING → PRESENT, everything else → ABSENT. Looking at the list saves nothing. | PRS-03 |
@@ -260,6 +262,7 @@ stateDiagram-v2
 |---|---|
 | Not a match day: 409 (rule DRV-01). Meeting point or venue missing: the list shows what is missing; every change gives 409 (rule DRV-01). | DRV-01 |
 | Every change locks the match day (`select … for update`): two concurrent requests for the last seat give one 200 and one 409, never a 500 and never an overfull car. A person never ends up in two cars. | DRV-02, DRV-03 |
+| A passenger who answers «nicht dabei» leaves her seat and her driver is told (like someone who travels on her own). A driver who answers «nicht dabei» keeps her car, flagged (`declined` of the car, `car.driver_declined_at`): its seats are not free (`freeSeats` 0, no places in the season plan, «Alle verteilen» puts nobody in it), the driver list says «<Name>: nicht dabei, aber noch als Auto eingetragen. Diese Plätze zählen nicht.» and the seat board «Nicht dabei – Plätze zählen nicht»; her passengers and the coaches of the team are told once. Any other answer takes the flag off. A coach removes the car if it really does not drive (E-143). | DRV-11, DRV-20 |
 | Entering the same passenger into the same car again changes nothing and notifies nobody. Leaving a car one does not sit in: 404. | DRV-03 |
 | A passenger who becomes driver leaves her seat; a driver cannot ride along (422). A car removed takes its passengers out. | DRV-02, DRV-03 |
 | After the end of the match day members get 409 (rule DRV-02), coaches and admins can still correct the list. Cancelled: 409 for everyone (rule DRV-10). Archived season: 409. | DRV-02, DRV-10 |
@@ -295,8 +298,9 @@ stateDiagram-v2
 
 - The sync only overwrites imported fields: opponent, start time, home/away, venue, result. Meeting point, notes, responses and call-up stay untouched (SUH-06).
 - Matches of the same team on the same day in the same hall form one match day (SUH-04). A new match joins an existing imported match day with the same day and the same hall, otherwise a new match day «Spieltag» is created. Manually created match days never get matches from the sync (SUH-10).
-- Start and end of an affected match day follow its matches: start is the first start time, end is the last plus the match duration of the team (TML-02, default 50 minutes; 75 minutes before E-85). If this changes the start, the match day counts as rescheduled.
+- Start and end of an affected match day follow its matches: start is the first start time, end is the last plus the match duration of the team (TML-02, default 50 minutes; 75 minutes before E-85). Matches «nicht mehr vorhanden» no longer count; if no match is left, start and end stay. If this changes the start, the match day counts as rescheduled. A match day whose matches are all «nicht mehr vorhanden» gets no drivers from «Fair verteilen» (DRV-30).
 - If matches move to another day or another hall, the sync looks at all matches of a match day together: if none stays on the previous day in the previous hall (e.g. a whole tournament one week later), the match day moves with all its matches (new venue and time; meeting point, notes, responses and call-up stay, assumption F-07). If the matches go to different targets, it moves to where most of them go, on a tie to the earliest match. The remaining matches move to the matching or a new match day. If at least one match stays, the match day stays too. A day and a hall always belong to at most one imported match day (SUH-04).
+- If all matches of a match day move to days and halls that already have another imported match day, the match day is left without matches (E-142). It stays planned with its responses and call-up and remembers where most of its matches went (`matchesMovedTo` of the event): the event page shows «swiss unihockey hat alle Spiele dieses Spieltags verschoben. …» with a link «Zum neuen Spieltag», and coaches and admins see one warning in the event list (`warningCount`) until a coach cancels or deletes it or matches come back to it. Instead of the usual notification, all members of the team, everyone who answered and everyone called up are told once where the matches went, linked to the new match day. If swiss unihockey moves matches back to its day and hall, they join it again and the hint disappears.
 - All members of the team are notified (BEN-06), once per match day and sync, if time, hall, opponent or home/away of a match changed and the match day is planned and not over. A new result (SUH-08) or a «nicht mehr vorhanden» mark does not notify.
 - A changed match keeps the values it had before the first unconfirmed change (`suChange` of the match: time, hall, opponent, home/away, each with before and after). Coaches and admins see the warning in the event list (`warningCount`), in the overview (`MATCH_CHANGED`) and on the match, until one of them confirms it (`POST /api/events/{eventId}/matches/{matchId}/confirm-su-change`). A second change before that keeps the first «before»; if swiss unihockey changes everything back, the warning disappears by itself. Only match days that are planned and not over get the warning (SUH-12).
 - A match that swiss unihockey lists as «Abgesagt» (no date, hall «???») counts as no longer delivered.
@@ -305,7 +309,7 @@ stateDiagram-v2
 - After every sync the links remember when it ran and whether it worked (SUH-13).
 - A match «nicht mehr vorhanden» (no longer available) stays until the coach removes it: in `/termine/:id/bearbeiten` with «Spiel <n> entfernen» and «Änderungen speichern» (`DELETE /api/events/{eventId}/matches/{matchId}`). Imported matches that swiss unihockey still delivers cannot be removed (SUH-06, #44).
 - The sync only overwrites the result if swiss unihockey delivers one; a manually entered result stays otherwise (O-47).
-- If swiss unihockey cannot be reached or delivers something unexpected, nothing changes. The manual sync reports it (502, rule SUH-09) and the link shows the failed attempt (SUH-13), the daily run (04:30) tries again the next day; a failing team does not hold up the others (SUH-09).
+- If swiss unihockey cannot be reached or delivers something unexpected, nothing changes. A link that delivered matches at its last sync (`su_link.last_sync_matches`) and now delivers none gave an unexpected answer, so that a broken answer never marks every match «nicht mehr vorhanden»; a team that really has no matches any more is unlinked by the coach. The manual sync reports it (502, rule SUH-09) and the link shows the failed attempt (SUH-13), the daily run (04:30) tries again the next day; a failing team does not hold up the others (SUH-09).
 - The current season is synced. A team without a link or outside the current season: 409.
 
 ## Notification
@@ -322,6 +326,7 @@ stateDiagram-v2
 |---|---|
 | Every person sees only their own notifications, newest first. Marking someone else's as read: 403. Marking several times changes nothing. | RR-07 |
 | A click on a notification marks it as read and opens the event. | BEN-12 |
+| Opening the event from the e-mail button or a tap on the push marks the notification as read as well: the link carries `?benachrichtigung=<id>`. Someone else's notification or a failed request changes nothing, the event opens anyway. | BEN-12, E-139 |
 | Whoever triggers something is not notified about it (e.g. the coach who cancels; assumption F-06, O-50). | BEN |
 | The list in the app always exists. E-mail and push receive the same messages through the `Channel` interface (F-19). | BEN-10, BEN-11, BEN-14, E-56 |
 | E-mail goes to persons with an e-mail address who did not switch it off (default: on). Push goes to every device the person registered. At most one e-mail and one push per device per notification. | BEN-15, BEN-20 |
@@ -426,6 +431,7 @@ stateDiagram-v2
 | Without a valid session, all domain endpoints answer 401 (Problem Details). Only `GET /api/session`, `POST /api/logout` and the test endpoints are public. | RR-07 |
 | `GET /api/session` always answers 200 with `signedIn: true/false`. | F-00 |
 | Logout deletes the session and the cookie, 204 also without a valid session. Idempotent: several (also concurrent) logouts with the same cookie all answer 204, never 500. | F-00, follow-up fix #26 |
+| Logout ends push on this device: the push subscription named in the body is removed (also with an expired session) and the browser unsubscribes; neither can make the logout fail or hang. | BEN-16, E-137 |
 | A session does not expire (assumption, O-33). | O-01 |
 
 ## Flows

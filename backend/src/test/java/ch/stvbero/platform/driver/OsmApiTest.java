@@ -75,7 +75,7 @@ class OsmApiTest {
 
     private OsmApi api() {
         URI base = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
-        return new OsmApi(base, base, "club-platform", Duration.ofSeconds(5));
+        return new OsmApi(base, base, "club-platform", Duration.ofSeconds(5), Duration.ZERO);
     }
 
     @Test

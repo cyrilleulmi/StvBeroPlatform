@@ -55,25 +55,9 @@
   gap: 8px 16px;
 }
 
-/* E-111: one row of chips; on a phone it scrolls sideways instead of wrapping into several rows */
+/* E-111: the row of chips (.chip-row in styles.css) takes the room next to the switch */
 .chips {
-  display: flex;
   flex: 1 1 280px;
-  gap: 6px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* Room for the focus ring of the first and the last chip */
-  padding: 0 2px;
-  margin: 0 -2px;
-}
-
-.chips::-webkit-scrollbar {
-  display: none;
-}
-
-.team-chips {
-  display: contents;
 }
 
 
@@ -87,6 +71,7 @@
 }
 
 .switch a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 40px;
@@ -95,6 +80,13 @@
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
+}
+
+/* The hit area reaches over the padding of the switch: 46px high without changing the look (NF-04). */
+.switch a::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
 }
 
 .switch a[aria-current='page'] {
@@ -208,7 +200,8 @@ li[data-participation='OPTIONAL'] .event-title {
   gap: 4px 6px;
 }
 
-.status-row:empty {
+.status-row:empty,
+.status-row:has(> app-event-markers:empty:only-child) {
   display: none;
 }
 
@@ -231,21 +224,7 @@ li[data-participation='OPTIONAL'] .event-title {
   }
 }
 
-.chip[data-kind='cancelled'] {
-  background: var(--coral-soft);
-}
-
-.chip[data-kind='rescheduled'] {
-  background: var(--mustard-soft);
-}
-
-/* TER-17: voluntary for the person, as an outlined chip so that it differs from the kinds of events */
-.chip[data-kind='optional'] {
-  background: transparent;
-  border: 1.5px dashed var(--muted);
-  color: var(--muted);
-  padding: 0.5px 9px;
-}
+/* The chips «abgesagt», «verschoben», «freiwillig» are styled in event-markers.ts (E-160) */
 
 /* F-16: event with warnings, icon and text, not only a colour */
 .warning-chip {
@@ -269,12 +248,6 @@ li[data-participation='OPTIONAL'] .event-title {
 
 
 @media (max-width: 479px) {
-  /* The chips run to the edge of the screen, so that a cut chip shows that the row goes on */
-  .chips {
-    margin-right: calc(-1 * var(--page-margin));
-    padding-right: var(--page-margin);
-  }
-
   .event-card {
     padding: 16px 14px;
   }

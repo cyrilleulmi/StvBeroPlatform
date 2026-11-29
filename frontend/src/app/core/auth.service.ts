@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type { Me, Session } from '../api/types';
+import { logoutDevice } from './push';
 
 /**
  * `GET /api/me` answers with 409 when no season is set as current (SAI-03).
@@ -21,7 +22,12 @@ export class AuthService {
   private readonly http = inject(HttpClient);
 
   readonly me = signal<Me | null>(null);
-  readonly isAdmin = computed(() => this.me()?.admin === true);
+  /**
+   * Signed in as an admin while no season is current (409 from `GET /api/me`): she may still set one on
+   * `/keine-saison` (E-135). From `GET /api/session`.
+   */
+  readonly adminWithoutSeason = signal(false);
+  readonly isAdmin = computed(() => this.me()?.admin === true || this.adminWithoutSeason());
   /**
    * Admins and coaches (coach of at least one team in the current season) manage every team: people,
    * team memberships, lines, events, responses on behalf, call-ups (RR-03, E-69). Deleting, seasons,
@@ -36,21 +42,27 @@ export class AuthService {
    */
   async load(): Promise<Me | null> {
     const session = await firstValueFrom(this.http.get<Session>('/api/session'));
+    // `adminWithoutSeason` changes only together with `me`: in between `isAdmin` would be false for a moment and
+    // take the seasons off the notice `/keine-saison` while a season is being switched (E-135).
     if (!session.signedIn) {
       this.me.set(null);
+      this.adminWithoutSeason.set(false);
       return null;
     }
     try {
       const me = await firstValueFrom(this.http.get<Me>('/api/me'));
       this.me.set(me);
+      this.adminWithoutSeason.set(false);
       return me;
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         this.me.set(null);
+        this.adminWithoutSeason.set(false);
         return null;
       }
       if (error instanceof HttpErrorResponse && error.status === 409) {
         this.me.set(null);
+        this.adminWithoutSeason.set(session.admin === true);
         throw new NoCurrentSeasonError();
       }
       throw error;
@@ -69,9 +81,14 @@ export class AuthService {
     }
   }
 
+  /** Also ends push on this device for the person who leaves (E-137). */
   async logout(): Promise<void> {
-    await firstValueFrom(this.http.post<void>('/api/logout', null));
+    await logoutDevice((pushEndpoint) =>
+      firstValueFrom(this.http.post<void>('/api/logout', { pushEndpoint })),
+    );
     this.me.set(null);
+    // An admin who signs out while no season is current is no admin for the next person (E-135)
+    this.adminWithoutSeason.set(false);
   }
 
   /** Route of the login: /dev-login in test mode, otherwise /anmelden. */

@@ -40,12 +40,16 @@ import { Stepper } from './stepper';
                 [attr.aria-label]="t.carOf(name(car.driver))"
                 [attr.data-testid]="'seat-car-' + car.driver.id"
                 [attr.data-free]="car.freeSeats"
+                [attr.data-declined]="car.declined ? 'true' : null"
                 [attr.data-target]="canEnter(car) ? 'true' : null"
               >
                 <div class="car-head">
                   <app-icon name="car" [size]="18" />
                   <span class="driver">{{ name(car.driver) }}</span>
                   <span class="secondary-text">{{ t.occupied(car.passengers.length, car.seats) }}</span>
+                  @if (car.declined) {
+                    <span class="declined" data-testid="seat-car-declined">{{ t.declined }}</span>
+                  }
                 </div>
                 <div class="people">
                   @for (p of car.passengers; track p.id) {
@@ -119,6 +123,8 @@ import { Stepper } from './stepper';
           </ul>
         }
 
+        <!-- Result of «Alle verteilen» next to the button; the live region stays so it is announced (DRV-19) -->
+        <p class="secondary-text fill-result" aria-live="polite" data-testid="seat-fill-result">{{ fillResult() }}</p>
         @if (l.needSeat.length > 0) {
           <div class="waiting" data-testid="seat-waiting">
             <h4>
@@ -173,8 +179,8 @@ import { Stepper } from './stepper';
           </div>
         }
 
-        @if (l.canArrange && candidates(l).length > 0) {
-          <!-- One more car: anyone of the team (DRV-02, DRV-32) -->
+        @if (l.canArrange && candidates(l).length > 0 && (!l.ignored || l.canManage)) {
+          <!-- One more car: anyone of the team (DRV-02, DRV-32); on a match day left out only coaches (DRV-35) -->
           <form class="add" aria-labelledby="seat-add-title" data-testid="seat-add-driver" (submit)="add($event)">
             <h4 id="seat-add-title">{{ t.addTitle }}</h4>
             <div class="add-fields">
@@ -276,6 +282,11 @@ import { Stepper } from './stepper';
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 8px;
+    }
+    .declined {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--mustard);
     }
     .driver {
       font-weight: 800;
@@ -407,7 +418,7 @@ export class SeatBoard {
     const waiting = l.needSeat.length;
     if (waiting > free) return { state: 'short', text: this.t.short(waiting - free, waiting) };
     if (waiting > 0) return { state: 'open', text: this.t.open(waiting, free) };
-    const spare = l.cars.find((car) => car.passengers.length === 0 && l.cars.length > 1);
+    const spare = l.cars.find((car) => !car.declined && car.passengers.length === 0 && l.cars.length > 1);
     if (spare) return { state: 'open', text: this.t.spare(name(spare.driver)) };
     return { state: 'ok', text: l.cars.length === 0 ? this.t.nobody : this.t.allSeated(free) };
   });
@@ -467,9 +478,16 @@ export class SeatBoard {
     if (p) await this.store.unseat(this.eventId(), car.id, p);
   }
 
+  /** What «Alle verteilen» did, shown at the board (DRV-19). */
+  protected readonly fillResult = signal<string | null>(null);
+
   protected async fill(): Promise<void> {
     this.selected.set(null);
-    await this.store.fill(this.eventId());
+    this.fillResult.set(null);
+    if (await this.store.fill(this.eventId())) {
+      this.fillResult.set(this.store.success());
+      this.store.success.set(null);
+    }
   }
 
   protected async individual(p: PersonSummary): Promise<void> {
@@ -503,6 +521,7 @@ export class SeatBoard {
       title: this.t.removeTitle(name(car.driver)),
       text: this.t.removeText(name(car.driver), car.passengers.length),
       confirm: this.t.removeConfirm,
+      destructive: true,
       action: () => this.store.dropDriver(this.eventId(), car.id, car.driver),
     });
   }

@@ -14,10 +14,14 @@ import { firstValueFrom } from 'rxjs';
 import type { Absence, CalendarView, EventSummary } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { errorText } from '../core/error-text';
+import { LoadError } from '../core/load-error';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
 import { isDayKey, isMonthKey, monthGrid, shiftMonth } from './calendar-dates';
-import { clockTime, dayKey, dayLabel, monthName, yearOf } from '../core/time';
+import { clockTime, dayKey, dayLabel, monthName, periodText, yearOf } from '../core/time';
+import { entryTime, eventsByDay } from './calendar-entries';
+import { TeamChipRow } from './team-chip-row';
+import { isDefault as sameAsDefault, lockedTeam, toggleTeam as toggled } from './team-chips';
 
 interface Day {
   key: string;
@@ -33,14 +37,15 @@ const VISIBLE_PER_DAY = 3;
 
 /**
  * Calendar view (KAL): a month grid with the events of the chosen teams and the own absences, and below it the
- * events of the chosen day. A player in several teams sees them together; coaches start with the teams they
- * coach and, like admins, may show all teams. Month, day and teams are in the URL (`?monat=2026-11&tag=2026-11-17
- * &teams=<id>,<id>&alle=ja`, docs/testability.md rule 5).
+ * events of the chosen day. Everyone starts with all own teams together (E-157); coaches, like admins, may show
+ * every team. The teams are chosen with the chips of the event list (E-187). Month, day and teams are in the URL
+ * (`?monat=2026-11&tag=2026-11-17&teams=<id>,<id>`, docs/testability.md rule 5); `?alle=ja` of earlier links still
+ * shows all teams.
  */
 @Component({
   selector: 'app-calendar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, LoadError, TeamChipRow],
   template: `
     <div class="title-row">
       <h1>{{ s.title }}</h1>
@@ -54,6 +59,7 @@ const VISIBLE_PER_DAY = 3;
         <a
           class="button button-secondary button-small"
           routerLink="/termine"
+          [queryParams]="{ teams: listTeams() }"
           data-testid="event-list-link"
           >{{ s.listLink }}</a
         >
@@ -61,56 +67,23 @@ const VISIBLE_PER_DAY = 3;
     </div>
 
     @if (data(); as d) {
-      @if (d.teams.length > 1 || d.canShowAllTeams) {
-        <fieldset class="teams pill-group" data-testid="calendar-teams">
-          <legend>{{ s.teams }}</legend>
-          <div class="pill-options">
-            @for (t of d.teams; track t.id) {
-              <label class="pill-option" [attr.data-testid]="'calendar-team-' + t.id">
-                <input
-                  type="checkbox"
-                  name="calendar-team"
-                  [value]="t.id"
-                  [checked]="selected().has(t.id)"
-                  [disabled]="selected().size === 1 && selected().has(t.id)"
-                  [attr.aria-describedby]="
-                    selected().size === 1 && selected().has(t.id) ? 'calendar-last-team' : null
-                  "
-                  (change)="toggleTeam(t.id, $any($event.target).checked)"
-                />
-                <span>{{ t.name }}</span>
-              </label>
-            }
-          </div>
-          <p id="calendar-last-team" class="visually-hidden">{{ s.lastTeam }}</p>
-          <div class="team-actions">
-            @if (!isDefault()) {
-              <a
-                class="button button-secondary button-small"
-                routerLink="/termine/kalender"
-                [queryParams]="{ teams: null, alle: null }"
-                queryParamsHandling="merge"
-                data-testid="calendar-my-teams"
-                >{{ s.myTeams }}</a
-              >
-            }
-            @if (d.canShowAllTeams && !d.allTeams) {
-              <a
-                class="button button-secondary button-small"
-                routerLink="/termine/kalender"
-                [queryParams]="{ teams: null, alle: 'ja' }"
-                queryParamsHandling="merge"
-                data-testid="calendar-all-teams"
-                >{{ s.allTeams }}</a
-              >
-            }
-          </div>
-        </fieldset>
+      @if (d.teams.length > 1 || !isDefault()) {
+        <!-- The same chips as in the event list (E-187): one row that scrolls sideways on a phone -->
+        <div class="chip-row" data-testid="calendar-teams">
+          <app-team-chip-row
+            [options]="d.teams"
+            [selected]="d.teamIds"
+            [locked]="locked()"
+            name="calendar-team"
+            testIdPrefix="calendar-team-"
+            (toggled)="toggleTeam($event.id, $event.on)"
+          />
+        </div>
       }
     }
 
     @if (error(); as message) {
-      <p class="message-error" role="alert">{{ message }}</p>
+      <app-load-error [message]="message" (retry)="attempt.update((n) => n + 1)" />
     }
 
     <div class="layout">
@@ -198,7 +171,7 @@ const VISIBLE_PER_DAY = 3;
                             [attr.data-response]="isMember(t) ? t.myResponse.status : null"
                           >
                             <span class="entry-dot"></span>
-                            <span class="entry-text">{{ time(t.start) }} {{ t.title }}</span>
+                            <span class="entry-text">{{ entryTime(t, day.key) }} {{ t.title }}</span>
                           </span>
                         }
                         @if (day.events.length > visible) {
@@ -236,22 +209,28 @@ const VISIBLE_PER_DAY = 3;
               <li
                 [attr.data-testid]="'calendar-event-' + t.id"
                 [attr.data-status]="t.status"
-                [attr.aria-label]="t.title + ' ' + time(t.start)"
+                [attr.aria-label]="t.title + ' ' + entryTime(t, selectedDay())"
               >
                 <a class="row-link agenda-entry" [routerLink]="['/termine', t.id]">
                   <span class="agenda-time" [attr.data-tag]="t.variant?.color">{{
-                    time(t.start)
+                    entryTime(t, selectedDay())
                   }}</span>
                   <span class="agenda-content">
                     <span class="row-title" [class.struck-through]="t.status === 'CANCELLED'">{{
                       t.title
                     }}</span>
                     <span class="secondary-text">
-                      {{ texts.events.period(time(t.start), time(t.end)) }}
+                      {{ period(t) }}
                       @if (t.location) {
                         · {{ t.location.name }}
                       }
                     </span>
+                    @if (t.preTraining; as pre) {
+                      <span class="secondary-text" data-testid="calendar-pre-training"
+                        >{{ texts.preTraining.label }}
+                        {{ texts.preTraining.fact(time(pre.start), pre.title) }}</span
+                      >
+                    }
                     <span class="secondary-text">{{ teamNames(t) }}</span>
                     <span class="status-row">
                       @if (t.variant; as v) {
@@ -304,6 +283,8 @@ export class CalendarPage {
   protected readonly data = signal<CalendarView | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** «Nochmals versuchen» loads the same month again (E-172). */
+  protected readonly attempt = signal(0);
 
   /** Today in Zurich, from the backend clock (docs/testability.md rule 8). */
   private readonly today = computed(() => {
@@ -340,28 +321,26 @@ export class CalendarPage {
       .filter((id) => id.length > 0),
   );
 
-  /** Teams shown now, as the API reports them. */
-  protected readonly selected = computed(() => new Set(this.data()?.teamIds ?? []));
+  /** The last team that is on cannot be switched off: the calendar always shows a team. */
+  protected readonly locked = computed(() => {
+    const d = this.data();
+    return d ? lockedTeam(d.teamIds, d.defaultTeamIds) : null;
+  });
 
+  /** «Liste» opens the event list with the teams chosen here (E-187); `null` for the teams shown by default. */
+  protected readonly listTeams = computed(() => {
+    const d = this.data();
+    return !d || this.isDefault() ? null : d.teamIds.join(',');
+  });
+
+  /** The teams shown are the ones everyone starts with (KAL-03, KAL-04). */
   protected readonly isDefault = computed(() => {
     const d = this.data();
-    if (!d) return true;
-    const defaults = new Set(d.defaultTeamIds);
-    return (
-      !d.allTeams && d.teamIds.length === defaults.size && d.teamIds.every((id) => defaults.has(id))
-    );
+    return !d || sameAsDefault(d.teamIds, d.defaultTeamIds);
   });
 
-  private readonly eventsByDay = computed(() => {
-    const map = new Map<string, EventSummary[]>();
-    for (const t of this.data()?.events ?? []) {
-      const key = dayKey(t.start);
-      const list = map.get(key) ?? [];
-      list.push(t);
-      map.set(key, list);
-    }
-    return map;
-  });
+  /** Every event on each day it touches, from its begin with the pre-training (E-158, TER-31). */
+  private readonly eventsByDay = computed(() => eventsByDay(this.data()?.events ?? []));
 
   protected readonly weeks = computed<Day[][]>(() => {
     const month = this.monthKey();
@@ -393,8 +372,19 @@ export class CalendarPage {
       const month = this.monthKey();
       const teams = this.chosenTeams();
       const all = this.allParam() === 'ja';
+      this.attempt();
       untracked(() => void this.load(month, teams, all));
     });
+  }
+
+  /** «20:00» on the first day (with the pre-training), «bis 14:00» on the following ones (E-158). */
+  protected entryTime(t: EventSummary, day: string): string {
+    return entryTime(t, day, this.s.until);
+  }
+
+  /** «18:30–20:00», over several days «Fr 18:00 – So 14:00» (E-158). */
+  protected period(t: EventSummary): string {
+    return periodText(t.start, t.end);
   }
 
   protected dayName(day: Day): string {
@@ -415,22 +405,15 @@ export class CalendarPage {
     return t.teams.some((x) => !!x.myTeamRole);
   }
 
-  protected toggleTeam(id: string, checked: boolean): void {
+  /** One chip on or off, written into the URL as in the event list; `?alle=ja` of an earlier link goes away. */
+  protected toggleTeam(id: string, on: boolean): void {
     const d = this.data();
     if (!d) return;
-    const next = new Set(d.teamIds);
-    if (checked) next.add(id);
-    else next.delete(id);
-    if (next.size === 0) return;
-    const allIds = d.teams.map((t) => t.id);
-    const everything = d.canShowAllTeams && allIds.every((x) => next.has(x));
-    const defaults = new Set(d.defaultTeamIds);
-    const isDefault = next.size === defaults.size && [...next].every((x) => defaults.has(x));
+    const order = d.teams.map((t) => t.id);
+    const params = toggled(d.teamIds, id, on, d.defaultTeamIds, order);
+    if (!params) return;
     void this.router.navigate(['/termine/kalender'], {
-      queryParams: {
-        alle: everything ? 'ja' : null,
-        teams: everything || isDefault ? null : allIds.filter((x) => next.has(x)).join(','),
-      },
+      queryParams: { teams: params.teams, alle: null },
       queryParamsHandling: 'merge',
     });
   }

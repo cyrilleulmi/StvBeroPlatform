@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Timeline, TimelineItem } from '../api/types';
-import { clockTime } from '../core/time';
+import { clockTime, clockTimeOnDay } from '../core/time';
 import { errorText } from '../core/error-text';
 import { Icon } from '../core/icon';
 import { formatDecimal } from '../core/number';
@@ -310,7 +310,8 @@ export class TimelineSection {
       return {
         key: `${index}-${item.kind}`,
         kind: item.kind,
-        time: clockTime(item.start),
+        // A return after midnight names its day (TML-06)
+        time: clockTimeOnDay(item.start, t.items[0].start),
         title,
         detail,
         suggested: item.kind === 'DEPARTURE' && t.departureSuggested,

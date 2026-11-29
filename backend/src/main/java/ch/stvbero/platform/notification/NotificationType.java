@@ -21,5 +21,7 @@ public enum NotificationType {
     /** DRV-11: a car of the driver list changed (passenger added, moved or removed, car added or removed). */
     DRIVER_LIST_CHANGED,
     /** BEN-08: someone got a special permission for an event or a series (RR-14). */
-    EVENT_GRANTED
+    EVENT_GRANTED,
+    /** BEN-07: event at another place, or the own teams were taken out of it (E-140). */
+    EVENT_CHANGED
 }

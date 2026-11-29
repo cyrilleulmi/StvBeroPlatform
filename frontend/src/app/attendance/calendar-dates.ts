@@ -20,6 +20,16 @@ export function addDays(key: string, days: number): string {
   return toKey(date);
 }
 
+/**
+ * The days from `first` to `last`, both included (E-158: an event over several days shows on each of them). At most
+ * `limit` days, so that a wrong end cannot fill the whole calendar.
+ */
+export function daysFrom(first: string, last: string, limit = 42): string[] {
+  const days: string[] = [];
+  for (let day = first; day <= last && days.length < limit; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
 /** Monday = 0 … Sunday = 6. */
 export function weekdayIndex(key: string): number {
   return (toUtc(key).getUTCDay() + 6) % 7;

@@ -36,5 +36,7 @@ public record SeriesInput(
         @Schema(nullable = true, description = "Teams of the series that are invited without obligation (TER-15); at least one team stays expected")
         List<@NotNull UUID> optionalTeamIds,
         @Schema(nullable = true, description = "Pre-training of every practice (TER-30); only for practices, missing or null removes it")
-        SeriesPreTrainingDto preTraining) {
+        SeriesPreTrainingDto preTraining,
+        @Schema(nullable = true, description = "Version of the series as it was loaded (`version`, TER-35); 409 if it changed since. Without it the change is not checked")
+        String version) {
 }

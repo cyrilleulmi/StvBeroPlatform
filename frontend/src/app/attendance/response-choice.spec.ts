@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { choiceInput, chosenKey, preTrainingOpen, responseChoices } from './response-choice';
+import {
+  choiceInput,
+  chosenKey,
+  declineNotifies,
+  lateCancellationAhead,
+  preTrainingOpen,
+  responseChoices,
+} from './response-choice';
 
 describe('responseChoices (ANM-08, ANM-14)', () => {
   it('offers three choices for an event without a pre-training', () => {
@@ -48,5 +55,36 @@ describe('chosenKey (ANM-14)', () => {
     expect(preTrainingOpen({ status: 'ATTENDING', preTraining: 'ATTENDING' })).toBe(false);
     expect(preTrainingOpen({ status: 'ATTENDING' })).toBe(false);
     expect(preTrainingOpen({ status: 'PENDING', preTraining: 'PENDING' })).toBe(false);
+  });
+});
+
+describe('declineNotifies (BEN-02, BEN-04, E-156)', () => {
+  const deadline = '2026-11-17T06:30:00+01:00';
+  it('is a late cancellation from «dabei» once the deadline has passed', () => {
+    expect(declineNotifies('ATTENDING', '2026-11-17T06:30:00+01:00', deadline, false)).toBe(true);
+    expect(declineNotifies('ATTENDING', '2026-11-17T06:29:00+01:00', deadline, false)).toBe(false);
+    expect(declineNotifies('MAYBE', '2026-11-17T07:00:00+01:00', deadline, false)).toBe(false);
+    expect(declineNotifies('PENDING', '2026-11-17T07:00:00+01:00', deadline, false)).toBe(false);
+    expect(declineNotifies('ATTENDING', undefined, deadline, false)).toBe(false);
+  });
+
+  it('always notifies for a called-up player, unless she has declined already', () => {
+    expect(declineNotifies('PENDING', '2026-11-16T06:00:00+01:00', deadline, true)).toBe(true);
+    expect(declineNotifies('MAYBE', undefined, null, true)).toBe(true);
+    expect(declineNotifies('DECLINED', '2026-11-17T07:00:00+01:00', deadline, true)).toBe(false);
+  });
+});
+
+describe('lateCancellationAhead (ANM-10, E-180)', () => {
+  const deadline = '2026-11-17T06:30:00+01:00';
+  it('is said to someone «dabei» once the deadline has passed', () => {
+    expect(lateCancellationAhead('ATTENDING', '2026-11-17T06:30:00+01:00', deadline)).toBe(true);
+    expect(lateCancellationAhead('ATTENDING', '2026-11-17T06:29:00+01:00', deadline)).toBe(false);
+  });
+  it('is not said to the others, nor without a deadline or «now»', () => {
+    expect(lateCancellationAhead('MAYBE', '2026-11-18T06:30:00+01:00', deadline)).toBe(false);
+    expect(lateCancellationAhead('PENDING', '2026-11-18T06:30:00+01:00', deadline)).toBe(false);
+    expect(lateCancellationAhead('ATTENDING', undefined, deadline)).toBe(false);
+    expect(lateCancellationAhead('ATTENDING', '2026-11-18T06:30:00+01:00', null)).toBe(false);
   });
 });

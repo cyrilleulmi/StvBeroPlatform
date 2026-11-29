@@ -197,6 +197,28 @@ test('F-06 K5 S9 BEN-03: Publishing notifies all players of the team', async ({ 
   );
 });
 
+test('E-156 BEN-04: The reason asked before the decline is in the notification of the coaches', async ({
+  page,
+  request,
+}) => {
+  await login(page, 'eva');
+  await page.goto(`/termine/${T05}`);
+  await page.getByTestId('my-response').getByRole('button', { name: 'Nicht dabei' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nicht dabei' });
+  await expect(dialog).toContainText('Er steht dann in ihrer Mitteilung.');
+  // Nothing is saved before the answer in the dialog
+  await expect(page.getByTestId('my-response')).not.toHaveAttribute('data-response', 'DECLINED');
+  await dialog.getByRole('textbox', { name: 'Grund (freiwillig)' }).fill('Krank');
+  await dialog.getByRole('button', { name: 'Nicht dabei speichern' }).click();
+  await expect(page.getByTestId('my-response')).toHaveAttribute('data-response', 'DECLINED');
+
+  const created = await newNotifications(request, 'CALLED_UP_PLAYER_DECLINED', T05);
+  expect(recipients(created)).toEqual([MARC]);
+  await login(page, 'marc');
+  await page.goto('/benachrichtigungen');
+  await expect(list(page).getByRole('listitem').first()).toContainText('Grund: «Krank»');
+});
+
 test('F-06 K6 S10 BEN-04: A called-up player declining notifies the coaches', async ({ page, request }) => {
   await login(page, 'eva');
   await page.goto(`/termine/${T05}`);

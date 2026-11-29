@@ -68,6 +68,7 @@ Extension points that exist:
 | `core.auth.RequestGrant` | `attendance.event.EventRequestGrant` | Special permissions per event widen the rights of a request (RR-09) |
 | `core.team.TeamListener` | `attendance.variant.StandardVariants`, `attendance.absence.AbsenceService` | New team gets its standard event variants (VAR-01); absences apply to the practices of a new team (ABS-04) |
 | `core.season.SeasonCarryOver` | `attendance.lineup.SpecialLineupCarryOver` | Special line-ups move into the new season (LIN-11) |
+| `core.season.SeasonListener` | `attendance.event.SeriesHorizon` | Series that still run move into the new current season (TER-22, E-161) |
 | `notification.EventLookup` | `attendance.event.NotifiedEvents` | Title and start of an event for the subject of e-mails and pushes (BEN-10) |
 | `attendance.event.Standings.Source` | `swissunihockey.league.LeagueStandings` | Ranks of the league table on a match day (AUF-34) |
 | `attendance.event.MatchDayTravel` | `driver.DriverTravel` | «Ich reise individuell an» with a response (ANM-13), automatic departure (TML-09) |

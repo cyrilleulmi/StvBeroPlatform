@@ -9,11 +9,11 @@
 <section class="upcoming" aria-labelledby="start-events-title" [attr.aria-busy]="eventLoading() ? 'true' : null">
   <h2 id="start-events-title" class="visually-hidden">{{ texts.start.eventsTitle }}</h2>
   @if (eventError(); as message) {
-    <p class="message-error" role="alert">{{ message }}</p>
+    <app-load-error [message]="message" (retry)="loadEvents()" />
   } @else if (eventLoading()) {
     <p class="empty card">{{ texts.common.loading }}</p>
   } @else if (shown().events.length === 0) {
-    <p class="empty card" data-testid="start-empty">{{ texts.start.noEvent }}</p>
+    <p class="empty card" data-testid="start-empty">{{ emptyText() }}</p>
   } @else {
     <ul class="cards" data-testid="start-events">
       @for (t of shown().events; track t.id) {
@@ -23,15 +23,16 @@
           [attr.data-tag]="t.variant?.color ?? null"
           [attr.data-filled]="filled().has(t.id) ? 'true' : null"
           [attr.data-pinned]="t.pinned ? 'true' : null"
+          [attr.data-over]="shown().overIds.includes(t.id) ? 'true' : null"
           [attr.aria-label]="cardName(t)"
         >
-          @if (t.id === shown().firstPracticeId || t.id === shown().matchDayId || t.pinned) {
+          @if (t.id === shown().firstPracticeId || shown().matchDayIds.includes(t.id) || t.pinned) {
             <p class="card-top">
               @if (t.id === shown().firstPracticeId) {
                 <span class="eyebrow" data-testid="start-week" [attr.data-week]="shown().week?.kind">{{
                   weekLabel()
                 }}</span>
-              } @else if (t.id === shown().matchDayId) {
+              } @else if (shown().matchDayIds.includes(t.id)) {
                 <span class="eyebrow">{{ texts.start.nextMatchDay }}</span>
               }
               @if (t.pinned) {
@@ -61,6 +62,10 @@
               </a>
             }
           </div>
+          <!-- The markers of the event list (E-160); «Angeheftet» stands above the card -->
+          <p class="status-row">
+            <app-event-markers [event]="t" [showPinned]="false" />
+          </p>
           @if (t.counts; as z) {
             <p class="scoreboard counter" data-testid="event-counter">
               <app-scoreboard [counts]="z" />
@@ -71,6 +76,8 @@
             [response]="t.myResponse"
             [name]="texts.response.myResponseFor(cardName(t))"
             [reasonRequired]="!!t.variant?.declineReasonRequired"
+            [deadline]="t.responseDeadline"
+            [locked]="shown().overIds.includes(t.id) ? texts.response.past : null"
             (changed)="reload(t.id)"
           />
         </li>
@@ -87,7 +94,7 @@
 <section class="tiles" aria-labelledby="tiles-title" [attr.aria-busy]="loading() ? 'true' : null">
   <h2 id="tiles-title">{{ texts.start.tilesTitle }}</h2>
   @if (error(); as message) {
-    <p class="message-error" role="alert">{{ message }}</p>
+    <app-load-error [message]="message" (retry)="loadTiles()" />
   } @else if (loading()) {
     <p class="empty">{{ texts.common.loading }}</p>
   } @else if (tiles().length === 0) {

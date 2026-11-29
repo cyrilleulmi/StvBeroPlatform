@@ -296,6 +296,70 @@ class DriverListTest {
         assertThat(textsFor("Petra"), contains("Dein Auto ist am Spieltag So 22.11. nicht mehr in der Fahrerliste."));
     }
 
+    // ------------------------------------------------------------------ «nicht dabei» (E-143)
+
+    private static void respond(String session, String event, String status) {
+        given().cookie("stv_session", session).contentType(ContentType.JSON)
+                .body("{\"status\":\"" + status + "\",\"comment\":\"krank\"}")
+                .put("/api/events/" + event + "/responses/me").then().statusCode(200);
+    }
+
+    @Test
+    void e143PassengerWhoDeclinesLosesHerSeatAndTheDriverIsTold() {
+        respond(login("anna"), T04, "DECLINED");
+        JsonPath json = list(login("anna"), T04).statusCode(200).extract().jsonPath();
+        assertThat(passengers(json, CAR_PETRA), contains("Mia", "Lea"));
+        assertThat(textsFor("Petra"), contains("Anna Muster fährt am Spieltag So 22.11. nicht mehr bei dir mit."));
+        assertThat(textsFor("Anna"), empty());
+    }
+
+    @Test
+    void e143DriverWhoDeclinesKeepsAFlaggedCarAndPassengersAndCoachesAreToldOnce() {
+        String sara = login("sara");
+        ride(login("jana"), T04, CAR_SARA, JANA).statusCode(200);
+        respond(sara, T04, "DECLINED");
+        JsonPath json = list(login("anna"), T04).statusCode(200).extract().jsonPath();
+        assertThat(json.getList("cars.driver.firstName"), contains("Sara", "Petra"));
+        assertThat(json.getList("cars.declined"), contains(true, false));
+        assertThat(json.getList("cars.freeSeats"), contains(0, 0));
+        assertThat(passengers(json, CAR_SARA), contains("Jana"));
+        assertThat(textsFor("Jana"), contains("Sara Brun ist am Spieltag So 22.11. nicht dabei, hat aber noch das Auto "
+                + "eingetragen, in dem du mitfährst. Schau in der Fahrerliste, wie du hinkommst."));
+        assertThat(textsFor("Petra"), hasItem("Sara Brun ist am Spieltag So 22.11. nicht dabei, hat aber ein Auto in "
+                + "der Fahrerliste eingetragen (1 Person fährt mit). Bitte die Fahrerliste anpassen."));
+        // «Alle verteilen» puts nobody into her car
+        given().cookie("stv_session", login("petra")).post("/api/events/" + T04 + "/driver-list/proposal").then()
+                .statusCode(200).body("cars.find { it.driver.firstName == 'Sara' }.added", empty());
+
+        // Saying it again tells nobody a second time; «dabei» takes the flag off
+        int before = notifications().size();
+        respond(sara, T04, "DECLINED");
+        assertThat(notifications(), hasSize(before));
+        respond(sara, T04, "ATTENDING");
+        assertThat(list(sara, T04).extract().jsonPath().getList("cars.declined"), contains(false, false));
+    }
+
+    @Test
+    void e143PassengerTakenOutOfTheTeamLosesHerSeat() {
+        given().cookie("stv_session", login("petra")).delete("/api/teams/" + TEAM_1 + "/members/" + ANNA).then()
+                .statusCode(204);
+        JsonPath json = list(login("petra"), T04).statusCode(200).extract().jsonPath();
+        assertThat(passengers(json, CAR_PETRA), contains("Mia", "Lea"));
+        assertThat(textsFor("Petra"), contains("Anna Muster fährt am Spieltag So 22.11. nicht mehr bei dir mit."));
+    }
+
+    @Test
+    void e143DriverTakenOutOfTheTeamKeepsAFlaggedCar() {
+        given().cookie("stv_session", login("petra")).delete("/api/teams/" + TEAM_1 + "/members/" + SARA).then()
+                .statusCode(204);
+        JsonPath json = list(login("petra"), T04).statusCode(200).extract().jsonPath();
+        assertThat(json.getList("cars.driver.firstName"), contains("Sara", "Petra"));
+        assertThat(json.getList("cars.declined"), contains(true, false));
+        // A person who drove is not deleted, her car counts for the season (PTF-18)
+        given().cookie("stv_session", login("alex")).delete("/api/persons/" + SARA).then()
+                .statusCode(409).body("rule", equalTo("PTF-18"));
+    }
+
     // ------------------------------------------------------------------ Passengers
 
     @Test
@@ -392,6 +456,26 @@ class DriverListTest {
     }
 
     // ------------------------------------------------------------------ Route
+
+    @Test
+    void drv30TheListKnowsAHomeMatchDayAndOneLeftOut() {
+        String petra = login("petra");
+        list(petra, T04).statusCode(200).body("noTrip", equalTo(false)).body("ignored", equalTo(false));
+        String home = createMatchDay(petra, "Sporthalle Seefeld", "Sporthalle Seefeld");
+        list(petra, home).statusCode(200).body("noTrip", equalTo(true));
+    }
+
+    @Test
+    void drv07RecalculatingWhileTheServiceIsDownKeepsTheKnownDistance() {
+        String petra = login("petra");
+        list(petra, T04).statusCode(200).body("route.distanceKm", equalTo(23.4f));
+        distance(petra, T04, 21.5).statusCode(200);
+        routing("{\"unavailable\":true}");
+        recalculate(petra, T04).statusCode(503).body("rule", equalTo("DRV-07"))
+                .body("detail", equalTo(Routes.KEPT));
+        list(petra, T04).statusCode(200).body("route.status", equalTo("MANUAL"))
+                .body("route.distanceKm", equalTo(21.5f));
+    }
 
     @Test
     void drv07UnavailableRoutingStillWorksAndCoachesEnterKilometres() {

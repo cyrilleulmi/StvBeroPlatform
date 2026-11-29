@@ -170,4 +170,38 @@ class EventRulesTest {
         assertEquals(new CountsDto(2, 1, 0, 3), EventRules.count(List.of(ResponseStatus.ATTENDING, ResponseStatus.PENDING,
                 ResponseStatus.DECLINED, ResponseStatus.ATTENDING, ResponseStatus.PENDING, ResponseStatus.PENDING)));
     }
+
+    @Test
+    void e162APracticeLaterTodayIsLeftAloneWhenItsNewTimeHasPassed() {
+        LocalDate today = LocalDate.of(2026, 11, 16);
+        Instant now = EventRules.instant(today, LocalTime.of(10, 0));
+        Instant tonight = EventRules.instant(today, LocalTime.of(18, 30));
+        // Moved to 09:00: already over today, so the practice tonight stays as it is
+        assertFalse(EventRules.followsSeriesChange(tonight, today, LocalTime.of(9, 0), now));
+        // Moved to 19:00: still ahead, the practice takes it over
+        assertTrue(EventRules.followsSeriesChange(tonight, today, LocalTime.of(19, 0), now));
+        // A practice that has already started never changes
+        assertFalse(EventRules.followsSeriesChange(EventRules.instant(today, LocalTime.of(9, 30)), today,
+                LocalTime.of(19, 0), now));
+    }
+
+    @Test
+    void e188AnEventIsUpcomingForTheWholeDayOnWhichItEnds() {
+        LocalDate today = LocalDate.of(2026, 11, 29);
+        Instant midnight = EventRules.instant(today, LocalTime.MIDNIGHT);
+        assertEquals(midnight, EventRules.upcomingSince(EventRules.instant(today, LocalTime.of(0, 0))));
+        assertEquals(midnight, EventRules.upcomingSince(EventRules.instant(today, LocalTime.of(23, 59))));
+        // The day in Zurich counts, not the day in UTC: 00:30 in Zurich is 23:30 UTC of the day before
+        assertEquals(midnight, EventRules.upcomingSince(Instant.parse("2026-11-28T23:30:00Z")));
+        // Summer time: the day begins at 22:00 UTC
+        assertEquals(Instant.parse("2027-06-30T22:00:00Z"),
+                EventRules.upcomingSince(Instant.parse("2027-07-01T10:00:00Z")));
+    }
+
+    @Test
+    void rr08OnlyAnEventWithoutResponsesAndNotFromSwissUnihockeyIsDeleted() {
+        assertDoesNotThrow(() -> EventRules.checkDeletable(false, false));
+        assertEquals("RR-08", assertThrows(DomainError.class, () -> EventRules.checkDeletable(true, false)).rule());
+        assertEquals("RR-08", assertThrows(DomainError.class, () -> EventRules.checkDeletable(false, true)).rule());
+    }
 }
