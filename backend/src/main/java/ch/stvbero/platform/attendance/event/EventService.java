@@ -57,7 +57,8 @@ public class EventService {
     ch.stvbero.platform.attendance.absence.AbsenceService absences;
 
     /**
-     * Events of the caller's own teams (TER-13). Upcoming ones ascending from "now", past ones descending.
+     * Events of the caller's own teams (TER-13). Upcoming ones ascending from the begin of today, so that an event
+     * stays in the list for the whole day on which it ends (E-188); past ones descending.
      * Own teams means: member of a participating team in the season of the event. With a team filter (one or
      * more teams, E-111), admins and coaches see the events of these teams even without being a member (RR-03, E-69).
      */
@@ -81,8 +82,8 @@ public class EventService {
                     """);
             parameters.put("person", user.personId());
         }
-        parameters.put("now", now);
-        jpql.append(past ? " and t.end <= :now" : " and t.end > :now");
+        parameters.put("today", EventRules.upcomingSince(now));
+        jpql.append(past ? " and t.end <= :today" : " and t.end > :today");
         if (from != null) {
             jpql.append(" and t.start >= :startDate");
             parameters.put("startDate", from.atStartOfDay(BackendClock.ZONE).toInstant());

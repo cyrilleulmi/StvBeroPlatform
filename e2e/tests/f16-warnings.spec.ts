@@ -171,6 +171,11 @@ test('F-16 criterion 5: no warnings for cancelled, other and past events', async
   await page.goto(`/termine/${T02}`);
   await expect(page.getByTestId('overview')).toBeVisible();
   await expect(warnings(page, 'event-warnings')).toHaveCount(0);
+  // Over, but still among the upcoming events until the end of the day (E-188)
+  await page.goto('/termine');
+  await expect(page.getByTestId(`event-card-${T02}`)).toBeVisible();
+  await expect(page.getByTestId(`event-card-${T02}`).getByTestId('event-warnings')).toHaveCount(0);
+  await setClock(request, '2026-11-20T06:00:00+01:00');
   await page.goto('/termine?ansicht=vergangen');
   await expect(page.getByTestId(`event-card-${T02}`)).toBeVisible();
   await expect(page.getByTestId(`event-card-${T02}`).getByTestId('event-warnings')).toHaveCount(0);

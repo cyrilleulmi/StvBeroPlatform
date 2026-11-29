@@ -223,6 +223,15 @@ public final class EventRules {
         return exceptions.stream().anyMatch(p -> p.contains(day));
     }
 
+    /**
+     * TER-13, E-188: an event stays among the upcoming ones for the whole day on which it ends. Upcoming is what ends
+     * after this instant, the begin of today in Zurich; what ended up to it is past. An event that ends at midnight
+     * belongs to the day before.
+     */
+    public static Instant upcomingSince(Instant now) {
+        return LocalDate.ofInstant(now, BackendClock.ZONE).atStartOfDay(BackendClock.ZONE).toInstant();
+    }
+
     /** Instant of a series event in the time zone of the domain logic (handles summer and winter time). */
     public static Instant instant(LocalDate day, LocalTime time) {
         return day.atTime(time).atZone(BackendClock.ZONE).toInstant();

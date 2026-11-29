@@ -166,7 +166,9 @@ class EventPinsTest {
         given().contentType(ContentType.JSON).body("{\"now\":\"2026-12-11T22:30:00+01:00\"}")
                 .put("/api/test/clock").then().statusCode(204);
         pin(petra, T06, "unpin").statusCode(409);
-        // The past list still carries the flag
+        // The past list still carries the flag; the event is past from the next day on (E-188)
+        given().contentType(ContentType.JSON).body("{\"now\":\"2026-12-12T08:00:00+01:00\"}")
+                .put("/api/test/clock").then().statusCode(204);
         JsonPath json = given().cookie("stv_session", login("anna")).queryParam("view", "past").get("/api/events")
                 .then().statusCode(200).extract().jsonPath();
         assertEquals(true, json.getBoolean("find { it.id == '" + T06 + "' }.pinned"));

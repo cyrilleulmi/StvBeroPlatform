@@ -79,12 +79,16 @@ export class Start implements OnInit {
     }
   }
 
-  /** Practices keep `start-practice-<id>`, the next match day `next-match-day`; pinned events `start-pinned-<id>`. */
+  /**
+   * Practices keep `start-practice-<id>`, the next match day `next-match-day`; pinned events `start-pinned-<id>`; a
+   * match day of today that is over `start-match-day-<id>` (E-188).
+   */
   protected testId(t: EventSummary): string {
     if (t.id === this.shown().matchDayId) return 'next-match-day';
     // The next match day of another own team on the same list (E-182)
     if (this.shown().matchDayIds.includes(t.id)) return `next-match-day-${t.id}`;
-    return t.type === 'PRACTICE' ? `start-practice-${t.id}` : `start-pinned-${t.id}`;
+    if (t.type === 'PRACTICE') return `start-practice-${t.id}`;
+    return t.type === 'MATCH_DAY' && !t.pinned ? `start-match-day-${t.id}` : `start-pinned-${t.id}`;
   }
 
   /** «Di 17.11. · 18:30–20:00»: day and time lead, the teams follow on their own quiet line. */

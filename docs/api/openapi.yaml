@@ -1170,6 +1170,9 @@ paths:
           schema: { $ref: '#/components/schemas/EventType' }
         - name: view
           in: query
+          description: >-
+            `upcoming`: events that end after the begin of today (Europe/Zurich), so an event stays for the whole day
+            on which it ends (E-188). `past`: events that ended before today.
           schema:
             type: string
             enum: [upcoming, past]

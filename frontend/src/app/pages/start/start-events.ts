@@ -1,5 +1,5 @@
 import type { EventSummary } from '../../api/types';
-import { parts } from '../../core/time';
+import { dayKey, lastDayKey, parts } from '../../core/time';
 
 /** Which week the practices on the start page are from (TER-25). */
 export type StartWeekKind = 'current' | 'next' | 'later';
@@ -21,6 +21,8 @@ export interface StartEvents {
   matchDayId: string | null;
   /** The next match day of each own team (AUF-35, E-182), by start; one event once. */
   matchDayIds: string[];
+  /** Events of today that are over: they stay until the end of the day, nobody responds any more (E-188). */
+  overIds: string[];
 }
 
 /**
@@ -59,18 +61,28 @@ function weekKind(monday: string, nowMonday: string): StartWeekKind {
 
 /**
  * Events of the start page (TER-25, E-113). `events` are the upcoming events of the own teams in chronological order
- * (`GET /api/events`), `now` is the backend clock. Cancelled events and events that are over stay out.
+ * (`GET /api/events`), `now` is the backend clock. Cancelled events and events that ended before today stay out.
  *
  * 1. The practices of the week (Monday to Sunday, Europe/Zurich) of the next practice that is not over: this week's
  *    remaining practices, or, when they are all over, those of the next week that has practices.
  * 2. The next match day of each own team, whenever it is (AUF-35, E-182).
  * 3. Pinned events (TER-26).
+ * 4. The practices, match days and pinned events of today that are over: what stood here this morning stays until
+ *    the end of the day (E-188).
  *
  * All in one list sorted by start, each event once.
  */
 export function startEvents(events: EventSummary[], now: string): StartEvents {
   const at = Date.parse(now);
-  const open = events.filter((e) => e.status !== 'CANCELLED' && Date.parse(e.end) > at);
+  const today = dayKey(now);
+  const planned = events.filter((e) => e.status !== 'CANCELLED');
+  const open = planned.filter((e) => Date.parse(e.end) > at);
+  const overToday = planned.filter(
+    (e) =>
+      Date.parse(e.end) <= at &&
+      lastDayKey(e.start, e.end) === today &&
+      (e.type === 'PRACTICE' || e.type === 'MATCH_DAY' || e.pinned),
+  );
   const byStart = (a: EventSummary, b: EventSummary) => Date.parse(a.start) - Date.parse(b.start);
   const practices = open.filter((e) => e.type === 'PRACTICE').sort(byStart);
   const firstPractice = practices[0] ?? null;
@@ -80,14 +92,15 @@ export function startEvents(events: EventSummary[], now: string): StartEvents {
   const pinned = open.filter((e) => e.pinned);
 
   const chosen = new Map<string, EventSummary>();
-  for (const e of [...ofWeek, ...matchDays, ...pinned]) chosen.set(e.id, e);
+  for (const e of [...overToday, ...ofWeek, ...matchDays, ...pinned]) chosen.set(e.id, e);
   // A stable sort keeps the order of the API for events with the same start
-  const list = open.filter((e) => chosen.has(e.id)).sort(byStart);
+  const list = planned.filter((e) => chosen.has(e.id)).sort(byStart);
   return {
     events: list,
     week: monday ? { kind: weekKind(monday, mondayOf(now)), monday } : null,
     firstPracticeId: firstPractice?.id ?? null,
     matchDayId: matchDays[0]?.id ?? null,
     matchDayIds: matchDays.map((e) => e.id),
+    overIds: overToday.map((e) => e.id),
   };
 }

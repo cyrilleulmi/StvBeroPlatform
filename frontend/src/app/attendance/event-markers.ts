@@ -15,6 +15,14 @@ export function teamsLine(t: Pick<EventSummary, 'teams' | 'optionalTeamIds'>): s
 }
 
 /**
+ * The event has ended (TER-06). It stays in the list of the upcoming events and on the start page until the end of
+ * its day (E-188), but nobody responds any more. Without a clock it counts as not over.
+ */
+export function isOver(t: Pick<EventSummary, 'end'>, now: string | undefined): boolean {
+  return !!now && Date.parse(t.end) <= Date.parse(now);
+}
+
+/**
  * The event stands on the start page now (TER-26, E-160): pinned, planned and not over. A cancelled or past event
  * keeps its flag in the API, but «Angeheftet» would no longer be true.
  */
@@ -23,7 +31,7 @@ export function pinnedNow(
   now: string | undefined,
 ): boolean {
   if (!t.pinned || t.status === 'CANCELLED') return false;
-  return !now || Date.parse(t.end) > Date.parse(now);
+  return !isOver(t, now);
 }
 
 /**

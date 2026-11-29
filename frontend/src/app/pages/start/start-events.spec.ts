@@ -60,6 +60,7 @@ describe('startEvents', () => {
       firstPracticeId: null,
       matchDayId: null,
       matchDayIds: [],
+      overIds: [],
     });
   });
 
@@ -71,14 +72,40 @@ describe('startEvents', () => {
     expect(r.matchDayId).toBe('sun-match');
   });
 
-  it('leaves out the practices that are over today, keeps one that is still running', () => {
+  it('keeps a practice that is over until the end of its day (E-188)', () => {
     // Tue 19:00: the practice of Tue 18:30 runs until 20:00
-    expect(ids(startEvents(all, '2026-11-17T19:00:00+01:00').events)).toEqual(['tue', 'thu', 'sun-match', 'dinner']);
-    // Tue 20:00: it is over
-    const r = startEvents(all, '2026-11-17T20:00:00+01:00');
-    expect(ids(r.events)).toEqual(['thu', 'sun-match', 'dinner']);
+    let r = startEvents(all, '2026-11-17T19:00:00+01:00');
+    expect(ids(r.events)).toEqual(['tue', 'thu', 'sun-match', 'dinner']);
+    expect(r.overIds).toEqual([]);
+    // Tue 20:00: it is over, but stays for the rest of the day; the next practice carries the week
+    r = startEvents(all, '2026-11-17T20:00:00+01:00');
+    expect(ids(r.events)).toEqual(['tue', 'thu', 'sun-match', 'dinner']);
+    expect(r.overIds).toEqual(['tue']);
     expect(r.week?.kind).toBe('current');
     expect(r.firstPracticeId).toBe('thu');
+    // Wed 00:00: gone
+    r = startEvents(all, '2026-11-18T00:00:00+01:00');
+    expect(ids(r.events)).toEqual(['thu', 'sun-match', 'dinner']);
+    expect(r.overIds).toEqual([]);
+  });
+
+  it('keeps the match day of today after its last match, next to the next one (E-188)', () => {
+    // Sun 15:00: the match day of 09:30 is over; the next match day is on Saturday
+    const r = startEvents(all, '2026-11-22T15:00:00+01:00');
+    expect(ids(r.events)).toEqual(['sun-match', 'next-tue', 'next-thu', 'next-sat-match', 'dinner']);
+    expect(r.overIds).toEqual(['sun-match']);
+    expect(r.matchDayId).toBe('next-sat-match');
+    expect(r.matchDayIds).toEqual(['next-sat-match']);
+  });
+
+  it('does not keep a cancelled event, an event of yesterday or an unpinned «Anlass» of today', () => {
+    const cancelled = event('cancelled', 'PRACTICE', '2026-11-17T10:00', { status: 'CANCELLED' });
+    const yesterday = event('yesterday', 'PRACTICE', '2026-11-16T18:30');
+    const other = event('other', 'OTHER', '2026-11-17T10:00');
+    const pinned = event('pinned', 'OTHER', '2026-11-17T11:00', { pinned: true });
+    const r = startEvents([yesterday, cancelled, other, pinned, THU], '2026-11-17T20:00:00+01:00');
+    expect(ids(r.events)).toEqual(['pinned', 'thu']);
+    expect(r.overIds).toEqual(['pinned']);
   });
 
   it('shows the practices of next week once all of this week are over', () => {
@@ -103,9 +130,11 @@ describe('startEvents', () => {
     let r = startEvents([sunday, monday], '2026-11-22T19:00:00+01:00');
     expect(ids(r.events)).toEqual(['sunday']);
     expect(r.week?.kind).toBe('current');
-    // Sunday 23:00: Sunday is over, so next week
+    // Sunday 23:00: Sunday is over, so next week; the practice of today stays until midnight (E-188)
     r = startEvents([sunday, monday], '2026-11-22T23:00:00+01:00');
-    expect(ids(r.events)).toEqual(['monday']);
+    expect(ids(r.events)).toEqual(['sunday', 'monday']);
+    expect(r.overIds).toEqual(['sunday']);
+    expect(r.firstPracticeId).toBe('monday');
     expect(r.week).toEqual({ kind: 'next', monday: '2026-11-23' });
     // Monday 00:30: that week has become this week
     r = startEvents([monday], '2026-11-23T00:30:00+01:00');
@@ -148,10 +177,12 @@ describe('startEvents', () => {
     expect(r.matchDayId).toBeNull();
   });
 
-  it('shows a pinned event far ahead and drops it once it is over', () => {
+  it('shows a pinned event far ahead and drops it the day after it is over', () => {
     const r = startEvents([TUE, event('cup', 'OTHER', '2027-03-20T09:00', { pinned: true })], NOW);
     expect(ids(r.events)).toEqual(['tue', 'cup']);
-    expect(ids(startEvents([DINNER], '2026-12-11T20:31:00+01:00').events)).toEqual([]);
+    // Over, but still today (E-188)
+    expect(startEvents([DINNER], '2026-12-11T20:31:00+01:00').overIds).toEqual(['dinner']);
+    expect(ids(startEvents([DINNER], '2026-12-12T00:00:00+01:00').events)).toEqual([]);
   });
 
   it('shows a pinned event that is also the next match day or a practice of the week once', () => {

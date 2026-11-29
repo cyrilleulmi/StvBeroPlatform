@@ -19,7 +19,7 @@ import { LoadError } from '../core/load-error';
 import { Scoreboard } from '../core/scoreboard';
 import { TEXTS } from '../core/texts';
 import { MyResponse } from './my-response';
-import { EventMarkers, teamsLine } from './event-markers';
+import { EventMarkers, isOver, teamsLine } from './event-markers';
 import { PreTrainingDisplay } from './pre-training';
 import { TeamChipRow } from './team-chip-row';
 import { yearOf, month, monthKey, eventDate, clockTime, periodText } from '../core/time';
@@ -238,7 +238,7 @@ interface Month {
                       [reasonRequired]="!!t.variant?.declineReasonRequired"
                       [deadline]="t.responseDeadline"
                       [name]="texts.response.myResponseFor(cardName(t))"
-                      [locked]="t.status === 'CANCELLED' ? texts.response.cancelled : null"
+                      [locked]="lock(t)"
                       (changed)="reload(t.id)"
                     />
                   }
@@ -392,18 +392,30 @@ export class Events {
 
   /**
    * The next practice and the next match day of the upcoming events: their cards are filled with the colour
-   * of their kind, the others only have the line on top (E-105). Cancelled events do not count.
+   * of their kind, the others only have the line on top (E-105). Cancelled events and events that are over do
+   * not count.
    */
   protected readonly filled = computed(() => {
     const ids = new Set<string>();
     if (this.past()) return ids;
-    const planned = this.shown().filter((t) => t.status !== 'CANCELLED');
+    const planned = this.shown().filter((t) => t.status !== 'CANCELLED' && !this.over(t));
     for (const type of ['PRACTICE', 'MATCH_DAY'] as const) {
       const first = planned.find((t) => t.type === type);
       if (first) ids.add(first.id);
     }
     return ids;
   });
+
+  /** Over, but still in the list until the end of its day (E-188). */
+  private over(t: EventSummary): boolean {
+    return isOver(t, this.auth.me()?.now);
+  }
+
+  /** Why responding is no longer possible (TER-06), otherwise `null`. */
+  protected lock(t: EventSummary): string | null {
+    if (t.status === 'CANCELLED') return TEXTS.response.cancelled;
+    return this.over(t) ? TEXTS.response.past : null;
+  }
 
   /** Name of the list entry, e.g. «Training Di 17.11. 18:30». */
   protected cardName(t: EventSummary): string {

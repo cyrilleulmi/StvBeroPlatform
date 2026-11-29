@@ -6437,6 +6437,7 @@ export interface operations {
                 /** @description Teams to show (repeatable, E-111) */
                 team?: string[];
                 type?: components["schemas"]["EventType"];
+                /** @description `upcoming`: events that end after the begin of today (Europe/Zurich), so an event stays for the whole day on which it ends (E-188). `past`: events that ended before today. */
                 view?: "upcoming" | "past";
             };
             header?: never;
