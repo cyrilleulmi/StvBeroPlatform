@@ -31,4 +31,33 @@ public interface SwissUnihockeySource {
      * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)
      */
     List<SuClubTeam> clubTeams(int season);
+
+    /**
+     * The report of a finished match with its goals and penalties (SUH-17).
+     *
+     * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)
+     */
+    SuMatchReport report(int suMatchId);
+
+    /**
+     * The line-up of the home or the away team in a match, with the jersey numbers (SUH-17). Empty if swiss
+     * unihockey has none for the match.
+     *
+     * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)
+     */
+    SuLineup lineup(int suMatchId, boolean home);
+
+    /**
+     * Earlier matches between the two teams of a match, over the seasons, the latest first (SUH-17).
+     *
+     * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)
+     */
+    List<SuEncounter> encounters(int suMatchId);
+
+    /**
+     * How a team did in the earlier seasons, the latest first (SUH-17).
+     *
+     * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)
+     */
+    List<SuSeasonRecord> history(int suTeamId);
 }

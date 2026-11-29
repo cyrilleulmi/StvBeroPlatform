@@ -1,0 +1,198 @@
+:host {
+  display: grid;
+  gap: var(--section-gap);
+  min-width: 0;
+}
+.sections {
+  display: grid;
+  gap: var(--section-gap);
+  min-width: 0;
+}
+.sections > .card {
+  min-width: 0;
+}
+.card > p {
+  margin: 0 0 8px;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 14px 0 6px;
+}
+.opponent-switch {
+  max-width: 420px;
+}
+/* The head: both teams with their rank in the digits of the scoreboard */
+.versus-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.versus-team {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+.versus-team[data-side='opponent'] {
+  text-align: right;
+}
+.versus-rank {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+.versus-team[data-side='opponent'] .versus-rank {
+  color: var(--text);
+}
+.versus-word {
+  font-size: 13px;
+  color: var(--muted);
+}
+.versus-name {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.next-when {
+  font-weight: 700;
+}
+.to-match-day {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--text);
+  font-weight: 700;
+}
+.form-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.form-list .chip {
+  justify-content: center;
+  min-width: 30px;
+  padding: 5px 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.streak {
+  font-weight: 600;
+}
+.outcome {
+  justify-self: start;
+}
+.outcome[data-kind='LOSS'] {
+  background: var(--mustard-soft);
+}
+.outcome[data-kind='DRAW'] {
+  background: var(--blue-soft);
+}
+.scroll {
+  overflow-x: auto;
+  margin: 0 -4px 8px;
+  border-radius: 12px;
+}
+.scroll:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.scorers {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.scorers th,
+.scorers td {
+  padding: 9px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+.scorers thead th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  vertical-align: bottom;
+  min-width: 38px;
+}
+.scorers .name {
+  text-align: left;
+  min-width: 84px;
+  font-weight: 500;
+  /* A long surname breaks instead of pushing the last column out of a phone */
+  overflow-wrap: anywhere;
+}
+/* The jersey number leads the row, in the digits of the scoreboard */
+.scorers .number {
+  text-align: left;
+  min-width: 34px;
+  padding-left: 4px;
+}
+.scorers td.number {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+/* She changed the number during the season: the earlier one stays visible, marked */
+.scorers .changed {
+  display: flex;
+  width: max-content;
+  margin-top: 3px;
+  background: var(--mustard-soft);
+}
+.scorers .points {
+  font-weight: 700;
+}
+.scorers tbody tr:last-child th,
+.scorers tbody tr:last-child td {
+  border-bottom: 0;
+}
+.h2h-balance {
+  font-weight: 700;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li + li {
+  border-top: 1px solid var(--border);
+}
+.match {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+}
+.when {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.what {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.at-su {
+  margin: 0;
+}
+.at-su a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--text);
+  font-weight: 700;
+}

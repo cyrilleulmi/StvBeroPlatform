@@ -46,7 +46,8 @@ function outcome(m: LeagueMatch): Outcome | null {
  * The league of one team (F-17, SUH-16): league and group, table, upcoming matches and the latest results from
  * swiss unihockey, used by `/swissunihockey` and `/teams/:teamId/liga`. The data comes from the cache of the daily
  * sync, never live; admins can reload it. If swiss unihockey was not reachable, the last loaded data stays with a
- * hint (SUH-09). `reloadKey` makes it load again (after the link of the team changed).
+ * hint (SUH-09). `reloadKey` makes it load again (after the link of the team changed). The other teams of the table
+ * and the opponents of the matches open the team comparison (SUH-17).
  */
 @Component({
   selector: 'app-league-overview',
@@ -121,6 +122,10 @@ function outcome(m: LeagueMatch): Outcome | null {
               @if (d.table.length === 0) {
                 <p class="empty">{{ t.noTable }}</p>
               } @else {
+                @if (comparable(d)) {
+                  <!-- Every other team opens the team comparison (SUH-17) -->
+                  <p class="secondary-text" data-testid="league-compare-hint">{{ c.tableHint }}</p>
+                }
                 <!-- Rank, team and points first: readable at 375px, the rest scrolls inside the card -->
                 <div class="scroll" tabindex="0" role="region" [attr.aria-label]="t.table">
                   <table [attr.aria-label]="t.table">
@@ -145,7 +150,17 @@ function outcome(m: LeagueMatch): Outcome | null {
                         >
                           <td class="rank">{{ r.rank }}</td>
                           <th scope="row" class="team">
-                            <span class="team-name">{{ r.team }}</span>
+                            @if (!r.own && r.suTeamId) {
+                              <a
+                                class="team-name team-link"
+                                [routerLink]="['/teams', d.teamId, 'vergleich', r.suTeamId]"
+                                [attr.data-testid]="'league-compare-' + r.suTeamId"
+                                [attr.title]="c.openWith(r.team)"
+                                >{{ r.team }}</a
+                              >
+                            } @else {
+                              <span class="team-name">{{ r.team }}</span>
+                            }
                             @if (r.own) {
                               <span class="chip" data-testid="league-own-team">{{ t.ownTeam }}</span>
                             }
@@ -171,7 +186,7 @@ function outcome(m: LeagueMatch): Outcome | null {
               } @else {
                 <ul class="list" [attr.aria-label]="t.upcoming">
                   @for (m of d.upcoming; track m.suMatchId) {
-                    <li [attr.data-testid]="'league-upcoming-' + m.suMatchId">
+                    <li class="with-compare" [attr.data-testid]="'league-upcoming-' + m.suMatchId">
                       @if (m.eventId) {
                         <a class="match match-link" [routerLink]="['/termine', m.eventId]">
                           <span class="when">{{ day(m.startTime) }} · {{ time(m.startTime) }}</span>
@@ -185,6 +200,15 @@ function outcome(m: LeagueMatch): Outcome | null {
                           <span class="what">{{ m.home ? t.home(m.opponent) : t.away(m.opponent) }}</span>
                           <span class="secondary-text">{{ t.venue(m.hall, m.location ?? null) }}</span>
                         </div>
+                      }
+                      @if (m.opponentSuTeamId) {
+                        <a
+                          class="compare"
+                          [routerLink]="['/teams', d.teamId, 'vergleich', m.opponentSuTeamId]"
+                          [attr.data-testid]="'league-compare-match-' + m.suMatchId"
+                          [attr.aria-label]="c.openWith(m.opponent)"
+                          >{{ c.open }}</a
+                        >
                       }
                     </li>
                   }
@@ -201,16 +225,27 @@ function outcome(m: LeagueMatch): Outcome | null {
                   @for (m of d.results; track m.suMatchId) {
                     @let o = outcome(m);
                     <li
-                      class="match"
+                      class="with-compare"
                       [attr.data-testid]="'league-result-' + m.suMatchId"
                       [attr.data-outcome]="o"
                     >
-                      <span class="when">{{ day(m.startTime) }}</span>
-                      <span class="what">
-                        {{ m.homeTeam }} – {{ m.awayTeam }} <strong class="result">{{ m.result }}</strong>
-                      </span>
-                      @if (o) {
-                        <span class="chip outcome" [attr.data-kind]="o">{{ t.outcome[o] }}</span>
+                      <div class="match">
+                        <span class="when">{{ day(m.startTime) }}</span>
+                        <span class="what">
+                          {{ m.homeTeam }} – {{ m.awayTeam }} <strong class="result">{{ m.result }}</strong>
+                        </span>
+                        @if (o) {
+                          <span class="chip outcome" [attr.data-kind]="o">{{ t.outcome[o] }}</span>
+                        }
+                      </div>
+                      @if (m.opponentSuTeamId) {
+                        <a
+                          class="compare"
+                          [routerLink]="['/teams', d.teamId, 'vergleich', m.opponentSuTeamId]"
+                          [attr.data-testid]="'league-compare-match-' + m.suMatchId"
+                          [attr.aria-label]="c.openWith(m.opponent)"
+                          >{{ c.open }}</a
+                        >
                       }
                     </li>
                   }
@@ -283,6 +318,29 @@ function outcome(m: LeagueMatch): Outcome | null {
     }
     .team-name {
       margin-right: 6px;
+    }
+    /* A team that opens the team comparison: the padding makes it 44px to hit without making the row taller */
+    .team-link {
+      padding: 13px 0;
+      color: var(--text);
+      text-decoration: underline;
+      text-decoration-color: var(--control-border);
+      text-underline-offset: 3px;
+    }
+    /* A match with its link to the team comparison at the end of the row */
+    .with-compare {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 12px;
+      align-items: center;
+    }
+    .compare {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--touch);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
     }
     .points {
       font-weight: 700;
@@ -361,6 +419,7 @@ export class LeagueOverview {
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
   protected readonly t = TEXTS.league;
+  protected readonly c = TEXTS.comparison;
   protected readonly dateTime = dateTime;
   protected readonly day = day;
   protected readonly time = clockTime;
@@ -389,6 +448,11 @@ export class LeagueOverview {
       this.reloadKey();
       untracked(() => void this.load(teamId));
     });
+  }
+
+  /** Whether the table has a team the comparison can open (SUH-17). */
+  protected comparable(league: LeagueData): boolean {
+    return league.table.some((r) => !r.own && r.suTeamId != null);
   }
 
   /** Reload from swiss unihockey (admins, criterion 6). On failure the last data stays with a hint. */

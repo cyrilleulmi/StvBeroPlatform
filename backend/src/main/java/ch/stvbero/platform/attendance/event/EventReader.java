@@ -260,7 +260,7 @@ final class EventReader {
             List<Match> stored = Match.of(event.id);
             Standings standings = league.of(event);
             standing = standings.own();
-            matches = stored.stream().map(match -> match.dto(standings.rankOf(match.opponent))).toList();
+            matches = stored.stream().map(match -> match.dto(standings)).toList();
             // Without a call-up in the variant the match day works with the responses alone (VAR-06)
             if (variants.resolve(event).callUp) {
                 CallUp callUp = CallUp.findById(event.id);

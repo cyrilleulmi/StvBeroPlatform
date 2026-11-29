@@ -1,0 +1,812 @@
+{
+ "type": "table",
+ "subtype": "table",
+ "doc": "https://office.swissunihockey.ch/api/legacy/doc",
+ "data": {
+  "context": null,
+  "headers": [
+   {
+    "text": "Saison",
+    "short": "Saison",
+    "align": "l",
+    "width": 1,
+    "key": "season",
+    "long": "Saison",
+    "prefer": "long"
+   },
+   {
+    "text": "Liga",
+    "short": "Liga",
+    "align": "l",
+    "width": 1,
+    "key": "league",
+    "long": "Liga",
+    "prefer": "long"
+   },
+   {
+    "text": "Playoffs/Playouts",
+    "short": "P-Off/P-Out",
+    "prefer": "fit",
+    "align": "l",
+    "width": 1,
+    "key": "playoff_out",
+    "long": "Playoffs/Playouts"
+   },
+   {
+    "text": "Qualifikation",
+    "short": "Quali",
+    "prefer": "fit",
+    "align": "l",
+    "width": 1,
+    "key": "qualification",
+    "long": "Qualifikation"
+   },
+   {
+    "text": "Cup",
+    "short": "Cup",
+    "align": "l",
+    "width": 1,
+    "key": "cup",
+    "long": "Cup",
+    "prefer": "long"
+   }
+  ],
+  "title": "Teamstatistik I. M. Davos-Klosters",
+  "subtitle": null,
+  "tabs": [],
+  "slider": null,
+  "regions": [
+   {
+    "text": null,
+    "rows": [
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2026/27"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "6."
+        ]
+       },
+       {
+        "text": [
+         "Mobiliar Ligacup Frauen 1/16-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2025/26"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "6."
+        ]
+       },
+       {
+        "text": [
+         "Mobiliar Ligacup Frauen Achtelfinal (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2024/25"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "6."
+        ]
+       },
+       {
+        "text": [
+         "Ligacup Damen Viertelfinal (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2023/24"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "6."
+        ]
+       },
+       {
+        "text": [
+         "Ligacup Damen Achtelfinal (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2022/23"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "6."
+        ]
+       },
+       {
+        "text": [
+         "Ligacup Damen 1/32-Final (ausgeschieden)",
+         "Mobiliar Unihockey Cup Damen 1/32-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2021/22"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": [
+         "Playoff-Viertelfinals (ausgeschieden)"
+        ]
+       },
+       {
+        "text": [
+         "4."
+        ]
+       },
+       {
+        "text": [
+         "Mobiliar Unihockey Cup Damen 1/16-Final (ausgeschieden)",
+         "Ligacup Damen 1/32-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2020/21"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "1."
+        ]
+       },
+       {
+        "text": [
+         "Schweizer Cup Damen 1/32-Final (ausgeschieden)",
+         "Ligacup Damen 1/16-Final"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2019/20"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": [
+         "Playoff-Viertelfinals"
+        ]
+       },
+       {
+        "text": [
+         "3."
+        ]
+       },
+       {
+        "text": [
+         "Schweizer Cup Damen 1/32-Final (ausgeschieden)",
+         "Ligacup Damen Viertelfinal (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2018/19"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": [
+         "Playoff-Viertelfinals (ausgeschieden)"
+        ]
+       },
+       {
+        "text": [
+         "3."
+        ]
+       },
+       {
+        "text": [
+         "Schweizer Cup Damen 1/16-Final (ausgeschieden)",
+         "Ligacup Damen 1/32-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2017/18"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 1. Liga"
+        ]
+       },
+       {
+        "text": [
+         "Playoff-Viertelfinals (ausgeschieden)"
+        ]
+       },
+       {
+        "text": [
+         "4."
+        ]
+       },
+       {
+        "text": [
+         "Schweizer Cup Damen 1/32-Final (ausgeschieden)",
+         "Ligacup Damen 1/16-Final"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2016/17"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 2. Liga"
+        ]
+       },
+       {
+        "text": [
+         "Auf/Abstiegsplayoff"
+        ]
+       },
+       {
+        "text": [
+         "1."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2015/16"
+        ]
+       },
+       {
+        "text": [
+         "Damen KF 3. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "1."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2013/14"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF NLB"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "6."
+        ]
+       },
+       {
+        "text": [
+         "Schweizer Cup Damen Viertelfinal (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2012/13"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 1. Liga"
+        ]
+       },
+       {
+        "text": [
+         "Schweizer Meister"
+        ]
+       },
+       {
+        "text": [
+         "1."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2011/12"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "6."
+        ]
+       },
+       {
+        "text": [
+         "Swiss Mobiliar Cup Damen 1/16-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2010/11"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "2."
+        ]
+       },
+       {
+        "text": [
+         "Swiss Mobiliar Cup - Damen 1/16-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2009/10"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 2. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "1."
+        ]
+       },
+       {
+        "text": [
+         "Swiss Mobiliar Cup - Damen 1/19-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2008/09"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 2. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "1."
+        ]
+       },
+       {
+        "text": [
+         "Swiss Mobiliar Cup - Damen 1/16-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2007/08"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "7."
+        ]
+       },
+       {
+        "text": [
+         "Swiss Mobiliar Cup - Damen 1/21-Final (ausgeschieden)"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2006/07"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "1."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2005/06"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF NLB"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "9."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2004/05"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF NLB"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "9."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2003/04"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "1."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2002/03"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "3."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "2001/02"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF 1. Liga"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "5."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "1998/99"
+        ]
+       },
+       {
+        "text": [
+         "Damen GF NLB"
+        ]
+       },
+       {
+        "text": []
+       },
+       {
+        "text": [
+         "10."
+        ]
+       },
+       {
+        "text": [
+         "Keine Teilnahme"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

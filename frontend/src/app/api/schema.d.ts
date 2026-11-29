@@ -2405,6 +2405,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{teamId}/league/comparison/{suTeamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+                /** @description The opponent at swiss unihockey, a team of the league table of the team (`LeagueRow.suTeamId`) */
+                suTeamId: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The own team and an opponent of its league table side by side, for preparing a match (SUH-17)
+         * @description Everyone who may see the team: its members in the current season, coaches and admins; others 403. The
+         *     table and the matches of the own team come from the league data last loaded (F-17). The matches of the
+         *     opponent, the reports of the played matches of both teams (goals with scorer and assist, periods,
+         *     penalties), the line-ups of the matches with goals (full name and jersey number of the scorers), the
+         *     earlier matches between the two and the earlier seasons are asked from swiss unihockey
+         *     when the comparison is opened and kept: the match list of the opponent for three hours, a report with
+         *     goals and a line-up for the season, the rest for twelve hours to seven days. The first request for an opponent
+         *     therefore takes a moment. If swiss unihockey is not reachable, what was kept is used however old, the
+         *     rest is missing and `complete` is `false` (SUH-09); the request itself never fails because of it.
+         *     409 if the team is not linked or has no league data yet, 404 if `suTeamId` is not another team of its
+         *     league table.
+         */
+        get: operations["getTeamComparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications": {
         parameters: {
             query?: never;
@@ -3813,6 +3847,11 @@ export interface components {
              * @description Rank of the opponent in the league table last loaded (AUF-34); `null` if unknown
              */
             opponentRank?: number | null;
+            /**
+             * Format: int32
+             * @description The opponent at swiss unihockey, if it is in the league table last loaded: opens the team comparison of `standing.teamId` with it (SUH-17); `null` if unknown
+             */
+            opponentSuTeamId?: number | null;
         };
         /** @description What swiss unihockey changed about an imported match since a coach or admin last confirmed it (SUH-12). The change itself is already applied; `changes` holds the values before and after as texts for display. */
         SuChange: {
@@ -4260,6 +4299,11 @@ export interface components {
             points: number;
             /** @description The own team (criterion 2) */
             own: boolean;
+            /**
+             * Format: int32
+             * @description The team at swiss unihockey, if the table says so; with it the team comparison opens (SUH-17)
+             */
+            suTeamId?: number | null;
         };
         LeagueMatch: {
             suMatchId: number;
@@ -4280,6 +4324,280 @@ export interface components {
              * @description The match day in the app the match belongs to (criterion 3)
              */
             eventId?: string | null;
+            /**
+             * Format: int32
+             * @description The opponent at swiss unihockey, if it is in the table (SUH-17); `null` e.g. for a cup match against a team of another group
+             */
+            opponentSuTeamId?: number | null;
+        };
+        /** @description The own team and one opponent of its league table side by side, for preparing a match (SUH-17). Everything comes from swiss unihockey. */
+        TeamComparison: {
+            /** Format: uuid */
+            teamId: string;
+            /** @example Team 1 */
+            teamName: string;
+            /** @example Herren Kleinfeld 3. Liga */
+            league?: string | null;
+            /** @example Gruppe 12 */
+            group?: string | null;
+            /**
+             * Format: date-time
+             * @description «Stand» of the league table the comparison is based on
+             */
+            loadedAt?: string | null;
+            /** @description `false` if swiss unihockey was not reachable for a part of the data (SUH-09) */
+            complete: boolean;
+            own: components["schemas"]["ComparisonSide"];
+            opponent: components["schemas"]["ComparisonSide"];
+            /** @description The next match between the two, `null` if there is none */
+            nextMeeting?: components["schemas"]["ComparisonFixture"] | null;
+            headToHead: components["schemas"]["ComparisonHeadToHead"];
+            /** @description Teams both have played in this season, in the order of the table */
+            commonOpponents: components["schemas"]["ComparisonCommonOpponent"][];
+        };
+        /**
+         * @description Win, draw or loss from the view of the team the entry belongs to
+         * @enum {string}
+         */
+        MatchOutcome: "WIN" | "DRAW" | "LOSS";
+        /** @description One of the two teams of a team comparison (SUH-17) */
+        ComparisonSide: {
+            /**
+             * Format: int32
+             * @example 900011
+             */
+            suTeamId: number;
+            /**
+             * @description As swiss unihockey writes it
+             * @example UHC Musterdorf
+             */
+            name: string;
+            /** @description Its row of the league table, `null` if it is not in it */
+            standing?: components["schemas"]["ComparisonStanding"] | null;
+            /** @description All played matches of the season at swiss unihockey, cup included */
+            total: components["schemas"]["ComparisonBalance"];
+            home: components["schemas"]["ComparisonBalance"];
+            away: components["schemas"]["ComparisonBalance"];
+            /** @description The last five played matches, the latest first */
+            form: components["schemas"]["ComparisonMatch"][];
+            /** @description How many of the latest matches in a row ended the same way, `null` without a played match */
+            streak?: components["schemas"]["ComparisonStreak"] | null;
+            /** @description The win with the largest margin */
+            highestWin?: components["schemas"]["ComparisonMatch"] | null;
+            /** @description The loss with the largest margin */
+            highestLoss?: components["schemas"]["ComparisonMatch"] | null;
+            /** @description All played matches of the season, the latest first */
+            results: components["schemas"]["ComparisonMatch"][];
+            /** @description The next five matches, the earliest first */
+            upcoming: components["schemas"]["ComparisonFixture"][];
+            reports: components["schemas"]["ComparisonReports"];
+            /** @description Who scored, most points first, then most goals, at most ten; from the match reports */
+            scorers: components["schemas"]["ComparisonScorer"][];
+            /** @description Goals per period over all match reports */
+            periods: components["schemas"]["ComparisonPeriod"][];
+            firstGoal: components["schemas"]["ComparisonFirstGoal"];
+            penalties: components["schemas"]["ComparisonPenalties"];
+            /** @description The latest five seasons of the team at swiss unihockey, the latest first */
+            history: components["schemas"]["ComparisonSeason"][];
+        };
+        ComparisonStanding: {
+            /** Format: int32 */
+            rank: number;
+            /** Format: int32 */
+            matches: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            draws: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            goalsFor: number;
+            /** Format: int32 */
+            goalsAgainst: number;
+            /** Format: int32 */
+            points: number;
+        };
+        /** @description Matches, outcomes and goals of a set of played matches */
+        ComparisonBalance: {
+            /** Format: int32 */
+            matches: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            draws: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            goalsFor: number;
+            /** Format: int32 */
+            goalsAgainst: number;
+        };
+        /** @description A played match from the view of one team */
+        ComparisonMatch: {
+            /** Format: int32 */
+            suMatchId: number;
+            /** Format: date-time */
+            startTime: string;
+            opponent: string;
+            /** @description Whether that team was the home team */
+            home: boolean;
+            /** Format: int32 */
+            goalsFor: number;
+            /** Format: int32 */
+            goalsAgainst: number;
+            outcome: components["schemas"]["MatchOutcome"];
+        };
+        /** @description A match still to be played, from the view of one team */
+        ComparisonFixture: {
+            /** Format: int32 */
+            suMatchId: number;
+            /** Format: date-time */
+            startTime: string;
+            opponent: string;
+            home: boolean;
+            hall: string;
+            location?: string | null;
+            /**
+             * Format: uuid
+             * @description The match day in the app, if the match belongs to one of the own team
+             */
+            eventId?: string | null;
+        };
+        ComparisonStreak: {
+            outcome: components["schemas"]["MatchOutcome"];
+            /** Format: int32 */
+            length: number;
+        };
+        /** @description How many played matches have a report with goals; scorers, periods and first goals only count these */
+        ComparisonReports: {
+            /**
+             * Format: int32
+             * @description Played matches of the season
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description Of them with goals in the report
+             */
+            withReport: number;
+        };
+        /** @description A scorer of the match reports. Full name and jersey numbers come from the line-ups of the matches; they are missing if no line-up names her or if two players of the team fit the name of the report. */
+        ComparisonScorer: {
+            /**
+             * @description As in the reports
+             * @example R. Zeller
+             */
+            name: string;
+            /**
+             * @description First name and surname as in the line-ups
+             * @example Reto Zeller
+             */
+            fullName?: string | null;
+            /**
+             * Format: int32
+             * @description The jersey number of her latest match
+             * @example 19
+             */
+            number?: number | null;
+            /**
+             * @description Other numbers she wore in this season, the latest first; not empty means she changed the number
+             * @example [
+             *       9
+             *     ]
+             */
+            earlierNumbers: number[];
+            /** Format: int32 */
+            goals: number;
+            /** Format: int32 */
+            assists: number;
+            /**
+             * Format: int32
+             * @description Goals and assists
+             */
+            points: number;
+            /**
+             * Format: int32
+             * @description Matches with at least one point
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description Goals in the last three matches with a report
+             */
+            recentGoals: number;
+        };
+        ComparisonPeriod: {
+            /**
+             * Format: int32
+             * @description 1 is the first period
+             */
+            period: number;
+            /** Format: int32 */
+            goalsFor: number;
+            /** Format: int32 */
+            goalsAgainst: number;
+        };
+        /** @description Who scores first, over the matches with a report */
+        ComparisonFirstGoal: {
+            /** Format: int32 */
+            matches: number;
+            /** Format: int32 */
+            scoredFirst: number;
+            /** Format: int32 */
+            wonScoringFirst: number;
+            /** Format: int32 */
+            concededFirst: number;
+            /** Format: int32 */
+            wonConcedingFirst: number;
+        };
+        /** @description Penalties over the matches with a report */
+        ComparisonPenalties: {
+            /** Format: int32 */
+            matches: number;
+            /**
+             * Format: int32
+             * @description Penalties against the team
+             */
+            count: number;
+            /** Format: int32 */
+            minutes: number;
+            /**
+             * Format: int32
+             * @description Penalties against its opponents
+             */
+            opponentCount: number;
+            /** Format: int32 */
+            opponentMinutes: number;
+        };
+        /** @description A season of a team at swiss unihockey; all texts as delivered */
+        ComparisonSeason: {
+            /** @example 2025/26 */
+            season: string;
+            league?: string | null;
+            /** @example 6. */
+            rank?: string | null;
+            playoff?: string | null;
+            cup?: string | null;
+        };
+        /** @description The matches between the two over the seasons, from the view of the own team */
+        ComparisonHeadToHead: {
+            total: components["schemas"]["ComparisonBalance"];
+            /** @description The latest first */
+            matches: components["schemas"]["ComparisonMatch"][];
+        };
+        /** @description A team both have played in this season */
+        ComparisonCommonOpponent: {
+            team: string;
+            /**
+             * Format: int32
+             * @description Its rank in the league table
+             */
+            rank?: number | null;
+            /** @description The matches of the own team against it, the latest first */
+            own: components["schemas"]["ComparisonMatch"][];
+            /** @description The matches of the opponent against it, the latest first */
+            opponent: components["schemas"]["ComparisonMatch"][];
         };
         /** @description Driver list of a match day (DRV-01 to DRV-10) */
         DriverList: {
@@ -8578,6 +8896,33 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    getTeamComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+                /** @description The opponent at swiss unihockey, a team of the league table of the team (`LeagueRow.suTeamId`) */
+                suTeamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team comparison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamComparison"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listNotifications: {

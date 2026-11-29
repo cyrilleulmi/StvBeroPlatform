@@ -110,6 +110,11 @@ export const routes: Routes = [
         loadComponent: () => import('./swissunihockey/league').then((m) => m.League),
       },
       {
+        path: 'teams/:teamId/vergleich/:suTeamId',
+        title: title(page.comparison),
+        loadComponent: () => import('./swissunihockey/team-comparison').then((m) => m.TeamComparisonPage),
+      },
+      {
         path: 'benachrichtigungen',
         title: title(page.notifications),
         loadComponent: () => import('./notifications/notifications').then((m) => m.Notifications),

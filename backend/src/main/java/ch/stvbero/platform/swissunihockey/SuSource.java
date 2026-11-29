@@ -42,4 +42,24 @@ public class SuSource implements SwissUnihockeySource {
     public List<SuClubTeam> clubTeams(int season) {
         return current().clubTeams(season);
     }
+
+    @Override
+    public SuMatchReport report(int suMatchId) {
+        return current().report(suMatchId);
+    }
+
+    @Override
+    public SuLineup lineup(int suMatchId, boolean home) {
+        return current().lineup(suMatchId, home);
+    }
+
+    @Override
+    public List<SuEncounter> encounters(int suMatchId) {
+        return current().encounters(suMatchId);
+    }
+
+    @Override
+    public List<SuSeasonRecord> history(int suTeamId) {
+        return current().history(suTeamId);
+    }
 }

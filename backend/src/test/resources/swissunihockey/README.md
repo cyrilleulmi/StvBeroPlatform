@@ -19,5 +19,11 @@ as the API can be reached, put a real response here and point the test at it (O-
 | `rankings-overtime.json` | Table of a league with overtime («SnV», «NnV»), group inside the title, no team IDs |
 | `rankings-unerwartet.json` | A table without rank, team and points columns (SUH-09) |
 
+`live-*.json` are recorded from `wc.swissunihockey.ch`: the match list, the league table and the teams of the club on
+21.11.2026; the match report (`live-game-summary.json`), the line-up of the home team (`live-game-lineup.json`), the
+«Direktbegegnungen» (`live-games-direct.json`) and the «Teamstatistik» (`live-team-statistics.json`) for the team
+comparison (SUH-17) on 29.11.2026. In the match report and the line-up the names of the players and the referee are
+replaced by made-up ones.
+
 The rankings files were not recorded live either (F-17, O-59): the endpoint and its columns follow the format of the
 match list and the column abbreviations shown on swissunihockey.ch.

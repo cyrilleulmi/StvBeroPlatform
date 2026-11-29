@@ -1,0 +1,183 @@
+{
+ "type": "table",
+ "subtype": "table",
+ "doc": "https://office.swissunihockey.ch/api/legacy/doc",
+ "data": {
+  "context": {
+   "tabs": true,
+   "locale": "de_CH",
+   "game_id": 1116957,
+   "amount": 30,
+   "mode": "direct"
+  },
+  "headers": [
+   {
+    "text": "Zeit",
+    "short": "Zeit",
+    "prefer": "fit",
+    "align": "l",
+    "width": 4,
+    "key": "time",
+    "long": "Zeit"
+   },
+   {
+    "text": "Heimteam",
+    "short": "Heim",
+    "prefer": "fit",
+    "align": "l",
+    "width": 3,
+    "key": "home",
+    "long": "Heimteam"
+   },
+   {
+    "text": "Gastteam",
+    "short": "Gast",
+    "prefer": "fit",
+    "align": "l",
+    "width": 2,
+    "key": "away",
+    "long": "Gastteam"
+   },
+   {
+    "text": "Resultat",
+    "short": "Res",
+    "prefer": "fit",
+    "align": "l",
+    "width": 2,
+    "key": "score",
+    "long": "Resultat"
+   }
+  ],
+  "title": "Direktbegegnungen",
+  "subtitle": null,
+  "tabs": [],
+  "slider": null,
+  "regions": [
+   {
+    "text": null,
+    "rows": [
+     {
+      "id": 1116957,
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "27.09.2026 15:25"
+        ]
+       },
+       {
+        "text": [
+         "I. M. Davos-Klosters"
+        ],
+        "link": {
+         "type": "web",
+         "page": "game_detail",
+         "ids": [
+          1116957
+         ]
+        }
+       },
+       {
+        "text": [
+         "Eintracht Beromünster"
+        ],
+        "link": {
+         "type": "web",
+         "page": "game_detail",
+         "ids": [
+          1116957
+         ]
+        }
+       },
+       {
+        "text": [
+         "5:1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": 1082336,
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "01.02.2026 10:50"
+        ]
+       },
+       {
+        "text": [
+         "Eintracht Beromünster"
+        ],
+        "link": {
+         "type": "web",
+         "page": "game_detail",
+         "ids": [
+          1082336
+         ]
+        }
+       },
+       {
+        "text": [
+         "I. M. Davos-Klosters"
+        ],
+        "link": {
+         "type": "web",
+         "page": "game_detail",
+         "ids": [
+          1082336
+         ]
+        }
+       },
+       {
+        "text": [
+         "4:10"
+        ]
+       }
+      ]
+     },
+     {
+      "id": 1082331,
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "07.12.2025 15:25"
+        ]
+       },
+       {
+        "text": [
+         "I. M. Davos-Klosters"
+        ],
+        "link": {
+         "type": "web",
+         "page": "game_detail",
+         "ids": [
+          1082331
+         ]
+        }
+       },
+       {
+        "text": [
+         "Eintracht Beromünster"
+        ],
+        "link": {
+         "type": "web",
+         "page": "game_detail",
+         "ids": [
+          1082331
+         ]
+        }
+       },
+       {
+        "text": [
+         "8:4"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

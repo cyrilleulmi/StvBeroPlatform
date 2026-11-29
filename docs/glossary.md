@@ -43,6 +43,11 @@ If a term is missing, add it here in the same style before using it.
 | Training | practice | |
 | Vortraining | pre-training | what the people of a practice do together before it starts, with a title and a start time (TER-29); `PreTraining`, `pre_training_*` |
 | Spieltag | match day | |
+| Teamvergleich | team comparison | the own team and an opponent of its league table side by side (SUH-17) |
+| Direktbegegnungen | head-to-head | the matches between two teams over the seasons |
+| Spielbericht | match report | goals and penalties of a finished match at swiss unihockey |
+| Aufstellung | line-up | who played for a team in a match, with the jersey numbers, at swiss unihockey |
+| Dressnummer | jersey number | |
 | Anlass | other event | |
 | Spiel | match | |
 | Gegner | opponent | |

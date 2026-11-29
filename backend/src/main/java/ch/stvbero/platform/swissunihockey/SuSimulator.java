@@ -16,7 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code dev} and {@code test}, docs/test-data.md, simulated
  * swiss unihockey data). After the reset it delivers for team ID {@code 900001} exactly match 01 and 02 of event 04
  * to the sync, and the league «Herren Kleinfeld 3. Liga», «Gruppe 12» with a table of eight teams and ten matches
- * to the league page (F-17). The test support endpoint {@code PUT /api/test/swiss-unihockey/matches} sets other
+ * to the league page (F-17). For the team comparison (SUH-17) it knows the whole group: the matches of the other
+ * seven teams, the reports of the played matches, earlier matches between two teams and the earlier seasons
+ * ({@link SuSimulatedLeague}). The test support endpoint {@code PUT /api/test/swiss-unihockey/matches} sets other
  * data or an outage.
  * <p>
  * The league view has its own match list here, so that a sync after the reset still changes nothing; the real
@@ -122,10 +124,42 @@ public class SuSimulator implements SwissUnihockeySource {
         teams.put(suTeamId, new Data(List.copyOf(matches), league == null ? previous : league, unavailable));
     }
 
-    /** The season does not matter in the simulator: it delivers whatever was set. */
+    /**
+     * The season does not matter in the simulator: it delivers whatever was set. For the other teams of the group
+     * of Team 1 it delivers their matches of the simulated league (SUH-17), as long as nothing else was set.
+     */
     @Override
     public List<SuMatch> matches(int suTeamId, int season) {
+        if (!teams.containsKey(suTeamId)) {
+            return SuSimulatedLeague.matchesOf(suTeamId);
+        }
         return data(suTeamId).matches();
+    }
+
+    /** The report of a played match of the simulated league (SUH-17); an outage if one of its teams has one. */
+    @Override
+    public SuMatchReport report(int suMatchId) {
+        SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);
+        return SuSimulatedLeague.report(suMatchId);
+    }
+
+    /** The line-up of a team in a match of the simulated league (SUH-17); an outage if one of its teams has one. */
+    @Override
+    public SuLineup lineup(int suMatchId, boolean home) {
+        SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);
+        return SuSimulatedLeague.lineup(suMatchId, home);
+    }
+
+    @Override
+    public List<SuEncounter> encounters(int suMatchId) {
+        SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);
+        return SuSimulatedLeague.encounters(suMatchId);
+    }
+
+    @Override
+    public List<SuSeasonRecord> history(int suTeamId) {
+        data(suTeamId);
+        return SuSimulatedLeague.history(suTeamId);
     }
 
     /** Without a league view set, an empty table without league name and the matches of the sync. */

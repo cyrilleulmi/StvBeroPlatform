@@ -342,7 +342,7 @@ Unread after reset: Lea, Eva, Lara, Zoe, Ella 2 each; Marc, Anna, Sara, Nina, Ja
 
 ## Simulated swiss unihockey data
 
-In the `dev`/`test` profiles the app does not talk to swiss unihockey but to a simulator (F-07). After reset it delivers exactly match 01 and match 02 of event 04 for team ID `900001`, and no matches for all other team IDs. A sync directly after the reset therefore changes nothing («2 unverändert»). With `PUT /api/test/swiss-unihockey/matches` other data or an outage (`"unavailable": true`) can be set; `POST /api/test/reset` resets the simulator.
+In the `dev`/`test` profiles the app does not talk to swiss unihockey but to a simulator (F-07). After reset it delivers exactly match 01 and match 02 of event 04 for team ID `900001`, and no matches for all other team IDs, except the seven other teams of the group of Team 1 (see [The whole group](#the-whole-group)). A sync directly after the reset therefore changes nothing («2 unverändert»). With `PUT /api/test/swiss-unihockey/matches` other data or an outage (`"unavailable": true`) can be set; `POST /api/test/reset` resets the simulator.
 
 | SU match ID | Start time | Home team | Away team | Hall | Location |
 |---|---|---|---|---|---|
@@ -398,6 +398,60 @@ Matches of Team 1 in the league view:
 | `5000018` | Sun 10.01.2027 10:00 | Floorball Seetal | Team 1 | Seehalle, Seetal | – |
 
 So after the reset «Kommende Spiele» shows 01, 02 (both link to event 04), 17 and 18, «Letzte Resultate» shows 16, 15, 14, 13, 12. The past matches are only in the league view, not match days in the app.
+
+### The whole group
+
+For the team comparison (SUH-17) the simulator knows the whole «Gruppe 12»: for the team IDs `900011` to `900017` it delivers the matches of that team, as long as nothing else was set for the ID. The results add up to the table above. Six rounds are played; Team 1 has not met «Unihockey Beispielstadt» yet.
+
+| SU match ID | Start time | Home team | Away team | Result |
+|---|---|---|---|---|
+| `5000101` | Sat 19.09.2026 16:00 | Unihockey Beispielstadt | UHC Musterdorf | 3:5 |
+| `5000102` | Sun 20.09.2026 10:00 | Floorball Seetal | Unihockey Bergdorf | 3:1 |
+| `5000103` | Sun 20.09.2026 14:00 | UHC Waldberg | UH Talmatt | 1:1 (no goals in the report) |
+| `5000104` | Sat 03.10.2026 14:00 | Unihockey Bergdorf | STV Hügelwil | 3:1 |
+| `5000105` | Sat 03.10.2026 17:00 | UHC Musterdorf | UHC Waldberg | 7:3 |
+| `5000106` | Sun 04.10.2026 13:00 | Floorball Seetal | Unihockey Beispielstadt | 3:8 |
+| `5000107` | Sat 17.10.2026 11:00 | Unihockey Bergdorf | UHC Musterdorf | 3:9 |
+| `5000108` | Sun 18.10.2026 10:00 | Unihockey Beispielstadt | UHC Waldberg | 5:3 |
+| `5000109` | Sun 18.10.2026 14:00 | STV Hügelwil | UH Talmatt | 3:3 |
+| `5000110` | Sat 24.10.2026 14:00 | Unihockey Bergdorf | Unihockey Beispielstadt | 7:5 |
+| `5000111` | Sat 24.10.2026 17:00 | STV Hügelwil | UHC Musterdorf | 3:3 |
+| `5000112` | Sun 25.10.2026 14:00 | UH Talmatt | Floorball Seetal | 3:6 |
+| `5000113` | Sat 07.11.2026 16:00 | Unihockey Beispielstadt | UH Talmatt | 3:2 |
+| `5000114` | Sun 08.11.2026 10:00 | STV Hügelwil | Floorball Seetal | 2:6 |
+| `5000115` | Sun 08.11.2026 14:00 | UHC Waldberg | Unihockey Bergdorf | 6:2 |
+| `5000116` | Sat 14.11.2026 14:00 | STV Hügelwil | Unihockey Beispielstadt | 4:5 |
+| `5000117` | Sat 14.11.2026 17:00 | Floorball Seetal | UHC Waldberg | 5:7 |
+| `5000118` | Sun 15.11.2026 14:00 | UH Talmatt | UHC Musterdorf | 2:8 |
+| `5000119` | Sat 28.11.2026 14:00 | Unihockey Bergdorf | UH Talmatt | – |
+| `5000120` | Sat 28.11.2026 17:00 | STV Hügelwil | UHC Waldberg | – |
+| `5000121` | Sun 29.11.2026 14:00 | UHC Musterdorf | Floorball Seetal | – |
+
+Every match is played in the hall of its home team. The six played matches of Team 1 (`5000011` to `5000016`) belong to the group too.
+
+**Match reports.** Every played match of the group has a report with two periods of twenty minutes; its goals (order, minutes, scorers, assists) and penalties are drawn from the match ID by a fixed rule, so they are the same on every start. Each team has five scorers, the first one scores most often. `5000103` has no goals in its report.
+
+| Team | Scorers, most points first: jersey number, name (goals + assists) |
+|---|---|
+| Team 1 | 7 Anna Muster (14+3), 11 Lea Graf (9+3), 4 Mia Frei (5+1), 15 Nina Roth (2+4), 9 Sara Brun (1+5) |
+| UHC Musterdorf | 19 Reto Zeller (16+2), 21 Dario Gisler (6+8), 8 Tim Amrein (9+4), 13 Fabio Imhof (3+6), 5 Pascal Stalder (4+4) |
+| Unihockey Beispielstadt | 10 Marco Arnold (11+2), 17 Simon Bieri (10+0), 22 Luca Wicki (4+5), 3 Jonas Odermatt (4+3), 6 Carlo Felber (0+5) |
+
+**Line-ups.** Every team has the same five players in every match, with first name, surname and jersey number; the reports name them «R. Zeller». Reto Zeller of «UHC Musterdorf» wore the 9 until the end of October 2026 and wears the 19 since, so the comparison marks him «vorher Nr. 9».
+
+**Earlier matches between two teams** («Direktbegegnungen»): the played matches of this season and, for the two next opponents of Team 1, matches of the seasons before:
+
+| SU match ID | Start time | Home team | Away team | Result |
+|---|---|---|---|---|
+| `4900021` | Sat 14.02.2026 15:00 | Team 1 | UHC Musterdorf | 4:5 |
+| `4900008` | Sat 08.11.2025 13:30 | UHC Musterdorf | Team 1 | 7:3 |
+| `4800017` | Sat 25.01.2025 10:00 | Team 1 | UHC Musterdorf | 6:4 |
+| `4900030` | Sat 21.03.2026 11:00 | Unihockey Beispielstadt | Team 1 | 2:4 |
+| `4900012` | Sat 29.11.2025 16:30 | Team 1 | Unihockey Beispielstadt | 5:5 |
+
+**Earlier seasons:** every team of the group has three: 2026/27 with its rank of the table, 2025/26 and 2024/25.
+
+An outage set for a team ID (`"unavailable": true`) also applies to the reports, the line-ups and the earlier matches of the matches of that team and to its earlier seasons.
 
 ## Simulated routing
 
@@ -488,6 +542,8 @@ Every scenario starts with `POST /api/test/reset`.
 | S69 | Administration hub | As `petra`, then `marc`, then `alex` open `/verwaltung`; as `petra` open «Team 1» and switch «Bereich» | Petra: «Saison 2026/27», «Meine Teams» with Team 1 only and «Mitglieder», «Termine überarbeiten», «Linien einteilen», «Fahrerliste»; «Verein» with «Personen» («17 Personen»), «Alle Teams» («3 Teams in der Saison 2026/27»), «Teamzuteilung», no «Saisons». Marc: «Meine Teams» with Team 2. Alex: no «Meine Teams», «Saisons» («Aktuell: 2026/27»). Team 1: «Mitglieder» first (8 people, one row each), «Termine» (`?bereich=termine`) with «Termine überarbeiten», «Terminvarianten», «Spieltage», «Einstellungen» (`?bereich=einstellungen`) with «Teamname» and «swiss unihockey» | E-110 |
 | S70 | Compact event list | As `petra` open `/termine` at 375px; untick «Team 1»; as `kim` after Petra gave her a special permission for event 01 | One row «Termine» with the icons «Kalender», «Überarbeiten», «Termin erfassen»; chips «Team 1», «Team 2» on, «Team 3» off; untick «Team 1» → `?teams=<Team 2>`, «Team 2» cannot be switched off; pencil «Training Di 17.11. 18:30 bearbeiten» on event 01 and the other planned events, none on the cancelled event 03; `anna` sees no pencil; `kim` sees it on event 01 only | E-111, TER-24, RR-09 |
 | S71 | Test mode login | Open `/dev-login`, search «mus»; load the club data | «Oft gebraucht»: Alex, Marc, Ella, Petra, Vera; «Alle Personen» 17, the search leaves Anna (`?suche=mus`). Club data: Alex, Reto, a player of «Herren KF 3. Liga», Petra; 106 people | E-112 |
+| S72 | Team comparison | As `anna` `/swissunihockey` → «UHC Musterdorf» in the table; then «Gegner» → «3. Unihockey Beispielstadt»; as `anna` event 04 → «Teamvergleich» at the first match | «Teamvergleich» with rank 2 against rank 1; «Nächstes Spiel gegeneinander» So 22.11.2026 · 09:30 with «Zum Spieltag»; «Wer bei UHC Musterdorf trifft»: «19» Reto Zeller with «vorher Nr. 9», 16 goals, 2 assists; «Direktbegegnungen» «1 Sieg · 0 Unentschieden · 3 Niederlagen · 16:22 Tore»; «Gemeinsame Gegner» UHC Waldberg, Unihockey Bergdorf, STV Hügelwil, UH Talmatt. Beispielstadt: «1 Sieg · 1 Unentschieden · 0 Niederlagen · 9:7 Tore». From the match day: the comparison with UHC Musterdorf | SUH-17 |
+| S73 | Team comparison without swiss unihockey | Simulator for `900011` with `"unavailable": true`. As `anna` `/teams/<Team 1>/vergleich/900011` | Notice «swiss unihockey war nicht erreichbar. Ein Teil der Angaben fehlt oder ist nicht aktuell.»; the table (9 and 11 points) and the scorers of Team 1 are there, the matches and scorers of the opponent are missing | SUH-09, SUH-17 |
 
 ## Club data set
 
