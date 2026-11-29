@@ -68,6 +68,9 @@ test('E-112: the club data set pins the same roles, chosen from its people', asy
   await expect(page.getByTestId('dev-login-quick-admin')).toContainText('Alex Admin');
   await expect(page.getByTestId('dev-login-quick-coach')).toContainText('Reto Amrein');
   await expect(page.getByTestId('dev-login-quick-player')).toContainText('Herren KF');
+  // A player of each of the two women's teams (E-186)
+  await expect(page.getByTestId('dev-login-quick-women-1')).toContainText('Spielerin Damen KF 1. Liga');
+  await expect(page.getByTestId('dev-login-quick-women-2')).toContainText('Spielerin Damen KF 3. Liga II');
   await expect(page.getByTestId('dev-login-quick-coach-player')).toContainText(
     'Petra Keller',
   );

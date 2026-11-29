@@ -114,7 +114,7 @@ Details in the API contract: [api/openapi.yaml](api/openapi.yaml) (tag «Test»)
 
 Push in the browser: E2E tests cannot reach a real push service. They replace the browser permission and `PushManager` with an init script (`fakePush` in `e2e/tests/f19-notification-channels.spec.ts`); the service worker stays real, and a push can be dispatched in it with `PushEvent`.
 
-The page `/dev-login` (E-112) clearly shows «Testmodus» at the top and, in one compact line, which data set is loaded with the buttons to load a data set. Then «Oft gebraucht»: tiles for the people most needed by hand, chosen by role so that they exist in both data sets (`dev-login-quick-admin`, `-coach`, `-player`, `-coach-player`, `-no-team`). Below, «Alle Personen»: everybody once, by name, with teams and roles, and a search by name (`?suche=`). One click logs in. Tests use the stable `dev-login-person-<key>`.
+The page `/dev-login` (E-112) clearly shows «Testmodus» at the top and, in one compact line, which data set is loaded with the buttons to load a data set. Then «Oft gebraucht»: tiles for the people most needed by hand, chosen by role so that they exist in both data sets (`dev-login-quick-admin`, `-coach`, `-player`, `-coach-player`, `-no-team`); the club data adds a player of each of the first two women's teams (`-women-1`, `-women-2`, E-186). Below, «Alle Personen»: everybody once, by name, with teams and roles, and a search by name (`?suche=`). One click logs in. Tests use the stable `dev-login-person-<key>`.
 
 ## Tools
 
