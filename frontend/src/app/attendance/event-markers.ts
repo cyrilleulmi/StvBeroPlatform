@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import type { EventSummary } from '../api/types';
+import type { EventSummary, TeamMembership } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { TEXTS } from '../core/texts';
 import { PinnedChip } from './pin';
@@ -14,11 +14,30 @@ export function teamsLine(t: Pick<EventSummary, 'teams' | 'optionalTeamIds'>): s
   );
 }
 
+/** The memberships {@link eventTitle} needs: which team, and as what. */
+export type Roles = readonly Pick<TeamMembership, 'team' | 'teamRole'>[];
+
 /**
- * The title of a card: what is voluntary for the person says so in front, «Freiwillig: Training» (TER-17, E-195).
- * The chip «Freiwillig» of the cards is gone with it.
+ * The person plays and coaches (in this season), and comes to this practice only as a coach: she coaches a team of
+ * it and plays in none of them (TER-37, E-198). Someone who only coaches gets no mark: for her every practice is one.
  */
-export function eventTitle(t: Pick<EventSummary, 'title' | 'myParticipation'>): string {
+export function coachingOnly(t: Pick<EventSummary, 'type' | 'teams'>, roles: Roles): boolean {
+  if (t.type !== 'PRACTICE') return false;
+  if (!roles.some((m) => m.teamRole === 'PLAYER') || !roles.some((m) => m.teamRole === 'COACH')) return false;
+  const ids = new Set(t.teams.map((x) => x.id));
+  const mine = roles.filter((m) => ids.has(m.team.id));
+  return mine.some((m) => m.teamRole === 'COACH') && !mine.some((m) => m.teamRole === 'PLAYER');
+}
+
+/**
+ * The title of a card: what is voluntary for the person says so in front, «Freiwillig: Training» (TER-17, E-195);
+ * a practice she only coaches, «Coaching: Training» (TER-37, E-198). The chip «Freiwillig» of the cards is gone.
+ */
+export function eventTitle(
+  t: Pick<EventSummary, 'title' | 'myParticipation' | 'type' | 'teams'>,
+  roles: Roles = [],
+): string {
+  if (coachingOnly(t, roles)) return TEXTS.participation.coachingTitle(t.title);
   return t.myParticipation === 'OPTIONAL' ? TEXTS.participation.optionalTitle(t.title) : t.title;
 }
 

@@ -19,11 +19,36 @@ describe('event markers (E-160)', () => {
     expect(isOver({ end: '2026-11-20T11:00:00+01:00' }, undefined)).toBe(false);
   });
 
+  const practice = (...ids: string[]) => ({
+    title: 'Training',
+    type: 'PRACTICE' as const,
+    teams: ids.map((id) => ({ id, name: `Team ${id}` })),
+  });
+  const role = (id: string, teamRole: 'PLAYER' | 'COACH') => ({ team: { id, name: `Team ${id}` }, teamRole });
+
   it('titles what is voluntary for the person «Freiwillig: …» (TER-17, E-195)', () => {
-    expect(eventTitle({ title: 'Training', myParticipation: 'OPTIONAL' })).toBe('Freiwillig: Training');
-    expect(eventTitle({ title: 'Training', myParticipation: 'EXPECTED' })).toBe('Training');
+    expect(eventTitle({ ...practice('1'), myParticipation: 'OPTIONAL' })).toBe('Freiwillig: Training');
+    expect(eventTitle({ ...practice('1'), myParticipation: 'EXPECTED' })).toBe('Training');
     // Coaches and admins who look at the event of another team have no participation
-    expect(eventTitle({ title: 'Spieltag' })).toBe('Spieltag');
+    expect(eventTitle({ title: 'Spieltag', type: 'MATCH_DAY', teams: [] })).toBe('Spieltag');
+  });
+
+  it('titles a practice «Coaching: …» for who plays and coaches and only coaches there (TER-37, E-198)', () => {
+    // Plays in Team 1, coaches Team 2
+    const both = [role('1', 'PLAYER'), role('2', 'COACH')];
+    expect(eventTitle(practice('2'), both)).toBe('Coaching: Training');
+    expect(eventTitle(practice('2', '3'), both)).toBe('Coaching: Training');
+    // Plays in a team of the practice: no mark
+    expect(eventTitle(practice('1'), both)).toBe('Training');
+    expect(eventTitle(practice('1', '2'), both)).toBe('Training');
+    // Player and coach of the same team
+    expect(eventTitle(practice('2'), [...both, role('2', 'PLAYER')])).toBe('Training');
+    // Only a coach: every practice is coaching, no mark
+    expect(eventTitle(practice('2'), [role('2', 'COACH')])).toBe('Training');
+    // Not a practice
+    expect(eventTitle({ ...practice('2'), title: 'Spieltag', type: 'MATCH_DAY' }, both)).toBe('Spieltag');
+    // Before «Freiwillig: »: she comes as the coach
+    expect(eventTitle({ ...practice('2'), myParticipation: 'OPTIONAL' }, both)).toBe('Coaching: Training');
   });
 
   it('names the teams invited without obligation as such (TER-17)', () => {

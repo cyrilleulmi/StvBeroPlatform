@@ -2061,6 +2061,7 @@ export const TEXTS = {
     optional: 'Freiwillig',
     /** Title of a card of an event that is voluntary for the person (TER-17) */
     optionalTitle: (title: string) => `Freiwillig: ${title}`,
+    coachingTitle: (title: string) => `Coaching: ${title}`,
     optionalTeam: (team: string) => `${team} (freiwillig)`,
     forYou: 'Für dich freiwillig',
     forYouText:

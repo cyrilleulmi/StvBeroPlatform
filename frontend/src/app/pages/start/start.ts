@@ -113,11 +113,11 @@ export class Start implements OnInit {
 
   /** «Freiwillig: Spieltag» for what is voluntary for the person, as on `/termine` (TER-17). */
   protected title(t: EventSummary): string {
-    return eventTitle(t);
+    return eventTitle(t, this.auth.me()?.memberships);
   }
 
   protected cardName(t: EventSummary): string {
-    return TEXTS.events.card(eventTitle(t), eventDate(t.start, this.year()), clockTime(t.start));
+    return TEXTS.events.card(eventTitle(t, this.auth.me()?.memberships), eventDate(t.start, this.year()), clockTime(t.start));
   }
 
   /** After a response: reload the counters of this event without reloading the page (F-13 K3). */

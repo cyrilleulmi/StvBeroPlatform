@@ -184,7 +184,7 @@ export class Events {
 
   /** «Freiwillig: Training» for what is voluntary for the person (TER-17). */
   protected title(t: EventSummary): string {
-    return eventTitle(t);
+    return eventTitle(t, this.auth.me()?.memberships);
   }
 
   protected toggle(id: string): void {
@@ -247,7 +247,7 @@ export class Events {
 
   /** Name of the list entry, e.g. «Training Di 17.11. 18:30», «Freiwillig: Training Do 19.11. 18:30». */
   protected cardName(t: EventSummary): string {
-    return TEXTS.events.card(eventTitle(t), this.date(t.start), clockTime(t.start));
+    return TEXTS.events.card(eventTitle(t, this.auth.me()?.memberships), this.date(t.start), clockTime(t.start));
   }
 
   protected toggleTeam(id: string, on: boolean): void {

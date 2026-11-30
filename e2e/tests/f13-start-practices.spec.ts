@@ -222,7 +222,7 @@ test('F-13 K9 E-111: a coach who also plays sees the events of both teams, with 
   await expect(page.getByTestId('next-match-day').getByRole('link', { name: 'Spieltag So 22.11. · 09:30–13:00' })).toHaveAttribute('href', `/termine/${T04}`);
   await expect(page.getByTestId(`start-practice-${T01}`).getByTestId('my-response')).toBeVisible();
   const pencil = page.getByTestId(`event-edit-${T02}`);
-  await expect(pencil).toHaveAccessibleName('Training Do 19.11. 19:00 bearbeiten');
+  await expect(pencil).toHaveAccessibleName('Coaching: Training Do 19.11. 19:00 bearbeiten');
   await pencil.click();
   await expect(page).toHaveURL(`/termine/${T02}/bearbeiten`);
   await page.goBack();

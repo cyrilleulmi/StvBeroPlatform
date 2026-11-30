@@ -162,10 +162,11 @@ test('F-03 K4 TER-05: Petra creates a weekly series', { tag: '@desktop' }, async
   await page.goto(`/termine?team=${TEAM_1}`);
   await expect(card(page, T01)).toBeVisible();
   const names = await entries(page);
+  // Petra coaches Team 1 and plays in Team 2: a practice of Team 1 alone is «Coaching: » for her (TER-37)
   for (const day of ['16.11.', '23.11.', '30.11.', '07.12.', '14.12.']) {
-    expect(names).toContain(`Konditionstraining Mo ${day} 19:30`);
+    expect(names).toContain(`Coaching: Konditionstraining Mo ${day} 19:30`);
   }
-  expect(names.filter((n) => n?.startsWith('Konditionstraining'))).toHaveLength(5);
+  expect(names.filter((n) => n?.startsWith('Coaching: Konditionstraining'))).toHaveLength(5);
 });
 
 test('F-03 K5 TER-07: A series exception excludes events of the series', async ({ page }) => {
@@ -301,12 +302,13 @@ test('F-03 K6 TER-06: Reschedule a single series event, the series stays', async
   await expect(page.getByTestId('event-status')).toHaveText('Dieser Termin wurde verschoben.');
 
   await page.goto(`/termine?team=${TEAM_1}`);
-  await expect(card(page, T02)).toHaveAttribute('aria-label', 'Training Fr 20.11. 19:00');
+  // Event 02 is for Team 1 only, which Petra coaches (TER-37)
+  await expect(card(page, T02)).toHaveAttribute('aria-label', 'Coaching: Training Fr 20.11. 19:00');
   await expect(card(page, T02).getByTestId('event-status')).toHaveText('verschoben');
   await expect(card(page, T01)).toBeVisible();
   const names = await entries(page);
-  expect(names).toContain('Training Do 26.11. 19:00');
-  expect(names).not.toContain('Training Do 19.11. 19:00');
+  expect(names).toContain('Coaching: Training Do 26.11. 19:00');
+  expect(names).not.toContain('Coaching: Training Do 19.11. 19:00');
 
   // The series itself is unchanged
   await page.goto(`/termine/${T02}`);

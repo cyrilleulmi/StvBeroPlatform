@@ -565,3 +565,14 @@ test.describe("refused", () => {
     );
   });
 });
+
+test("SUH-17, E-198: the tile «Teamanalyse» on the start page opens the analysis of the own team", async ({ page }) => {
+  await login(page, "anna");
+  await page.goto("/");
+  const tile = page.getByTestId("tile-teamanalyse");
+  await expect(tile).toContainText("Teamanalyse");
+  await tile.click();
+  await expect(page).toHaveURL(new RegExp(`/teams/${TEAM_1}/analyse$`));
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await checkAccessibility(page);
+});
