@@ -154,16 +154,18 @@ public record TeamAnalysisDto(UUID teamId, String teamName, Range range,
     }
 
     /**
-     * Who scores first, over the matches with a report.
+     * Who scores first and who comes back, over the matches with a report.
      *
      * @param scoredFirst       matches in which the team scored the first goal
      * @param wonScoringFirst   of them won
      * @param concededFirst     matches in which the opponent scored the first goal
      * @param wonConcedingFirst of them won
+     * @param trailed           matches in which the team was behind at some time
+     * @param wonTrailing       of them won
      */
     @Schema(name = "AnalysisFirstGoal")
     public record FirstGoal(int matches, int scoredFirst, int wonScoringFirst, int concededFirst,
-                            int wonConcedingFirst) {
+                            int wonConcedingFirst, int trailed, int wonTrailing) {
     }
 
     /**

@@ -44,7 +44,7 @@ function side(over: Partial<AnalysisSide> = {}): AnalysisSide {
       { period: 1, goalsFor: 14, goalsAgainst: 10 },
       { period: 2, goalsFor: 17, goalsAgainst: 12 },
     ],
-    firstGoal: { matches: 6, scoredFirst: 5, wonScoringFirst: 4, concededFirst: 1, wonConcedingFirst: 0 },
+    firstGoal: { matches: 6, scoredFirst: 5, wonScoringFirst: 4, concededFirst: 1, wonConcedingFirst: 0, trailed: 2, wonTrailing: 1 },
     penalties: { matches: 6, count: 6, minutes: 12, opponentCount: 7, opponentMinutes: 14 },
     history: [],
     ...over,
@@ -156,8 +156,11 @@ describe('courseRows', () => {
   it('counts first goals and what became of them, and penalties per match', () => {
     const rows = courseRows(side(), side());
     expect(values(rows, 'scored-first')[0]).toBe('5 von 6');
-    expect(values(rows, 'won-scoring-first')[0]).toBe('4 von 5');
-    expect(values(rows, 'won-conceding-first')[0]).toBe('0 von 1');
+    // Over all matches with a report, and over the matches the figure is about
+    expect(values(rows, 'won-scoring-first')[0]).toBe('4 von 6 Spielen · 4 von 5');
+    expect(values(rows, 'won-conceding-first')[0]).toBe('0 von 6 Spielen · 0 von 1');
+    // Behind twice, once after leading first: more than the matches it conceded first
+    expect(values(rows, 'won-trailing')[0]).toBe('1 von 6 Spielen · 1 von 2');
     expect(values(rows, 'penalties')[0]).toBe('1.0');
     expect(values(rows, 'penalty-minutes')[0]).toBe('2.0');
     expect(values(rows, 'opponent-penalties')[0]).toBe('1.2');
@@ -165,18 +168,20 @@ describe('courseRows', () => {
 
   it('shows dashes for a team without reports', () => {
     const without = side({
-      firstGoal: { matches: 0, scoredFirst: 0, wonScoringFirst: 0, concededFirst: 0, wonConcedingFirst: 0 },
+      firstGoal: { matches: 0, scoredFirst: 0, wonScoringFirst: 0, concededFirst: 0, wonConcedingFirst: 0, trailed: 0, wonTrailing: 0 },
       penalties: { matches: 0, count: 0, minutes: 0, opponentCount: 0, opponentMinutes: 0 },
     });
     expect(courseRows(without, side()).every((r) => r.team === '–')).toBe(true);
     expect(courseRows(without, null).every((r) => r.own === null)).toBe(true);
   });
 
-  it('shows a dash where the team never scored or never conceded first', () => {
+  it('shows only the count over all matches where the team never conceded first or never was behind', () => {
     const always = side({
-      firstGoal: { matches: 4, scoredFirst: 4, wonScoringFirst: 3, concededFirst: 0, wonConcedingFirst: 0 },
+      firstGoal: { matches: 4, scoredFirst: 4, wonScoringFirst: 3, concededFirst: 0, wonConcedingFirst: 0, trailed: 0, wonTrailing: 0 },
     });
-    expect(values(courseRows(always, side()), 'won-conceding-first')[0]).toBe('–');
+    // Only over all matches: there is nothing to count it against
+    expect(values(courseRows(always, side()), 'won-conceding-first')[0]).toBe('0 von 4 Spielen');
+    expect(values(courseRows(always, side()), 'won-trailing')[0]).toBe('0 von 4 Spielen');
   });
 });
 

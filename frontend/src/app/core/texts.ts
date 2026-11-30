@@ -1383,7 +1383,8 @@ export const TEXTS = {
       period: (period: number) => `${period}. Abschnitt`,
       scoredFirst: 'Erstes Tor erzielt',
       wonScoringFirst: 'Sieg nach dem ersten Tor',
-      wonConcedingFirst: 'Sieg nach Rückstand',
+      wonConcedingFirst: 'Sieg nach erstem Gegentor',
+      wonTrailing: 'Sieg nach Rückstand',
       penalties: 'Strafen pro Spiel',
       penaltyMinutes: 'Strafminuten pro Spiel',
       opponentPenalties: 'Strafen der Gegner pro Spiel',
@@ -1396,6 +1397,9 @@ export const TEXTS = {
     resultAgainst: (goalsFor: number, goalsAgainst: number, opponent: string) =>
       `${goalsFor}:${goalsAgainst} gegen ${opponent}`,
     of: (count: number, total: number) => `${count} von ${total}`,
+    /** Over all matches, then over the matches the figure is about («2 von 6 Spielen · 2 von 3»). */
+    ofAll: (count: number, matches: number, total: number) =>
+      total > 0 ? `${count} von ${matches} Spielen · ${count} von ${total}` : `${count} von ${matches} Spielen`,
     form: 'Form',
     formHint: 'Die letzten fünf Spiele, das neuste zuerst.',
     formOf: (team: string) => `Form von ${team}`,

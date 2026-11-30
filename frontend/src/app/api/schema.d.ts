@@ -4574,7 +4574,7 @@ export interface components {
             /** Format: int32 */
             goalsAgainst: number;
         };
-        /** @description Who scores first, over the matches with a report */
+        /** @description Who scores first and who comes back, over the matches with a report */
         AnalysisFirstGoal: {
             /** Format: int32 */
             matches: number;
@@ -4586,6 +4586,16 @@ export interface components {
             concededFirst: number;
             /** Format: int32 */
             wonConcedingFirst: number;
+            /**
+             * Format: int32
+             * @description Matches in which the team was behind at some time
+             */
+            trailed: number;
+            /**
+             * Format: int32
+             * @description Of the matches in trailed
+             */
+            wonTrailing: number;
         };
         /** @description Penalties over the matches with a report */
         AnalysisPenalties: {

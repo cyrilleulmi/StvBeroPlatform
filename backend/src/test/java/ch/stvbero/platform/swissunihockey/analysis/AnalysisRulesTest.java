@@ -324,7 +324,7 @@ class AnalysisRulesTest {
         // Match 5 and 4 only
         assertEquals(new Balance(2, 2, 0, 0, 9, 5), side.total());
         assertEquals(new Reports(2, 2), side.reports());
-        assertEquals(new FirstGoal(2, 0, 0, 2, 2), side.firstGoal());
+        assertEquals(new FirstGoal(2, 0, 0, 2, 2, 2, 2), side.firstGoal());
         assertEquals(new Penalties(2, 2, 12, 3, 6), side.penalties());
         assertEquals(4, side.highestWin().suMatchId());
         assertNull(side.highestLoss());
@@ -437,8 +437,33 @@ class AnalysisRulesTest {
 
     @Test
     void suh17FirstGoalAndWhatBecameOfIt() {
-        // Match 3: scored first, won. Match 4 and 5: conceded first, won both
-        assertEquals(new FirstGoal(3, 1, 1, 2, 2), red().firstGoal());
+        // Match 3: scored first, won, never behind. Match 4 and 5: conceded first, behind, won both
+        assertEquals(new FirstGoal(3, 1, 1, 2, 2, 2, 2), red().firstGoal());
+    }
+
+    @Test
+    void suh17BehindAtAnyTimeIsNotOnlyAfterTheFirstGoal() {
+        // Match 8: 1:0, then 1:2, won 4:2 (scored first and came back). Match 9: away, 0:1, then 2:1, lost 2:3
+        List<SuMatch> two = List.of(match(8, "2026-11-14", "Rot", "Gelb", "4:2"),
+                match(9, "2026-11-21", "Blau", "Rot", "3:2"));
+        Map<Integer, SuMatchReport> reports = Map.of(
+                8, report(8, "4:2", List.of("4:2"), List.of(
+                        new Goal(3, "A. Eins", null, 1, 0, true),
+                        new Goal(9, "Y. Gelb", null, 1, 1, false),
+                        new Goal(14, "Y. Gelb", null, 1, 2, false),
+                        new Goal(30, "B. Zwei", null, 2, 2, true),
+                        new Goal(41, "B. Zwei", null, 3, 2, true),
+                        new Goal(55, "A. Eins", null, 4, 2, true))),
+                9, report(9, "3:2", List.of("3:2"), List.of(
+                        new Goal(5, "X. Blau", null, 1, 0, true),
+                        new Goal(20, "A. Eins", null, 1, 1, false),
+                        new Goal(31, "A. Eins", null, 1, 2, false),
+                        new Goal(44, "X. Blau", null, 2, 2, true),
+                        new Goal(58, "X. Blau", null, 3, 2, true))));
+
+        FirstGoal first = ReportRules.firstGoal(AnalysisRules.teamMatches(two, "Rot"), reports);
+
+        assertEquals(new FirstGoal(2, 1, 1, 1, 0, 2, 1), first);
     }
 
     @Test

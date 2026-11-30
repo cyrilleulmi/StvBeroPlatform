@@ -5570,14 +5570,16 @@ components:
         goalsAgainst: { type: integer, format: int32 }
     AnalysisFirstGoal:
       type: object
-      description: Who scores first, over the matches with a report
-      required: [matches, scoredFirst, wonScoringFirst, concededFirst, wonConcedingFirst]
+      description: Who scores first and who comes back, over the matches with a report
+      required: [matches, scoredFirst, wonScoringFirst, concededFirst, wonConcedingFirst, trailed, wonTrailing]
       properties:
         matches: { type: integer, format: int32 }
         scoredFirst: { type: integer, format: int32 }
         wonScoringFirst: { type: integer, format: int32 }
         concededFirst: { type: integer, format: int32 }
         wonConcedingFirst: { type: integer, format: int32 }
+        trailed: { type: integer, format: int32, description: Matches in which the team was behind at some time }
+        wonTrailing: { type: integer, format: int32, description: Of the matches in trailed, the ones won }
     AnalysisPenalties:
       type: object
       description: Penalties over the matches with a report

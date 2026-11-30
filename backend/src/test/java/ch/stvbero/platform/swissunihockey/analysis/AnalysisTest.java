@@ -191,6 +191,11 @@ class AnalysisTest {
                 .body("team.firstGoal.wonScoringFirst", equalTo(3))
                 .body("team.firstGoal.concededFirst", equalTo(3))
                 .body("team.firstGoal.wonConcedingFirst", equalTo(2))
+                .body("team.firstGoal.trailed", equalTo(3))
+                .body("team.firstGoal.wonTrailing", equalTo(2))
+                // The own team led first in five matches and was still behind in two of them
+                .body("own.firstGoal.trailed", equalTo(3))
+                .body("own.firstGoal.wonTrailing", equalTo(1))
                 .body("team.penalties.count", equalTo(9))
                 .body("team.penalties.minutes", equalTo(18))
                 .body("own.scorers[0].name", equalTo("A. Muster"))

@@ -196,10 +196,18 @@ final class ReportRules {
         int wonScoringFirst = 0;
         int concededFirst = 0;
         int wonConcedingFirst = 0;
+        int trailed = 0;
+        int wonTrailing = 0;
         for (TeamMatch match : withReport) {
             PlayedMatch played = AnalysisRules.played(match);
             boolean won = played != null && played.outcome() == Outcome.WIN;
-            if (reports.get(match.match().suMatchId()).goals().get(0).homeScored() == match.home()) {
+            List<SuMatchReport.Goal> goals =reports.get(match.match().suMatchId()).goals();
+            // Behind at any time: after some goal, the opponent had more
+            if (goals.stream().anyMatch(g -> match.home() ? g.away() > g.home() : g.home() > g.away())) {
+                trailed++;
+                wonTrailing += won ? 1 : 0;
+            }
+            if (goals.get(0).homeScored() == match.home()) {
                 scoredFirst++;
                 wonScoringFirst += won ? 1 : 0;
             } else {
@@ -207,7 +215,8 @@ final class ReportRules {
                 wonConcedingFirst += won ? 1 : 0;
             }
         }
-        return new FirstGoal(withReport.size(), scoredFirst, wonScoringFirst, concededFirst, wonConcedingFirst);
+        return new FirstGoal(withReport.size(), scoredFirst, wonScoringFirst, concededFirst, wonConcedingFirst,
+                trailed, wonTrailing);
     }
 
     /** Penalties over the played matches that have a report, with or without goals in it. */
