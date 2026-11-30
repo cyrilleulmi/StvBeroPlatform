@@ -1,0 +1,236 @@
+<div
+  class="response"
+  role="group"
+  data-testid="my-response"
+  [attr.aria-label]="name()"
+  [attr.data-response]="current().status"
+>
+  <!-- Three in a row, or four in a square for a practice with a pre-training (ANM-14) -->
+  <div class="buttons" [attr.data-layout]="choices().length === 4 ? 'square' : null">
+    @for (c of choices(); track c.key) {
+      <button
+        type="button"
+        class="response-button"
+        [attr.data-kind]="c.kind"
+        [attr.data-testid]="'response-' + c.key"
+        [attr.data-open]="undecided() && c.status === 'ATTENDING' ? 'true' : null"
+        [attr.aria-pressed]="pressed(c.key) ? 'true' : 'false'"
+        [attr.aria-busy]="running() === c.key ? 'true' : null"
+        [attr.aria-describedby]="locked() ? id('lock') : null"
+        [disabled]="!!locked() || running() !== null"
+        (click)="choose(c)"
+      >
+        <app-icon [name]="c.icon" [size]="16" />
+        {{ texts.choice[c.key] }}
+      </button>
+    }
+  </div>
+  @if (locked(); as text) {
+    <p class="secondary-text" [id]="id('lock')">{{ text }}</p>
+  } @else if (undecided()) {
+    <!-- «dabei» from before the pre-training existed: ask which of the two (ANM-14) -->
+    <p class="secondary-text" data-testid="pre-training-open">{{ texts.preTrainingOpen }}</p>
+  } @else if (roleNote(); as note) {
+    <!-- Player and coach in this practice: as what she is «dabei» (ANM-33) -->
+    <p class="secondary-text" data-testid="response-role">{{ note }}</p>
+  } @else if (scopeNote(); as note) {
+    <!-- «vielleicht» only for one of the two (E-191) -->
+    <p class="secondary-text" data-testid="maybe-scope-note">{{ note }}</p>
+  } @else if (lateAhead()) {
+    <p class="secondary-text" data-testid="late-cancellation-ahead">{{ texts.lateCancellationAhead }}</p>
+  }
+  <!-- Match days: «dabei» and travelling on one's own, so that no seat is planned (ANM-13) -->
+  @if (travel() && current().status === 'ATTENDING' && !locked()) {
+    <label class="travel">
+      <input
+        name="travels-individually"
+        type="checkbox"
+        data-testid="travels-individually"
+        [checked]="!!current().travelsIndividually"
+        [disabled]="running() !== null"
+        (change)="setTravel($any($event.target).checked)"
+      />
+      {{ travelTexts.checkbox }}
+    </label>
+  }
+  @if (details()) {
+    @if (current().comment; as k) {
+      <p class="secondary-text comment">{{ texts.yourComment(k) }}</p>
+    }
+    @if (current().enteredBy; as from) {
+      <p class="secondary-text">{{ texts.enteredBy(from.firstName + ' ' + from.lastName) }}</p>
+    }
+    @if (current().lateCancellation) {
+      <p><span class="chip" data-kind="late-cancellation">{{ texts.lateCancellation }}</span></p>
+    }
+  }
+  @if (message(); as m) {
+    <p class="secondary-text feedback" role="status">{{ m }}</p>
+  }
+  @if (error(); as m) {
+    <p class="message-error" role="alert">{{ m }}</p>
+  }
+</div>
+
+<dialog
+  #maybeDialog
+  class="card dialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="id('maybe-title')"
+  [attr.aria-describedby]="id('maybe-text')"
+  (close)="onDialogClose()"
+>
+  <form class="form" (submit)="saveMaybe($event)" novalidate>
+    <h2 [id]="id('maybe-title')">{{ texts.maybeTitle }}</h2>
+    <p class="secondary-text" [id]="id('maybe-text')">{{ texts.maybeText }}</p>
+    @if (hasPreTraining()) {
+      <!-- A practice with a pre-training: what «vielleicht» stands for (E-191) -->
+      <fieldset class="maybe-scope" data-testid="maybe-scope">
+        <legend class="label">{{ texts.maybeScope }}</legend>
+        @for (c of maybeOptions; track c.key) {
+          <label class="scope-option">
+            <input
+              type="radio"
+              [name]="id('maybe-scope')"
+              [value]="c.key"
+              [attr.data-testid]="'maybe-scope-' + c.key"
+              [checked]="maybeScope() === c.key"
+              (change)="maybeScope.set(scopeKey(c))"
+            />
+            <span>
+              {{ texts.maybeScopeChoice[scopeKey(c)] }}
+              @if (texts.maybeScopeHint[scopeKey(c)]; as hint) {
+                <span class="secondary-text scope-hint">{{ hint }}</span>
+              }
+            </span>
+          </label>
+        }
+      </fieldset>
+    }
+    <div class="field">
+      <label [for]="id('comment')">{{ texts.comment }}</label>
+      <input
+        [name]="id('comment')"
+        #commentField
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        [id]="id('comment')"
+        [value]="comment()"
+        (input)="comment.set($any($event.target).value)"
+        [attr.aria-invalid]="commentError() ? 'true' : null"
+        [attr.aria-describedby]="commentError() ? id('comment-error') : null"
+      />
+      @if (commentError(); as m) {
+        <p class="field-error" [id]="id('comment-error')">{{ m }}</p>
+      }
+    </div>
+    <div class="dialog-buttons">
+      <button
+        type="submit"
+        class="button button-primary button-small"
+        [disabled]="running() !== null"
+        [attr.aria-busy]="running() === 'maybe' ? 'true' : null"
+      >
+        {{ texts.save }}
+      </button>
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        [disabled]="running() !== null"
+        (click)="close(maybeDialog)"
+      >
+        {{ texts.cancel }}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog
+  #reasonDialog
+  class="card dialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="id('reason-title')"
+  [attr.aria-describedby]="id('reason-text')"
+  (close)="onDialogClose()"
+>
+  <form class="form" (submit)="saveReason($event)" novalidate>
+    <h2 [id]="id('reason-title')">{{ texts.declinedTitle }}</h2>
+    <p class="secondary-text" [id]="id('reason-text')">
+      {{
+        reasonRequired()
+          ? texts.declinedTextRequired
+          : reasonFirst()
+            ? texts.declinedTextNotify
+            : texts.declinedText
+      }}
+    </p>
+    <div class="field">
+      <label [for]="id('reason')">{{
+        reasonRequired() ? texts.reasonRequiredLabel : texts.reason
+      }}</label>
+      <input
+        [name]="id('reason')"
+        #reasonField
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        [id]="id('reason')"
+        [value]="comment()"
+        (input)="comment.set($any($event.target).value)"
+        [attr.aria-invalid]="commentError() ? 'true' : null"
+        [attr.aria-describedby]="commentError() ? id('reason-error') : null"
+      />
+      @if (commentError(); as m) {
+        <p class="field-error" [id]="id('reason-error')">{{ m }}</p>
+      }
+    </div>
+    <div class="dialog-buttons">
+      <button
+        type="submit"
+        class="button button-primary button-small"
+        [disabled]="running() !== null"
+        [attr.aria-busy]="running() === 'declined' ? 'true' : null"
+      >
+        {{ reasonRequired() || reasonFirst() ? texts.declineWithReason : texts.saveReason }}
+      </button>
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        [disabled]="running() !== null"
+        (click)="reasonFirst() && !reasonRequired() ? skipReason() : close(reasonDialog)"
+      >
+        {{ reasonRequired() ? texts.cancel : texts.skip }}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Player and coach in this practice: «dabei» as which (ANM-33, E-199). A choice saves and closes at once. -->
+<dialog
+  #roleDialog
+  class="card dialog"
+  aria-modal="true"
+  data-testid="role-dialog"
+  [attr.aria-labelledby]="id('role-title')"
+  [attr.aria-describedby]="id('role-text')"
+>
+  <h2 [id]="id('role-title')">{{ texts.roleTitle }}</h2>
+  <p class="secondary-text" [id]="id('role-text')">{{ texts.roleText }}</p>
+  <div class="dialog-buttons">
+    @for (r of roles; track r) {
+      <button
+        type="button"
+        class="button button-small"
+        [class.button-primary]="current().role === r"
+        [class.button-secondary]="current().role !== r"
+        [attr.data-testid]="'role-' + r"
+        [attr.aria-pressed]="current().role === r ? 'true' : 'false'"
+        [disabled]="running() !== null"
+        (click)="saveRole(r)"
+      >
+        {{ texts.as[r] }}
+      </button>
+    }
+  </div>
+</dialog>

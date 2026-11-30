@@ -45,6 +45,7 @@ If an event belongs to several teams, the same person can be in more than one of
 | ANM-30 | The person gives a single response. It applies to the whole event. | Accepted |
 | ANM-31 | The person appears in each participating team in their team role there: as a player in her line, as a coach in the coach block. | Accepted |
 | ANM-32 | In the team total she counts in every team where she is a player. In the overall total of the event she counts only once. | Accepted |
+| ANM-33 | **«dabei» as a player or as a coach (E-199).** Whoever is a player in a team of a practice and a coach in a team of it (the same or another) is asked with every tap on «Dabei», «Mit Vortraining» or «Haupttraining», also on the button already pressed: a dialog «Wie bist du dabei?» with «Als Spielerin» and «Als Coach». A tap on one saves the response with it and closes the dialog, without a further confirmation; Escape closes it without saving. Under the buttons «Du bist als Coach dabei.» or «Du bist als Spielerin dabei.»; the overview marks her entries «als Coach» or «als Spielerin». As a coach she does not count among the players: not in the counts of the team, the event and the start page, not for the warnings (F-16). The choice stays while she stays «dabei» and goes with any other response. The response is still one for the whole event (ANM-30). | Decided (E-199), Assumption (practices only; «Spielerin» as everywhere in the UI; statistics count her «dabei» as before; a response through an absence or on behalf has no choice) |
 
 ## Example: joint practice of two teams
 

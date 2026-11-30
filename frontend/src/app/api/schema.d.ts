@@ -3762,6 +3762,8 @@ export interface components {
             travelsIndividually?: boolean;
             /** @description Practices with a pre-training (ANM-14, ANM-15): the response to the pre-training. With `ATTENDING` at the practice what the person said (`ATTENDING`, `DECLINED` or `MAYBE`), `PENDING` until she says so; with `MAYBE` at the practice `DECLINED` if she said so (E-191), otherwise `MAYBE`; otherwise the status of the practice. Missing if the event has no pre-training */
             preTraining?: components["schemas"]["ResponseStatus"];
+            /** @description Practices, for who plays and coaches in them (ANM-33): with ATTENDING whether she comes as a player or as a coach. As a coach she does not count among the players. Missing if she did not choose */
+            role?: components["schemas"]["TeamRole"];
         };
         ResponseInput: {
             /** @enum {string} */
@@ -3772,6 +3774,8 @@ export interface components {
             travelsIndividually?: boolean | null;
             /** @description Practices with a pre-training (ANM-14, E-191): with ATTENDING at the practice `ATTENDING`, `DECLINED` or `MAYBE` (only the pre-training «vielleicht»; needs a comment like MAYBE, 422 with rule ANM-04); with MAYBE at the practice `DECLINED` (only the practice «vielleicht») or `MAYBE` (both). Missing: unchanged while the status of the practice stays the same, otherwise removed. `ATTENDING` without `ATTENDING` at the practice, or `MAYBE` with DECLINED at the practice: 422 with rule ANM-15, field `preTraining`; an event without a pre-training: 400 */
             preTraining?: components["schemas"]["PreTrainingChoice"] | null;
+            /** @description Practices, for who is a player in a team of it and a coach in a team of it (ANM-33): with ATTENDING whether she comes as a player or as a coach. Missing: unchanged; removed with any other status; ignored for everybody else */
+            role?: components["schemas"]["TeamRole"] | null;
         };
         Overview: {
             /** @description Only for coaches and admins (F-16), missing for everyone else. Empty for past, cancelled and other events. By team, then goalies, field players, lines. */
@@ -4593,7 +4597,7 @@ export interface components {
             trailed: number;
             /**
              * Format: int32
-             * @description Of the matches in trailed
+             * @description Of the matches in trailed, the ones won
              */
             wonTrailing: number;
         };
@@ -5213,9 +5217,14 @@ export interface components {
             pushPublicKey?: string | null;
             /** @description Devices with push, oldest first */
             devices: components["schemas"]["PushDevice"][];
+            /** @description Push for late cancellations of a practice (BEN-02, BEN-23); off by default. The list in the app and the e-mail have them anyway */
+            practicePush: boolean;
         };
+        /** @description What is missing stays as it is; both missing is 400 */
         NotificationSettingsInput: {
-            email: boolean;
+            email?: boolean | null;
+            /** @description Push for late cancellations of a practice (BEN-23) */
+            practicePush?: boolean | null;
         };
         /** @description A device with push (F-19). The browser compares `endpoint` with its own subscription. */
         PushDevice: {

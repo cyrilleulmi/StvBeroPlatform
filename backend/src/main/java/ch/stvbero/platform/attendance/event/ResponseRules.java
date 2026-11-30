@@ -89,6 +89,31 @@ public final class ResponseRules {
     }
 
     /**
+     * Who plays and coaches in a practice (a player in one of its teams and a coach in one of them, ANM-33, E-199)
+     * says with «dabei» whether she comes as a player or as a coach.
+     */
+    public static boolean choosesRole(EventType type, java.util.Collection<TeamRole> roles) {
+        return type == EventType.PRACTICE && roles.contains(TeamRole.PLAYER) && roles.contains(TeamRole.COACH);
+    }
+
+    /**
+     * As what she comes (ANM-33): only with «dabei» and only for who chooses; the choice of this response, otherwise
+     * the one before. {@code null}: no choice, a player who is «dabei» counts as a player as before.
+     */
+    public static TeamRole attendingAs(boolean choosesRole, ResponseStatus status, TeamRole requested,
+                                       TeamRole previous) {
+        if (!choosesRole || status != ResponseStatus.ATTENDING) {
+            return null;
+        }
+        return requested != null ? requested : previous;
+    }
+
+    /** A player who comes as a coach does not count among the players (ANM-33, PTF-07). */
+    public static boolean countsAsPlayer(ResponseStatus status, TeamRole attendingAs) {
+        return !(status == ResponseStatus.ATTENDING && attendingAs == TeamRole.COACH);
+    }
+
+    /**
      * Late cancellation (ANM-10): a change away from «dabei» after the response deadline. The flag stays on
      * further changes between «nicht dabei» and «vielleicht» and is cleared by «dabei».
      *

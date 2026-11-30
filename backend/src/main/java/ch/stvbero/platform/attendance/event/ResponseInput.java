@@ -1,5 +1,6 @@
 package ch.stvbero.platform.attendance.event;
 
+import ch.stvbero.platform.core.team.TeamRole;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -14,5 +15,8 @@ public record ResponseInput(
         Boolean travelsIndividually,
         @Schema(nullable = true, description = "Practices with a pre-training: with «dabei», whether the person is at "
                 + "the pre-training too (ANM-14, ANM-15). Missing: unchanged")
-        PreTrainingChoice preTraining) {
+        PreTrainingChoice preTraining,
+        @Schema(nullable = true, description = "Practices, for who plays and coaches in them: with «dabei», whether she "
+                + "comes as a player or as a coach (ANM-33). Missing: unchanged; ignored for everybody else")
+        TeamRole role) {
 }

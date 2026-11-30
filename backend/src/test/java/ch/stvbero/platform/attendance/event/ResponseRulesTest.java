@@ -134,4 +134,24 @@ class ResponseRulesTest {
         assertEquals(403, assertThrows(DomainError.class, () -> ResponseRules.checkCanRespondForSelf(false)).status());
         assertDoesNotThrow(() -> ResponseRules.checkCanRespondForSelf(true));
     }
+
+    @Test
+    void anm33PlayerAndCoachInAPracticeChooseTheRole() {
+        assertTrue(ResponseRules.choosesRole(EventType.PRACTICE, java.util.List.of(TeamRole.PLAYER, TeamRole.COACH)));
+        assertFalse(ResponseRules.choosesRole(EventType.PRACTICE, java.util.List.of(TeamRole.PLAYER)));
+        assertFalse(ResponseRules.choosesRole(EventType.PRACTICE, java.util.List.of(TeamRole.COACH)));
+        assertFalse(ResponseRules.choosesRole(EventType.MATCH_DAY, java.util.List.of(TeamRole.PLAYER, TeamRole.COACH)));
+
+        // With «dabei» the choice, otherwise the one before; nothing for any other response or who does not choose
+        assertEquals(TeamRole.COACH, ResponseRules.attendingAs(true, ResponseStatus.ATTENDING, TeamRole.COACH,
+                TeamRole.PLAYER));
+        assertEquals(TeamRole.PLAYER, ResponseRules.attendingAs(true, ResponseStatus.ATTENDING, null, TeamRole.PLAYER));
+        assertEquals(null, ResponseRules.attendingAs(true, ResponseStatus.DECLINED, TeamRole.COACH, TeamRole.COACH));
+        assertEquals(null, ResponseRules.attendingAs(false, ResponseStatus.ATTENDING, TeamRole.COACH, null));
+
+        // As a coach she does not count among the players
+        assertFalse(ResponseRules.countsAsPlayer(ResponseStatus.ATTENDING, TeamRole.COACH));
+        assertTrue(ResponseRules.countsAsPlayer(ResponseStatus.ATTENDING, TeamRole.PLAYER));
+        assertTrue(ResponseRules.countsAsPlayer(ResponseStatus.ATTENDING, null));
+    }
 }

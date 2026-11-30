@@ -110,6 +110,15 @@ export const TEXTS = {
     choiceRequired: 'Bitte eine Antwort wählen.',
     preTrainingOpen: 'Du bist dabei. Bitte wähle noch: mit Vortraining oder nur Haupttraining.',
     saved: (status: string) => `Gespeichert: ${status}.`,
+    /** Who plays and coaches in a practice: as what she comes with «dabei» (ANM-33, E-199) */
+    roleTitle: 'Wie bist du dabei?',
+    roleText: 'Du bist in diesem Training Spielerin und Coach.',
+    as: { PLAYER: 'Als Spielerin', COACH: 'Als Coach' } as Record<string, string>,
+    asShort: { PLAYER: 'als Spielerin', COACH: 'als Coach' } as Record<string, string>,
+    roleNote: { PLAYER: 'Du bist als Spielerin dabei.', COACH: 'Du bist als Coach dabei.' } as Record<
+      string,
+      string
+    >,
     reasonSaved: 'Grund gespeichert.',
     cancelled: 'Der Termin ist abgesagt. Antworten sind nicht mehr möglich.',
     past: 'Der Termin ist vorbei. Antworten sind nicht mehr möglich.',
@@ -1673,6 +1682,11 @@ export const TEXTS = {
     emailUnavailable: 'E-Mails sind zurzeit nicht eingerichtet.',
     emailOn: 'E-Mails sind eingeschaltet.',
     emailOff: 'E-Mails sind ausgeschaltet.',
+    practicePush: 'Push bei kurzfristigen Abmeldungen vom Training',
+    practicePushHint:
+      'Ausgeschaltet stehen sie nur in der App und kommen per E-Mail, aber nicht als Push-Mitteilung.',
+    practicePushOn: 'Kurzfristige Abmeldungen vom Training kommen jetzt auch als Push.',
+    practicePushOff: 'Kurzfristige Abmeldungen vom Training kommen nicht mehr als Push.',
     push: 'Push auf diesem Gerät',
     pushHint: 'Eine Mitteilung auf diesem Gerät, auch wenn die App geschlossen ist.',
     pushOn: 'Push ist auf diesem Gerät eingeschaltet.',

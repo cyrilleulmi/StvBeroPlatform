@@ -24,6 +24,7 @@ Status legend: see [README](../../README.md#requirement-status).
 | BEN-11 | Notifications are built so that the channel can be swapped and further channels can be added. | Decided |
 | BEN-12 | A notification leads directly to the affected event. Opening the event from the list, an e-mail or a push marks the notification as read (E-139). | Assumption |
 | BEN-22 | Late cancellations (BEN-02) and a cancelling called-up player (BEN-04) also go to the people with a special permission for the event (RR-09), and the text ends with the reason or comment, if there is one: «… Grund: «Krank»» (ANM-07: only these recipients may see it). | Assumption |
+| BEN-23 | Late cancellations of a practice (BEN-02) come by push only to who switched it on in «Benachrichtigungen» («Push bei kurzfristigen Abmeldungen vom Training», a switch for coaches, off by default, E-199). The list in the app and the e-mail have them as before; match days and every other notification come by push as before. | Coaches (and holders of a special permission) | Decided (E-199), Assumption (only late cancellations of practices; the switch only for coaches; e-mail unchanged) |
 | BEN-13 | There is at most one reminder per trigger. Nobody is reminded of the same event more than once. | Assumption |
 
 ## Channels: e-mail and push (F-19)

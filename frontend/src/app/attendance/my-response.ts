@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { EventResponse, ResponseInput, ResponseStatus } from '../api/types';
+import type { EventResponse, ResponseInput, ResponseStatus, TeamRole } from '../api/types';
 import { fieldErrorsOf, errorText } from '../core/error-text';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
@@ -45,212 +45,7 @@ import { AuthService } from '../core/auth.service';
   selector: 'app-my-response',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
-  template: `
-    <div
-      class="response"
-      role="group"
-      data-testid="my-response"
-      [attr.aria-label]="name()"
-      [attr.data-response]="current().status"
-    >
-      <!-- Three in a row, or four in a square for a practice with a pre-training (ANM-14) -->
-      <div class="buttons" [attr.data-layout]="choices().length === 4 ? 'square' : null">
-        @for (c of choices(); track c.key) {
-          <button
-            type="button"
-            class="response-button"
-            [attr.data-kind]="c.kind"
-            [attr.data-testid]="'response-' + c.key"
-            [attr.data-open]="undecided() && c.status === 'ATTENDING' ? 'true' : null"
-            [attr.aria-pressed]="pressed(c.key) ? 'true' : 'false'"
-            [attr.aria-busy]="running() === c.key ? 'true' : null"
-            [attr.aria-describedby]="locked() ? id('lock') : null"
-            [disabled]="!!locked() || running() !== null"
-            (click)="choose(c)"
-          >
-            <app-icon [name]="c.icon" [size]="16" />
-            {{ texts.choice[c.key] }}
-          </button>
-        }
-      </div>
-      @if (locked(); as text) {
-        <p class="secondary-text" [id]="id('lock')">{{ text }}</p>
-      } @else if (undecided()) {
-        <!-- «dabei» from before the pre-training existed: ask which of the two (ANM-14) -->
-        <p class="secondary-text" data-testid="pre-training-open">{{ texts.preTrainingOpen }}</p>
-      } @else if (scopeNote(); as note) {
-        <!-- «vielleicht» only for one of the two (E-191) -->
-        <p class="secondary-text" data-testid="maybe-scope-note">{{ note }}</p>
-      } @else if (lateAhead()) {
-        <p class="secondary-text" data-testid="late-cancellation-ahead">{{ texts.lateCancellationAhead }}</p>
-      }
-      <!-- Match days: «dabei» and travelling on one's own, so that no seat is planned (ANM-13) -->
-      @if (travel() && current().status === 'ATTENDING' && !locked()) {
-        <label class="travel">
-          <input
-            name="travels-individually"
-            type="checkbox"
-            data-testid="travels-individually"
-            [checked]="!!current().travelsIndividually"
-            [disabled]="running() !== null"
-            (change)="setTravel($any($event.target).checked)"
-          />
-          {{ travelTexts.checkbox }}
-        </label>
-      }
-      @if (details()) {
-        @if (current().comment; as k) {
-          <p class="secondary-text comment">{{ texts.yourComment(k) }}</p>
-        }
-        @if (current().enteredBy; as from) {
-          <p class="secondary-text">{{ texts.enteredBy(from.firstName + ' ' + from.lastName) }}</p>
-        }
-        @if (current().lateCancellation) {
-          <p><span class="chip" data-kind="late-cancellation">{{ texts.lateCancellation }}</span></p>
-        }
-      }
-      @if (message(); as m) {
-        <p class="secondary-text feedback" role="status">{{ m }}</p>
-      }
-      @if (error(); as m) {
-        <p class="message-error" role="alert">{{ m }}</p>
-      }
-    </div>
-
-    <dialog
-      #maybeDialog
-      class="card dialog"
-      aria-modal="true"
-      [attr.aria-labelledby]="id('maybe-title')"
-      [attr.aria-describedby]="id('maybe-text')"
-      (close)="onDialogClose()"
-    >
-      <form class="form" (submit)="saveMaybe($event)" novalidate>
-        <h2 [id]="id('maybe-title')">{{ texts.maybeTitle }}</h2>
-        <p class="secondary-text" [id]="id('maybe-text')">{{ texts.maybeText }}</p>
-        @if (hasPreTraining()) {
-          <!-- A practice with a pre-training: what «vielleicht» stands for (E-191) -->
-          <fieldset class="maybe-scope" data-testid="maybe-scope">
-            <legend class="label">{{ texts.maybeScope }}</legend>
-            @for (c of maybeOptions; track c.key) {
-              <label class="scope-option">
-                <input
-                  type="radio"
-                  [name]="id('maybe-scope')"
-                  [value]="c.key"
-                  [attr.data-testid]="'maybe-scope-' + c.key"
-                  [checked]="maybeScope() === c.key"
-                  (change)="maybeScope.set(scopeKey(c))"
-                />
-                <span>
-                  {{ texts.maybeScopeChoice[scopeKey(c)] }}
-                  @if (texts.maybeScopeHint[scopeKey(c)]; as hint) {
-                    <span class="secondary-text scope-hint">{{ hint }}</span>
-                  }
-                </span>
-              </label>
-            }
-          </fieldset>
-        }
-        <div class="field">
-          <label [for]="id('comment')">{{ texts.comment }}</label>
-          <input
-            [name]="id('comment')"
-            #commentField
-            type="text"
-            maxlength="200"
-            autocomplete="off"
-            [id]="id('comment')"
-            [value]="comment()"
-            (input)="comment.set($any($event.target).value)"
-            [attr.aria-invalid]="commentError() ? 'true' : null"
-            [attr.aria-describedby]="commentError() ? id('comment-error') : null"
-          />
-          @if (commentError(); as m) {
-            <p class="field-error" [id]="id('comment-error')">{{ m }}</p>
-          }
-        </div>
-        <div class="dialog-buttons">
-          <button
-            type="submit"
-            class="button button-primary button-small"
-            [disabled]="running() !== null"
-            [attr.aria-busy]="running() === 'maybe' ? 'true' : null"
-          >
-            {{ texts.save }}
-          </button>
-          <button
-            type="button"
-            class="button button-secondary button-small"
-            [disabled]="running() !== null"
-            (click)="close(maybeDialog)"
-          >
-            {{ texts.cancel }}
-          </button>
-        </div>
-      </form>
-    </dialog>
-
-    <dialog
-      #reasonDialog
-      class="card dialog"
-      aria-modal="true"
-      [attr.aria-labelledby]="id('reason-title')"
-      [attr.aria-describedby]="id('reason-text')"
-      (close)="onDialogClose()"
-    >
-      <form class="form" (submit)="saveReason($event)" novalidate>
-        <h2 [id]="id('reason-title')">{{ texts.declinedTitle }}</h2>
-        <p class="secondary-text" [id]="id('reason-text')">
-          {{
-            reasonRequired()
-              ? texts.declinedTextRequired
-              : reasonFirst()
-                ? texts.declinedTextNotify
-                : texts.declinedText
-          }}
-        </p>
-        <div class="field">
-          <label [for]="id('reason')">{{
-            reasonRequired() ? texts.reasonRequiredLabel : texts.reason
-          }}</label>
-          <input
-            [name]="id('reason')"
-            #reasonField
-            type="text"
-            maxlength="200"
-            autocomplete="off"
-            [id]="id('reason')"
-            [value]="comment()"
-            (input)="comment.set($any($event.target).value)"
-            [attr.aria-invalid]="commentError() ? 'true' : null"
-            [attr.aria-describedby]="commentError() ? id('reason-error') : null"
-          />
-          @if (commentError(); as m) {
-            <p class="field-error" [id]="id('reason-error')">{{ m }}</p>
-          }
-        </div>
-        <div class="dialog-buttons">
-          <button
-            type="submit"
-            class="button button-primary button-small"
-            [disabled]="running() !== null"
-            [attr.aria-busy]="running() === 'declined' ? 'true' : null"
-          >
-            {{ reasonRequired() || reasonFirst() ? texts.declineWithReason : texts.saveReason }}
-          </button>
-          <button
-            type="button"
-            class="button button-secondary button-small"
-            [disabled]="running() !== null"
-            (click)="reasonFirst() && !reasonRequired() ? skipReason() : close(reasonDialog)"
-          >
-            {{ reasonRequired() ? texts.cancel : texts.skip }}
-          </button>
-        </div>
-      </form>
-    </dialog>
-  `,
+  templateUrl: './my-response.html',
   styleUrl: './response.css',
 })
 export class MyResponse {
@@ -274,6 +69,8 @@ export class MyResponse {
   readonly deadline = input<string | null>(null);
   /** Called up in a published call-up: «nicht dabei» notifies the coaches (BEN-04). */
   readonly calledUp = input(false);
+  /** Player and coach in this practice: «dabei» asks as which (ANM-33, E-199). */
+  readonly chooseRole = input(false);
   protected readonly travelTexts = TEXTS.individual;
   private readonly auth = inject(AuthService);
 
@@ -294,6 +91,14 @@ export class MyResponse {
     return isMaybe(key) ? this.texts.maybeScopeNote[key] : null;
   });
   protected readonly undecided = computed(() => preTrainingOpen(this.current()));
+  protected readonly roles: TeamRole[] = ['PLAYER', 'COACH'];
+  /** «Du bist als Coach dabei.» under the buttons (ANM-33). */
+  protected readonly roleNote = computed(() => {
+    const role = this.current().role;
+    return this.chooseRole() && this.current().status === 'ATTENDING' && role ? this.texts.roleNote[role] : null;
+  });
+  /** The «dabei» button that opened the dialog of the role. */
+  private pendingRole: ResponseChoice | null = null;
   /** «nicht dabei» would notify the coaches: ask for the reason first, so that it is in the notification (E-156). */
   protected readonly reasonFirst = computed(() =>
     declineNotifies(this.current().status, this.auth.me()?.now, this.deadline(), this.calledUp()),
@@ -310,6 +115,7 @@ export class MyResponse {
 
   private readonly maybeDialog = viewChild<ElementRef<HTMLDialogElement>>('maybeDialog');
   private readonly reasonDialog = viewChild<ElementRef<HTMLDialogElement>>('reasonDialog');
+  private readonly roleDialog = viewChild<ElementRef<HTMLDialogElement>>('roleDialog');
 
   private readonly prefix = computed(() => `response-${this.eventId()}`);
 
@@ -344,6 +150,12 @@ export class MyResponse {
       // the coaches, the reason comes first too, so that it is in the notification (E-156)
       this.comment.set(previous.status === 'DECLINED' ? (previous.comment ?? '') : '');
       this.open(this.reasonDialog());
+      return;
+    }
+    if (w === 'ATTENDING' && this.chooseRole()) {
+      // Player and coach: «dabei» as which, every time, also on the button already pressed (ANM-33)
+      this.pendingRole = choice;
+      this.open(this.roleDialog());
       return;
     }
     // One tap: save right away (ANM-08). For «nicht dabei» then offer the optional reason (ANM-05).
@@ -393,6 +205,14 @@ export class MyResponse {
     }
   }
 
+  /** A tap on the role saves «dabei» with it and closes the dialog, without a further confirmation (E-199). */
+  protected async saveRole(role: TeamRole): Promise<void> {
+    const choice = this.pendingRole;
+    if (!choice) return;
+    this.roleDialog()?.nativeElement.close();
+    await this.save({ ...choiceInput(choice), role }, false, false, choice.key);
+  }
+
   protected close(dialog: HTMLDialogElement): void {
     dialog.close();
   }
@@ -428,10 +248,11 @@ export class MyResponse {
   /** «dabei, mit Vortraining», «vielleicht beim Vortraining, …» or the status (ANM-14, E-191). */
   private savedText(response: EventResponse): string {
     const key = chosenKey(response);
+    const role = response.status === 'ATTENDING' && response.role ? ` ${this.texts.asShort[response.role]}` : '';
     if (response.preTraining === undefined || key === null) {
-      return TEXTS.response.status[response.status as ResponseStatus];
+      return TEXTS.response.status[response.status as ResponseStatus] + role;
     }
-    return key === 'maybe' ? TEXTS.response.maybeBoth : TEXTS.response.onBehalfChoice[key];
+    return (key === 'maybe' ? TEXTS.response.maybeBoth : TEXTS.response.onBehalfChoice[key]) + role;
   }
 
   /** Saves and reports the result. Errors on the comment appear at the field (ANM-04). */

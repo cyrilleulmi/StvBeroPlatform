@@ -4687,6 +4687,11 @@ components:
             the practice what the person said (`ATTENDING`, `DECLINED` or `MAYBE`), `PENDING` until she says so;
             with `MAYBE` at the practice `DECLINED` if she said so (E-191), otherwise `MAYBE`; otherwise the status
             of the practice. Missing if the event has no pre-training
+        role:
+          $ref: '#/components/schemas/TeamRole'
+          description: >-
+            Practices, for who plays and coaches in them (ANM-33): with ATTENDING whether she comes as a player or as a
+            coach. As a coach she does not count among the players. Missing if she did not choose
     ResponseInput:
       type: object
       required: [status]
@@ -4715,6 +4720,14 @@ components:
             while the status of the practice stays the same, otherwise removed. `ATTENDING` without `ATTENDING` at
             the practice, or `MAYBE` with DECLINED at the practice: 422 with rule ANM-15, field `preTraining`; an
             event without a pre-training: 400
+        role:
+          oneOf:
+            - $ref: '#/components/schemas/TeamRole'
+            - type: 'null'
+          description: >-
+            Practices, for who is a player in a team of it and a coach in a team of it (ANM-33): with ATTENDING
+            whether she comes as a player or as a coach. Missing: unchanged; removed with any other status; ignored
+            for everybody else
 
     Overview:
       type: object
@@ -5579,7 +5592,7 @@ components:
         concededFirst: { type: integer, format: int32 }
         wonConcedingFirst: { type: integer, format: int32 }
         trailed: { type: integer, format: int32, description: Matches in which the team was behind at some time }
-        wonTrailing: { type: integer, format: int32, description: Of the matches in trailed, the ones won }
+        wonTrailing: { type: integer, format: int32, description: 'Of the matches in trailed, the ones won' }
     AnalysisPenalties:
       type: object
       description: Penalties over the matches with a report
@@ -6178,7 +6191,7 @@ components:
     NotificationSettings:
       type: object
       description: The person's channels (F-19). The list in the app always exists.
-      required: [email, emailAvailable, pushAvailable, devices]
+      required: [email, emailAvailable, pushAvailable, devices, practicePush]
       properties:
         email:
           type: boolean
@@ -6200,12 +6213,20 @@ components:
           type: array
           description: Devices with push, oldest first
           items: { $ref: '#/components/schemas/PushDevice' }
+        practicePush:
+          type: boolean
+          description: >-
+            Push for late cancellations of a practice (BEN-02, BEN-23); off by default. The list in the app and the
+            e-mail have them anyway
 
     NotificationSettingsInput:
       type: object
-      required: [email]
+      description: What is missing stays as it is; both missing is 400
       properties:
-        email: { type: boolean }
+        email: { type: [boolean, 'null'] }
+        practicePush:
+          type: [boolean, 'null']
+          description: Push for late cancellations of a practice (BEN-23)
 
     PushDevice:
       type: object

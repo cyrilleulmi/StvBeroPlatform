@@ -13,6 +13,6 @@ public class NotifiedEvents implements EventLookup {
     @Override
     public Optional<EventRef> find(UUID eventId) {
         Event event = Event.findById(eventId);
-        return Optional.ofNullable(event).map(e -> new EventRef(e.title, e.start));
+        return Optional.ofNullable(event).map(e -> new EventRef(e.title, e.start, e.type == EventType.PRACTICE));
     }
 }

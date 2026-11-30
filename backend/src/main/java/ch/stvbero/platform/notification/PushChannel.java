@@ -30,7 +30,7 @@ public class PushChannel implements Channel {
         }
         List<PushSubscription> devices = PushSubscription.list("person.id = ?1 order by createdAt, sequenceNumber",
                 message.recipientId());
-        if (devices.isEmpty()) {
+        if (devices.isEmpty() || !settings.pushWanted(message)) {
             return;
         }
         String subject = settings.subject(message);

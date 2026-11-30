@@ -6,6 +6,7 @@ const device = (endpoint: string): PushDevice =>
 
 const settings = (over: Partial<NotificationSettings>): NotificationSettings => ({
   email: true,
+  practicePush: false,
   emailAvailable: true,
   pushAvailable: true,
   devices: [],

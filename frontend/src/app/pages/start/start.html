@@ -76,6 +76,7 @@
             [eventId]="t.id"
             [response]="t.myResponse"
             [name]="texts.response.myResponseFor(cardName(t))"
+            [chooseRole]="chooseRole(t)"
             [reasonRequired]="!!t.variant?.declineReasonRequired"
             [deadline]="t.responseDeadline"
             [locked]="shown().overIds.includes(t.id) ? texts.response.past : null"

@@ -203,6 +203,10 @@ interface Target {
           @if (e.response.lateCancellation) {
             <span class="chip" data-kind="late-cancellation">{{ a.lateCancellation }}</span>
           }
+          @if (e.response.status === 'ATTENDING' && e.response.role; as role) {
+            <!-- Player and coach in this practice: as which she comes (ANM-33) -->
+            <span class="chip" data-testid="overview-role" [attr.data-role]="role">{{ a.asShort[role] }}</span>
+          }
           @if (preChip(e.response); as kind) {
             <span
               class="chip"

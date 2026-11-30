@@ -210,6 +210,7 @@
                   [reasonRequired]="!!t.variant?.declineReasonRequired"
                   [deadline]="t.responseDeadline"
                   [name]="texts.response.myResponseFor(cardName(t))"
+                  [chooseRole]="chooseRole(t)"
                   [locked]="lock(t)"
                   (changed)="reload(t.id)"
                 />

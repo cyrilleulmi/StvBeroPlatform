@@ -42,7 +42,8 @@ final class EventReader {
     }
 
     private record StoredResponse(ResponseStatus status, String comment, Instant changedAt,
-                                       UUID enteredBy, boolean lateCancellation, ResponseStatus preTraining) {
+                                       UUID enteredBy, boolean lateCancellation, ResponseStatus preTraining,
+                                       TeamRole attendingAs) {
     }
 
     private final CurrentUser user;
@@ -95,7 +96,7 @@ final class EventReader {
             @SuppressWarnings("unchecked")
             List<Object[]> rows = em.createNativeQuery("""
                             select event_id, person_id, status, comment, changed_at, entered_by, late_cancellation,
-                                   pre_training_status
+                                   pre_training_status, attending_as
                             from response where event_id in (:ids)
                             """)
                     .setParameter("ids", ids).getResultList();
@@ -103,7 +104,8 @@ final class EventReader {
                 responses.computeIfAbsent((UUID) row[0], key -> new HashMap<>()).put((UUID) row[1],
                         new StoredResponse(ResponseStatus.valueOf((String) row[2]), (String) row[3], instant(row[4]),
                                 (UUID) row[5], Boolean.TRUE.equals(row[6]),
-                                row[7] == null ? null : ResponseStatus.valueOf((String) row[7])));
+                                row[7] == null ? null : ResponseStatus.valueOf((String) row[7]),
+                                row[8] == null ? null : TeamRole.valueOf((String) row[8])));
             }
             if (WarningRules.visible(user.allTeams())) {
                 suWarnings.putAll(suWarnings(em, ids));
@@ -323,11 +325,13 @@ final class EventReader {
         return new ResponseDto(stored.status(), stored.comment(), time(stored.changedAt()), enteredBy,
                 stored.lateCancellation(),
                 individual.getOrDefault(event.id, Set.of()).contains(user.personId()) ? Boolean.TRUE : null,
-                PreTrainingResponseRules.status(hasPreTraining, stored.status(), stored.preTraining()));
+                PreTrainingResponseRules.status(hasPreTraining, stored.status(), stored.preTraining()),
+                stored.attendingAs());
     }
 
     /**
-     * Total counts: each player of a participating team once, coaches do not count (PTF-07). {@code preTraining}:
+     * Total counts: each player of a participating team once, coaches do not count (PTF-07), nor a player who comes
+     * as a coach (ANM-33). {@code preTraining}:
      * the same players with their response to the pre-training (ANM-17).
      */
     private CountsDto counts(Event event, boolean preTraining) {
@@ -339,6 +343,11 @@ final class EventReader {
                     .filter(m -> m.teamRole() == TeamRole.PLAYER).forEach(m -> target.add(m.person()));
         }
         Map<UUID, StoredResponse> eventResponses = responses.getOrDefault(event.id, Map.of());
+        // Who comes as a coach does not count among the players (ANM-33)
+        java.util.function.Predicate<UUID> coaching = p -> eventResponses.containsKey(p)
+                && !ResponseRules.countsAsPlayer(eventResponses.get(p).status(), eventResponses.get(p).attendingAs());
+        expected.removeIf(coaching);
+        invited.removeIf(coaching);
         java.util.function.Function<StoredResponse, ResponseStatus> status = r -> preTraining
                 ? PreTrainingResponseRules.status(true, r.status(), r.preTraining()) : r.status();
         List<ResponseStatus> statuses = new ArrayList<>();

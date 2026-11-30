@@ -32,7 +32,7 @@ import { OverviewSection } from './overview';
 import { PinAction, PinnedChip } from './pin';
 import { PreTrainingDisplay } from './pre-training';
 import { yearOf, eventDate, clockTime, periodText } from '../core/time';
-import { pinnedNow, teamsLine } from './event-markers';
+import { choosesRole, pinnedNow, teamsLine } from './event-markers';
 import { EventPlace } from './event-place';
 
 /** Sections of a match day if the variant names none; «Anmeldungen» first (VAR-07). */
@@ -155,6 +155,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
               [locked]="lock()"
               [details]="true"
               [travel]="t.type === 'MATCH_DAY'"
+              [chooseRole]="chooseRole(t)"
               (changed)="reload()"
             />
           </section>
@@ -382,6 +383,11 @@ export class EventPage {
   /** The browser title names the loaded one (F14). */
   private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
+
+  /** Player and coach in this practice: «dabei» asks as which (ANM-33). */
+  protected chooseRole(t: EventData): boolean {
+    return choosesRole(t, this.auth.me()?.memberships);
+  }
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
   protected readonly clockTime = clockTime;

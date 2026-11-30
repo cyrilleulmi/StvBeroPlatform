@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Tile, EventSummary } from '../../api/types';
 import { MyResponse } from '../../attendance/my-response';
-import { EventMarkers, eventTitle, teamsLine } from '../../attendance/event-markers';
+import { EventMarkers, choosesRole, eventTitle, teamsLine } from '../../attendance/event-markers';
 import { PinnedChip } from '../../attendance/pin';
 import { PreTrainingDisplay } from '../../attendance/pre-training';
 import { yearOf, eventDate, clockTime, periodText } from '../../core/time';
@@ -112,6 +112,11 @@ export class Start implements OnInit {
   );
 
   /** «Freiwillig: Spieltag» for what is voluntary for the person, as on `/termine` (TER-17). */
+  /** Player and coach in this practice: «dabei» asks as which (ANM-33). */
+  protected chooseRole(t: EventSummary): boolean {
+    return choosesRole(t, this.auth.me()?.memberships);
+  }
+
   protected title(t: EventSummary): string {
     return eventTitle(t, this.auth.me()?.memberships);
   }

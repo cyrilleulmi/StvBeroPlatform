@@ -19,7 +19,7 @@ import { LoadError } from '../core/load-error';
 import { Scoreboard } from '../core/scoreboard';
 import { TEXTS } from '../core/texts';
 import { MyResponse } from './my-response';
-import { EventMarkers, eventTitle, isOver, teamsLine } from './event-markers';
+import { EventMarkers, choosesRole, eventTitle, isOver, teamsLine } from './event-markers';
 import { PreTrainingDisplay } from './pre-training';
 import { TeamChipRow } from './team-chip-row';
 import { yearOf, month, monthKey, eventDate, clockTime, periodText } from '../core/time';
@@ -183,6 +183,11 @@ export class Events {
   }
 
   /** «Freiwillig: Training» for what is voluntary for the person (TER-17). */
+  /** Player and coach in this practice: «dabei» asks as which (ANM-33). */
+  protected chooseRole(t: EventSummary): boolean {
+    return choosesRole(t, this.auth.me()?.memberships);
+  }
+
   protected title(t: EventSummary): string {
     return eventTitle(t, this.auth.me()?.memberships);
   }

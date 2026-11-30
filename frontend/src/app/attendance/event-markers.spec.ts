@@ -1,5 +1,5 @@
 import { TEXTS } from '../core/texts';
-import { eventTitle, isOver, pinnedNow, teamsLine } from './event-markers';
+import { choosesRole, eventTitle, isOver, pinnedNow, teamsLine } from './event-markers';
 
 const NOW = '2026-11-20T12:00:00+01:00';
 const pinned = { pinned: true, status: 'PLANNED' as const, end: '2026-11-27T21:00:00+01:00' };
@@ -49,6 +49,23 @@ describe('event markers (E-160)', () => {
     expect(eventTitle({ ...practice('2'), title: 'Spieltag', type: 'MATCH_DAY' }, both)).toBe('Spieltag');
     // Before «Freiwillig: »: she comes as the coach
     expect(eventTitle({ ...practice('2'), myParticipation: 'OPTIONAL' }, both)).toBe('Coaching: Training');
+    // Her own team is invited without obligation, the coached one is expected: coaching too (E-199)
+    expect(eventTitle({ ...practice('1', '2'), optionalTeamIds: ['1'] }, both)).toBe('Coaching: Training');
+    // Her own team is expected, the coached one voluntary: she plays
+    expect(eventTitle({ ...practice('1', '2'), optionalTeamIds: ['2'] }, both)).toBe('Training');
+  });
+
+  it('asks as which with «dabei» who plays and coaches in a practice (ANM-33, E-199)', () => {
+    const both = [role('1', 'PLAYER'), role('2', 'COACH')];
+    expect(choosesRole(practice('1', '2'), both)).toBe(true);
+    // Player and coach of the same team
+    expect(choosesRole(practice('2'), [role('2', 'PLAYER'), role('2', 'COACH')])).toBe(true);
+    // Only one of the two in this practice
+    expect(choosesRole(practice('1'), both)).toBe(false);
+    expect(choosesRole(practice('2'), both)).toBe(false);
+    // Not a practice, and nobody without memberships
+    expect(choosesRole({ ...practice('1', '2'), type: 'MATCH_DAY' }, both)).toBe(false);
+    expect(choosesRole(practice('1', '2'))).toBe(false);
   });
 
   it('names the teams invited without obligation as such (TER-17)', () => {

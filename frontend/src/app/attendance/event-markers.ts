@@ -18,15 +18,34 @@ export function teamsLine(t: Pick<EventSummary, 'teams' | 'optionalTeamIds'>): s
 export type Roles = readonly Pick<TeamMembership, 'team' | 'teamRole'>[];
 
 /**
- * The person plays and coaches (in this season), and comes to this practice only as a coach: she coaches a team of
- * it and plays in none of them (TER-37, E-198). Someone who only coaches gets no mark: for her every practice is one.
+ * The person plays and coaches (in this season), and comes to this practice as a coach: she coaches a team of it
+ * and plays in none of its expected teams, only in teams invited without obligation, if at all (TER-37, E-198,
+ * E-199). Someone who only coaches gets no mark: for her every practice is one.
  */
-export function coachingOnly(t: Pick<EventSummary, 'type' | 'teams'>, roles: Roles): boolean {
+export function coachingOnly(
+  t: Pick<EventSummary, 'type' | 'teams' | 'optionalTeamIds'>,
+  roles: Roles,
+): boolean {
   if (t.type !== 'PRACTICE') return false;
   if (!roles.some((m) => m.teamRole === 'PLAYER') || !roles.some((m) => m.teamRole === 'COACH')) return false;
   const ids = new Set(t.teams.map((x) => x.id));
+  const optional = new Set(t.optionalTeamIds ?? []);
   const mine = roles.filter((m) => ids.has(m.team.id));
-  return mine.some((m) => m.teamRole === 'COACH') && !mine.some((m) => m.teamRole === 'PLAYER');
+  return (
+    mine.some((m) => m.teamRole === 'COACH') &&
+    !mine.some((m) => m.teamRole === 'PLAYER' && !optional.has(m.team.id))
+  );
+}
+
+/**
+ * Player in a team of this practice and coach in a team of it (the same or another): «dabei» asks as which
+ * (ANM-33, E-199), like the backend decides it.
+ */
+export function choosesRole(t: Pick<EventSummary, 'type' | 'teams'>, roles: Roles = []): boolean {
+  if (t.type !== 'PRACTICE') return false;
+  const ids = new Set(t.teams.map((x) => x.id));
+  const mine = roles.filter((m) => ids.has(m.team.id));
+  return mine.some((m) => m.teamRole === 'PLAYER') && mine.some((m) => m.teamRole === 'COACH');
 }
 
 /**
@@ -34,7 +53,7 @@ export function coachingOnly(t: Pick<EventSummary, 'type' | 'teams'>, roles: Rol
  * a practice she only coaches, «Coaching: Training» (TER-37, E-198). The chip «Freiwillig» of the cards is gone.
  */
 export function eventTitle(
-  t: Pick<EventSummary, 'title' | 'myParticipation' | 'type' | 'teams'>,
+  t: Pick<EventSummary, 'title' | 'myParticipation' | 'type' | 'teams' | 'optionalTeamIds'>,
   roles: Roles = [],
 ): string {
   if (coachingOnly(t, roles)) return TEXTS.participation.coachingTitle(t.title);

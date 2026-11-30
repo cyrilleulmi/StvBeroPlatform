@@ -55,7 +55,12 @@ public class ResponseService {
 
     /** Stored response, as it is in the table. */
     record Stored(ResponseStatus status, String comment, Instant changedAt, UUID enteredBy,
-                       boolean lateCancellation, ResponseStatus preTraining) {
+                       boolean lateCancellation, ResponseStatus preTraining, TeamRole attendingAs) {
+
+        /** Counts among the players: not if she comes as a coach (ANM-33). */
+        boolean countsAsPlayer() {
+            return ResponseRules.countsAsPlayer(status, attendingAs);
+        }
     }
 
     // ------------------------------------------------------------------ Write
@@ -71,10 +76,12 @@ public class ResponseService {
         Map<UUID, TeamRole> mine = teamRoles(members, user.personId());
         UUID respondent;
         UUID enteredBy;
+        Map<UUID, TeamRole> respondentRoles;
         if (personId == null || personId.equals(user.personId())) {
             ResponseRules.checkCanRespondForSelf(!mine.isEmpty());
             respondent = user.personId();
             enteredBy = null;
+            respondentRoles = mine;
         } else {
             EventRules.checkCanView(user.allTeams(), mine.values());
             Person.<Person>findByIdOptional(personId)
@@ -84,6 +91,7 @@ public class ResponseService {
                 throw DomainError.notFound("Diese Person gehört zu keinem Team dieses Termins.");
             }
             ResponseRules.checkCanRespondOnBehalf(user.allTeams(), mine, theirs);
+            respondentRoles = theirs;
             respondent = personId;
             enteredBy = user.personId();
         }
@@ -105,19 +113,25 @@ public class ResponseService {
         // «vielleicht» at the pre-training alone needs a comment like every «vielleicht» (ANM-04, E-191)
         ResponseRules.checkComment(PreTrainingResponseRules.maybe(newStatus, preTraining) ? ResponseStatus.MAYBE
                 : newStatus, input.comment(), Variants.of(event).declineReasonRequired);
+        // As a player or as a coach, for who is both in this practice (ANM-33)
+        TeamRole attendingAs = ResponseRules.attendingAs(
+                ResponseRules.choosesRole(event.type, respondentRoles.values()), newStatus, input.role(),
+                previous == null ? null : previous.attendingAs());
         // A response given by hand no longer belongs to an absence (ABS-04)
         em.createNativeQuery("""
                         insert into response (event_id, person_id, status, comment, changed_at, entered_by, late_cancellation,
-                                              pre_training_status)
-                        values (?, ?, ?, ?, ?, ?, ?, ?)
+                                              pre_training_status, attending_as)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?)
                         on conflict (event_id, person_id) do update
                         set status = excluded.status, comment = excluded.comment, changed_at = excluded.changed_at,
                             entered_by = excluded.entered_by, late_cancellation = excluded.late_cancellation,
-                            absence_id = null, pre_training_status = excluded.pre_training_status
+                            absence_id = null, pre_training_status = excluded.pre_training_status,
+                            attending_as = excluded.attending_as
                         """)
                 .setParameter(1, event.id).setParameter(2, respondent).setParameter(3, newStatus.name()).setParameter(4, comment)
                 .setParameter(5, now).setParameter(6, enteredBy).setParameter(7, lateCancellation)
                 .setParameter(8, preTraining == null ? null : preTraining.name())
+                .setParameter(9, attendingAs == null ? null : attendingAs.name())
                 .executeUpdate();
         notifications.responseChanged(user, event, members, respondent,
                 previous == null ? ResponseStatus.PENDING : previous.status(), newStatus, lateCancellation, comment);
@@ -127,7 +141,7 @@ public class ResponseService {
         return new ResponseDto(newStatus, comment, EventReader.time(now),
                 enteredBy == null ? null : PersonSummary.of(Person.findById(enteredBy)), lateCancellation,
                 travel().individual(event.id).contains(respondent) ? Boolean.TRUE : null,
-                PreTrainingResponseRules.status(hasPreTraining, newStatus, preTraining));
+                PreTrainingResponseRules.status(hasPreTraining, newStatus, preTraining), attendingAs);
     }
 
     private MatchDayTravel travel() {
@@ -190,15 +204,17 @@ public class ResponseService {
                 groups.add(new OverviewDto.Group(null, OverviewDto.Type.NO_LINE, NO_LINE, sorted(noLine)));
             }
             boolean optional = event.optionalTeamIds.contains(team.id());
-            List<UUID> playerIds = players.stream().map(m -> m.person.id).toList();
+            // Who comes as a coach is listed, but does not count among the players (ANM-33)
+            List<UUID> playerIds = players.stream().map(m -> m.person.id)
+                    .filter(p -> responses.get(p) == null || responses.get(p).countsAsPlayer()).toList();
             // In a team invited without obligation only those who responded count (TER-15)
             List<UUID> inCount = optional ? responded(playerIds, responses) : playerIds;
             blocks.add(new OverviewDto.TeamBlock(team, counts(inCount, responses), groups, optional,
                     pre ? preTrainingCounts(inCount, responses) : null));
             if (optional) {
-                players.forEach(m -> invitedPlayers.add(m.person.id));
+                invitedPlayers.addAll(playerIds);
             } else {
-                players.forEach(m -> expectedPlayers.add(m.person.id));
+                expectedPlayers.addAll(playerIds);
             }
             if (withWarnings && !optional) {
                 Team entity = event.teams.stream().filter(t -> t.id.equals(team.id())).findFirst().orElseThrow();
@@ -237,8 +253,9 @@ public class ResponseService {
                 m.groups.stream().map(Group::info).toList(), counted.test(m.person.id))).toList();
     }
 
+    /** «dabei» as a player: who comes as a coach is missing among the players (ANM-33). */
     private static boolean isAttending(Stored stored) {
-        return stored != null && stored.status() == ResponseStatus.ATTENDING;
+        return stored != null && stored.status() == ResponseStatus.ATTENDING && stored.countsAsPlayer();
     }
 
     // ------------------------------------------------------------------ Helpers
@@ -279,7 +296,8 @@ public class ResponseService {
     Map<UUID, Stored> responses(UUID eventId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
-                        select person_id, status, comment, changed_at, entered_by, late_cancellation, pre_training_status
+                        select person_id, status, comment, changed_at, entered_by, late_cancellation, pre_training_status,
+                               attending_as
                         from response where event_id = ?""")
                 .setParameter(1, eventId).getResultList();
         Map<UUID, Stored> responses = new HashMap<>();
@@ -293,7 +311,8 @@ public class ResponseService {
     private Stored locked(UUID eventId, UUID personId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
-                        select person_id, status, comment, changed_at, entered_by, late_cancellation, pre_training_status
+                        select person_id, status, comment, changed_at, entered_by, late_cancellation, pre_training_status,
+                               attending_as
                         from response where event_id = ? and person_id = ? for update""")
                 .setParameter(1, eventId).setParameter(2, personId).getResultList();
         return rows.isEmpty() ? null : stored(rows.get(0), 1);
@@ -302,7 +321,8 @@ public class ResponseService {
     private static Stored stored(Object[] row, int offset) {
         return new Stored(ResponseStatus.valueOf((String) row[offset]), (String) row[offset + 1], instant(row[offset + 2]),
                 (UUID) row[offset + 3], Boolean.TRUE.equals(row[offset + 4]),
-                row[offset + 5] == null ? null : ResponseStatus.valueOf((String) row[offset + 5]));
+                row[offset + 5] == null ? null : ResponseStatus.valueOf((String) row[offset + 5]),
+                row[offset + 6] == null ? null : TeamRole.valueOf((String) row[offset + 6]));
     }
 
     /** Response for display. Without permission the comment is left out (ANM-07). */
@@ -326,7 +346,8 @@ public class ResponseService {
         }
         return new ResponseDto(stored.status(), withComment ? stored.comment() : null, EventReader.time(stored.changedAt()),
                 enteredBy, stored.lateCancellation(), individual ? Boolean.TRUE : null,
-                PreTrainingResponseRules.status(hasPreTraining, stored.status(), stored.preTraining()));
+                PreTrainingResponseRules.status(hasPreTraining, stored.status(), stored.preTraining()),
+                stored.attendingAs());
     }
 
     private static List<OverviewDto.Entry> sorted(List<OverviewDto.Entry> entries) {

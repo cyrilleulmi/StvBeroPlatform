@@ -229,6 +229,8 @@ Success messages have `role="status"`, errors `role="alert"`. In «Person aufneh
 | `my-response` | Response buttons of the logged-in person (in card, detail and start), `role="group"` with the name «Meine Antwort» or «Meine Antwort für <Titel> <Datum> <Beginn>» and `data-response`. Feedback «Gespeichert: dabei.» (`role="status"`). Cancelled: buttons `disabled`, explanation via `aria-describedby` |
 | `response-attending`, `response-declined`, `response-maybe` | The three response buttons inside `my-response` (names «Dabei», «Nicht dabei», «Vielleicht», selected: `aria-pressed="true"`) |
 | `late-cancellation-ahead` | Inside `my-response`, under the buttons: «dabei» after the response deadline reads «Die Antwortfrist ist vorbei. Wer jetzt absagt, gilt als kurzfristig abgemeldet.» (ANM-10, E-180), on the event page and on the cards |
+| `role-dialog`, `role-PLAYER`, `role-COACH`, `response-role` | Player and coach in a practice (ANM-33): the dialog «Wie bist du dabei?» of `my-response` with the buttons «Als Spielerin» and «Als Coach» (`aria-pressed` for the current choice); `response-role` under the buttons «Du bist als Coach dabei.» |
+| `overview-role` | Chip «als Coach» or «als Spielerin» in an entry of the overview, `data-role` (ANM-33) |
 | `event-counter` | Total counter in the card of the event list (not for cancelled events) and on the start screen (F-13) |
 | `event-status` | Notice «abgesagt» or «verschoben» (as a chip in the card, as a notice with reason in the detail) |
 | `event-warnings` | In the card of the event list: chip with icon «3 Warnungen» and `data-warning-count` (coaches and admins, only events with at least one warning). In the overview of `/termine/:id`: live region (`aria-live="polite"`, `data-warning-count`) with the section «Warnungen» (region with a list, one `li` per warning) above the teams; empty for players and when there is no warning (F-16) |
@@ -304,6 +306,7 @@ Counter elements carry `data-counter="attending|declined|maybe|pending"`.
 | Test ID | Element |
 |---|---|
 | `notification-settings` | Section «Benachrichtigungen» in `/profil/benachrichtigungen` (`section` named «Benachrichtigungen»); the switches are `role="switch"` named «E-Mail» and «Push auf diesem Gerät» (F-19) |
+| `practice-push` | Switch «Push bei kurzfristigen Abmeldungen vom Training» in `notification-settings`, only for coaches, off by default (BEN-23) |
 | `push-devices` | List «Weitere Geräte mit Push» in `/profil/benachrichtigungen`, one `li` per other device with the button «<Gerät> entfernen» |
 | `push-denied-hint` | Notice (`role="alert"`) when the browser permission for push was denied |
 | `push-iphone-hint` | Notice on an iPhone outside the home screen: add the app to the home screen first |
