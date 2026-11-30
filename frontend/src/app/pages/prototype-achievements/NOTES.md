@@ -24,8 +24,9 @@ So: **what should it look like, which achievements do we want, and what are they
     achievements as tokens in a backpack; a new one makes the mascot cheer at the bottom without covering the page.
 - `/prototyp/errungenschaften/katalog`: the overview for admins. 47 achievements in 7 categories, 7 ranks with three
   ladders of names, three names per achievement to choose from, a switch per achievement, the rules for points, and
-  what the platform does not know yet («Braucht Neues»). The choice is kept in the browser, shows in the designs and can
-  be copied as text.
+  what the platform does not know yet («Braucht Neues»). Every achievement has a comment field, and one more stands
+  at the end for everything else. The choice and the comments are kept in the browser, the names show in the designs,
+  and all of it can be copied as text.
 - Easter egg to try: tap the mascot seven times.
 
 Nothing is stored or calculated in the backend. Fixed colours (metals, confetti, the mascot) are illustrations and

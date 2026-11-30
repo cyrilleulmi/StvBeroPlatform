@@ -5,7 +5,7 @@
   <h1>Alle Ränge und Medaillen</h1>
   <p class="secondary-text">
     Was es gibt, wie man es holt und wer es ein- oder ausschaltet. Wähle bei jeder Errungenschaft den Namen, der dir
-    gefällt: die Entwürfe zeigen ihn sofort.
+    gefällt: die Entwürfe zeigen ihn sofort. Im Kommentarfeld schreibst du, was du ändern möchtest.
   </p>
 </header>
 
@@ -130,6 +130,16 @@
               <input type="checkbox" [checked]="!state.isOff(s.a.id)" (change)="state.toggle(s.a.id)" />
               <span>{{ state.isOff(s.a.id) ? 'Ausgeschaltet' : 'Eingeschaltet' }}</span>
             </label>
+            <label class="comment" [class.filled]="state.comments()[s.a.id]">
+              <span><app-proto-glyph name="message-circle" [size]="16" /> Dein Kommentar</span>
+              <textarea
+                rows="2"
+                placeholder="Was soll anders sein? Regel, Name, Stufen, Punkte …"
+                [attr.data-testid]="'proto-comment-' + s.a.id"
+                [value]="state.comments()[s.a.id] ?? ''"
+                (input)="write(s.a.id, $event)"
+              ></textarea>
+            </label>
           </div>
         </li>
       }
@@ -139,8 +149,22 @@
 
 <section class="card">
   <h2>Deine Auswahl</h2>
-  <p class="secondary-text">Kopiere den Text und gib ihn zurück: dann weiss ich, welche Namen und welche Medaillen bleiben.</p>
-  <textarea readonly rows="8" aria-label="Deine Auswahl">{{ summary() }}</textarea>
+  <p class="secondary-text">
+    Kopiere den Text und gib ihn zurück: dann weiss ich, welche Namen und welche Medaillen bleiben, und was du dazu
+    geschrieben hast.
+  </p>
+  <label class="comment" [class.filled]="state.comments()[general]">
+    <span><app-proto-glyph name="message-circle" [size]="16" /> Sonst noch etwas?</span>
+    <textarea
+      rows="3"
+      placeholder="Zu den Entwürfen, zu den Rängen, zu dem, was fehlt …"
+      data-testid="proto-comment-general"
+      [value]="state.comments()[general] ?? ''"
+      (input)="write(general, $event)"
+    ></textarea>
+  </label>
+  <p class="secondary-text" data-testid="proto-comment-count">{{ commentedText() }}</p>
+  <textarea class="summary" readonly rows="10" aria-label="Deine Auswahl" data-testid="proto-summary">{{ summary() }}</textarea>
   <button type="button" class="button button-primary" (click)="copy()">
     {{ copied() ? 'Kopiert' : 'Auswahl kopieren' }}
   </button>

@@ -13,14 +13,14 @@ import {
   SCOPE_NAMES,
   STREAK_WEEK_POINTS,
 } from './catalogue';
-import { PrototypeState, Shown } from './demo';
+import { GENERAL, PrototypeState, Shown } from './demo';
 import { Glyph } from './parts';
 
 /**
  * PROTOTYPE (throwaway): the overview for admins, `/prototyp/errungenschaften/katalog`. Every rank and every
  * achievement with how to get it, who switches it on, and what would have to be built first. The visitor picks one
- * of three names for each and switches achievements off; the choice shows in the design variants and can be copied
- * as text.
+ * of three names for each, switches achievements off and writes a comment where there is more to say; the choice
+ * shows in the design variants and can be copied as text, comments included.
  */
 @Component({
   selector: 'app-achievements-catalogue',
@@ -42,6 +42,7 @@ export class CataloguePage {
   protected readonly scopeNames = SCOPE_NAMES;
   protected readonly points = POINTS;
   protected readonly weekPoints = STREAK_WEEK_POINTS;
+  protected readonly general = GENERAL;
 
   /** `null`: both. */
   protected readonly scope = signal<Scope | null>(null);
@@ -65,14 +66,35 @@ export class CataloguePage {
     ];
   });
 
-  /** The choice as text, to hand on. */
+  /** How many achievements have a comment. */
+  protected readonly commented = computed(
+    () => Object.keys(this.state.comments()).filter((id) => id !== GENERAL).length,
+  );
+
+  protected readonly commentedText = computed(() => {
+    const count = this.commented();
+    if (count === 0) return 'Noch kein Kommentar zu einer Errungenschaft.';
+    return count === 1 ? '1 Errungenschaft mit Kommentar.' : `${count} Errungenschaften mit Kommentar.`;
+  });
+
+  /** The choice as text, to hand on: the names, what is off, and under each achievement what was written about it. */
   protected readonly summary = computed(() => {
-    const all = this.state.all();
+    const comments = this.state.comments();
+    const quoted = (text: string) =>
+      text
+        .trim()
+        .split('\n')
+        .map((line) => `  > ${line}`);
+    const general = comments[GENERAL];
     const lines = [
       `Ränge: Leiter «${RANK_LADDERS[this.state.ladder()]}» (${RANKS.map((r) => this.state.rankName(r)).join(' → ')})`,
+      ...(general ? ['', 'Allgemein:', ...quoted(general)] : []),
       '',
-      'Namen:',
-      ...all.map((s) => `- ${s.a.id}: ${s.name}${this.state.isOff(s.a.id) ? ' (aus)' : ''}`),
+      'Errungenschaften:',
+      ...this.state.all().flatMap((s) => [
+        `- ${s.a.id}: ${s.name}${this.state.isOff(s.a.id) ? ' (aus)' : ''}`,
+        ...(comments[s.a.id] ? quoted(comments[s.a.id]) : []),
+      ]),
     ];
     return lines.join('\n');
   });
@@ -80,6 +102,10 @@ export class CataloguePage {
   protected tiers(s: Shown): string {
     const names = s.a.tierNames;
     return (s.a.tiers ?? []).map((t, i) => (names ? `${t} (${names[i]})` : `${t}`)).join(' · ') + ` ${s.a.unit ?? ''}`;
+  }
+
+  protected write(id: string, event: Event): void {
+    this.state.comment(id, (event.target as HTMLTextAreaElement).value);
   }
 
   protected async copy(): Promise<void> {

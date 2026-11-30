@@ -15,8 +15,8 @@ import { ACHIEVEMENTS } from './catalogue-list';
 
 /**
  * PROTOTYPE (throwaway): the made-up state of the demo person «Kim» and what the visitor of the prototype chose
- * (names, switched off achievements, the ladder of ranks). The choice is kept in the browser only, so that the
- * designs show the chosen names.
+ * (names, switched off achievements, the ladder of ranks) and wrote (a comment per achievement). The choice is kept
+ * in the browser only, so that the designs show the chosen names.
  */
 
 /** What Kim has: how often or how many, or simply earned. */
@@ -91,14 +91,24 @@ interface Choice {
   names: Record<string, number>;
   off: string[];
   ladder: number;
+  /** What the visitor wrote about an achievement, by its ID; `GENERAL` for everything else. */
+  comments: Record<string, string>;
 }
+
+/** The key of the comment that belongs to no achievement. */
+export const GENERAL = '*';
 
 function stored(): Choice {
   try {
     const value = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Choice> | null;
-    return { names: value?.names ?? {}, off: value?.off ?? defaultOff(), ladder: value?.ladder ?? 0 };
+    return {
+      names: value?.names ?? {},
+      off: value?.off ?? defaultOff(),
+      ladder: value?.ladder ?? 0,
+      comments: value?.comments ?? {},
+    };
   } catch {
-    return { names: {}, off: defaultOff(), ladder: 0 };
+    return { names: {}, off: defaultOff(), ladder: 0, comments: {} };
   }
 }
 
@@ -114,6 +124,7 @@ export class PrototypeState {
 
   readonly ladder = computed(() => this.choice().ladder);
   readonly names = computed(() => this.choice().names);
+  readonly comments = computed(() => this.choice().comments);
 
   /** Everything, also what is switched off: the admin overview. */
   readonly all = computed(() => ACHIEVEMENTS.map((a) => this.shown(a)));
@@ -164,6 +175,15 @@ export class PrototypeState {
 
   chooseName(id: string, index: number): void {
     this.update((c) => ({ ...c, names: { ...c.names, [id]: index } }));
+  }
+
+  /** An empty comment is none. */
+  comment(id: string, text: string): void {
+    this.update((c) => {
+      const comments = { ...c.comments, [id]: text };
+      if (!text.trim()) delete comments[id];
+      return { ...c, comments };
+    });
   }
 
   chooseLadder(ladder: number): void {
