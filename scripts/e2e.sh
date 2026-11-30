@@ -14,7 +14,8 @@
 #
 #   stack i   backend http://localhost:<8180+i> (profile dev, test data set, simulators), database stv_e2e_<i>
 #
-# Workers: --workers or E2E_WORKERS; default: CPU cores minus one, at least 1, at most 4. First port:
+# Workers: --workers or E2E_WORKERS; default: CPU cores minus one, at least 1, at most 4. First port: the first
+# free range from 8180 on (steps of 10), so the app on :8080/:4200 keeps running; a fixed one with
 # E2E_BASE_PORT. Logs: .local/e2e-backend-<i>.log. Everything is stopped when the tests are done.
 set -euo pipefail
 
@@ -84,14 +85,35 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-for i in $(seq 0 $((WORKERS - 1))); do
-  if curl -s -o /dev/null "http://localhost:$((BASE_PORT + i))"; then
-    echo "Port $((BASE_PORT + i)) is already in use. Choose another first port with E2E_BASE_PORT." >&2
+port_taken() { # something answers or listens there
+  curl -s -o /dev/null --max-time 2 "http://localhost:$1" && return 0
+  netstat -an 2>/dev/null | grep -E "[:.]$1 " | grep -q LISTEN
+}
+range_free() { # first port: all ports of the workers are free
+  for i in $(seq 0 $((WORKERS - 1))); do
+    if port_taken $(($1 + i)); then return 1; fi
+  done
+}
+if [ -n "${E2E_BASE_PORT:-}" ]; then
+  if ! range_free "$BASE_PORT"; then
+    echo "A port from $BASE_PORT is already in use. Choose another first port with E2E_BASE_PORT." >&2
     PIDS=()
     trap - EXIT INT TERM
     exit 1
   fi
-done
+else
+  # Without a choice: the first free range from 8180 on, in steps of 10, so that a second run, the app on
+  # :8080/:4200 or anything else listening is left alone
+  until range_free "$BASE_PORT"; do
+    BASE_PORT=$((BASE_PORT + 10))
+    if [ "$BASE_PORT" -gt 8980 ]; then
+      echo "No free ports between 8180 and 8990. Choose a first port with E2E_BASE_PORT." >&2
+      PIDS=()
+      trap - EXIT INT TERM
+      exit 1
+    fi
+  done
+fi
 
 # ---------------------------------------------------------------- types of the tests
 # Playwright only strips the types, so a type error in a test would go unnoticed. Checked first: it takes seconds.
