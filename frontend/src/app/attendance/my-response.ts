@@ -76,6 +76,13 @@ export class MyResponse {
 
   /** After every save, so that the page reloads counters and overview. */
   readonly changed = output<EventResponse>();
+  /**
+   * The answer is complete (E-202): a response is saved and none of the dialogs is open any more, so the reason
+   * asked after «Nicht dabei» is given or skipped. The start page takes the card away with it.
+   */
+  readonly settled = output<EventResponse>();
+  /** A response was saved since the last {@link settled}. */
+  private unsettled = false;
 
   protected readonly current = linkedSignal(() => this.response());
   /** A practice with a pre-training sends `preTraining` with every response; then four choices (ANM-14). */
@@ -166,6 +173,7 @@ export class MyResponse {
         this.open(this.reasonDialog());
       }
     }
+    this.settle();
   }
 
   protected async saveMaybe(domEvent: Event): Promise<void> {
@@ -212,6 +220,7 @@ export class MyResponse {
     if (!choice) return;
     this.roleDialog()?.nativeElement.close();
     await this.save({ ...choiceInput(choice), role }, false, false, choice.key);
+    this.settle();
   }
 
   protected close(dialog: HTMLDialogElement): void {
@@ -236,6 +245,16 @@ export class MyResponse {
 
   protected onDialogClose(): void {
     this.commentError.set(null);
+    this.settle();
+  }
+
+  /** Says once that the answer is complete: after a save, as soon as no dialog is open and nothing went wrong. */
+  private settle(): void {
+    if (!this.unsettled || this.error()) return;
+    const dialogs = [this.maybeDialog(), this.reasonDialog(), this.roleDialog()];
+    if (dialogs.some((d) => d?.nativeElement.open)) return;
+    this.unsettled = false;
+    this.settled.emit(this.current());
   }
 
   private open(dialog: ElementRef<HTMLDialogElement> | undefined): void {
@@ -276,6 +295,7 @@ export class MyResponse {
         );
       }
       this.changed.emit(updated);
+      this.unsettled = true;
       return true;
     } catch (e) {
       const fields = fieldErrorsOf(e);

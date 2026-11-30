@@ -1,4 +1,5 @@
 import type { EventSummary } from '../../api/types';
+import { preTrainingOpen } from '../../attendance/response-choice';
 import { dayKey, lastDayKey, parts } from '../../core/time';
 
 /** Which week the practices on the start page are from (TER-25). */
@@ -40,6 +41,23 @@ function nextMatchDays(matchDays: EventSummary[]): EventSummary[] {
     }
   }
   return [...new Set(next.values())];
+}
+
+/**
+ * What the start page still asks the person (E-202): the events of {@link startEvents} she has not answered, or
+ * answered «dabei» without a word on the pre-training (ANM-14). What is over cannot be answered any more and is
+ * left out. The IDs in the order of the list.
+ */
+export function unansweredIds(shown: StartEvents): string[] {
+  return shown.events
+    .filter((e) => !shown.overIds.includes(e.id))
+    .filter((e) => unanswered(e.myResponse))
+    .map((e) => e.id);
+}
+
+/** No response yet, or «dabei» without a word on the pre-training (ANM-14). */
+export function unanswered(response: EventSummary['myResponse']): boolean {
+  return response.status === 'PENDING' || preTrainingOpen(response);
 }
 
 const DAY = 86_400_000;

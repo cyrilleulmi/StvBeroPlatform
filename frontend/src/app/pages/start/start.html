@@ -5,7 +5,8 @@
   <app-su-status-notice />
 }
 
-<!-- One list by date (TER-25, E-113): the practices of the week, the next match day (AUF-35), pinned events (TER-26) -->
+<!-- One list by date (TER-25, E-113): the practices of the week, the next match day (AUF-35), pinned events
+     (TER-26); of them only what the person has not answered yet (E-202) -->
 <section class="upcoming" aria-labelledby="start-events-title" [attr.aria-busy]="eventLoading() ? 'true' : null">
   <h2 id="start-events-title" class="visually-hidden">{{ texts.start.eventsTitle }}</h2>
   @if (eventError(); as message) {
@@ -14,11 +15,21 @@
     <p class="empty card">{{ texts.common.loading }}</p>
   } @else if (shown().events.length === 0) {
     <p class="empty card" data-testid="start-empty">{{ emptyText() }}</p>
+  } @else if (visible().length === 0) {
+    <!-- Everything answered: nothing to do here (E-202) -->
+    <div class="card done" role="status" data-testid="start-done">
+      <span class="done-icon" aria-hidden="true"><app-icon name="circle-check" [size]="30" /></span>
+      <p class="done-text">
+        <strong>{{ texts.start.done }}</strong>
+        <span class="secondary-text">{{ texts.start.doneText }}</span>
+      </p>
+    </div>
   } @else {
     <ul class="cards" data-testid="start-events">
-      @for (t of shown().events; track t.id) {
+      @for (t of visible(); track t.id) {
         <li
           class="card next event-tint"
+          animate.leave="leaving"
           [attr.data-testid]="testId(t)"
           [attr.data-tag]="t.variant?.color ?? null"
           [attr.data-filled]="filled().has(t.id) ? 'true' : null"
@@ -27,9 +38,9 @@
           [attr.data-participation]="t.myParticipation ?? null"
           [attr.aria-label]="cardName(t)"
         >
-          @if (t.id === shown().firstPracticeId || shown().matchDayIds.includes(t.id) || t.pinned) {
+          @if (t.id === firstPracticeId() || shown().matchDayIds.includes(t.id) || t.pinned) {
             <p class="card-top">
-              @if (t.id === shown().firstPracticeId) {
+              @if (t.id === firstPracticeId()) {
                 <span class="eyebrow" data-testid="start-week" [attr.data-week]="shown().week?.kind">{{
                   weekLabel()
                 }}</span>
@@ -77,6 +88,7 @@
             [response]="t.myResponse"
             [name]="texts.response.myResponseFor(cardName(t))"
             [chooseRole]="chooseRole(t)"
+            (settled)="answered(t.id, $event)"
             [reasonRequired]="!!t.variant?.declineReasonRequired"
             [deadline]="t.responseDeadline"
             [locked]="shown().overIds.includes(t.id) ? texts.response.past : null"
@@ -107,7 +119,7 @@
         <li>
           <a class="tile" [routerLink]="tile.route" [attr.data-testid]="'tile-' + tile.id">
             <span class="icon-field" [attr.data-color]="tile.color">
-              <app-icon [name]="tile.icon" />
+              <app-icon [name]="tile.icon" [size]="30" />
             </span>
             <span class="tile-title">{{ tile.title }}</span>
             @if (tile.hint) {

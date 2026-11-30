@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Tile, EventSummary } from '../../api/types';
@@ -15,7 +15,7 @@ import { LoadError } from '../../core/load-error';
 import { Scoreboard } from '../../core/scoreboard';
 import { SuStatusNotice } from '../../core/su-status-notice';
 import { TEXTS } from '../../core/texts';
-import { startEvents } from './start-events';
+import { startEvents, unanswered, unansweredIds } from './start-events';
 
 /**
  * Start: greeting, then one list of cards sorted by date (TER-25, E-113): the practices of the week of the next
@@ -48,10 +48,24 @@ export class Start implements OnInit {
 
   protected readonly shown = computed(() => startEvents(this.events(), this.now()));
 
+  /**
+   * The events still to answer (E-202): only these show. An answered one leaves the list a moment after its answer
+   * is complete ({@link answered}), so that the pressed button and «Gespeichert» are seen.
+   */
+  private readonly asked = signal<ReadonlySet<string>>(new Set());
+  /** How long an answered card stays before it goes. */
+  private static readonly LEAVE_AFTER = 900;
+  private readonly leaving = new Map<string, ReturnType<typeof setTimeout>>();
+  protected readonly visible = computed(() => this.shown().events.filter((e) => this.asked().has(e.id)));
+  /** The first practice that shows: it carries the week as its eyebrow. */
+  protected readonly firstPracticeId = computed(
+    () => this.visible().find((e) => e.type === 'PRACTICE')?.id ?? null,
+  );
+
   /** The next practice and the next match day: filled with the colour of their kind (E-105). */
   protected readonly filled = computed(() => {
     const s = this.shown();
-    return new Set([s.firstPracticeId, ...s.matchDayIds].filter((id): id is string => !!id));
+    return new Set([this.firstPracticeId(), ...s.matchDayIds].filter((id): id is string => !!id));
   });
 
   /** «Diese Woche», «Nächste Woche» or «Woche vom 30.11.» above the first practice (TER-25). */
@@ -61,6 +75,25 @@ export class Start implements OnInit {
     if (week.kind !== 'later') return TEXTS.start.week[week.kind];
     return TEXTS.start.week.later(eventDate(`${week.monday}T12:00:00Z`, this.year()).slice(3));
   });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.leaving.forEach((timer) => clearTimeout(timer)));
+  }
+
+  /**
+   * The answer of a card is complete (no dialog open any more): the card goes, and with the last one the list
+   * gives way to «Alle Termine beantwortet». «dabei» without a word on the pre-training is not an answer yet.
+   */
+  protected answered(id: string, response: EventSummary['myResponse']): void {
+    if (unanswered(response) || this.leaving.has(id)) return;
+    this.leaving.set(
+      id,
+      setTimeout(() => {
+        this.leaving.delete(id);
+        this.asked.update((ids) => new Set([...ids].filter((x) => x !== id)));
+      }, Start.LEAVE_AFTER),
+    );
+  }
 
   ngOnInit(): void {
     void this.loadEvents();
@@ -139,7 +172,9 @@ export class Start implements OnInit {
     this.eventError.set(null);
     this.eventLoading.set(true);
     try {
-      this.events.set(await firstValueFrom(this.http.get<EventSummary[]>('/api/events')));
+      const events = await firstValueFrom(this.http.get<EventSummary[]>('/api/events'));
+      this.events.set(events);
+      this.asked.set(new Set(unansweredIds(startEvents(events, this.now()))));
     } catch (e) {
       this.eventError.set(errorText(e));
     } finally {

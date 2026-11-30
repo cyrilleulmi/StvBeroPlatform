@@ -23,7 +23,8 @@ async function openPlan(page: Page): Promise<void> {
 }
 
 test('AUF-35: the start page always shows the next match day', async ({ page }) => {
-  await login(page, 'anna');
+  // Nina has not answered it yet (E-202)
+  await login(page, 'nina');
   await page.goto('/');
   // The practices of the week come first; the match day of Sun 22.11. shows on its own card (TER-25)
   await expect(page.getByTestId('start-events').getByTestId(/^start-practice-/).first()).toContainText('Training');

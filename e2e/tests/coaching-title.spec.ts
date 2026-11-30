@@ -22,7 +22,8 @@ test('TER-37: Petra coaches the practice of Team 1 and plays in the one of Team 
   // The same on the start page
   await page.goto('/');
   await expect(page.getByTestId(`start-practice-${T02}`)).toContainText('Coaching: Training');
-  await expect(page.getByTestId(`start-practice-${T01}`)).not.toContainText('Coaching');
+  // The practice of both teams is answered and therefore not on the start page (E-202)
+  await expect(page.getByTestId(`start-practice-${T01}`)).toHaveCount(0);
   await checkAccessibility(page);
 });
 

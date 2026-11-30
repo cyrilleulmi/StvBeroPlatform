@@ -47,13 +47,8 @@ test('TER-26 TER-27: a coach pins a practice, a player sees it on her start page
     .getByTestId('start-events')
     .getByTestId(/^(start-practice-|start-pinned-|next-match-day$)/)
     .evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')));
-  expect(names).toEqual([
-    'Training Di 17.11. 18:30',
-    'Training Do 19.11. 19:00',
-    'Spieltag So 22.11. 09:30',
-    'Training Do 26.11. 19:00',
-    'Teamessen Fr 11.12. 19:00',
-  ]);
+  // Of the events of her start page Anna has not answered these two (E-202)
+  expect(names).toEqual(['Training Do 26.11. 19:00', 'Teamessen Fr 11.12. 19:00']);
   // The list of events marks it too
   await anna.goto('/termine');
   await expect(anna.getByTestId(`event-card-${id}`).getByTestId('event-pinned')).toBeVisible();

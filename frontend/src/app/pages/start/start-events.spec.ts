@@ -1,5 +1,5 @@
 import type { EventSummary } from '../../api/types';
-import { mondayOf, startEvents } from './start-events';
+import { mondayOf, startEvents, unansweredIds } from './start-events';
 
 /** An event in Zurich winter time (+01:00), lasting 90 minutes. */
 const event = (
@@ -256,5 +256,53 @@ describe('startEvents', () => {
   it('keeps other events that are neither practices of the week nor pinned out', () => {
     const r = startEvents([TUE, event('party', 'OTHER', '2026-11-18T19:00')], NOW);
     expect(ids(r.events)).toEqual(['tue']);
+  });
+});
+
+describe('unansweredIds (E-202)', () => {
+  const answered = (status: string, preTraining?: string) =>
+    ({ myResponse: { status, ...(preTraining ? { preTraining } : {}) } }) as Partial<EventSummary>;
+
+  it('keeps only what the person has not answered yet', () => {
+    const r = startEvents(
+      [
+        event('tue', 'PRACTICE', '2026-11-17T18:30', answered('ATTENDING')),
+        event('thu', 'PRACTICE', '2026-11-19T19:00', answered('PENDING')),
+        event('sun-match', 'MATCH_DAY', '2026-11-22T09:30', answered('DECLINED')),
+        event('dinner', 'OTHER', '2026-12-11T19:00', { pinned: true, ...answered('PENDING') }),
+      ],
+      NOW,
+    );
+    expect(ids(r.events)).toEqual(['tue', 'thu', 'sun-match', 'dinner']);
+    expect(unansweredIds(r)).toEqual(['thu', 'dinner']);
+  });
+
+  it('still asks who is «dabei» without a word on the pre-training (ANM-14)', () => {
+    const r = startEvents(
+      [
+        event('tue', 'PRACTICE', '2026-11-17T18:30', answered('ATTENDING', 'PENDING')),
+        event('thu', 'PRACTICE', '2026-11-19T19:00', answered('ATTENDING', 'ATTENDING')),
+      ],
+      NOW,
+    );
+    expect(unansweredIds(r)).toEqual(['tue']);
+  });
+
+  it('leaves out what is over: it cannot be answered any more', () => {
+    // Tue 17.11. 21:00: the practice of today has ended without an answer
+    const r = startEvents(
+      [
+        event('tue', 'PRACTICE', '2026-11-17T18:30', answered('PENDING')),
+        event('thu', 'PRACTICE', '2026-11-19T19:00', answered('PENDING')),
+      ],
+      '2026-11-17T21:00:00+01:00',
+    );
+    expect(r.overIds).toEqual(['tue']);
+    expect(unansweredIds(r)).toEqual(['thu']);
+  });
+
+  it('is empty when everything is answered', () => {
+    const r = startEvents([event('tue', 'PRACTICE', '2026-11-17T18:30', answered('MAYBE'))], NOW);
+    expect(unansweredIds(r)).toEqual([]);
   });
 });
