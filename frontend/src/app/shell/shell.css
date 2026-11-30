@@ -2,19 +2,6 @@
   min-height: 100dvh;
 }
 
-/* Mobile: fixed header bar with a background behind the bell. The content scrolls underneath,
-   so that the bell never lies over controls while scrolling (O-51). Height: 10px + 48px + 10px. */
-.header-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 9;
-  height: calc(68px + env(safe-area-inset-top));
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-}
-
 /* Skip link (WCAG 2.4.1): the first stop of the keyboard, hidden until it has focus. */
 .skip-link {
   position: fixed;
@@ -44,8 +31,8 @@
 }
 
 .content {
-  /* Space at the top for the header bar with the bell (notifications), so that it covers no content. */
-  padding: calc(84px + env(safe-area-inset-top)) var(--page-margin) calc(96px + env(safe-area-inset-bottom));
+  /* No bar at the top on a phone any more (E-204): the page begins right under the status bar. */
+  padding: calc(20px + env(safe-area-inset-top)) var(--page-margin) calc(96px + env(safe-area-inset-bottom));
   max-width: 880px;
 }
 
@@ -126,19 +113,9 @@ a span {
   }
 }
 
-/* Mobile: bell as a round button at the top right, label only for screen readers (F-06). */
+/* Mobile: no bell in the navigation; the start page has it next to the greeting (E-204). */
 a.bell {
-  position: fixed;
-  top: calc(10px + env(safe-area-inset-top));
-  right: 12px;
-  width: 48px;
-  height: 48px;
-  min-height: 48px;
-  padding: 0;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  border: 1.5px solid var(--control-border);
-  color: var(--text);
+  display: none;
 }
 
 .bell-text {
@@ -246,10 +223,6 @@ a.active span {
     padding: 24px 16px;
   }
 
-  .header-bar {
-    display: none;
-  }
-
   .brand {
     display: block;
     margin: 0 0 24px 14px;
@@ -289,11 +262,8 @@ a.active span {
   }
 
   a.bell {
+    display: flex;
     position: relative;
-    top: auto;
-    right: auto;
-    width: auto;
-    height: auto;
     min-height: 48px;
     margin-bottom: 8px;
     padding: 10px 14px;

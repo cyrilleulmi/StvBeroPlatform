@@ -56,8 +56,12 @@ async function setClock(request: APIRequestContext, now: string): Promise<void> 
   expect(response.status()).toBe(204);
 }
 
+/**
+ * The link to the notifications: from 1024px an entry of the navigation on every page, on a phone the bell next to
+ * the greeting of the start page and nowhere else (E-204).
+ */
 function bell(page: Page) {
-  return page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: /^Benachrichtigungen/ });
+  return page.getByRole('link', { name: /^Benachrichtigungen/ });
 }
 
 function list(page: Page) {
@@ -68,7 +72,7 @@ test.beforeEach(async ({ request }) => {
   await reset(request);
 });
 
-test('F-06 K1: List newest first, unread marked, count in the navigation', { tag: '@desktop' }, async ({ page }) => {
+test('F-06 K1: List newest first, unread marked, count in the navigation', { tag: '@desktop' }, async ({ page }, testInfo) => {
   await login(page, 'lea');
   await page.goto('/');
   await expect(page.getByTestId('notifications-counter')).toHaveText('2');
@@ -78,7 +82,12 @@ test('F-06 K1: List newest first, unread marked, count in the navigation', { tag
   await expect(page).toHaveURL('/benachrichtigungen');
   await expect(page).toHaveTitle('Benachrichtigungen · STV Bero');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Benachrichtigungen');
-  await expect(bell(page)).toHaveAttribute('aria-current', 'page');
+  // The entry of the navigation marks the page; a phone has the bell on the start page only (E-204)
+  if (testInfo.project.name === 'mobile') {
+    await expect(bell(page)).toHaveCount(0);
+  } else {
+    await expect(bell(page)).toHaveAttribute('aria-current', 'page');
+  }
 
   const entries = list(page).getByRole('listitem');
   await expect(entries).toHaveCount(2);
@@ -102,8 +111,10 @@ test('F-06 K1: Read ones without «Neu», no counter when everything is read', a
   await expect(entry).toHaveAttribute('data-read', 'true');
   await expect(entry.getByText('Neu', { exact: true })).toHaveCount(0);
   await expect(page.getByTestId('notifications-counter')).toHaveCount(0);
-  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
   await expect(page.getByRole('button', { name: 'Alle als gelesen markieren' })).toHaveCount(0);
+  // The bell names no number either (on a phone it is on the start page, E-204)
+  await page.goto('/');
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
 });
 
 test('F-06 K1: a notice without notifications', async ({ page }) => {
@@ -123,7 +134,7 @@ test('F-06 K2 BEN-12: Click leads to the event and marks it as read', async ({ p
   await expect(page.getByTestId('event-status')).toContainText('Halle besetzt');
   await expect(page.getByTestId('notifications-counter')).toHaveCount(0);
 
-  await bell(page).click();
+  await page.goto('/benachrichtigungen');
   await expect(page.getByTestId(`notification-${ANNA_CANCELLATION_T03}`)).toHaveAttribute('data-read', 'true');
   // Stays read after reload
   await page.reload();
@@ -291,8 +302,10 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`F-06: Bell with counter (${scheme}) easy to reach and covers nothing`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await login(page, 'lea');
-    await page.goto('/termine');
+    // The start page: there the bell is on a phone too (E-204)
+    await page.goto('/');
     await expect(page.getByTestId('notifications-counter')).toHaveText('2');
+    await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen 2 ungelesen');
     const box = (await bell(page).boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -307,26 +320,23 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('F-06 O-51: Bell covers no controls when scrolling either', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile', 'The bell at the top right exists only on mobile');
+test('F-06 E-204: on a phone no bell and no bar lie over the content of other pages', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'The bell of the start page exists only on mobile');
   await login(page, 'petra');
   await page.goto(`/termine/${T01}`);
   const pencil = page.getByRole('button', { name: 'Antwort für Mia Frei eintragen' });
   await expect(pencil).toBeVisible();
-  const box = (await bell(page).boundingBox())!;
-  // Scroll the pencil button up until it is level with the bell
+  await expect(bell(page)).toHaveCount(0);
+  // Scroll the pencil button up to where the fixed bar with the bell used to be (O-51): it stays visible there
   const before = (await pencil.boundingBox())!;
-  await page.evaluate((dy) => window.scrollBy(0, dy), before.y - box.y);
+  await page.evaluate((dy) => window.scrollBy(0, dy), before.y - 20);
   const button = (await pencil.boundingBox())!;
-  expect(Math.abs(button.y - box.y), 'Pencil is level with the bell').toBeLessThan(4);
-  // Next to the bell the pencil is no longer visible: it lies under the header. Before, it was
-  // visible on the left and covered by the bell on the right, a tap on the edge opened the notifications.
+  expect(button.y, 'Pencil is at the top of the screen').toBeLessThan(40);
   const inContent = await page.evaluate(
     ([px, py]) => !!document.elementFromPoint(px, py)?.closest('main'),
-    [button.x + 4, button.y + button.height / 2],
+    [button.x + button.width / 2, button.y + button.height / 2],
   );
-  expect(inContent, 'Content visible level with the bell').toBe(false);
-  // The pencil stays usable
+  expect(inContent, 'Nothing lies over the content at the top').toBe(true);
   await pencil.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/termine/${T01}$`));

@@ -946,6 +946,17 @@ export const TEXTS = {
     notes: 'Hinweise (freiwillig)',
     responseDeadline: 'Antwortfrist: Stunden vor Beginn',
     responseDeadlineHint: 'Bis dann sollen alle geantwortet haben. Standard: 24 Stunden.',
+    /** From when an event of the type OTHER shows on the start page (TER-38) */
+    startPage: 'Auf der Startseite anzeigen',
+    startPageAlways: 'Immer',
+    startPageFrom: (days: number) =>
+      days % 7 === 0
+        ? days === 7
+          ? 'Ab 1 Woche vorher'
+          : `Ab ${days / 7} Wochen vorher`
+        : `Ab ${days} Tagen vorher`,
+    startPageHint:
+      'Ab wann der Anlass auf der Startseite der Teams steht. In den 7 Tagen davor und angeheftet steht er dort immer.',
     responseDeadlineMin: 'Mindestens 0 Stunden.',
     responseDeadlineMax: 'Höchstens 336 Stunden (14 Tage).',
     attendanceCheck: 'Präsenz erfassen',

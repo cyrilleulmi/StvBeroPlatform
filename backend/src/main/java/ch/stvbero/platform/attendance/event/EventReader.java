@@ -171,7 +171,8 @@ final class EventReader {
                 variants.resolve(event).dto(), optional(event).stream().sorted().toList(), myParticipation(event),
                 canEdit(event), event.isPinned(), PreTrainingRules.dto(event),
                 event.preTrainingTitle == null ? null : counts(event, true), matchSlots(event),
-                time(matchDayTimes(event).departure()), time(matchDayTimes(event).approximateReturn()));
+                time(matchDayTimes(event).departure()), time(matchDayTimes(event).approximateReturn()),
+                event.startPageDays);
     }
 
     /** Only for match days: when the matches are played (TER-33, TML-02). */
@@ -292,7 +293,8 @@ final class EventReader {
                 standing, base.optionalTeamIds(), base.myParticipation(), user.eventGrant() ? Boolean.TRUE : null,
                 base.pinned(), base.preTraining(), base.preTrainingCounts(), base.matchSlots(),
                 base.departure(), base.approximateReturn(),
-                matchDay && matches.isEmpty() ? SuWarnings.movedTo(event) : null, EditVersion.of(event));
+                matchDay && matches.isEmpty() ? SuWarnings.movedTo(event) : null, EditVersion.of(event),
+                base.startPageDays());
     }
 
     /** Per event {@code [changed, missing, moved]} from the sync with swiss unihockey ({@link SuWarnings}). */

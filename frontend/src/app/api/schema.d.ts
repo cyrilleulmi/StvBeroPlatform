@@ -3497,6 +3497,11 @@ export interface components {
              * @description Only for MATCH_DAY: the approximate return of the timeline (TML-06). Missing without a driving time (TER-34)
              */
             approximateReturn?: string;
+            /**
+             * Format: int32
+             * @description Only for OTHER: from how many days before its start the event shows on the start page (TER-38). Missing: always. The start page shows it within its seven days and while it is pinned in any case
+             */
+            startPageDays?: number;
         };
         Event: components["schemas"]["EventSummary"] & {
             /** @example Weisse Trikots mitnehmen */
@@ -3554,6 +3559,11 @@ export interface components {
             preTraining?: components["schemas"]["PreTraining"] | null;
             /** @description `version` of the event as it was loaded (TER-35). If the event changed since, the change is refused with 409 (rule TER-35) instead of overwriting the other change. Missing: not checked */
             version?: string | null;
+            /**
+             * Format: int32
+             * @description Only for OTHER: from how many days before its start the event shows on the start page (TER-38). Missing or `null`: always. Ignored for other types
+             */
+            startPageDays?: number | null;
         };
         /**
          * @description How a person takes part in an event (TER-15): EXPECTED if she belongs to a team that is expected, OPTIONAL if all her teams of the event are invited without obligation

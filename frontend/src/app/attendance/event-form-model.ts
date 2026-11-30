@@ -40,6 +40,11 @@ export interface FormValues {
   meetingPointTime: string;
   meetingPointLocation: string;
   attendanceCheck: boolean;
+  /**
+   * Only for an event of the type OTHER: from how many days before its start it shows on the start page (TER-38);
+   * empty: always.
+   */
+  startPage: string;
   /** Pre-training of a practice (TER-32); see `pre-training-form.ts`. */
   preTraining: boolean;
   preTrainingTitle: string;
@@ -81,8 +86,24 @@ export const EMPTY: FormValues = {
   meetingPointTime: '',
   meetingPointLocation: '',
   attendanceCheck: false,
+  startPage: '',
   ...NO_PRE_TRAINING,
 };
+
+/** The choices of «Auf der Startseite anzeigen» in days before the start; the empty one is «Immer» (TER-38). */
+export const START_PAGE_DAYS = [56, 28, 14, 7] as const;
+
+/** The choices, with the stored value of the event if it is none of them (set through the API). */
+export function startPageChoices(current: string): number[] {
+  const days = Number(current);
+  const known = START_PAGE_DAYS.some((d) => d === days);
+  return current && !known ? [...START_PAGE_DAYS, days].sort((a, b) => b - a) : [...START_PAGE_DAYS];
+}
+
+/** What the API gets: the days for an event of the type OTHER, otherwise nothing (TER-38). */
+export function startPageDays(w: Pick<FormValues, 'type' | 'startPage'>): number | null {
+  return w.type === 'OTHER' && w.startPage ? Number(w.startPage) : null;
+}
 
 /** Field names of the API mapped to the fields of the form. */
 export const API_FIELDS: Record<string, Field> = {
@@ -128,6 +149,7 @@ export function valuesOfEventDetail(t: EventDetail): FormValues {
     meetingPointTime: t.meetingPoint?.time ? inputParts(t.meetingPoint.time).time : '',
     meetingPointLocation: t.meetingPoint?.location ?? '',
     attendanceCheck: t.attendanceCheck ?? false,
+    startPage: t.startPageDays ? String(t.startPageDays) : '',
     ...valuesOfEvent(t),
   };
 }

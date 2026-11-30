@@ -1,4 +1,16 @@
-<h1>{{ texts.start.greeting(auth.me()?.firstName ?? '') }}</h1>
+<div class="greeting">
+  <h1>{{ texts.start.greeting(auth.me()?.firstName ?? '') }}</h1>
+  <!-- On a phone the notifications are here, at the top right, and scroll away with the page (E-204); from 1024px
+       they are an entry of the navigation -->
+  <a class="bell" routerLink="/benachrichtigungen" data-testid="start-bell">
+    <app-icon name="bell" />
+    <span class="visually-hidden">{{ texts.navigation.notifications }}</span>
+    @if (unread() > 0) {
+      <span class="bell-counter" data-testid="start-notifications-counter">{{ unread() }}</span>
+      <span class="visually-hidden">{{ texts.navigation.unread }}</span>
+    }
+  </a>
+</div>
 
 <!-- swiss unihockey not reachable at the last sync: coaches and admins are told (SUH-13) -->
 @if (auth.canManage()) {
@@ -24,7 +36,8 @@
           [attr.data-event]="t.id"
           [attr.data-testid]="testId(t)"
           [attr.data-tag]="t.variant?.color ?? null"
-          [attr.data-filled]="filled().has(t.id) ? 'true' : null"
+          data-filled="true"
+          [attr.data-next]="next().has(t.id) ? 'true' : null"
           [attr.data-pinned]="t.pinned ? 'true' : null"
           [attr.data-over]="shown().overIds.includes(t.id) ? 'true' : null"
           [attr.data-folded]="closed ? 'true' : null"

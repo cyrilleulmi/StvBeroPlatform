@@ -75,6 +75,18 @@ describe('startEvents (TER-25, E-203)', () => {
     expect(ids(r.events)).toEqual(['tue', 'party', 'dinner']);
   });
 
+  it('shows an «Anlass» that says from when only from that day on (TER-38)', () => {
+    // The party of Sat 05.12. shows from 14 days before: from Sat 21.11.
+    const party = { ...PARTY, startPageDays: 14 } as EventSummary;
+    expect(ids(startEvents([TUE, party], NOW).events)).toEqual(['tue']);
+    expect(ids(startEvents([party], '2026-11-20T23:00:00+01:00').events)).toEqual([]);
+    expect(ids(startEvents([party], '2026-11-21T00:30:00+01:00').events)).toEqual(['party']);
+    // Within the seven days and pinned it shows whatever it says
+    const soon = event('soon', 'OTHER', '2026-11-20T19:00', { startPageDays: 1 });
+    const pinned = { ...party, id: 'pinned-party', pinned: true } as EventSummary;
+    expect(ids(startEvents([soon, pinned], NOW).events)).toEqual(['soon', 'pinned-party']);
+  });
+
   it('shows a pinned practice beyond the seven days (TER-26)', () => {
     const pinned = { ...NEXT_TUE, pinned: true };
     expect(ids(startEvents([TUE, pinned], NOW).events)).toEqual(['tue', 'next-tue']);

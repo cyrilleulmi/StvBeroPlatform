@@ -66,7 +66,8 @@ export function unansweredIds(shown: StartEvents): string[] {
  * 1. Every event of the next seven days, today included (on a Wednesday: until Tuesday): practices, match days and
  *    other events. Practices that are voluntary for the person stay out (E-196); they are on `/termine`.
  * 2. The next match day of each own team, whenever it is (AUF-35, E-182).
- * 3. Every other event («Anlass», type `OTHER`) that is not over, whenever it is.
+ * 3. Every other event («Anlass», type `OTHER`) that is not over, whenever it is; one that says from when it
+ *    shows (`startPageDays`, TER-38) only from then on.
  * 4. Pinned events (TER-26).
  * 5. Of today, also what is over: what stood here this morning stays until the end of the day (E-188).
  *
@@ -88,7 +89,10 @@ export function startEvents(events: EventSummary[], now: string): StartEvents {
   // What has begun earlier and is still on (a camp over the weekend) belongs to these days too
   const days = open.filter((e) => dayKey(e.start) <= last && !voluntaryPractice(e));
   const matchDays = nextMatchDays(open.filter((e) => e.type === 'MATCH_DAY').sort(byStart));
-  const others = open.filter((e) => e.type === 'OTHER');
+  // An «Anlass» shows always, or from so many days before its start as it says (TER-38)
+  const others = open.filter(
+    (e) => e.type === 'OTHER' && (e.startPageDays == null || dayKey(e.start) <= plusDays(today, e.startPageDays)),
+  );
   const pinned = open.filter((e) => e.pinned);
 
   const chosen = new Map<string, EventSummary>();

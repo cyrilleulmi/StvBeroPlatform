@@ -27,6 +27,18 @@ public final class EventRules {
 
     /** Longest response deadline: two weeks. */
     public static final int MAX_RESPONSE_DEADLINE = 336;
+
+    /** An event shows on the start page at most a year ahead of its start (TER-38). */
+    public static final int MAX_START_PAGE_DAYS = 365;
+    public static final String START_PAGE_DAYS_TEXT = "Zwischen 1 und 365 Tagen.";
+
+    /**
+     * From how many days before its start an event shows on the start page (TER-38): only an event of the type
+     * OTHER has a choice; {@code null} is «always».
+     */
+    public static Integer startPageDays(EventType type, Integer days) {
+        return type == EventType.OTHER ? days : null;
+    }
     public static final String MIN_RESPONSE_DEADLINE_TEXT = "Mindestens 0 Stunden.";
     public static final String MAX_RESPONSE_DEADLINE_TEXT = "Höchstens 336 Stunden (14 Tage).";
 

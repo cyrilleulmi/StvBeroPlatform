@@ -304,6 +304,7 @@ public class EventService {
         event.meetingPointTime = meetingTime;
         event.meetingPointLocation = input.meetingPoint() == null ? null : input.meetingPoint().location().strip();
         event.variantId = variant(input.variantId(), input.type(), teams);
+        event.startPageDays = EventRules.startPageDays(input.type(), input.startPageDays());
         if (input.attendanceCheck() != null) {
             event.attendanceCheck = input.attendanceCheck();
         }

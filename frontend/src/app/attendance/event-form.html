@@ -492,6 +492,28 @@
       }
     </div>
 
+    @if (values().type === 'OTHER' && !asSeries()) {
+      <!-- An event far ahead need not stand on everybody's start page for months (TER-38) -->
+      <div class="field">
+        <label for="event-startPage">{{ texts.eventForm.startPage }}</label>
+        <select
+          name="event-startPage"
+          id="event-startPage"
+          data-testid="event-start-page"
+          aria-describedby="event-startPage-hint"
+          (change)="set('startPage', $any($event.target).value)"
+        >
+          <option value="" [selected]="values().startPage === ''">{{ texts.eventForm.startPageAlways }}</option>
+          @for (days of startPageChoices(values().startPage); track days) {
+            <option [value]="days" [selected]="values().startPage === '' + days">
+              {{ texts.eventForm.startPageFrom(days) }}
+            </option>
+          }
+        </select>
+        <p class="secondary-text" id="event-startPage-hint">{{ texts.eventForm.startPageHint }}</p>
+      </div>
+    }
+
     <div class="field">
       <label class="checkbox">
         <input

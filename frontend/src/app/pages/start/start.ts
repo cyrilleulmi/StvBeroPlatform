@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
 import { Icon } from '../../core/icon';
 import { LoadError } from '../../core/load-error';
+import { NotificationsService } from '../../core/notifications.service';
 import { Scoreboard } from '../../core/scoreboard';
 import { SuStatusNotice } from '../../core/su-status-notice';
 import { TEXTS } from '../../core/texts';
@@ -34,6 +35,9 @@ export class Start implements OnInit {
   private readonly http = inject(HttpClient);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
+
+  /** Unread notifications for the bell next to the greeting (E-204); the shell keeps the number fresh. */
+  protected readonly unread = inject(NotificationsService).unread;
 
   protected readonly tiles = signal<Tile[]>([]);
   protected readonly loading = signal(true);
@@ -59,8 +63,11 @@ export class Start implements OnInit {
   private static readonly FOLD_AFTER = 280;
   private readonly folding = new Map<string, ReturnType<typeof setTimeout>>();
 
-  /** The next practice and the next match day: filled with the colour of their kind (E-105). */
-  protected readonly filled = computed(() => {
+  /**
+   * The next practice and the next match day: they keep the large title (E-105). Every card is filled with the colour
+   * of its kind since E-204.
+   */
+  protected readonly next = computed(() => {
     const s = this.shown();
     return new Set([s.firstPracticeId, ...s.matchDayIds].filter((id): id is string => !!id));
   });

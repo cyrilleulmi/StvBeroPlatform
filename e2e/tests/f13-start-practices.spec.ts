@@ -50,11 +50,13 @@ test('TER-25 AUF-35 TER-26: the events of the next seven days, the next match da
   await expect(page.getByTestId(`start-practice-${T01}`).getByRole('link')).toHaveAttribute('href', `/termine/${T01}`);
   await expect(page.getByTestId(`start-practice-${T02}`)).toContainText('19:00–20:30');
 
-  // The next practice and the next match day are filled (E-105)
-  await expect(page.getByTestId(`start-practice-${T01}`)).toHaveAttribute('data-filled', 'true');
-  await expect(page.getByTestId('next-match-day')).toHaveAttribute('data-filled', 'true');
+  // Every card is filled with the colour of its kind (E-204); the next practice and the next match day stand out
+  // with the large title (E-105)
+  for (let i = 0; i < 4; i++) await expect(cards(page).nth(i)).toHaveAttribute('data-filled', 'true');
+  await expect(page.getByTestId(`start-practice-${T01}`)).toHaveAttribute('data-next', 'true');
+  await expect(page.getByTestId('next-match-day')).toHaveAttribute('data-next', 'true');
   await expect(page.getByTestId('next-match-day')).toContainText('Nächster Spieltag');
-  await expect(page.getByTestId(`start-practice-${T02}`)).not.toHaveAttribute('data-filled', 'true');
+  await expect(page.getByTestId(`start-practice-${T02}`)).not.toHaveAttribute('data-next');
 
   // The pinned event carries its marker; the others do not
   const dinner = page.getByTestId(`start-pinned-${T06}`);
@@ -78,9 +80,9 @@ test('TER-25 E-188: a practice that is over stays until the end of its day, fold
   await expect(over).toHaveAttribute('data-folded', 'true');
   await expect(over.getByTestId('start-answer')).toHaveText('Deine Antwort: offen');
   await expect(page.getByTestId(`start-toggle-${T01}`)).toHaveCount(0);
-  // The next practice that is not over is the filled one
+  // The next practice that is not over is the one that stands out
   await expect(cards(page).nth(1)).toHaveAccessibleName('Training Do 19.11. 19:00');
-  await expect(cards(page).nth(1)).toHaveAttribute('data-filled', 'true');
+  await expect(cards(page).nth(1)).toHaveAttribute('data-next', 'true');
   await checkAccessibility(page);
 
   // The same in the event list: still among the upcoming events, not yet among the past ones

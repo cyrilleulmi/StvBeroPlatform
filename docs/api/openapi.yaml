@@ -4360,6 +4360,14 @@ components:
           description: >-
             Only for MATCH_DAY: the approximate return of the timeline (TML-06). Missing without a driving time
             (TER-34)
+        startPageDays:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 365
+          description: >-
+            Only for OTHER: from how many days before its start the event shows on the start page (TER-38). Missing:
+            always. The start page shows it within its seven days and while it is pinned in any case
     Event:
       allOf:
         - $ref: '#/components/schemas/EventSummary'
@@ -4472,6 +4480,14 @@ components:
           description: >-
             `version` of the event as it was loaded (TER-35). If the event changed since, the change is refused with
             409 (rule TER-35) instead of overwriting the other change. Missing: not checked
+        startPageDays:
+          type: [integer, 'null']
+          format: int32
+          minimum: 1
+          maximum: 365
+          description: >-
+            Only for OTHER: from how many days before its start the event shows on the start page (TER-38). Missing
+            or `null`: always. Ignored for other types
 
     Participation:
       type: string

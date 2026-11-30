@@ -3,6 +3,57 @@
   gap: var(--section-gap);
 }
 
+/* The greeting with the bell at its right: a round button of 48px with the number of unread notifications. It is
+   part of the page, so it scrolls away with it (E-204). */
+.greeting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.greeting h1 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1.5px solid var(--control-border);
+  color: var(--text);
+}
+
+.bell-counter {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--coral);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* From 1024px the navigation has the notifications */
+@media (min-width: 1024px) {
+  .bell {
+    display: none;
+  }
+}
+
 .tiles {
   display: grid;
   gap: 12px;
@@ -16,6 +67,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+/* The tiles of a row are equally high, also when the title of one runs over two lines (E-204) */
+.grid > li {
+  display: grid;
 }
 
 .tile {
@@ -110,10 +166,10 @@
 }
 
 /* E-203: an answered card folds to one line and opens again. The height of a block goes from its own to nothing
-   with the row of a grid (no fixed height to guess), smooth and rather quick: 260ms, ease-out. What is folded is
+   with the row of a grid (no fixed height to guess), smooth: 700ms, ease-out (chosen by Cyrille, E-204). What is folded is
    `inert`, so nothing in it is reached. Without motion the global rule switches the transitions off. */
 .cards {
-  --fold: 260ms;
+  --fold: 700ms;
 }
 
 .fold {
@@ -354,7 +410,7 @@
 }
 
 /* Only the next practice and the next match day get the big title; the others are a little smaller */
-.cards > li:not([data-filled]) .event-title {
+.cards > li:not([data-next]) .event-title {
   font-size: 24px;
 }
 
