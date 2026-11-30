@@ -479,6 +479,21 @@ class AnalysisRulesTest {
                 match(4, "2026-10-17", "Gelb", "Rot", "1:4"));
         assertEquals(List.of(new Period(1, 5, 1, 2), new Period(2, 5, 1, 2)),
                 ReportRules.periods(AnalysisRules.teamMatches(two, "Rot"), REPORTS));
+        // A goal of the stoppage time of a match of two periods («41.») is booked into the third field: it belongs
+        // to the second period (seen live: «4:6 (1:4, 3:1, 0:1)»)
+        List<SuMatch> late = List.of(match(10, "2026-11-22", "Blau", "Rot", "1:2"));
+        assertEquals(List.of(new Period(1, 1, 1, 1), new Period(2, 1, 0, 1)),
+                ReportRules.periods(AnalysisRules.teamMatches(late, "Rot"), Map.of(10,
+                        report(10, "1:2", List.of("1:1", "0:0", "0:1"), List.of(
+                                new Goal(4, "X. Blau", null, 1, 0, true),
+                                new Goal(12, "A. Eins", null, 1, 1, false),
+                                new Goal(41, "A. Eins", null, 1, 2, false))))));
+        // A goal well into a third period makes it one
+        assertEquals(3, ReportRules.periods(AnalysisRules.teamMatches(late, "Rot"), Map.of(10,
+                report(10, "1:2", List.of("1:1", "0:0", "0:1"), List.of(
+                        new Goal(4, "X. Blau", null, 1, 0, true),
+                        new Goal(12, "A. Eins", null, 1, 1, false),
+                        new Goal(52, "A. Eins", null, 1, 2, false))))).size());
         // A second period without a goal is still a period that was played
         List<SuMatch> one = List.of(match(9, "2026-11-21", "Rot", "Blau", "2:0"));
         assertEquals(List.of(new Period(1, 2, 0, 1), new Period(2, 0, 0, 1)),

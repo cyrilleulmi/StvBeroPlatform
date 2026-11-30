@@ -157,19 +157,33 @@ final class ReportRules {
     /** A match has at least two periods; what swiss unihockey adds after them without a goal is filling. */
     static final int LEAST_PERIODS = 2;
 
+    /** A period lasts twenty minutes. */
+    static final int PERIOD_MINUTES = 20;
+
+    /** Goals up to this many minutes after the end of a period are stoppage time of it, not a period of their own. */
+    static final int STOPPAGE_MINUTES = 5;
+
     /**
      * Goals scored and conceded per period, and how many matches had it (E-201). swiss unihockey fills a match of
      * two periods up to three with «0:0»: a period at the end of a match without a goal, after the second, is not
-     * counted as played. So a third period is one of the few matches that have it, mostly cup matches.
+     * counted as played. And it books a goal of the stoppage time of a match of two periods («41.») into the
+     * third field (seen live on 30.11.2026: «4:6 (1:4, 3:1, 0:1)» in a league of two periods): such a last period
+     * whose goals all fall right after the one before belongs to that one. So a third period is one of the few
+     * matches that have it, mostly cup matches.
      */
     static List<Period> periods(List<TeamMatch> withReport, Map<Integer, SuMatchReport> reports) {
         // goals for, goals against, matches
         List<int[]> totals = new ArrayList<>();
         for (TeamMatch match : withReport) {
             boolean home = match.home();
-            List<String> periods = new ArrayList<>(reports.get(match.match().suMatchId()).periods());
+            SuMatchReport report = reports.get(match.match().suMatchId());
+            List<String> periods = new ArrayList<>(report.periods());
             while (periods.size() > LEAST_PERIODS && periods.get(periods.size() - 1).equals("0:0")) {
                 periods.remove(periods.size() - 1);
+            }
+            if (periods.size() > LEAST_PERIODS && stoppageOnly(report, periods.size() - 1)) {
+                String last = periods.remove(periods.size() - 1);
+                periods.set(periods.size() - 1, sum(periods.get(periods.size() - 1), last));
             }
             for (int i = 0; i < periods.size(); i++) {
                 Matcher goals = RESULT.matcher(periods.get(i));
@@ -189,6 +203,27 @@ final class ReportRules {
             periods.add(new Period(i + 1, totals.get(i)[0], totals.get(i)[1], totals.get(i)[2]));
         }
         return periods;
+    }
+
+    /**
+     * Whether the goals after {@code before} periods all fall into the first minutes after them: stoppage time of the
+     * period before, not a period that was played.
+     */
+    private static boolean stoppageOnly(SuMatchReport report, int before) {
+        int end = before * PERIOD_MINUTES;
+        List<SuMatchReport.Goal> late = report.goals().stream().filter(g -> g.minute() > end).toList();
+        return !late.isEmpty() && late.stream().allMatch(g -> g.minute() <= end + STOPPAGE_MINUTES);
+    }
+
+    /** «3:1» and «0:1» are «3:2»; what is no score stays as it is. */
+    private static String sum(String score, String added) {
+        Matcher a = RESULT.matcher(score);
+        Matcher b = RESULT.matcher(added);
+        if (!a.matches() || !b.matches()) {
+            return score;
+        }
+        return (Integer.parseInt(a.group(1)) + Integer.parseInt(b.group(1))) + ":"
+                + (Integer.parseInt(a.group(2)) + Integer.parseInt(b.group(2)));
     }
 
     static FirstGoal firstGoal(List<TeamMatch> withReport, Map<Integer, SuMatchReport> reports) {
