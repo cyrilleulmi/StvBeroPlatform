@@ -209,7 +209,7 @@
 <!-- Player and coach in this practice: «dabei» as which (ANM-33, E-199). A choice saves and closes at once. -->
 <dialog
   #roleDialog
-  class="card dialog"
+  class="card dialog role-dialog"
   aria-modal="true"
   data-testid="role-dialog"
   [attr.aria-labelledby]="id('role-title')"
@@ -217,20 +217,31 @@
 >
   <h2 [id]="id('role-title')">{{ texts.roleTitle }}</h2>
   <p class="secondary-text" [id]="id('role-text')">{{ texts.roleText }}</p>
-  <div class="dialog-buttons">
+  <!-- Two large buttons, one under the other, so that no tap on a phone hits the wrong one -->
+  <div class="role-choices">
     @for (r of roles; track r) {
       <button
         type="button"
-        class="button button-small"
-        [class.button-primary]="current().role === r"
-        [class.button-secondary]="current().role !== r"
+        class="role-choice"
+        [attr.data-role]="r"
         [attr.data-testid]="'role-' + r"
         [attr.aria-pressed]="current().role === r ? 'true' : 'false'"
+        [attr.aria-describedby]="id('role-hint-' + r)"
         [disabled]="running() !== null"
         (click)="saveRole(r)"
       >
-        {{ texts.as[r] }}
+        <span class="role-icon" aria-hidden="true"><app-icon [name]="roleIcon[r]" [size]="26" /></span>
+        <span class="role-text">
+          <span class="role-name">{{ texts.as[r] }}</span>
+          <span class="secondary-text" [id]="id('role-hint-' + r)">{{ texts.asHint[r] }}</span>
+        </span>
+        @if (current().role === r) {
+          <app-icon class="role-check" name="check" [size]="22" />
+        }
       </button>
     }
   </div>
+  <button type="button" class="button button-secondary button-small role-cancel" (click)="close(roleDialog)">
+    {{ texts.cancel }}
+  </button>
 </dialog>

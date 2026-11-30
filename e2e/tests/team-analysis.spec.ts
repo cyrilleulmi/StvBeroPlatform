@@ -373,11 +373,11 @@ test(
     ).toHaveText(["3 von 6", "5 von 6"]);
     await expect(
       course.getByTestId("analysis-row-won-conceding-first").getByRole("cell"),
-    ).toHaveText(["2 von 6 Spielen · 2 von 3", "0 von 6 Spielen · 0 von 1"]);
+    ).toHaveText(["2 von 6 Spielen", "0 von 6 Spielen"]);
     // Behind at any time: the own team also after leading first
     await expect(
       course.getByTestId("analysis-row-won-trailing").getByRole("cell"),
-    ).toHaveText(["2 von 6 Spielen · 2 von 3", "1 von 6 Spielen · 1 von 3"]);
+    ).toHaveText(["2 von 6 Spielen", "1 von 6 Spielen"]);
     await expect(
       page.getByRole("list", { name: "Saisons von Team 1" }),
     ).toBeVisible();

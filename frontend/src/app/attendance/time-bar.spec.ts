@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { timeBar } from './time-bar';
+import { labelRoom, timeBar } from './time-bar';
 
 const day = (time: string) => `2026-11-22T${time}:00+01:00`;
 const slot = (start: string, end: string, opponent: string, home = false) => ({
@@ -123,5 +123,42 @@ describe('timeBar (E-124, E-125)', () => {
     expect(
       timeBar({ type: 'MATCH_DAY', start: day('09:00'), end: day('17:00'), matchSlots: [] })?.kind,
     ).toBe('plain');
+  });
+
+  it('stands the times upright by the width of the bar, not by a fixed guess (E-200)', () => {
+    const matchDay = {
+      type: 'MATCH_DAY' as const,
+      start: day('09:00'),
+      end: day('11:50'),
+      departure: day('08:30'),
+      approximateReturn: day('12:30'),
+      matchSlots: [
+        slot('09:00', '09:50', 'A'),
+        slot('10:00', '10:50', 'B'),
+        slot('11:00', '11:50', 'C'),
+      ],
+    };
+    // A wide card: «09:30» of 40px in 900px, five times fit side by side
+    const wide = timeBar(matchDay, labelRoom(40, 900));
+    expect(wide?.crowded).toBe(false);
+    expect(wide?.labels.at(-1)?.edge).toBe('end');
+    // A phone: the same times in 300px overlap
+    expect(timeBar(matchDay, labelRoom(40, 300))?.crowded).toBe(true);
+
+    // A pre-training of 20 minutes before 90: fine on a phone, upright in a very narrow bar
+    const practice = {
+      type: 'PRACTICE' as const,
+      start: day('20:20'),
+      end: day('21:50'),
+      preTraining: { title: 'Joggen', start: day('20:00') },
+    };
+    expect(timeBar(practice, labelRoom(40, 300))?.crowded).toBe(false);
+    expect(timeBar(practice, labelRoom(40, 120))?.crowded).toBe(true);
+  });
+
+  it('knows the room of a time in half percents, with a default while nothing is measured', () => {
+    expect(labelRoom(40, 300)).toEqual({ label: 13.5, gap: 2 });
+    expect(labelRoom(0, 300)).toEqual({ label: 14, gap: 2 });
+    expect(labelRoom(40, 0)).toEqual({ label: 14, gap: 2 });
   });
 });

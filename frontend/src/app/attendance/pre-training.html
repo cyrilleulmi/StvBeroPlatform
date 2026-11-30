@@ -10,7 +10,7 @@
 
 <!-- The times above the bar, each where its part begins; the parts to scale (E-124) -->
 <ng-template #drawing let-b>
-  <span class="tb" aria-hidden="true" [attr.data-crowded]="b.crowded ? 'true' : null">
+  <span class="tb" aria-hidden="true" data-testid="time-drawing" [attr.data-crowded]="b.crowded ? 'true' : null">
     <span class="tb-times">
       @for (l of b.labels; track l.at) {
         <span

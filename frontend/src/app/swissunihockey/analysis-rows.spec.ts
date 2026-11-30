@@ -156,11 +156,11 @@ describe('courseRows', () => {
   it('counts first goals and what became of them, and penalties per match', () => {
     const rows = courseRows(side(), side());
     expect(values(rows, 'scored-first')[0]).toBe('5 von 6');
-    // Over all matches with a report, and over the matches the figure is about
-    expect(values(rows, 'won-scoring-first')[0]).toBe('4 von 6 Spielen · 4 von 5');
-    expect(values(rows, 'won-conceding-first')[0]).toBe('0 von 6 Spielen · 0 von 1');
+    // Over all matches with a report, without a short form beside it (E-200)
+    expect(values(rows, 'won-scoring-first')[0]).toBe('4 von 6 Spielen');
+    expect(values(rows, 'won-conceding-first')[0]).toBe('0 von 6 Spielen');
     // Behind twice, once after leading first: more than the matches it conceded first
-    expect(values(rows, 'won-trailing')[0]).toBe('1 von 6 Spielen · 1 von 2');
+    expect(values(rows, 'won-trailing')[0]).toBe('1 von 6 Spielen');
     expect(values(rows, 'penalties')[0]).toBe('1.0');
     expect(values(rows, 'penalty-minutes')[0]).toBe('2.0');
     expect(values(rows, 'opponent-penalties')[0]).toBe('1.2');
@@ -175,11 +175,10 @@ describe('courseRows', () => {
     expect(courseRows(without, null).every((r) => r.own === null)).toBe(true);
   });
 
-  it('shows only the count over all matches where the team never conceded first or never was behind', () => {
+  it('counts over all matches also where the team never conceded first or never was behind', () => {
     const always = side({
       firstGoal: { matches: 4, scoredFirst: 4, wonScoringFirst: 3, concededFirst: 0, wonConcedingFirst: 0, trailed: 0, wonTrailing: 0 },
     });
-    // Only over all matches: there is nothing to count it against
     expect(values(courseRows(always, side()), 'won-conceding-first')[0]).toBe('0 von 4 Spielen');
     expect(values(courseRows(always, side()), 'won-trailing')[0]).toBe('0 von 4 Spielen');
   });

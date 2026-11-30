@@ -58,11 +58,27 @@ export interface TimeBar {
   approximateReturn: string | null;
 }
 
-/** About the width of «09:30» in percent of the bar on a phone; two times need this much room plus a little. */
-const LABEL = 14;
-const PADDING = 2;
+/**
+ * How much room a time needs, in percent of the width of the bar: the widest time and the gap between two. The
+ * component measures both (E-200), so the times stand upright exactly when they would overlap at this width.
+ */
+export interface LabelRoom {
+  label: number;
+  gap: number;
+}
 
-export function timeBar(event: WithTimes): TimeBar | null {
+/** Until the bar is measured: about the width of «09:30» in percent of the bar on a phone, and a little. */
+export const DEFAULT_ROOM: LabelRoom = { label: 14, gap: 2 };
+
+/** The room of a time of `labelPx` in a bar of `barPx`, with 6px between two times. */
+export function labelRoom(labelPx: number, barPx: number): LabelRoom {
+  if (!(labelPx > 0) || !(barPx > 0)) return DEFAULT_ROOM;
+  // Half percents: a bar that grows by a pixel does not place its times anew
+  const share = (px: number) => Math.round((px / barPx) * 200) / 2;
+  return { label: share(labelPx), gap: share(6) };
+}
+
+export function timeBar(event: WithTimes, room: LabelRoom = DEFAULT_ROOM): TimeBar | null {
   const start = Date.parse(event.start);
   const end = Date.parse(event.end);
   if (!(end > start)) return null;
@@ -77,25 +93,31 @@ export function timeBar(event: WithTimes): TimeBar | null {
         { kind: 'pre', from: 0, to: pre.share, gap: true },
         { kind: 'main', from: pre.share, to: 100, gap: false },
       ],
-      labels: [
-        { time: pre.start, at: 0, edge: 'start', kind: 'time' },
-        { time: pre.practiceStart, at: pre.share, edge: null, kind: 'time' },
-        { time: pre.end, at: 100, edge: 'end', kind: 'time' },
-      ],
+      ...place(
+        [
+          { time: pre.start, at: 0, edge: 'start', kind: 'time' },
+          { time: pre.practiceStart, at: pre.share, edge: null, kind: 'time' },
+          { time: pre.end, at: 100, edge: 'end', kind: 'time' },
+        ],
+        room,
+      ),
     };
   }
 
   const slots = event.type === 'MATCH_DAY' ? (event.matchSlots ?? []) : [];
-  if (slots.length > 0) return matchDay(event, slots, start, end);
+  if (slots.length > 0) return matchDay(event, slots, start, end, room);
 
   return {
     ...empty,
     kind: 'plain',
     segments: [{ kind: 'main', from: 0, to: 100, gap: false }],
-    labels: [
-      { time: clockTime(event.start), at: 0, edge: 'start', kind: 'time' },
-      { time: endLabel(event.start, event.end), at: 100, edge: 'end', kind: 'time' },
-    ],
+    ...place(
+      [
+        { time: clockTime(event.start), at: 0, edge: 'start', kind: 'time' },
+        { time: endLabel(event.start, event.end), at: 100, edge: 'end', kind: 'time' },
+      ],
+      room,
+    ),
   };
 }
 
@@ -111,6 +133,7 @@ function matchDay(
   slots: NonNullable<WithTimes['matchSlots']>,
   start: number,
   end: number,
+  room: LabelRoom,
 ): TimeBar {
   const departure = event.departure ? Date.parse(event.departure) : null;
   const back = event.approximateReturn ? Date.parse(event.approximateReturn) : null;
@@ -148,7 +171,7 @@ function matchDay(
       { kind: 'rest', from: 0, to: 100, gap: false },
       ...matches.map((m) => ({ kind: 'match' as const, ...m, gap: false })),
     ],
-    ...place(labels),
+    ...place(labels, room),
     opponents: slots.map((s, i) => ({
       name: s.opponent,
       time: clockTime(s.start),
@@ -162,18 +185,19 @@ function matchDay(
 }
 
 /**
- * Side by side, a time stands to the right of its place, at the end of the bar to its left. If two would overlap,
- * all of them stand almost upright instead, so that none has to be left out (E-125).
+ * Side by side, a time stands to the right of its place, at the end of the bar to its left. If two would overlap at
+ * the width of the bar (`room`), all of them stand almost upright instead, so that none has to be left out (E-125,
+ * E-200).
  */
-function place(labels: BarLabel[]): { labels: BarLabel[]; crowded: boolean } {
+function place(labels: BarLabel[], room: LabelRoom): { labels: BarLabel[]; crowded: boolean } {
   const sorted = [...labels].sort((a, b) => a.at - b.at);
   const flat = sorted.map((l) => ({
     ...l,
-    edge: l.at === 0 ? ('start' as const) : l.at + LABEL > 100 ? ('end' as const) : null,
+    edge: l.at === 0 ? ('start' as const) : l.at + room.label > 100 ? ('end' as const) : null,
   }));
   const span = (l: BarLabel): [number, number] =>
-    l.edge === 'end' ? [l.at - LABEL, l.at] : [l.at, l.at + LABEL];
-  const crowded = flat.some((l, i) => i > 0 && span(flat[i - 1])[1] + PADDING > span(l)[0]);
+    l.edge === 'end' ? [l.at - room.label, l.at] : [l.at, l.at + room.label];
+  const crowded = flat.some((l, i) => i > 0 && span(flat[i - 1])[1] + room.gap > span(l)[0]);
   // Upright, every time stands at its own place
   return crowded
     ? { labels: sorted.map((l) => ({ ...l, edge: null })), crowded }

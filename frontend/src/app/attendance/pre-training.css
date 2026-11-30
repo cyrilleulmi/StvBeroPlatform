@@ -74,7 +74,12 @@
   color: var(--muted);
 }
 
-/* Too many times side by side: they stand almost upright, each at its place (E-125) */
+/* Too many times side by side for the width of the bar: they stand almost upright, each at its place (E-125,
+   E-200). The room at the right for the last one is inside the block, so the block is as wide as before. */
+.tb {
+  box-sizing: border-box;
+}
+
 .tb[data-crowded] {
   padding-right: 18px;
 }

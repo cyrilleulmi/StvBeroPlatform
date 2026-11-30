@@ -92,6 +92,7 @@ export class MyResponse {
   });
   protected readonly undecided = computed(() => preTrainingOpen(this.current()));
   protected readonly roles: TeamRole[] = ['PLAYER', 'COACH'];
+  protected readonly roleIcon: Record<string, string> = { PLAYER: 'user', COACH: 'clipboard-list' };
   /** «Du bist als Coach dabei.» under the buttons (ANM-33). */
   protected readonly roleNote = computed(() => {
     const role = this.current().role;

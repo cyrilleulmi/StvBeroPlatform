@@ -101,15 +101,15 @@ export function courseRows(team: AnalysisSide, own: AnalysisSide | null): Analys
     side.firstGoal.matches > 0 ? value(side.firstGoal) : t.none;
   return [
     row('scored-first', r.scoredFirst, team, own, first((f) => t.of(f.scoredFirst, f.matches))),
-    // Each over all matches with a report, and beside it over the matches it is about
+    // Each over all matches with a report; the count over the matches it is about confused (E-200)
     row('won-scoring-first', r.wonScoringFirst, team, own, first((f) =>
-      t.ofAll(f.wonScoringFirst, f.matches, f.scoredFirst),
+      t.ofMatches(f.wonScoringFirst, f.matches),
     )),
     row('won-conceding-first', r.wonConcedingFirst, team, own, first((f) =>
-      t.ofAll(f.wonConcedingFirst, f.matches, f.concededFirst),
+      t.ofMatches(f.wonConcedingFirst, f.matches),
     )),
     // Behind at any time, not only after the first goal: a lead that turned and turned again counts too
-    row('won-trailing', r.wonTrailing, team, own, first((f) => t.ofAll(f.wonTrailing, f.matches, f.trailed))),
+    row('won-trailing', r.wonTrailing, team, own, first((f) => t.ofMatches(f.wonTrailing, f.matches))),
     row('penalties', r.penalties, team, own, (s) => perMatch(s.penalties.count, s.penalties.matches)),
     row('penalty-minutes', r.penaltyMinutes, team, own, (s) =>
       perMatch(s.penalties.minutes, s.penalties.matches),

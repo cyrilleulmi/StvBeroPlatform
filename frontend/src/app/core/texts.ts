@@ -115,6 +115,10 @@ export const TEXTS = {
     roleText: 'Du bist in diesem Training Spielerin und Coach.',
     as: { PLAYER: 'Als Spielerin', COACH: 'Als Coach' } as Record<string, string>,
     asShort: { PLAYER: 'als Spielerin', COACH: 'als Coach' } as Record<string, string>,
+    asHint: {
+      PLAYER: 'Du zählst bei den Spielerinnen mit.',
+      COACH: 'Du zählst nicht bei den Spielerinnen.',
+    } as Record<string, string>,
     roleNote: { PLAYER: 'Du bist als Spielerin dabei.', COACH: 'Du bist als Coach dabei.' } as Record<
       string,
       string
@@ -1406,9 +1410,8 @@ export const TEXTS = {
     resultAgainst: (goalsFor: number, goalsAgainst: number, opponent: string) =>
       `${goalsFor}:${goalsAgainst} gegen ${opponent}`,
     of: (count: number, total: number) => `${count} von ${total}`,
-    /** Over all matches, then over the matches the figure is about («2 von 6 Spielen · 2 von 3»). */
-    ofAll: (count: number, matches: number, total: number) =>
-      total > 0 ? `${count} von ${matches} Spielen · ${count} von ${total}` : `${count} von ${matches} Spielen`,
+    /** Over all matches with a report («2 von 6 Spielen»); the short form beside it is gone (E-200). */
+    ofMatches: (count: number, matches: number) => `${count} von ${matches} Spielen`,
     form: 'Form',
     formHint: 'Die letzten fünf Spiele, das neuste zuerst.',
     formOf: (team: string) => `Form von ${team}`,
