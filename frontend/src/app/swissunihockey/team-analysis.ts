@@ -30,6 +30,7 @@ import {
   courseRows,
   goalRows,
   pairing,
+  perMatch,
   playedText,
   standingRows,
 } from './analysis-rows';
@@ -72,6 +73,7 @@ export class TeamAnalysisPage {
   protected readonly goalRows = goalRows;
   protected readonly courseRows = courseRows;
   protected readonly commonRows = commonRows;
+  protected readonly perMatch = perMatch;
   protected readonly suTeamUrl = suTeamUrl;
 
   /** Route `/teams/:teamId/analyse/:suTeamId` */
@@ -84,10 +86,13 @@ export class TeamAnalysisPage {
   readonly anzahl = input<string | undefined>();
   /** Query `?vergleich=an`: the own team next to the analysed one */
   readonly vergleich = input<string | undefined>();
+  /** Query `?cup=aus`: without the cup matches (E-201) */
+  readonly cup = input<string | undefined>();
 
   protected readonly analysedId = computed(() => suTeamIdFrom(this.suTeamId() ?? ''));
   protected readonly range = computed(() => rangeFromQuery(this.zeitraum(), this.anzahl()));
   protected readonly comparing = computed(() => this.vergleich() === 'an');
+  protected readonly withoutCup = computed(() => this.cup() === 'aus');
 
   protected readonly data = signal<TeamAnalysis | null>(null);
   protected readonly league = signal<League | null>(null);
@@ -132,7 +137,8 @@ export class TeamAnalysisPage {
       const analysed = this.analysedId();
       const range = this.range();
       const compare = this.comparing();
-      untracked(() => void this.load(teamId, analysed, range, compare));
+      const cup = !this.withoutCup();
+      untracked(() => void this.load(teamId, analysed, range, compare, cup));
     });
   }
 
@@ -174,6 +180,10 @@ export class TeamAnalysisPage {
     this.navigate({ vergleich: this.comparing() ? null : 'an' });
   }
 
+  protected toggleCup(): void {
+    this.navigate({ cup: this.withoutCup() ? null : 'aus' });
+  }
+
   private navigate(queryParams: Record<string, string | number | null>): void {
     const id = this.analysedId();
     void this.router.navigate(['/teams', this.teamId(), 'analyse', ...(id === null ? [] : [id])], {
@@ -197,7 +207,13 @@ export class TeamAnalysisPage {
   /** The team of the last load: «Mit <Team> vergleichen» only stays while the same team is analysed. */
   private loadedFor: string | null = null;
 
-  private async load(teamId: string, analysed: number | null, range: RangeChoice, compare: boolean): Promise<void> {
+  private async load(
+    teamId: string,
+    analysed: number | null,
+    range: RangeChoice,
+    compare: boolean,
+    cup: boolean,
+  ): Promise<void> {
     const nr = ++this.request;
     this.error.set(null);
     this.data.set(null);
@@ -213,6 +229,7 @@ export class TeamAnalysisPage {
       let params = new HttpParams().set('range', range.kind);
       if (range.kind !== 'SEASON') params = params.set('count', range.count);
       if (compare) params = params.set('compare', true);
+      if (!cup) params = params.set('cup', false);
       const analysis = await firstValueFrom(
         this.http.get<TeamAnalysis>(`/api/teams/${teamId}/analysis/${analysed}`, { params }),
       );

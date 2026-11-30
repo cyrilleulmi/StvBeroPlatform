@@ -23,8 +23,10 @@ import ch.stvbero.platform.swissunihockey.league.LeagueRules;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -56,7 +58,17 @@ public final class AnalysisRules {
 
     private static final Pattern RESULT = Pattern.compile("^(\\d+):(\\d+)$");
 
+    private static final Pattern CUP = Pattern.compile("cup", Pattern.CASE_INSENSITIVE);
+
     private AnalysisRules() {
+    }
+
+    /**
+     * Whether the competition of a match is a cup (E-201): «Mobiliar Ligacup Männer 1/64-Final 2026/27», «Mobiliar
+     * Unihockey Cup …»; not «Herren KF 3. Liga Gruppe 6 Runde 1 2026/27». Unknown is no cup.
+     */
+    static boolean cup(String competition) {
+        return competition != null && CUP.matcher(competition).find();
     }
 
     // ------------------------------------------------------------------ One team
@@ -135,8 +147,8 @@ public final class AnalysisRules {
                         standing.draws(), standing.losses(), standing.goalsFor(), standing.goalsAgainst(),
                         standing.points()),
                 balance(results),
-                balance(results.stream().filter(PlayedMatch::home).toList()),
-                balance(results.stream().filter(m -> !m.home()).toList()),
+                ofDay(played, all, 0),
+                ofDay(played, all, 1),
                 results.stream().limit(FORM).toList(),
                 streak(results),
                 wins.stream().max(margin).orElse(null),
@@ -170,6 +182,32 @@ public final class AnalysisRules {
         int goalsAgainst = Integer.parseInt(goals.group(home ? 2 : 1));
         return new PlayedMatch(suMatchId, time(startTime), home ? awayTeam : homeTeam, home, goalsFor, goalsAgainst,
                 goalsFor > goalsAgainst ? Outcome.WIN : goalsFor < goalsAgainst ? Outcome.LOSS : Outcome.DRAW);
+    }
+
+    /**
+     * The played matches that were the first ({@code index} 0) or the second (1) match of their team on a day with
+     * more than one (E-201): the lower leagues play two matches on a match day. The order of a day comes from every
+     * loaded match, so a time span that ends in the middle of a day still knows which one it has.
+     */
+    static Balance ofDay(List<TeamMatch> played, List<TeamMatch> all, int index) {
+        Map<LocalDate, List<TeamMatch>> days = new HashMap<>();
+        for (TeamMatch m : all) {
+            days.computeIfAbsent(day(m), d -> new ArrayList<>()).add(m);
+        }
+        days.values().forEach(day -> day.sort(Comparator.comparing((TeamMatch m) -> m.match().startTime())
+                .thenComparing(m -> m.match().suMatchId())));
+        List<PlayedMatch> matches = new ArrayList<>();
+        for (TeamMatch m : played) {
+            List<TeamMatch> day = days.getOrDefault(day(m), List.of());
+            if (day.size() > 1 && day.indexOf(m) == index) {
+                matches.add(played(m));
+            }
+        }
+        return balance(matches);
+    }
+
+    private static LocalDate day(TeamMatch m) {
+        return LocalDate.ofInstant(m.match().startTime(), BackendClock.ZONE);
     }
 
     static Balance balance(List<PlayedMatch> matches) {

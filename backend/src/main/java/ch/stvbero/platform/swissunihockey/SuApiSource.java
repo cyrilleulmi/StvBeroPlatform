@@ -76,6 +76,11 @@ public class SuApiSource implements SwissUnihockeySource {
     }
 
     @Override
+    public String competition(int suMatchId) {
+        return api.competition(suMatchId);
+    }
+
+    @Override
     public List<SuEncounter> encounters(int suMatchId) {
         return api.encounters(suMatchId, EventRules.date(clock.now()));
     }

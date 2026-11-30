@@ -48,9 +48,10 @@ public record TeamAnalysisDto(UUID teamId, String teamName, Range range,
      *
      * @param count  how many matches or seasons; {@code null} for {@link RangeKind#SEASON}
      * @param season the current season, e.g. «2026/27»
+     * @param cup    whether the cup matches count; {@code false}: only the matches of the championship (E-201)
      */
     @Schema(name = "AnalysisRange")
-    public record Range(RangeKind kind, @Schema(nullable = true) Integer count, String season) {
+    public record Range(RangeKind kind, @Schema(nullable = true) Integer count, String season, boolean cup) {
     }
 
     /** Win, draw or loss from the view of the team the entry belongs to. */
@@ -65,7 +66,10 @@ public record TeamAnalysisDto(UUID teamId, String teamName, Range range,
      * @param league      its league in the current season, e.g. «Herren Kleinfeld 3. Liga», or {@code null}
      * @param group       its group, e.g. «Gruppe 12», or {@code null}
      * @param standing    its row of its league table, or {@code null}
-     * @param total       all played matches of the time span at swiss unihockey, cup included
+     * @param total       all played matches of the time span at swiss unihockey, with or without the cup
+     *                    ({@link Range#cup})
+     * @param firstOfDay  the first matches of the days on which the team played more than one match (E-201)
+     * @param secondOfDay the second matches of those days
      * @param form        the last five played matches of the time span, the latest first
      * @param streak      how many of the latest matches in a row ended the same way, or {@code null}
      * @param highestWin  the win with the largest margin, or {@code null}
@@ -81,8 +85,8 @@ public record TeamAnalysisDto(UUID teamId, String teamName, Range range,
     @Schema(name = "AnalysisSide")
     public record Side(int suTeamId, String name, @Schema(nullable = true) String league,
                        @Schema(nullable = true) String group, @Schema(nullable = true) Standing standing,
-                       Balance total,
-                       Balance home, Balance away, List<PlayedMatch> form, @Schema(nullable = true) Streak streak,
+                       Balance total, Balance firstOfDay, Balance secondOfDay,
+                       List<PlayedMatch> form, @Schema(nullable = true) Streak streak,
                        @Schema(nullable = true) PlayedMatch highestWin,
                        @Schema(nullable = true) PlayedMatch highestLoss, List<PlayedMatch> results,
                        List<Fixture> upcoming, Reports reports, List<Scorer> scorers, List<Period> periods,
@@ -140,17 +144,22 @@ public record TeamAnalysisDto(UUID teamId, String teamName, Range range,
      * @param earlierNumbers other numbers she wore in the time span, the latest first; not empty means she changed
      * @param points         goals and assists
      * @param matches        matches with at least one point
-     * @param recentGoals    goals in the last three matches with a report
+     * @param played         in how many of the matches with a report she played: she was in the line-up or has a
+     *                       point; {@code null} if the line-ups do not name her (E-201)
      */
     @Schema(name = "AnalysisScorer")
     public record Scorer(String name, @Schema(nullable = true) String fullName,
                          @Schema(nullable = true) Integer number, List<Integer> earlierNumbers, int goals,
-                         int assists, int points, int matches, int recentGoals) {
+                         int assists, int points, int matches, @Schema(nullable = true) Integer played) {
     }
 
-    /** Goals scored and conceded in a period (1 = the first). */
+    /**
+     * Goals scored and conceded in a period (1 = the first).
+     *
+     * @param matches how many matches with a report had this period: a third one mostly only the cup matches (E-201)
+     */
     @Schema(name = "AnalysisPeriod")
-    public record Period(int period, int goalsFor, int goalsAgainst) {
+    public record Period(int period, int goalsFor, int goalsAgainst, int matches) {
     }
 
     /**

@@ -156,6 +156,13 @@ public class SuSimulator implements SwissUnihockeySource {
         return SuSimulatedLeague.lineup(suMatchId, home);
     }
 
+    /** The competition of a match of the simulated league (E-201); an outage if one of its teams has one. */
+    @Override
+    public String competition(int suMatchId) {
+        SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);
+        return SuSimulatedLeague.competition(suMatchId);
+    }
+
     @Override
     public List<SuEncounter> encounters(int suMatchId) {
         SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);

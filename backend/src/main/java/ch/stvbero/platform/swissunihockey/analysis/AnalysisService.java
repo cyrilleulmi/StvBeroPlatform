@@ -15,6 +15,7 @@ import ch.stvbero.platform.swissunihockey.SuSeasonRecord;
 import ch.stvbero.platform.swissunihockey.SuStanding;
 import ch.stvbero.platform.swissunihockey.SwissUnihockeySource;
 import ch.stvbero.platform.swissunihockey.SyncRules;
+import ch.stvbero.platform.swissunihockey.analysis.AnalysisMatches.Matches;
 import ch.stvbero.platform.swissunihockey.analysis.TimeSpan.Span;
 import ch.stvbero.platform.swissunihockey.analysis.AnalysisRules.TeamMatch;
 import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.CommonOpponent;
@@ -35,7 +36,6 @@ import jakarta.inject.Inject;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -62,9 +62,6 @@ public class AnalysisService {
 
     /** Table and results arrive during a match day: asked again after three hours. */
     static final Duration MATCHES_FRESH = Duration.ofHours(3);
-
-    /** The match list of a season that is over does not change any more. */
-    static final Duration EARLIER_SEASON_FRESH = Duration.ofDays(30);
 
     /** A report with its goals does not change any more: kept for the season. */
     static final Duration REPORT_FRESH = Duration.ofDays(400);
@@ -103,6 +100,9 @@ public class AnalysisService {
     LeagueService league;
 
     @Inject
+    AnalysisMatches matchLists;
+
+    @Inject
     BackendClock clock;
 
     @Inject
@@ -122,10 +122,6 @@ public class AnalysisService {
     private record Context(UUID teamId, String teamName, int season, Own own) {
     }
 
-    /** The matches of a team over the loaded seasons. */
-    private record Matches(List<TeamMatch> all, boolean complete) {
-    }
-
     /**
      * Everyone who may see the team (its members, coaches and admins), otherwise 403. 404 if the team does not
      * exist or swiss unihockey knows no team with this ID (it says so for table and matches, or has nothing at
@@ -134,9 +130,10 @@ public class AnalysisService {
      * @param kind    how the time span is given, or {@code null} for the last matches
      * @param count   how many matches or seasons, or {@code null} for the default
      * @param compare whether the own team is put next to the analysed one
+     * @param cup     whether the cup matches count (E-201)
      */
     public TeamAnalysisDto get(CurrentUser user, UUID teamId, int suTeamId, RangeKind kind, Integer count,
-                               boolean compare) {
+                               boolean compare, boolean cup) {
         Span span = TimeSpan.span(kind, count);
         Context c = QuarkusTransaction.requiringNew().call(() -> context(user, teamId));
         Instant now = clock.now();
@@ -175,7 +172,7 @@ public class AnalysisService {
         if (unknown && row == null) {
             throw DomainError.notFound(UNKNOWN_TEAM.formatted(suTeamId));
         }
-        Matches matches = matches(suTeamId, knownName, currentMatches, span, c.season());
+        Matches matches = matchLists.load(suTeamId, knownName, currentMatches, span, c.season(), cup);
         complete &= matches.complete();
         List<TeamMatch> played = TimeSpan.inSpan(matches.all(), span, c.season());
 
@@ -183,7 +180,7 @@ public class AnalysisService {
         Matches ownMatches = null;
         List<TeamMatch> ownPlayed = List.of();
         if (compare && comparable) {
-            ownMatches = matches(own.suTeamId(), own.name(), own.matches(), span, c.season());
+            ownMatches = matchLists.load(own.suTeamId(), own.name(), own.matches(), span, c.season(), cup);
             complete &= ownMatches.complete();
             ownPlayed = TimeSpan.inSpan(ownMatches.all(), span, c.season());
         }
@@ -255,7 +252,7 @@ public class AnalysisService {
         }
         return new TeamAnalysisDto(c.teamId(), c.teamName(),
                 new Range(span.kind(), span.kind() == RangeKind.SEASON ? null : span.count(),
-                        TimeSpan.seasonName(c.season())),
+                        TimeSpan.seasonName(c.season()), cup),
                 loadedAt == null ? null : AnalysisRules.time(loadedAt), complete, comparable, team, ownSide,
                 nextMeeting, headToHead, commonOpponents);
     }
@@ -288,31 +285,6 @@ public class AnalysisService {
 
     private static SuStanding row(List<SuStanding> table, int suTeamId) {
         return table.stream().filter(r -> Integer.valueOf(suTeamId).equals(r.suTeamId())).findFirst().orElse(null);
-    }
-
-    /**
-     * The matches of a team: the ones of the current season and, as far as the time span needs them, the match
-     * lists of the seasons before, the latest first. A season without matches ends the search.
-     *
-     * @param current the matches of the current season
-     */
-    private Matches matches(int suTeamId, String knownName, List<SuMatch> current, Span span, int season) {
-        List<TeamMatch> all = new ArrayList<>(AnalysisRules.teamMatches(current, knownName));
-        boolean complete = true;
-        int loaded = 1;
-        while (TimeSpan.earlierNeeded(span, TimeSpan.playedCount(all), loaded)) {
-            int earlier = season - loaded;
-            SuStore.Loaded<List<SuMatch>> list = store.load(
-                    Map.of("matches:" + suTeamId + ":" + earlier, () -> source.matches(suTeamId, earlier)), MATCHES,
-                    value -> EARLIER_SEASON_FRESH);
-            complete &= list.complete();
-            if (list.value() == null || list.value().isEmpty()) {
-                break;
-            }
-            all.addAll(AnalysisRules.teamMatches(list.value(), knownName));
-            loaded++;
-        }
-        return new Matches(all, complete);
     }
 
     /**

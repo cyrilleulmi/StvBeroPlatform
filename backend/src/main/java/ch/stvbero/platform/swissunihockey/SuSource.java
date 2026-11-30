@@ -54,6 +54,11 @@ public class SuSource implements SwissUnihockeySource {
     }
 
     @Override
+    public String competition(int suMatchId) {
+        return current().competition(suMatchId);
+    }
+
+    @Override
     public List<SuEncounter> encounters(int suMatchId) {
         return current().encounters(suMatchId);
     }

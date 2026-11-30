@@ -48,6 +48,9 @@ export const TEXTS = {
     noTiles: 'Für dich gibt es noch keine Kacheln.',
     nextMatchDay: 'Nächster Spieltag',
     noEvent: 'Keine kommenden Termine',
+    /** Everything answered: the start page only shows what still needs an answer (E-202) */
+    done: 'Alle Termine beantwortet',
+    doneText: 'Sobald eine Antwort von dir fehlt, steht der Termin hier.',
     eventsTitle: 'Deine Termine',
     /** Which week the practices are from (TER-25): «Diese Woche», «Nächste Woche», «Woche vom 30.11.» */
     week: {
@@ -1367,6 +1370,9 @@ export const TEXTS = {
     rangeHint:
       'Eine Saison beginnt am 1. September. Spiele davor, etwa Cupspiele im Sommer, zählen zur Saison davor.',
     compare: (team: string) => `Mit ${team} vergleichen`,
+    /** The switch that leaves the cup matches out, and what the head says while it is on (E-201) */
+    withoutCup: 'Ohne Cupspiele',
+    withoutCupText: (range: string) => `${range}, ohne Cupspiele`,
     loading: 'Lädt … Beim ersten Mal dauert es einen Moment.',
     incomplete:
       'swiss unihockey war nicht erreichbar. Ein Teil der Angaben fehlt oder ist nicht aktuell.',
@@ -1388,12 +1394,12 @@ export const TEXTS = {
       pointsPerMatch: 'Punkte pro Spiel',
       goalsPerMatch: 'Tore pro Spiel',
       concededPerMatch: 'Gegentore pro Spiel',
-      homeBalance: 'Heimspiele',
-      awayBalance: 'Auswärtsspiele',
       allBalance: 'Alle Spiele',
+      firstOfDay: '1. Spiel des Tages',
+      secondOfDay: '2. Spiel des Tages',
       highestWin: 'Höchster Sieg',
       highestLoss: 'Höchste Niederlage',
-      period: (period: number) => `${period}. Abschnitt`,
+      period: (period: number) => `${period}. Drittel`,
       scoredFirst: 'Erstes Tor erzielt',
       wonScoringFirst: 'Sieg nach dem ersten Tor',
       wonConcedingFirst: 'Sieg nach erstem Gegentor',
@@ -1426,7 +1432,10 @@ export const TEXTS = {
       LOSS: (length: number) => (length === 1 ? 'Zuletzt eine Niederlage' : `${length} Niederlagen in Folge`),
     },
     balances: 'Bilanz',
-    balancesHint: (range: string) => `${range}: alle Spiele bei swiss unihockey, auch Cupspiele.`,
+    balancesHint: (range: string, cup: boolean) =>
+      cup
+        ? `${range}: alle Spiele bei swiss unihockey, auch Cupspiele.`
+        : `${range}, nur Meisterschaft: Cupspiele zählen nicht.`,
     goalsSection: 'Tore',
     scorers: 'Tore und Assists',
     scorersOf: (team: string) => `Wer bei ${team} trifft`,
@@ -1439,9 +1448,16 @@ export const TEXTS = {
       goals: 'Tore',
       assists: 'Assists',
       points: 'Punkte',
-      recent: 'Zuletzt',
-      recentHint: '«Zuletzt»: Tore in den letzten drei Spielen mit Spielbericht.',
+      played: 'Spiele',
+      goalsPerMatch: 'Tore/Spiel',
+      assistsPerMatch: 'Assists/Spiel',
+      playedHint:
+        '«Spiele»: in so vielen der ausgewerteten Spiele stand sie in der Aufstellung oder hat gepunktet; «–», wenn die Aufstellungen sie nicht nennen.',
     },
+    /** Goals of a period with the matches that had it: «14:10 (9 Spiele)» (E-201) */
+    periodGoals: (goalsFor: number, goalsAgainst: number, matches: number) =>
+      `${goalsFor}:${goalsAgainst} (${matches} ${matches === 1 ? 'Spiel' : 'Spiele'})`,
+    dayHint: '«1. Spiel des Tages» und «2. Spiel des Tages»: nur Tage mit mehr als einem Spiel.',
     reports: (withReport: number, matches: number) =>
       `Aus den Spielberichten von ${withReport} von ${matches} Spielen.`,
     noReports: 'swiss unihockey hat für diese Spiele keine Tore mit Namen erfasst.',

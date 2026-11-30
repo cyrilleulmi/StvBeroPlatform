@@ -88,7 +88,8 @@ final class SuSimulatedLeague {
             match(5000104, at(2026, 10, 3, 14, 0), BERGDORF, HUEGELWIL, "3:1"),
             match(5000105, at(2026, 10, 3, 17, 0), MUSTERDORF, WALDBERG, "7:3"),
             match(5000106, at(2026, 10, 4, 13, 0), SEETAL, BEISPIELSTADT, "3:8"),
-            match(5000107, at(2026, 10, 17, 11, 0), BERGDORF, MUSTERDORF, "3:9"),
+            // The same day as 5000110 and 5000111: a day with two matches for both of its teams (E-201)
+            match(5000107, at(2026, 10, 24, 11, 0), BERGDORF, MUSTERDORF, "3:9"),
             match(5000108, at(2026, 10, 18, 10, 0), BEISPIELSTADT, WALDBERG, "5:3"),
             match(5000109, at(2026, 10, 18, 14, 0), HUEGELWIL, TALMATT, "3:3"),
             match(5000110, at(2026, 10, 24, 14, 0), BERGDORF, BEISPIELSTADT, "7:5"),
@@ -197,9 +198,24 @@ final class SuSimulatedLeague {
     }
 
     /**
-     * The report of a played match of the group: two periods of twenty minutes, goals in an order and with scorers
-     * drawn from the match ID, so the same every time. A match without a result has no report
-     * ({@link SuUnavailable}, like «Only for finished games» of the real interface).
+     * The competition of a match as swiss unihockey names it (E-201): the cup match in summer is one of the
+     * «Ligacup», every other match one of the group. Empty for a match the simulator does not know.
+     */
+    static String competition(int suMatchId) {
+        SuMatch match = match(suMatchId);
+        if (match == null) {
+            return "";
+        }
+        if (CUP.contains(match)) {
+            return "Mobiliar Ligacup Männer 1/64-Final 2026/27";
+        }
+        return "Herren KF 3. Liga Gruppe 1 " + (PREVIOUS.contains(match) ? "2025/26" : "2026/27");
+    }
+
+    /**
+     * The report of a played match of the group: two periods of twenty minutes (three in the cup), goals in an
+     * order and with scorers drawn from the match ID, so the same every time. A match without a result has no
+     * report ({@link SuUnavailable}, like «Only for finished games» of the real interface).
      */
     static SuMatchReport report(int suMatchId) {
         SuMatch match = match(suMatchId);
@@ -228,7 +244,12 @@ final class SuSimulatedLeague {
         List<SuMatchReport.Goal> list = new ArrayList<>();
         int h = 0;
         int a = 0;
-        int[][] periods = new int[2][2];
+        // A cup match has three periods: the same goals, stretched over sixty minutes
+        boolean cup = CUP.contains(match);
+        if (cup) {
+            minutes.replaceAll(minute -> Math.min(60, minute * 3 / 2 + 1));
+        }
+        int[][] periods = new int[cup ? 3 : 2][2];
         for (int i = 0; i < order.size(); i++) {
             boolean homeScored = order.get(i);
             List<String> players = (homeScored ? homeClub : awayClub).players();
@@ -243,7 +264,7 @@ final class SuSimulatedLeague {
             } else {
                 a++;
             }
-            periods[minutes.get(i) <= 20 ? 0 : 1][homeScored ? 0 : 1]++;
+            periods[Math.min((minutes.get(i) - 1) / 20, periods.length - 1)][homeScored ? 0 : 1]++;
             list.add(new SuMatchReport.Goal(minutes.get(i), scorer, assist, h, a, homeScored));
         }
         List<SuMatchReport.Penalty> penalties = new ArrayList<>();
@@ -253,13 +274,21 @@ final class SuSimulatedLeague {
                 penalties.add(new SuMatchReport.Penalty(club.name(), count, 2));
             }
         }
-        return new SuMatchReport(suMatchId, match.result(),
-                List.of(periods[0][0] + ":" + periods[0][1], periods[1][0] + ":" + periods[1][1]), list, penalties);
+        List<String> scores = new ArrayList<>();
+        for (int[] period : periods) {
+            scores.add(period[0] + ":" + period[1]);
+        }
+        if (!cup) {
+            // swiss unihockey fills a match of two periods up to three
+            scores.add("0:0");
+        }
+        return new SuMatchReport(suMatchId, match.result(), scores, list, penalties);
     }
 
     /**
      * The line-up of the home or the away team in a match of the group, played or not: its five players with their
-     * jersey numbers. Empty for every other match.
+     * jersey numbers; in every played match with an odd ID the last two are missing unless they have a point (E-201:
+     * in how many matches a player was in the line-up). Empty for every other match.
      */
     static SuLineup lineup(int suMatchId, boolean home) {
         SuMatch match = match(suMatchId);
@@ -267,8 +296,21 @@ final class SuSimulatedLeague {
         if (club == null) {
             return new SuLineup(suMatchId, null, List.of());
         }
+        // Who has a point in the match played in it
+        Set<String> withPoint = new java.util.HashSet<>();
+        boolean rest = suMatchId % 2 == 1 && match.result() != null && !WITHOUT_GOALS.contains(suMatchId);
+        if (rest) {
+            for (SuMatchReport.Goal goal : report(suMatchId).goals()) {
+                withPoint.add(goal.scorer());
+                withPoint.add(goal.assist());
+            }
+        }
         List<SuLineup.Player> players = new ArrayList<>();
-        for (Player player : club.roster()) {
+        for (int i = 0; i < club.roster().size(); i++) {
+            Player player = club.roster().get(i);
+            if (rest && i >= 3 && !withPoint.contains(club.players().get(i))) {
+                continue;
+            }
             boolean before = club == MUSTERDORF && player == club.roster().get(0)
                     && match.startTime().isBefore(ZELLER_CHANGE);
             players.add(new SuLineup.Player(before ? ZELLER_BEFORE : player.number(),

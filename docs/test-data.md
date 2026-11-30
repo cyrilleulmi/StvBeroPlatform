@@ -411,7 +411,7 @@ For the team analysis (SUH-17) the simulator knows the whole «Gruppe 12»: for 
 | `5000104` | Sat 03.10.2026 14:00 | Unihockey Bergdorf | STV Hügelwil | 3:1 |
 | `5000105` | Sat 03.10.2026 17:00 | UHC Musterdorf | UHC Waldberg | 7:3 |
 | `5000106` | Sun 04.10.2026 13:00 | Floorball Seetal | Unihockey Beispielstadt | 3:8 |
-| `5000107` | Sat 17.10.2026 11:00 | Unihockey Bergdorf | UHC Musterdorf | 3:9 |
+| `5000107` | Sat 24.10.2026 11:00 | Unihockey Bergdorf | UHC Musterdorf | 3:9 |
 | `5000108` | Sun 18.10.2026 10:00 | Unihockey Beispielstadt | UHC Waldberg | 5:3 |
 | `5000109` | Sun 18.10.2026 14:00 | STV Hügelwil | UH Talmatt | 3:3 |
 | `5000110` | Sat 24.10.2026 14:00 | Unihockey Bergdorf | Unihockey Beispielstadt | 7:5 |
@@ -429,7 +429,7 @@ For the team analysis (SUH-17) the simulator knows the whole «Gruppe 12»: for 
 
 Every match is played in the hall of its home team. The six played matches of Team 1 (`5000011` to `5000016`) belong to the group too.
 
-**A cup match in summer.** swiss unihockey lists it in the season 2026/27; the team analysis counts it for 2025/26, because it is played before 1 September (E-194). It is in the match lists of «UHC Musterdorf» and «UH Talmatt», not in the table.
+**A cup match in summer.** swiss unihockey lists it in the season 2026/27; the team analysis counts it for 2025/26, because it is played before 1 September (E-194). It is in the match lists of «UHC Musterdorf» and «UH Talmatt», not in the table. Its competition is «Mobiliar Ligacup Männer 1/64-Final 2026/27» and its report has three periods; every other match is one of «Herren KF 3. Liga Gruppe 1» with two periods (and a third «0:0» as swiss unihockey fills it up), E-201.
 
 | SU match ID | Start time | Home team | Away team | Result |
 |---|---|---|---|---|
@@ -470,7 +470,11 @@ So «UHC Musterdorf» has eleven played matches: six of the championship 2026/27
 
 **Earlier seasons:** every team of the group has three: 2026/27 with its rank of the table, 2025/26 and 2024/25.
 
-An outage set for a team ID (`"unavailable": true`) also applies to the reports, the line-ups and the earlier matches of the matches of that team and to its earlier seasons.
+**A day with two matches (E-201).** On Sat 24.10.2026 «Unihockey Bergdorf» plays at 11:00 (`5000107`) and at 14:00 (`5000110`), «UHC Musterdorf» at 11:00 (`5000107`, 9:3 won) and at 17:00 (`5000111`, 3:3): the first and the second match of a day.
+
+**Line-ups (E-201).** Every team has five players. In a played match with an odd match ID the last two of them are missing in the line-up unless they have a point in it: «Pascal Stalder» of «UHC Musterdorf» played five of the six matches of 2026/27.
+
+An outage set for a team ID (`"unavailable": true`) also applies to the reports, the line-ups, the competitions and the earlier matches of the matches of that team and to its earlier seasons.
 
 The team ID `999999` is one the simulated swiss unihockey does not know: it answers table, matches and seasons with «not found», like the real interface for a mistyped team ID (HTTP 404). The team analysis then says «swiss unihockey kennt kein Team mit der ID 999999.» instead of reporting an outage.
 
@@ -569,6 +573,7 @@ Every scenario starts with `POST /api/test/reset`.
 | S75 | Team analysis of any team | As `anna` `/swissunihockey` → «Anderes Team analysieren»; paste «https://www.swissunihockey.ch/de/team-detail/?team_id=900012» → «Analysieren»; then «Musterdorf»; then «900001»; as `anna` `/teams/<Team 1>/analyse/900002` | «Wähle ein Team oder gib eine Team-ID ein.»; the analysis of «Unihockey Beispielstadt»; «Das ist keine Team-ID und kein Link mit einer Team-ID.»; the analysis of Team 1 itself without «Mit Team 1 vergleichen»; `900002`: «swiss unihockey kennt kein Team mit der ID 900002.» | SUH-17, E-194 |
 | S76 | Event list without labels | As `petra` create «Donnerstagstraining» Do 19.11.2026 19:00–20:30 for Team 1 (erwartet) and Team 2 (freiwillig). As `eva` `/termine`; «Mehr anzeigen»; untick «Zusatzinfos». As `anna` `/termine` | No chip with the kind of event on any card. Eva: «Freiwillig: Donnerstagstraining», closed: «Do 19.11. · 19:00–20:30» and the counts, no buttons, no time bar; «Mehr anzeigen» shows time bar, teams and the buttons. «Zusatzinfos» off (`?zusatzinfos=aus`): the practices show day and time as text, no place, no teams; the match day keeps everything. Anna: «Donnerstagstraining» without the prefix, open | TER-17, TER-36, E-195 |
 | S77 | Start page without voluntary practices | As `petra` create the practice of S76. As `eva`, then `anna` open `/` | Eva: «Donnerstagstraining» is not on the start page (it is on `/termine`); Anna: it is, between the other practices of the week | TER-25, E-196 |
+| S78 | Team analysis without cup matches | As `anna` `/teams/<Team 1>/analyse/900011` → «Ohne Cupspiele»; «Zeitraum» → «Nur diese Saison» | `?cup=aus`, «Letzte 10 Spiele, ohne Cupspiele», the match of 22.08.2026 is gone and «3. Drittel» with it; with the cup «3. Drittel» says «(1 Spiel)». «Nur diese Saison»: «1. Spiel des Tages» «1 S · 0 U · 0 N, 9:3», «2. Spiel des Tages» «0 S · 1 U · 0 N, 3:3»; «Pascal Stalder» «Spiele» 5; no «Heimspiele», no «Zuletzt» | SUH-17, E-201 |
 
 ## Club data set
 

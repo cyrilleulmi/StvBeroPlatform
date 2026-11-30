@@ -2433,7 +2433,10 @@ export interface paths {
          *     request for a team therefore takes a moment. The current season of the own team comes from the league
          *     data last loaded (F-17). If swiss unihockey is not reachable, what was kept is used however old, the
          *     rest is missing and `complete` is `false` (SUH-09); the request itself never fails because of it. 404 if
-         *     swiss unihockey knows no team with this ID, 400 for a `count` out of range.
+         *     swiss unihockey knows no team with this ID, 400 for a `count` out of range. With `cup=false` the cup
+         *     matches are left out (E-201): the match list does not name the competition, so every played match is asked
+         *     for it once (the subtitle of its detail, «Mobiliar Ligacup Männer 1/64-Final 2026/27») and the answer is
+         *     kept for the season; the next matches and the matches between the two are not filtered.
          */
         get: operations["getTeamAnalysis"];
         put?: never;
@@ -4387,6 +4390,8 @@ export interface components {
              * @example 2026/27
              */
             season: string;
+            /** @description Whether the cup matches count; `false` leaves them out (E-201) */
+            cup: boolean;
         };
         /**
          * @description Win, draw or loss from the view of the team the entry belongs to
@@ -4414,10 +4419,12 @@ export interface components {
             group?: string | null;
             /** @description Its row of its league table, `null` if it is not in one */
             standing?: components["schemas"]["AnalysisStanding"] | null;
-            /** @description All played matches of the time span at swiss unihockey, cup included */
+            /** @description All played matches of the time span at swiss unihockey, with or without the cup (`range.cup`) */
             total: components["schemas"]["AnalysisBalance"];
-            home: components["schemas"]["AnalysisBalance"];
-            away: components["schemas"]["AnalysisBalance"];
+            /** @description The first matches of the days on which the team played more than one match (E-201): the lower leagues play two matches on a match day */
+            firstOfDay: components["schemas"]["AnalysisBalance"];
+            /** @description The second matches of those days */
+            secondOfDay: components["schemas"]["AnalysisBalance"];
             /** @description The last five played matches, the latest first */
             form: components["schemas"]["AnalysisMatch"][];
             /** @description How many of the latest matches in a row ended the same way, `null` without a played match */
@@ -4563,9 +4570,9 @@ export interface components {
             matches: number;
             /**
              * Format: int32
-             * @description Goals in the last three matches with a report
+             * @description In how many of the matches with a report she played: she was in the line-up or has a point (E-201). `null` if the line-ups do not name her
              */
-            recentGoals: number;
+            played?: number | null;
         };
         AnalysisPeriod: {
             /**
@@ -4577,6 +4584,11 @@ export interface components {
             goalsFor: number;
             /** Format: int32 */
             goalsAgainst: number;
+            /**
+             * Format: int32
+             * @description How many matches with a report had this period (E-201). A period without a goal that swiss unihockey adds after the second one is not counted, so a third period is mostly one of the cup matches
+             */
+            matches: number;
         };
         /** @description Who scores first and who comes back, over the matches with a report */
         AnalysisFirstGoal: {
@@ -8962,6 +8974,8 @@ export interface operations {
                 count?: number;
                 /** @description Put the own team next to the analysed one */
                 compare?: boolean;
+                /** @description `false`: without the cup matches, only the championship (E-201) */
+                cup?: boolean;
             };
             header?: never;
             path: {

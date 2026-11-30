@@ -81,6 +81,19 @@
     }
   </div>
   <p id="analysis-range-hint" class="secondary-text">{{ t.rangeHint }}</p>
+  <!-- Only the championship: the cup matches are left out of every figure (E-201) -->
+  <button
+    type="button"
+    class="button button-secondary compare"
+    data-testid="analysis-without-cup"
+    [attr.aria-pressed]="withoutCup() ? 'true' : 'false'"
+    (click)="toggleCup()"
+  >
+    @if (withoutCup()) {
+      <app-icon name="check" [size]="18" />
+    }
+    {{ t.withoutCup }}
+  </button>
   @if (compareWith(); as ownName) {
     <!-- The own team next to the analysed one; off by default: the page is about the other team -->
     <button
@@ -111,7 +124,8 @@
     @let team = d.team;
     @let own = d.own ?? null;
     @let sides = own ? [team, own] : [team];
-    @let rangeName = t.rangeText(d.range.kind, d.range.count ?? null, d.range.season);
+    @let rangeOnly = t.rangeText(d.range.kind, d.range.count ?? null, d.range.season);
+    @let rangeName = d.range.cup ? rangeOnly : t.withoutCupText(rangeOnly);
     @if (!d.complete) {
       <p class="message-notice" role="status" data-testid="analysis-incomplete">{{ t.incomplete }}</p>
     }
@@ -196,13 +210,14 @@
 
     <section class="card" aria-labelledby="analysis-balance-title" data-testid="analysis-balance">
       <h2 id="analysis-balance-title" class="section-title">{{ t.balances }}</h2>
-      <p class="secondary-text">{{ t.balancesHint(rangeName) }}</p>
+      <p class="secondary-text">{{ t.balancesHint(rangeOnly, d.range.cup) }}</p>
       <app-analysis-table
         [label]="t.balances"
         [team]="team.name"
         [own]="own?.name ?? null"
         [rows]="balanceRows(team, own)"
       />
+      <p class="secondary-text">{{ t.dayHint }}</p>
     </section>
 
     <section class="card" aria-labelledby="analysis-goals-title" data-testid="analysis-goals">
@@ -232,10 +247,12 @@
                   <tr>
                     <th scope="col" class="number">{{ t.scorer.number }}</th>
                     <th scope="col" class="name">{{ t.scorer.name }}</th>
+                    <th scope="col">{{ t.scorer.played }}</th>
                     <th scope="col">{{ t.scorer.goals }}</th>
                     <th scope="col">{{ t.scorer.assists }}</th>
                     <th scope="col">{{ t.scorer.points }}</th>
-                    <th scope="col">{{ t.scorer.recent }}</th>
+                    <th scope="col">{{ t.scorer.goalsPerMatch }}</th>
+                    <th scope="col">{{ t.scorer.assistsPerMatch }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -251,10 +268,13 @@
                           }}</span>
                         }
                       </th>
+                      <!-- In how many of the analysed matches she played; «–» if the line-ups do not name her -->
+                      <td data-column="played">{{ s.played ?? t.none }}</td>
                       <td data-column="goals">{{ s.goals }}</td>
                       <td data-column="assists">{{ s.assists }}</td>
                       <td data-column="points" class="points">{{ s.points }}</td>
-                      <td data-column="recent">{{ s.recentGoals }}</td>
+                      <td data-column="goals-per-match">{{ perMatch(s.goals, s.played ?? 0) }}</td>
+                      <td data-column="assists-per-match">{{ perMatch(s.assists, s.played ?? 0) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -263,7 +283,7 @@
           }
         </div>
       }
-      <p class="secondary-text">{{ t.scorer.numberHint }} {{ t.scorer.recentHint }}</p>
+      <p class="secondary-text">{{ t.scorer.numberHint }} {{ t.scorer.playedHint }}</p>
     </section>
 
     @if (own) {

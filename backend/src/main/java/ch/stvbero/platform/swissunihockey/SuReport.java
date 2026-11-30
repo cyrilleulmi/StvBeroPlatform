@@ -173,6 +173,15 @@ final class SuReport {
         return new SuLineup(suMatchId, team.isEmpty() ? null : team, players);
     }
 
+    /** The competition of a match: the subtitle of its detail; empty if there is none. */
+    static String competition(int suMatchId, JsonNode response) {
+        JsonNode data = response.path("data");
+        if (!data.isObject()) {
+            throw unexpected("detail of match " + suMatchId + " without data");
+        }
+        return data.path("subtitle").asText("").strip();
+    }
+
     // ------------------------------------------------------------------ Direktbegegnungen
 
     /**

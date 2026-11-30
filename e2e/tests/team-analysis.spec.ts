@@ -116,10 +116,12 @@ test(
     await expect(scorers.getByRole("columnheader")).toHaveText([
       "Nr.",
       "Name",
+      "Spiele",
       "Tore",
       "Assists",
       "Punkte",
-      "Zuletzt",
+      "Tore/Spiel",
+      "Assists/Spiel",
     ]);
     const best = scorers.getByRole("row", { name: /Reto Zeller/ });
     await expect(best.getByRole("cell").first()).toHaveText("19");
@@ -206,13 +208,36 @@ test("SUH-17: «Zeitraum» chooses the matches that count; the choice is in the 
       .getByRole("table", { name: "Wer bei UHC Musterdorf trifft" })
       .getByRole("row", { name: /Reto Zeller/ })
       .getByRole("cell"),
-  ).toHaveText(["19", "16", "2", "18", "9"]);
+  ).toHaveText(["19", "6", "16", "2", "18", "2.7", "0.3"]);
+  // «Pascal Stalder» was in the line-up of five of the six matches (E-201)
+  await expect(
+    page
+      .getByRole("table", { name: "Wer bei UHC Musterdorf trifft" })
+      .getByRole("row", { name: /Pascal Stalder/ })
+      .getByRole("cell")
+      .nth(1),
+  ).toHaveText("5");
+  // The first and the second match of 24.10.2026, the one day with two
+  const balance = page.getByRole("table", { name: "Bilanz" });
+  await expect(
+    balance.getByTestId("analysis-row-first-of-day").getByRole("cell"),
+  ).toHaveText(["1 S · 0 U · 0 N, 9:3"]);
+  await expect(
+    balance.getByTestId("analysis-row-second-of-day").getByRole("cell"),
+  ).toHaveText(["0 S · 1 U · 0 N, 3:3"]);
+  await expect(balance.getByTestId("analysis-row-home")).toHaveCount(0);
   await expect(
     page
       .getByRole("table", { name: "Tore", exact: true })
       .getByTestId("analysis-row-period-1")
       .getByRole("cell"),
-  ).toHaveText(["26:13"]);
+  ).toHaveText(["26:13 (6 Spiele)"]);
+  await expect(
+    page
+      .getByRole("table", { name: "Tore", exact: true })
+      .getByTestId("analysis-row-period-1")
+      .getByRole("rowheader"),
+  ).toHaveText("1. Drittel");
   await expect(
     page
       .getByRole("table", { name: "Spielverlauf" })
@@ -327,7 +352,7 @@ test(
     ).toHaveText(["6.3", "5.2"]);
     await expect(
       goals.getByTestId("analysis-row-period-1").getByRole("cell"),
-    ).toHaveText(["26:13", "14:10"]);
+    ).toHaveText(["26:13 (6 Spiele)", "14:10 (6 Spiele)"]);
 
     // Who scores: the analysed team first, then the own one
     await expect(
@@ -335,7 +360,7 @@ test(
         .getByRole("table", { name: "Wer bei UHC Musterdorf trifft" })
         .getByRole("row", { name: /Dario Gisler/ })
         .getByRole("cell"),
-    ).toHaveText(["21", "6", "8", "14", "3"]);
+    ).toHaveText(["21", "6", "6", "8", "14", "1.0", "1.3"]);
     await expect(
       page
         .getByRole("table", { name: "Wer bei Team 1 trifft" })
@@ -575,4 +600,43 @@ test("SUH-17, E-198: the tile «Teamanalyse» on the start page opens the analys
   await expect(page).toHaveURL(new RegExp(`/teams/${TEAM_1}/analyse$`));
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await checkAccessibility(page);
+});
+
+test("E-201: «Ohne Cupspiele» leaves the cup match out of every figure", async ({
+  page,
+}) => {
+  await login(page, "anna");
+  await page.goto(`/teams/${TEAM_1}/analyse/${MUSTERDORF}`);
+  const results = page.getByTestId("analysis-results");
+  const goals = page.getByRole("table", { name: "Tore", exact: true });
+  // The cup match of 22.08.2026 is one of the last ten, and the only one with a third period
+  await expect(results).toContainText("22.08.2026");
+  await expect(
+    goals.getByTestId("analysis-row-period-3").getByRole("rowheader"),
+  ).toHaveText("3. Drittel");
+  await expect(
+    goals.getByTestId("analysis-row-period-3").getByRole("cell"),
+  ).toContainText("(1 Spiel)");
+
+  const without = page.getByRole("button", { name: "Ohne Cupspiele" });
+  await expect(without).toHaveAttribute("aria-pressed", "false");
+  await without.click();
+  await expect(page).toHaveURL(/cup=aus/);
+  await expect(without).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("analysis-range-text")).toContainText(
+    "Letzte 10 Spiele, ohne Cupspiele",
+  );
+  // Ten matches again, without the cup match and without a third period
+  await expect(results).not.toContainText("22.08.2026");
+  await expect(results.getByRole("listitem")).toHaveCount(10);
+  await expect(goals.getByTestId("analysis-row-period-3")).toHaveCount(0);
+  await expect(page.getByTestId("analysis-balance")).toContainText(
+    "nur Meisterschaft",
+  );
+  await checkAccessibility(page);
+
+  // Off again: the cup match is back
+  await without.click();
+  await expect(page).not.toHaveURL(/cup=/);
+  await expect(results).toContainText("22.08.2026");
 });

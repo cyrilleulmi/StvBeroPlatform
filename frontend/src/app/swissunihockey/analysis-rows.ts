@@ -61,19 +61,25 @@ export function standingRows(team: AnalysisSide, own: AnalysisSide | null): Anal
   ];
 }
 
-/** The matches of the time span, cup included: all, home and away, and the clearest results. */
+/**
+ * The matches of the time span: all, the first and the second match of the days with more than one (the lower
+ * leagues play two on a match day, so home and away say nothing, E-201), and the clearest results.
+ */
 export function balanceRows(team: AnalysisSide, own: AnalysisSide | null): AnalysisRow[] {
   const r = t.row;
   return [
     row('all', r.allBalance, team, own, (s) => balance(s.total)),
-    row('home', r.homeBalance, team, own, (s) => balance(s.home)),
-    row('away', r.awayBalance, team, own, (s) => balance(s.away)),
+    row('first-of-day', r.firstOfDay, team, own, (s) => balance(s.firstOfDay)),
+    row('second-of-day', r.secondOfDay, team, own, (s) => balance(s.secondOfDay)),
     row('highest-win', r.highestWin, team, own, (s) => against(s.highestWin)),
     row('highest-loss', r.highestLoss, team, own, (s) => against(s.highestLoss)),
   ];
 }
 
-/** Goals per match and per period; a period only one of the two has reports for shows «–» for the other. */
+/**
+ * Goals per match and per period, with the matches that had the period: a third one mostly only the cup matches
+ * (E-201). A period only one of the two has reports for shows «–» for the other.
+ */
 export function goalRows(team: AnalysisSide, own: AnalysisSide | null): AnalysisRow[] {
   const r = t.row;
   const rows = [
@@ -87,7 +93,7 @@ export function goalRows(team: AnalysisSide, own: AnalysisSide | null): Analysis
     rows.push(
       row(`period-${i + 1}`, r.period(i + 1), team, own, (s) => {
         const p = s.periods[i];
-        return p ? t.goals(p.goalsFor, p.goalsAgainst) : t.none;
+        return p ? t.periodGoals(p.goalsFor, p.goalsAgainst, p.matches) : t.none;
       }),
     );
   }

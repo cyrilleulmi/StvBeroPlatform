@@ -96,6 +96,14 @@ public class SuApi {
     }
 
     /**
+     * The competition of a match (SUH-17, E-201): the subtitle of {@code GET <base>/games/:id}, «Herren KF 3. Liga
+     * Gruppe 6 Runde 1 2026/27» or «Mobiliar Ligacup Männer 1/64-Final 2026/27» (checked live on 30.11.2026).
+     */
+    public String competition(int suMatchId) {
+        return SuReport.competition(suMatchId, get("/games/" + suMatchId + "?locale=de_CH"));
+    }
+
+    /**
      * Earlier matches between the two teams of a match, over the seasons (SUH-17):
      * {@code GET <base>/games?mode=direct&game_id=…}. The interface only takes a match, not two teams.
      */

@@ -49,6 +49,8 @@ class SuReportTest {
                 answer(exchange, 200, resource("live-game-lineup.json"));
             } else if (String.valueOf(exchange.getRequestURI().getQuery()).contains("mode=direct")) {
                 answer(exchange, 200, resource("live-games-direct.json"));
+            } else if (path.matches("/games/[0-9]+")) {
+                answer(exchange, 200, resource("live-game-detail.json"));
             } else {
                 answer(exchange, 404, "{}".getBytes(StandardCharsets.UTF_8));
             }
@@ -84,6 +86,13 @@ class SuReportTest {
     }
 
     // ------------------------------------------------------------------ Recorded responses
+
+    @Test
+    void e201TheCompetitionOfAMatchIsTheSubtitleOfItsDetail() {
+        // Recorded on 30.11.2026 (live-game-detail.json, the referee made up): a cup match of the summer
+        assertEquals("Mobiliar Ligacup Männer 1/64-Final 2026/27", api().competition(1096133));
+        assertEquals("/games/1096133", requests.get(requests.size() - 1).getPath());
+    }
 
     @Test
     void suh17RealMatchReportHasPeriodsGoalsWithAssistAndPenalties() {

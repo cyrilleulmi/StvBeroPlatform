@@ -125,8 +125,8 @@ class AnalysisTest {
                 .body("team.total.draws", equalTo(1))
                 .body("team.total.goalsFor", equalTo(38))
                 .body("team.total.goalsAgainst", equalTo(17))
-                .body("team.home.matches", equalTo(2))
-                .body("team.away.matches", equalTo(4))
+                // Home and away are gone: a match day is at one place for all (E-201)
+                .body("team.home", nullValue())
                 .body("team.form.opponent", contains("UH Talmatt", "Team 1", "STV Hügelwil",
                         "Unihockey Bergdorf", "UHC Waldberg"))
                 .body("team.form.outcome", contains("WIN", "WIN", "DRAW", "WIN", "WIN"))
@@ -180,7 +180,7 @@ class AnalysisTest {
                 .body("team.scorers[0].assists", equalTo(2))
                 .body("team.scorers[0].points", equalTo(18))
                 .body("team.scorers[0].matches", equalTo(6))
-                .body("team.scorers[0].recentGoals", equalTo(9))
+                .body("team.scorers[0].played", equalTo(6))
                 // More points with fewer goals: sorted by points
                 .body("team.scorers.name", contains("R. Zeller", "D. Gisler", "T. Amrein", "F. Imhof", "P. Stalder"))
                 .body("team.periods.period", contains(1, 2))

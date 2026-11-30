@@ -30,8 +30,8 @@ function side(over: Partial<AnalysisSide> = {}): AnalysisSide {
     name: 'Team 1',
     standing: { rank: 2, matches: 6, wins: 4, draws: 1, losses: 1, goalsFor: 31, goalsAgainst: 22, points: 9 },
     total: { matches: 6, wins: 4, draws: 1, losses: 1, goalsFor: 31, goalsAgainst: 22 },
-    home: { matches: 3, wins: 2, draws: 1, losses: 0, goalsFor: 17, goalsAgainst: 11 },
-    away: { matches: 3, wins: 2, draws: 0, losses: 1, goalsFor: 14, goalsAgainst: 11 },
+    firstOfDay: { matches: 2, wins: 2, draws: 0, losses: 0, goalsFor: 12, goalsAgainst: 5 },
+    secondOfDay: { matches: 2, wins: 0, draws: 1, losses: 1, goalsFor: 7, goalsAgainst: 9 },
     form: [],
     streak: null,
     highestWin: match({ opponent: 'STV Hügelwil', goalsFor: 7, goalsAgainst: 2 }),
@@ -41,8 +41,8 @@ function side(over: Partial<AnalysisSide> = {}): AnalysisSide {
     reports: { matches: 6, withReport: 6 },
     scorers: [],
     periods: [
-      { period: 1, goalsFor: 14, goalsAgainst: 10 },
-      { period: 2, goalsFor: 17, goalsAgainst: 12 },
+      { period: 1, goalsFor: 14, goalsAgainst: 10, matches: 6 },
+      { period: 2, goalsFor: 17, goalsAgainst: 12, matches: 6 },
     ],
     firstGoal: { matches: 6, scoredFirst: 5, wonScoringFirst: 4, concededFirst: 1, wonConcedingFirst: 0, trailed: 2, wonTrailing: 1 },
     penalties: { matches: 6, count: 6, minutes: 12, opponentCount: 7, opponentMinutes: 14 },
@@ -108,10 +108,14 @@ describe('standingRows', () => {
 });
 
 describe('balanceRows', () => {
-  it('shows the balance over all, home and away, and the clearest results', () => {
+  it('shows the balance over all, the first and the second match of a day, and the clearest results', () => {
     const rows = balanceRows(side(), side({ highestWin: null, highestLoss: match({ goalsFor: 3, goalsAgainst: 9 }) }));
     expect(values(rows, 'all')[0]).toBe('4 S · 1 U · 1 N, 31:22');
-    expect(values(rows, 'home')[0]).toBe('2 S · 1 U · 0 N, 17:11');
+    // Home and away are gone: a match day is at one place for all teams (E-201)
+    expect(rows.map((r) => r.key)).toEqual(['all', 'first-of-day', 'second-of-day', 'highest-win', 'highest-loss']);
+    expect(rows.map((r) => r.label).slice(1, 3)).toEqual(['1. Spiel des Tages', '2. Spiel des Tages']);
+    expect(values(rows, 'first-of-day')[0]).toBe('2 S · 0 U · 0 N, 12:5');
+    expect(values(rows, 'second-of-day')[0]).toBe('0 S · 1 U · 1 N, 7:9');
     expect(values(rows, 'highest-win')).toEqual(['7:2 gegen STV Hügelwil', '–']);
     expect(values(rows, 'highest-loss')).toEqual(['–', '3:9 gegen UH Talmatt']);
   });
@@ -119,6 +123,8 @@ describe('balanceRows', () => {
   it('shows a dash for a team without matches', () => {
     const none = { matches: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 };
     expect(values(balanceRows(side({ total: none }), side()), 'all')[0]).toBe('–');
+    // No day with two matches
+    expect(values(balanceRows(side({ firstOfDay: none, secondOfDay: none }), null), 'first-of-day')[0]).toBe('–');
   });
 });
 
@@ -126,29 +132,30 @@ describe('goalRows', () => {
   it('shows goals per match and per period, with a dash where one team has fewer periods', () => {
     const own = side({
       periods: [
-        { period: 1, goalsFor: 6, goalsAgainst: 4 },
-        { period: 2, goalsFor: 7, goalsAgainst: 2 },
-        { period: 3, goalsFor: 2, goalsAgainst: 0 },
+        { period: 1, goalsFor: 6, goalsAgainst: 4, matches: 3 },
+        { period: 2, goalsFor: 7, goalsAgainst: 2, matches: 3 },
+        { period: 3, goalsFor: 2, goalsAgainst: 0, matches: 1 },
       ],
     });
     const rows = goalRows(side(), own);
     expect(rows.map((r) => r.label)).toEqual([
       'Tore pro Spiel',
       'Gegentore pro Spiel',
-      '1. Abschnitt',
-      '2. Abschnitt',
-      '3. Abschnitt',
+      '1. Drittel',
+      '2. Drittel',
+      '3. Drittel',
     ]);
     expect(values(rows, 'goals-per-match')[0]).toBe('5.2');
     expect(values(rows, 'conceded-per-match')[0]).toBe('3.7');
-    expect(values(rows, 'period-1')).toEqual(['14:10', '6:4']);
-    expect(values(rows, 'period-3')).toEqual(['–', '2:0']);
+    // With the matches that had the period: the third one only one (E-201)
+    expect(values(rows, 'period-1')).toEqual(['14:10 (6 Spiele)', '6:4 (3 Spiele)']);
+    expect(values(rows, 'period-3')).toEqual(['–', '2:0 (1 Spiel)']);
   });
 
   it('has the periods of the analysed team alone without the comparison', () => {
     const rows = goalRows(side(), null);
     expect(rows.map((r) => r.key)).toEqual(['goals-per-match', 'conceded-per-match', 'period-1', 'period-2']);
-    expect(values(rows, 'period-2')).toEqual(['17:12', null]);
+    expect(values(rows, 'period-2')).toEqual(['17:12 (6 Spiele)', null]);
   });
 });
 

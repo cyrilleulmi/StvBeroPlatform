@@ -8,7 +8,9 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.QueryParam;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -44,7 +46,9 @@ public class AnalysisResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public TeamAnalysisDto get(@PathParam("teamId") UUID teamId, @PathParam("suTeamId") int suTeamId,
                                @QueryParam("range") RangeKind range, @QueryParam("count") Integer count,
-                               @QueryParam("compare") boolean compare) {
-        return analysis.get(auth.person(), teamId, suTeamId, range, count, compare);
+                               @QueryParam("compare") boolean compare,
+                               @Parameter(description = "false: without the cup matches (E-201)")
+                               @QueryParam("cup") @DefaultValue("true") boolean cup) {
+        return analysis.get(auth.person(), teamId, suTeamId, range, count, compare, cup);
     }
 }

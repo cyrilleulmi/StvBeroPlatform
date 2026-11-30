@@ -48,6 +48,15 @@ public interface SwissUnihockeySource {
     SuLineup lineup(int suMatchId, boolean home);
 
     /**
+     * The competition a match belongs to, as swiss unihockey names it (SUH-17, E-201): «Herren KF 3. Liga Gruppe 6
+     * Runde 1 2026/27» or «Mobiliar Ligacup Männer 1/64-Final 2026/27». Empty if it names none. The match list
+     * does not say it.
+     *
+     * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)
+     */
+    String competition(int suMatchId);
+
+    /**
      * Earlier matches between the two teams of a match, over the seasons, the latest first (SUH-17).
      *
      * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)

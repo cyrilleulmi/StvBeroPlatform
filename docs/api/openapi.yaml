@@ -3022,7 +3022,10 @@ paths:
         request for a team therefore takes a moment. The current season of the own team comes from the league
         data last loaded (F-17). If swiss unihockey is not reachable, what was kept is used however old, the
         rest is missing and `complete` is `false` (SUH-09); the request itself never fails because of it. 404 if
-        swiss unihockey knows no team with this ID, 400 for a `count` out of range.
+        swiss unihockey knows no team with this ID, 400 for a `count` out of range. With `cup=false` the cup
+        matches are left out (E-201): the match list does not name the competition, so every played match is asked
+        for it once (the subtitle of its detail, «Mobiliar Ligacup Männer 1/64-Final 2026/27») and the answer is
+        kept for the season; the next matches and the matches between the two are not filtered.
       parameters:
         - name: range
           in: query
@@ -3038,6 +3041,10 @@ paths:
           in: query
           description: Put the own team next to the analysed one
           schema: { type: boolean, default: false }
+        - name: cup
+          in: query
+          description: '`false`: without the cup matches, only the championship (E-201)'
+          schema: { type: boolean, default: true }
       responses:
         '200':
           description: Team analysis
@@ -5414,7 +5421,7 @@ components:
       description: >-
         The time span of a team analysis. A season runs from 1 September to 31 August: matches before the start
         of the championship count for the season before.
-      required: [kind, season]
+      required: [kind, season, cup]
       properties:
         kind: { $ref: '#/components/schemas/AnalysisRangeKind' }
         count:
@@ -5422,6 +5429,9 @@ components:
           format: int32
           description: How many matches or seasons; `null` for `SEASON`
         season: { type: string, description: The current season, examples: [2026/27] }
+        cup:
+          type: boolean
+          description: Whether the cup matches count; `false` leaves them out (E-201)
     MatchOutcome:
       type: string
       description: Win, draw or loss from the view of the team the entry belongs to
@@ -5429,7 +5439,7 @@ components:
     AnalysisSide:
       type: object
       description: A team of a team analysis with its figures over the time span (SUH-17)
-      required: [suTeamId, name, total, home, away, form, results, upcoming, reports, scorers, periods, firstGoal, penalties, history]
+      required: [suTeamId, name, total, firstOfDay, secondOfDay, form, results, upcoming, reports, scorers, periods, firstGoal, penalties, history]
       properties:
         suTeamId: { type: integer, format: int32, examples: [900011] }
         name: { type: string, description: As swiss unihockey writes it, examples: [UHC Musterdorf] }
@@ -5441,10 +5451,16 @@ components:
             - $ref: '#/components/schemas/AnalysisStanding'
             - type: 'null'
         total:
-          description: All played matches of the time span at swiss unihockey, cup included
+          description: All played matches of the time span at swiss unihockey, with or without the cup (`range.cup`)
           $ref: '#/components/schemas/AnalysisBalance'
-        home: { $ref: '#/components/schemas/AnalysisBalance' }
-        away: { $ref: '#/components/schemas/AnalysisBalance' }
+        firstOfDay:
+          description: >-
+            The first matches of the days on which the team played more than one match (E-201): the lower leagues
+            play two matches on a match day
+          $ref: '#/components/schemas/AnalysisBalance'
+        secondOfDay:
+          description: The second matches of those days
+          $ref: '#/components/schemas/AnalysisBalance'
         form:
           type: array
           description: The last five played matches, the latest first
@@ -5555,7 +5571,7 @@ components:
       description: >-
         A scorer of the match reports. Full name and jersey numbers come from the line-ups of the matches; they are
         missing if no line-up names her or if two players of the team fit the name of the report.
-      required: [name, earlierNumbers, goals, assists, points, matches, recentGoals]
+      required: [name, earlierNumbers, goals, assists, points, matches]
       properties:
         name: { type: string, description: As in the reports, examples: [R. Zeller] }
         fullName: { type: [string, 'null'], description: First name and surname as in the line-ups, examples: [Reto Zeller] }
@@ -5573,14 +5589,25 @@ components:
         assists: { type: integer, format: int32 }
         points: { type: integer, format: int32, description: Goals and assists }
         matches: { type: integer, format: int32, description: Matches with at least one point }
-        recentGoals: { type: integer, format: int32, description: Goals in the last three matches with a report }
+        played:
+          type: [integer, 'null']
+          format: int32
+          description: >-
+            In how many of the matches with a report she played: she was in the line-up or has a point (E-201).
+            `null` if the line-ups do not name her
     AnalysisPeriod:
       type: object
-      required: [period, goalsFor, goalsAgainst]
+      required: [period, goalsFor, goalsAgainst, matches]
       properties:
         period: { type: integer, format: int32, description: 1 is the first period }
         goalsFor: { type: integer, format: int32 }
         goalsAgainst: { type: integer, format: int32 }
+        matches:
+          type: integer
+          format: int32
+          description: >-
+            How many matches with a report had this period (E-201). A period without a goal that swiss unihockey
+            adds after the second one is not counted, so a third period is mostly one of the cup matches
     AnalysisFirstGoal:
       type: object
       description: Who scores first and who comes back, over the matches with a report

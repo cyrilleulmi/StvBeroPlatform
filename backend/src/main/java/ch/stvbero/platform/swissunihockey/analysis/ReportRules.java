@@ -32,9 +32,6 @@ final class ReportRules {
     /** At most ten scorers per team. */
     static final int SCORERS = 10;
 
-    /** «In Form»: goals in the last three matches with a report. */
-    static final int RECENT = 3;
-
     private static final Pattern RESULT = Pattern.compile("^(\\d+):(\\d+)$");
 
     private ReportRules() {
@@ -43,16 +40,8 @@ final class ReportRules {
     private static final class Tally {
         int goals;
         int assists;
-        int matches;
-        int recentGoals;
-        int lastMatch = -1;
-
-        void point(int match) {
-            if (lastMatch != match) {
-                lastMatch = match;
-                matches++;
-            }
-        }
+        /** The matches with a point, by match ID. */
+        final Set<Integer> matches = new LinkedHashSet<>();
     }
 
     /**
@@ -65,32 +54,34 @@ final class ReportRules {
     static List<Scorer> scorers(List<TeamMatch> withReport, Map<Integer, SuMatchReport> reports,
                                 List<SuLineup> lineups) {
         Map<String, Tally> tallies = new LinkedHashMap<>();
-        for (int i = 0; i < withReport.size(); i++) {
-            boolean home = withReport.get(i).home();
-            boolean recent = i >= withReport.size() - RECENT;
-            for (SuMatchReport.Goal goal : reports.get(withReport.get(i).match().suMatchId()).goals()) {
+        for (TeamMatch match : withReport) {
+            boolean home = match.home();
+            int id = match.match().suMatchId();
+            for (SuMatchReport.Goal goal : reports.get(id).goals()) {
                 if (goal.homeScored() != home) {
                     continue;
                 }
                 if (goal.scorer() != null) {
                     Tally tally = tallies.computeIfAbsent(goal.scorer(), n -> new Tally());
                     tally.goals++;
-                    tally.recentGoals += recent ? 1 : 0;
-                    tally.point(i);
+                    tally.matches.add(id);
                 }
                 if (goal.assist() != null) {
                     Tally tally = tallies.computeIfAbsent(goal.assist(), n -> new Tally());
                     tally.assists++;
-                    tally.point(i);
+                    tally.matches.add(id);
                 }
             }
         }
         return tallies.entrySet().stream()
                 .map(e -> {
                     Jersey jersey = jersey(e.getKey(), lineups);
+                    // She played where a line-up names her, and where she has a point although none does
+                    Set<Integer> played = new LinkedHashSet<>(jersey.matches());
+                    played.addAll(e.getValue().matches);
                     return new Scorer(e.getKey(), jersey.fullName(), jersey.number(), jersey.earlierNumbers(),
                             e.getValue().goals, e.getValue().assists, e.getValue().goals + e.getValue().assists,
-                            e.getValue().matches, e.getValue().recentGoals);
+                            e.getValue().matches.size(), jersey.fullName() == null ? null : played.size());
                 })
                 .sorted(Comparator.comparingInt(Scorer::points).reversed()
                         .thenComparing(Comparator.comparingInt(Scorer::goals).reversed())
@@ -104,10 +95,11 @@ final class ReportRules {
      *
      * @param number         the number of her latest match, or {@code null}
      * @param earlierNumbers the other numbers she wore, the latest first
+     * @param matches        the matches whose line-up names her, by match ID
      */
-    record Jersey(String fullName, Integer number, List<Integer> earlierNumbers) {
+    record Jersey(String fullName, Integer number, List<Integer> earlierNumbers, Set<Integer> matches) {
 
-        static final Jersey UNKNOWN = new Jersey(null, null, List.of());
+        static final Jersey UNKNOWN = new Jersey(null, null, List.of(), Set.of());
     }
 
     /** «A. Muster» of a report: the first letter of the first name and the surname. */
@@ -131,6 +123,7 @@ final class ReportRules {
         Set<String> people = new LinkedHashSet<>();
         String fullName = null;
         List<Integer> numbers = new ArrayList<>();
+        Set<Integer> matches = new LinkedHashSet<>();
         for (SuLineup lineup : lineups) {
             for (SuLineup.Player player : lineup.players()) {
                 String full = LeagueRules.norm(player.name());
@@ -138,6 +131,7 @@ final class ReportRules {
                     continue;
                 }
                 people.add(full);
+                matches.add(lineup.suMatchId());
                 fullName = player.name();
                 if (player.number() != null) {
                     numbers.add(player.number());
@@ -148,7 +142,7 @@ final class ReportRules {
             return Jersey.UNKNOWN;
         }
         if (numbers.isEmpty()) {
-            return new Jersey(fullName, null, List.of());
+            return new Jersey(fullName, null, List.of(), matches);
         }
         Integer current = numbers.get(numbers.size() - 1);
         List<Integer> earlier = new ArrayList<>();
@@ -157,36 +151,42 @@ final class ReportRules {
                 earlier.add(numbers.get(i));
             }
         }
-        return new Jersey(fullName, current, earlier);
+        return new Jersey(fullName, current, earlier, matches);
     }
 
+    /** A match has at least two periods; what swiss unihockey adds after them without a goal is filling. */
+    static final int LEAST_PERIODS = 2;
+
     /**
-     * Goals scored and conceded per period. Periods at the end in which nobody ever scored are left out: swiss
-     * unihockey fills up to three periods with «0:0» for matches of two.
+     * Goals scored and conceded per period, and how many matches had it (E-201). swiss unihockey fills a match of
+     * two periods up to three with «0:0»: a period at the end of a match without a goal, after the second, is not
+     * counted as played. So a third period is one of the few matches that have it, mostly cup matches.
      */
     static List<Period> periods(List<TeamMatch> withReport, Map<Integer, SuMatchReport> reports) {
+        // goals for, goals against, matches
         List<int[]> totals = new ArrayList<>();
         for (TeamMatch match : withReport) {
             boolean home = match.home();
-            List<String> periods = reports.get(match.match().suMatchId()).periods();
+            List<String> periods = new ArrayList<>(reports.get(match.match().suMatchId()).periods());
+            while (periods.size() > LEAST_PERIODS && periods.get(periods.size() - 1).equals("0:0")) {
+                periods.remove(periods.size() - 1);
+            }
             for (int i = 0; i < periods.size(); i++) {
                 Matcher goals = RESULT.matcher(periods.get(i));
                 if (!goals.matches()) {
                     continue;
                 }
                 while (totals.size() <= i) {
-                    totals.add(new int[2]);
+                    totals.add(new int[3]);
                 }
                 totals.get(i)[0] += Integer.parseInt(goals.group(home ? 1 : 2));
                 totals.get(i)[1] += Integer.parseInt(goals.group(home ? 2 : 1));
+                totals.get(i)[2]++;
             }
-        }
-        while (!totals.isEmpty() && totals.get(totals.size() - 1)[0] == 0 && totals.get(totals.size() - 1)[1] == 0) {
-            totals.remove(totals.size() - 1);
         }
         List<Period> periods = new ArrayList<>();
         for (int i = 0; i < totals.size(); i++) {
-            periods.add(new Period(i + 1, totals.get(i)[0], totals.get(i)[1]));
+            periods.add(new Period(i + 1, totals.get(i)[0], totals.get(i)[1], totals.get(i)[2]));
         }
         return periods;
     }

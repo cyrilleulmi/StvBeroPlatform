@@ -243,14 +243,54 @@ class AnalysisRulesTest {
     // ------------------------------------------------------------------ Balance, form, streak
 
     @Test
-    void suh17BalanceOverAllAndHomeAndAway() {
+    void suh17BalanceOverAllMatches() {
         Side side = red();
 
         assertEquals(new Balance(5, 3, 1, 1, 20, 14), side.total());
-        assertEquals(new Balance(3, 2, 0, 1, 13, 10), side.home());
-        assertEquals(new Balance(2, 1, 1, 0, 7, 4), side.away());
+        // One match a day: no first and no second match of a day
+        assertEquals(new Balance(0, 0, 0, 0, 0, 0), side.firstOfDay());
+        assertEquals(new Balance(0, 0, 0, 0, 0, 0), side.secondOfDay());
         assertEquals(2, side.standing().rank());
         assertEquals(7, side.standing().points());
+    }
+
+    private static SuMatch at(int id, String time, String home, String away, String result) {
+        return new SuMatch(id, Instant.parse(time), home, away, "Halle", "Ort", null, null, null, result);
+    }
+
+    @Test
+    void suh17FirstAndSecondMatchOfADayWithSeveral() {
+        List<SuMatch> matches = List.of(
+                // A day with two: won the first, lost the second
+                at(1, "2026-09-13T12:30:00Z", "Gelb", "Rot", "2:3"),
+                at(2, "2026-09-13T15:15:00Z", "Rot", "Blau", "6:7"),
+                // A cup match on a day of its own: neither
+                at(3, "2026-09-20T18:00:00Z", "Rot", "Weiss", "9:1"),
+                // Another day with two: a draw first, then a win
+                at(4, "2026-10-11T13:25:00Z", "Rot", "Grün", "4:4"),
+                at(5, "2026-10-11T15:15:00Z", "Rot", "Gelb", "8:5"),
+                // The first is played, the second not yet: the first still is the first of two
+                at(6, "2026-11-15T08:00:00Z", "Blau", "Rot", "1:2"),
+                at(7, "2026-11-15T10:00:00Z", "Rot", "Grün", null));
+        List<TeamMatch> all = AnalysisRules.teamMatches(matches, "Rot");
+        List<TeamMatch> played = all.stream().filter(m -> m.match().result() != null).toList();
+
+        assertEquals(new Balance(3, 2, 1, 0, 9, 7), AnalysisRules.ofDay(played, all, 0));
+        assertEquals(new Balance(2, 1, 0, 1, 14, 12), AnalysisRules.ofDay(played, all, 1));
+
+        // A time span that holds only the second match of a day knows it is the second
+        List<TeamMatch> onlySecond = played.stream().filter(m -> m.match().suMatchId() == 5).toList();
+        assertEquals(new Balance(0, 0, 0, 0, 0, 0), AnalysisRules.ofDay(onlySecond, all, 0));
+        assertEquals(new Balance(1, 1, 0, 0, 8, 5), AnalysisRules.ofDay(onlySecond, all, 1));
+    }
+
+    @Test
+    void e201ACupIsKnownByTheNameOfTheCompetition() {
+        assertEquals(true, AnalysisRules.cup("Mobiliar Ligacup Männer 1/64-Final 2026/27"));
+        assertEquals(true, AnalysisRules.cup("Mobiliar Unihockey Cup Frauen 1/8-Final 2026/27"));
+        assertEquals(false, AnalysisRules.cup("Herren KF 3. Liga Gruppe 6 Runde 1 2026/27"));
+        assertEquals(false, AnalysisRules.cup(""));
+        assertEquals(false, AnalysisRules.cup(null));
     }
 
     @Test
@@ -347,7 +387,8 @@ class AnalysisRulesTest {
         assertEquals(List.of(2, 2, 2, 0), side.scorers().stream().map(Scorer::assists).toList());
         assertEquals(List.of(8, 6, 4, 2), side.scorers().stream().map(Scorer::points).toList());
         assertEquals(List.of(3, 2, 3, 1), side.scorers().stream().map(Scorer::matches).toList());
-        assertEquals(List.of(6, 4, 2, 2), side.scorers().stream().map(Scorer::recentGoals).toList());
+        // In the line-ups of 3, 4 and 5; A. Eins is missing in 5; «D. Vier» fits two players: unknown
+        assertEquals(java.util.Arrays.asList(3, 2, 3, null), side.scorers().stream().map(Scorer::played).toList());
     }
 
     // ------------------------------------------------------------------ Jersey numbers from the line-ups
@@ -387,10 +428,10 @@ class AnalysisRulesTest {
                 lineup(2, "Rot", 19, "Mara Sienna Müller", 10, "Michelle Dal Din", 3, "Bea Pfiffner-Scherrer"),
                 lineup(3, "Rot", 19, "Mara Sienna Müller", 9, "Michelle Dal Din", 3, "Bea Pfiffner-Scherrer"));
 
-        assertEquals(new ReportRules.Jersey("Mara Sienna Müller", 19, List.of()),
+        assertEquals(new ReportRules.Jersey("Mara Sienna Müller", 19, List.of(), java.util.Set.of(1, 2, 3)),
                 ReportRules.jersey("M. Müller", lineups));
         // Back to the 9 after one match with the 10
-        assertEquals(new ReportRules.Jersey("Michelle Dal Din", 9, List.of(10)),
+        assertEquals(new ReportRules.Jersey("Michelle Dal Din", 9, List.of(10), java.util.Set.of(1, 2, 3)),
                 ReportRules.jersey("M. Dal Din", lineups));
         assertEquals(3, ReportRules.jersey("B. Pfiffner-Scherrer", lineups).number());
         // Not in a line-up, and no name of a report
@@ -409,30 +450,40 @@ class AnalysisRulesTest {
     }
 
     @Test
-    void suh17RecentGoalsCountOnlyTheLastThreeMatchesWithAReport() {
+    void e201SheAlsoPlayedWhereSheHasAPointAndNoLineUpNamesHer() {
         List<SuMatch> four = List.of(match(3, "2026-10-03", "Rot", "Blau", "6:1"),
                 match(4, "2026-10-17", "Gelb", "Rot", "1:4"), match(5, "2026-11-07", "Rot", "Grün", "5:4"),
                 match(8, "2026-11-14", "Rot", "Gelb", "1:0"));
         Map<Integer, SuMatchReport> reports = new java.util.HashMap<>(REPORTS);
         reports.put(8, report(8, "1:0", List.of("1:0"), List.of(new Goal(7, "A. Eins", null, 1, 0, true))));
 
-        Scorer one = ReportRules.scorers(AnalysisRules.teamMatches(four, "Rot"), reports, List.of()).stream()
-                .filter(s -> s.name().equals("A. Eins")).findFirst().orElseThrow();
+        // The line-ups of the matches 3 and 4 name her; match 8 has none, but she scored in it
+        List<Scorer> scorers = ReportRules.scorers(AnalysisRules.teamMatches(four, "Rot"), reports,
+                List.of(LINEUPS.get(3), LINEUPS.get(4)));
+        Scorer one = scorers.stream().filter(s -> s.name().equals("A. Eins")).findFirst().orElseThrow();
 
-        // 3 goals in match 3 are older than the last three matches
         assertEquals(5, one.goals());
-        assertEquals(2, one.recentGoals());
+        assertEquals(3, one.played());
+        // No line-up at all: nobody is known, so no count
+        assertEquals(null, ReportRules.scorers(AnalysisRules.teamMatches(four, "Rot"), reports, List.of()).get(0)
+                .played());
     }
 
     @Test
-    void suh17PeriodsWithoutTheEmptyOnesAtTheEnd() {
-        // Match 3 and 4 are filled up with «0:0», match 5 has goals in the third period
-        assertEquals(List.of(new Period(1, 6, 4), new Period(2, 7, 2), new Period(3, 2, 0)), red().periods());
+    void suh17PeriodsWithTheMatchesThatHadThem() {
+        // Match 3 and 4 are filled up with «0:0», match 5 has goals in the third period: only it had a third one
+        assertEquals(List.of(new Period(1, 6, 4, 3), new Period(2, 7, 2, 3), new Period(3, 2, 0, 1)),
+                red().periods());
 
         List<SuMatch> two = List.of(match(3, "2026-10-03", "Rot", "Blau", "6:1"),
                 match(4, "2026-10-17", "Gelb", "Rot", "1:4"));
-        assertEquals(List.of(new Period(1, 5, 1), new Period(2, 5, 1)),
+        assertEquals(List.of(new Period(1, 5, 1, 2), new Period(2, 5, 1, 2)),
                 ReportRules.periods(AnalysisRules.teamMatches(two, "Rot"), REPORTS));
+        // A second period without a goal is still a period that was played
+        List<SuMatch> one = List.of(match(9, "2026-11-21", "Rot", "Blau", "2:0"));
+        assertEquals(List.of(new Period(1, 2, 0, 1), new Period(2, 0, 0, 1)),
+                ReportRules.periods(AnalysisRules.teamMatches(one, "Rot"), Map.of(9,
+                        report(9, "2:0", List.of("2:0", "0:0", "0:0"), List.of(new Goal(3, "A. Eins", null, 1, 0, true))))));
     }
 
     @Test
