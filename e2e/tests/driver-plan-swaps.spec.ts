@@ -23,7 +23,7 @@ async function openPlan(page: Page): Promise<void> {
 }
 
 test('AUF-35: the start page always shows the next match day', async ({ page }) => {
-  // Nina has not answered it yet (E-202)
+  // Nina has not answered it yet: the card is open, with its counts (E-203)
   await login(page, 'nina');
   await page.goto('/');
   // The practices of the week come first; the match day of Sun 22.11. shows on its own card (TER-25)

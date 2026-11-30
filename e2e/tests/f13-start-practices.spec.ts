@@ -2,11 +2,12 @@ import type { Locator, Page } from '@playwright/test';
 import { checkAccessibility, expect, login, reset, test } from './helpers';
 
 /**
- * Start page (F-13, changed by E-113 · TER-25, AUF-35, TER-26): one list sorted by date with the practices of the week
- * of the next practice, the next match day and pinned events; response buttons and counts on every card. Since E-202
- * only what the person has not answered yet: Nina (Team 1) has answered nothing, Anna everything but the
- * «Teamessen». Seed from docs/test-data.md: event 06 «Teamessen» (Fri 11.12., Teams 1 + 2 + 3) is pinned. Default
- * "now": Mon 16.11.2026 06:00.
+ * Start page (F-13, TER-25, AUF-35, TER-26, E-203): one list sorted by date with every event of the next seven
+ * days, the next match day, every other event and the pinned ones. An event still to answer is an open card with
+ * response buttons and counts; an answered one is folded to one line with its answer and opens again with its
+ * button. Nina (Team 1) has answered nothing, Anna everything but the «Teamessen». Seed from docs/test-data.md:
+ * event 06 «Teamessen» (Fri 11.12., Teams 1 + 2 + 3) is pinned. Default "now": Mon 16.11.2026 06:00, so the seven
+ * days are Mon 16.11. to Sun 22.11.
  */
 
 const T01 = '40000000-0000-4000-8000-000000000001';
@@ -17,7 +18,9 @@ const T06 = '40000000-0000-4000-8000-000000000006';
 
 /** The cards of the start page in display order. */
 function cards(page: Page): Locator {
-  return page.getByTestId('start-events').getByTestId(/^(start-practice-|start-pinned-|start-match-day-|next-match-day$)/);
+  return page
+    .getByTestId('start-events')
+    .getByTestId(/^(start-practice-|start-pinned-|start-match-day-|start-event-|next-match-day$)/);
 }
 
 function responseButton(area: Locator, choice: 'attending' | 'declined' | 'maybe'): Locator {
@@ -33,8 +36,8 @@ test.beforeEach(async ({ request }) => {
   await reset(request);
 });
 
-test('TER-25 AUF-35 TER-26: this week\'s practices, the next match day and the pinned event in date order', { tag: '@desktop' }, async ({ page }) => {
-  // Nina has answered none of them (E-202)
+test('TER-25 AUF-35 TER-26: the events of the next seven days, the next match day and the pinned event in date order', { tag: '@desktop' }, async ({ page }) => {
+  // Nina has answered none of them: every card is open (E-203)
   await login(page, 'nina');
   await page.goto('/');
   await expect(cards(page)).toHaveCount(4);
@@ -42,12 +45,12 @@ test('TER-25 AUF-35 TER-26: this week\'s practices, the next match day and the p
   await expect(cards(page).nth(1)).toHaveAccessibleName('Training Do 19.11. 19:00');
   await expect(cards(page).nth(2)).toHaveAccessibleName('Spieltag So 22.11. 09:30');
   await expect(cards(page).nth(3)).toHaveAccessibleName('Teamessen Fr 11.12. 19:00');
+  await expect(page.getByTestId('start-events').getByTestId('my-response')).toHaveCount(4);
+  await expect(page.getByTestId(/^start-toggle-/)).toHaveCount(0);
   await expect(page.getByTestId(`start-practice-${T01}`).getByRole('link')).toHaveAttribute('href', `/termine/${T01}`);
   await expect(page.getByTestId(`start-practice-${T02}`)).toContainText('19:00–20:30');
 
-  // The week above the first practice; the next practice and the next match day are filled (E-105)
-  await expect(page.getByTestId('start-week')).toHaveText('Diese Woche');
-  await expect(page.getByTestId('start-week')).toHaveAttribute('data-week', 'current');
+  // The next practice and the next match day are filled (E-105)
   await expect(page.getByTestId(`start-practice-${T01}`)).toHaveAttribute('data-filled', 'true');
   await expect(page.getByTestId('next-match-day')).toHaveAttribute('data-filled', 'true');
   await expect(page.getByTestId('next-match-day')).toContainText('Nächster Spieltag');
@@ -62,16 +65,22 @@ test('TER-25 AUF-35 TER-26: this week\'s practices, the next match day and the p
   await checkAccessibility(page);
 });
 
-test('TER-25 E-202: a practice that is over cannot be answered and is gone from the start page; the event list keeps it until the end of its day (E-188)', async ({ page }) => {
+test('TER-25 E-188: a practice that is over stays until the end of its day, folded and without responding', async ({ page }) => {
   // Tue 17.11. 20:30: the Tuesday practice is over, but the day is not
   await setClock(page, '2026-11-17T20:30:00+01:00');
   await login(page, 'nina');
   await page.goto('/');
-  await expect(cards(page)).toHaveCount(3);
-  await expect(page.getByTestId(`start-practice-${T01}`)).toHaveCount(0);
-  // The week stands above the next practice that is not over
-  await expect(cards(page).nth(0)).toHaveAccessibleName('Training Do 19.11. 19:00');
-  await expect(cards(page).nth(0).getByTestId('start-week')).toHaveText('Diese Woche');
+  await expect(cards(page)).toHaveCount(4);
+  const over = page.getByTestId(`start-practice-${T01}`);
+  await expect(cards(page).nth(0)).toHaveAccessibleName('Training Di 17.11. 18:30');
+  await expect(over).toHaveAttribute('data-over', 'true');
+  // Never answered and no longer to answer: one line with «offen», nothing to open
+  await expect(over).toHaveAttribute('data-folded', 'true');
+  await expect(over.getByTestId('start-answer')).toHaveText('Deine Antwort: offen');
+  await expect(page.getByTestId(`start-toggle-${T01}`)).toHaveCount(0);
+  // The next practice that is not over is the filled one
+  await expect(cards(page).nth(1)).toHaveAccessibleName('Training Do 19.11. 19:00');
+  await expect(cards(page).nth(1)).toHaveAttribute('data-filled', 'true');
   await checkAccessibility(page);
 
   // The same in the event list: still among the upcoming events, not yet among the past ones
@@ -92,110 +101,136 @@ test('TER-25 E-202: a practice that is over cannot be answered and is gone from 
   await expect(cards(page)).toHaveCount(3);
   await expect(cards(page).nth(0)).toHaveAccessibleName('Training Do 19.11. 19:00');
   await expect(page.getByTestId(`start-practice-${T01}`)).toHaveCount(0);
-  await expect(page.getByTestId('start-week')).toHaveText('Diese Woche');
 });
 
-test('TER-25: after the last practice of the week the practices of next week', async ({ page }) => {
+test('TER-25 E-203: seven days from today, whatever the day of the week; a cancelled practice is not there', async ({ page }) => {
+  // Fri 20.11.: the seven days are Fri 20.11. to Thu 26.11.
   await setClock(page, '2026-11-20T08:00:00+01:00');
   await login(page, 'nina');
   await page.goto('/');
-  // Tue 24.11. is cancelled: only Thu 26.11. is left next week; the match day of this Sunday comes first
+  // Tue 24.11. is cancelled; Thu 26.11. is the seventh day and still in
   await expect(cards(page)).toHaveCount(3);
   await expect(cards(page).nth(0)).toHaveAccessibleName('Spieltag So 22.11. 09:30');
   await expect(cards(page).nth(1)).toHaveAccessibleName('Training Do 26.11. 19:00');
   await expect(cards(page).nth(2)).toHaveAccessibleName('Teamessen Fr 11.12. 19:00');
-  await expect(page.getByTestId('start-week')).toHaveText('Nächste Woche');
-  await expect(page.getByTestId('start-week')).toHaveAttribute('data-week', 'next');
   await expect(page.getByText('Di 24.11.')).toHaveCount(0);
 });
 
-test('TER-25: a week without practices is skipped, the cancelled practice does not count', async ({ page }) => {
-  // Sat 21.11.: Eva's (Team 2) next Tuesday practice is cancelled, so the week of 30.11. Her match day of
-  // Sat 28.11. is answered and therefore not here (E-202)
+test('TER-25 E-203: a practice beyond the seven days is not there yet; the next match day and the pinned event are', async ({ page }) => {
+  // Sat 21.11.: the seven days are Sat 21.11. to Fri 27.11. Eva's (Team 2) Tuesday practice of 24.11. is cancelled,
+  // the one of Tue 01.12. is ten days away. Her match day of Sat 28.11. is the next one, and answered
   await setClock(page, '2026-11-21T08:00:00+01:00');
   await login(page, 'eva');
   await page.goto('/');
   await expect(cards(page)).toHaveCount(2);
-  await expect(page.getByTestId('next-match-day')).toHaveCount(0);
-  await expect(cards(page).nth(0)).toHaveAccessibleName('Training Di 01.12. 18:30');
-  await expect(cards(page).nth(0)).toContainText('Team 1 + Team 2');
-  await expect(page.getByTestId('start-week')).toHaveText('Woche vom 30.11.');
-  await expect(page.getByTestId('start-week')).toHaveAttribute('data-week', 'later');
+  await expect(cards(page).nth(0)).toHaveAccessibleName('Spieltag Sa 28.11. 14:00');
+  await expect(page.getByTestId('next-match-day').getByRole('link')).toHaveAttribute('href', `/termine/${T05}`);
+  await expect(page.getByTestId('next-match-day')).toHaveAttribute('data-folded', 'true');
+  await expect(cards(page).nth(1)).toHaveAccessibleName('Teamessen Fr 11.12. 19:00');
 
-  // Christmas holidays: after Tue 15.12. the next practice of Team 2 is in January
+  // Wed 25.11.: now Tue 01.12. is the seventh day
+  await setClock(page, '2026-11-25T06:00:00+01:00');
+  await page.reload();
+  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page).nth(1)).toHaveAccessibleName('Training Di 01.12. 18:30');
+  await expect(cards(page).nth(1)).toContainText('Team 1 + Team 2');
+
+  // Christmas holidays: after Tue 15.12. Team 2 has nothing for weeks
   await setClock(page, '2026-12-16T06:00:00+01:00');
   await page.reload();
-  await expect(cards(page)).toHaveCount(1);
-  await expect(cards(page).nth(0)).toHaveAccessibleName('Training Di 05.01.2027 18:30');
-  await expect(page.getByTestId('start-week')).toHaveText('Woche vom 04.01.2027');
+  await expect(page.getByTestId('start-empty')).toHaveText('Keine kommenden Termine');
 });
 
-test('E-202: an answered card leaves the start page; after the last one «Alle Termine beantwortet»', async ({ page }) => {
+test('E-203: an answered card folds to one line with the answer, opens again with its button and stays so', async ({ page }) => {
   await login(page, 'nina');
   await page.goto('/');
   await expect(cards(page)).toHaveCount(4);
-  await expect(page.getByTestId('start-done')).toHaveCount(0);
 
-  // «Dabei»: one tap, the card goes; the others stay
+  // «Dabei»: one tap, the card folds; the others stay open
   const thursday = page.getByTestId(`start-practice-${T02}`);
   await expect(thursday.getByTestId('event-counter')).toHaveText('1 dabei · 0 nicht dabei · 0 vielleicht · 6 offen');
+  await expect(thursday).not.toHaveAttribute('data-folded');
   await responseButton(thursday, 'attending').click();
-  await expect(thursday).toHaveCount(0);
-  await expect(cards(page)).toHaveCount(3);
+  await expect(thursday).toHaveAttribute('data-folded', 'true');
+  await expect(thursday.getByTestId('start-when')).toHaveText('Do 19.11. · 19:00');
+  await expect(thursday.getByTestId('start-answer')).toHaveText('Deine Antwort: dabei');
+  await expect(thursday.getByTestId('start-answer')).toHaveAttribute('data-kind', 'ATTENDING');
+  // What is folded cannot be reached; the focus is on the button that opens the card again
+  const toggle = page.getByTestId(`start-toggle-${T02}`);
+  await expect(toggle).toHaveAccessibleName('Antwort ändern: Training Do 19.11. 19:00');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  await expect(responseButton(thursday, 'attending')).toBeHidden();
+  await expect(cards(page)).toHaveCount(4);
+  await expect(page.getByTestId(`start-practice-${T01}`)).not.toHaveAttribute('data-folded');
+  await checkAccessibility(page);
 
-  // «Nicht dabei» offers a reason: the card stays while the dialog is open, and goes with it
-  const tuesday = page.getByTestId(`start-practice-${T01}`);
-  await responseButton(tuesday, 'declined').click();
+  // The button opens it again, with the answer pressed and the new count
+  await toggle.click();
+  await expect(thursday).not.toHaveAttribute('data-folded');
+  await expect(toggle).toHaveAccessibleName('Einklappen: Training Do 19.11. 19:00');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(responseButton(thursday, 'attending')).toHaveAttribute('aria-pressed', 'true');
+  await expect(thursday.getByTestId('event-counter')).toHaveText('2 dabei · 0 nicht dabei · 0 vielleicht · 5 offen');
+  // Folded again without a change
+  await toggle.click();
+  await expect(thursday).toHaveAttribute('data-folded', 'true');
+  await expect(thursday.getByTestId('start-answer')).toHaveAttribute('data-kind', 'ATTENDING');
+
+  // Another answer: «Nicht dabei» offers a reason; the card stays open while the dialog is, and folds with it
+  await toggle.click();
+  await responseButton(thursday, 'declined').click();
   const reason = page.getByRole('dialog', { name: 'Nicht dabei' });
   await expect(reason).toBeVisible();
-  await expect(tuesday).toBeVisible();
+  await expect(thursday).not.toHaveAttribute('data-folded');
   await reason.getByRole('button', { name: 'Überspringen' }).click();
-  await expect(tuesday).toHaveCount(0);
+  await expect(thursday).toHaveAttribute('data-folded', 'true');
+  await expect(thursday.getByTestId('start-answer')).toHaveText('Deine Antwort: nicht dabei');
+  await expect(thursday.getByTestId('start-answer')).toHaveAttribute('data-kind', 'DECLINED');
 
-  // «Vielleicht» with its comment
+  // «Vielleicht» with its comment, on the match day
   const matchDay = page.getByTestId('next-match-day');
   await responseButton(matchDay, 'maybe').click();
   const maybe = page.getByRole('dialog', { name: 'Vielleicht – bitte kurz begründen' });
   await maybe.getByLabel('Kommentar').fill('Komme später');
   await maybe.getByRole('button', { name: 'Speichern' }).click();
-  await expect(matchDay).toHaveCount(0);
-  await expect(cards(page)).toHaveCount(1);
+  await expect(matchDay).toHaveAttribute('data-folded', 'true');
+  await expect(matchDay.getByTestId('start-answer')).toHaveAttribute('data-kind', 'MAYBE');
 
-  // The last one, the pinned event: the list gives way to the card with the tick
-  await responseButton(page.getByTestId(`start-pinned-${T06}`), 'attending').click();
-  const done = page.getByTestId('start-done');
-  await expect(done).toContainText('Alle Termine beantwortet');
-  await expect(page.getByTestId('start-events')).toHaveCount(0);
-  await expect(page.getByTestId('all-events')).toBeVisible();
-  await checkAccessibility(page);
-
-  // Still so after loading again, and the answers are in the event list
+  // The next visit: the answered ones are still there, folded; the others open
   await page.reload();
-  await expect(page.getByTestId('start-done')).toBeVisible();
-  await page.goto('/termine');
-  const card = page.getByTestId(`event-card-${T02}`);
-  await expect(responseButton(card, 'attending')).toHaveAttribute('aria-pressed', 'true');
-  await expect(card.getByTestId('event-counter')).toHaveText('2 dabei · 0 nicht dabei · 0 vielleicht · 5 offen');
+  await expect(cards(page)).toHaveCount(4);
+  await expect(page.getByTestId(`start-practice-${T02}`)).toHaveAttribute('data-folded', 'true');
+  await expect(page.getByTestId('next-match-day')).toHaveAttribute('data-folded', 'true');
+  await expect(page.getByTestId(`start-practice-${T01}`)).not.toHaveAttribute('data-folded');
+  await expect(page.getByTestId(`start-pinned-${T06}`)).not.toHaveAttribute('data-folded');
+  await expect(page.getByTestId('start-events').getByTestId('start-answer')).toHaveCount(2);
 });
 
-test('E-202: who has answered everything but the pinned event sees only that one', async ({ page }) => {
+test('E-203: who has answered sees her events folded with the answer, the unanswered one open', async ({ page }) => {
   // Anna is «dabei» at both practices and the match day; nobody has answered the «Teamessen»
   await login(page, 'anna');
   await page.goto('/');
-  await expect(cards(page)).toHaveCount(1);
-  await expect(cards(page).nth(0)).toHaveAccessibleName('Teamessen Fr 11.12. 19:00');
+  await expect(cards(page)).toHaveCount(4);
+  for (const id of [`start-practice-${T01}`, `start-practice-${T02}`, 'next-match-day']) {
+    await expect(page.getByTestId(id)).toHaveAttribute('data-folded', 'true');
+    await expect(page.getByTestId(id).getByTestId('start-answer')).toHaveText('Deine Antwort: dabei');
+  }
+  await expect(page.getByTestId(`start-practice-${T01}`).getByRole('link')).toHaveAccessibleName(
+    'Training Di 17.11. · 18:30',
+  );
+  await expect(page.getByTestId(`start-pinned-${T06}`)).not.toHaveAttribute('data-folded');
+  await expect(page.getByTestId('start-events').getByTestId('my-response')).toHaveCount(4);
+  await expect(responseButton(page.getByTestId(`start-pinned-${T06}`), 'attending')).toBeVisible();
+  await checkAccessibility(page);
 });
 
 test('F-13 K5: Person in two teams sees the practices of both teams with the team name', async ({ page }) => {
-  // Lea (Team 1 and Team 2) has answered the Tuesday practice of both teams; the Thursday one of Team 1 is open
   await login(page, 'lea');
   await page.goto('/');
+  await expect(page.getByTestId(`start-practice-${T01}`)).toContainText('Team 1 + Team 2');
   await expect(page.getByTestId(`start-practice-${T02}`)).toContainText('Team 1');
   await expect(page.getByTestId(`start-practice-${T02}`)).not.toContainText('Team 2');
-  // Ella (Team 2) has not answered the Tuesday practice of both teams
-  await login(page, 'ella');
-  await page.goto('/');
-  await expect(page.getByTestId(`start-practice-${T01}`)).toContainText('Team 1 + Team 2');
 });
 
 test('F-13 K5: Only events of the own teams count', async ({ page }) => {
@@ -237,8 +272,9 @@ test('F-13 K7 ANM-04: «Vielleicht» on the start screen asks for a comment', as
   await dialog.getByLabel('Kommentar').fill('Komme später');
   await dialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(dialog).toBeHidden();
-  // Answered: the card leaves the start page (E-202); the event list has the answer
-  await expect(practice).toHaveCount(0);
+  // Answered: the card folds with the answer (E-203); the event list has it too
+  await expect(practice).toHaveAttribute('data-folded', 'true');
+  await expect(practice.getByTestId('start-answer')).toHaveText('Deine Antwort: vielleicht');
   await page.goto('/termine');
   const card = page.getByTestId(`event-card-${T02}`);
   await expect(responseButton(card, 'maybe')).toHaveAttribute('aria-pressed', 'true');
@@ -256,10 +292,16 @@ test('F-13 K8: «Alle Termine» leads to the event list', async ({ page }) => {
 test('F-13 K9 E-111: a coach who also plays sees the events of both teams, with the pencil', { tag: '@desktop' }, async ({ page }) => {
   await login(page, 'petra');
   await page.goto('/');
-  // Coach of Team 1, player in Team 2. She has answered the Tuesday practice and the match day of Team 1; open
-  // are the Thursday practice of Team 1 and the «Teamessen» (E-202)
-  await expect(cards(page)).toHaveCount(2);
+  // Coach of Team 1, player in Team 2: the next match day is the one of Team 1 (22.11.); the one of Team 2
+  // (28.11.) follows as the next of her other team (E-182). She has answered the Tuesday practice and both match
+  // days: folded; open are the Thursday practice of Team 1 and the «Teamessen» (E-203)
+  await expect(cards(page)).toHaveCount(4);
+  await expect(page.getByTestId('next-match-day').getByRole('link', { name: 'Spieltag So 22.11. · 09:30' })).toHaveAttribute('href', `/termine/${T04}`);
+  await expect(page.getByTestId(`next-match-day-${T05}`)).toHaveAttribute('data-folded', 'true');
   await expect(page.getByTestId(`start-practice-${T02}`).getByTestId('my-response')).toBeVisible();
+  // The pencil of a folded card changes the answer; the one of an open card edits the event
+  await expect(page.getByTestId(`event-edit-${T01}`)).toHaveCount(0);
+  await expect(page.getByTestId(`start-toggle-${T01}`)).toHaveAccessibleName('Antwort ändern: Training Di 17.11. 18:30');
   const pencil = page.getByTestId(`event-edit-${T02}`);
   await expect(pencil).toHaveAccessibleName('Coaching: Training Do 19.11. 19:00 bearbeiten');
   await pencil.click();

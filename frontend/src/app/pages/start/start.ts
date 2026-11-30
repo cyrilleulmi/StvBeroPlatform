@@ -18,9 +18,10 @@ import { TEXTS } from '../../core/texts';
 import { startEvents, unanswered, unansweredIds } from './start-events';
 
 /**
- * Start: greeting, then one list of cards sorted by date (TER-25, E-113): the practices of the week of the next
- * practice, the next match day (AUF-35) and pinned events (TER-26), each with response buttons (ANM-08) and counts;
- * then the tiles from `GET /api/tiles` (NF-11, NF-12, RR-05).
+ * Start: greeting, then one list of cards sorted by date (TER-25, E-203): every event of the next seven days, the
+ * next match day (AUF-35), every other event and the pinned ones (TER-26). An event still to answer is an open card
+ * with response buttons (ANM-08) and counts; an answered one is folded to one line with its answer and a button
+ * that opens it again. Then the tiles from `GET /api/tiles` (NF-11, NF-12, RR-05).
  */
 @Component({
   selector: 'app-start',
@@ -49,50 +50,78 @@ export class Start implements OnInit {
   protected readonly shown = computed(() => startEvents(this.events(), this.now()));
 
   /**
-   * The events still to answer (E-202): only these show. An answered one leaves the list a moment after its answer
-   * is complete ({@link answered}), so that the pressed button and «Gespeichert» are seen.
+   * The cards that are open (E-203): the events still to answer, and an answered one while the person changes her
+   * answer. Every other card is folded to one line with its answer. Kept apart from the responses, so that a card
+   * only folds when its answer is complete, not under a dialog that is still open.
    */
-  private readonly asked = signal<ReadonlySet<string>>(new Set());
-  /** How long an answered card stays before it goes. */
-  private static readonly LEAVE_AFTER = 900;
-  private readonly leaving = new Map<string, ReturnType<typeof setTimeout>>();
-  protected readonly visible = computed(() => this.shown().events.filter((e) => this.asked().has(e.id)));
-  /** The first practice that shows: it carries the week as its eyebrow. */
-  protected readonly firstPracticeId = computed(
-    () => this.visible().find((e) => e.type === 'PRACTICE')?.id ?? null,
-  );
+  private readonly open = signal<ReadonlySet<string>>(new Set());
+  /** A moment in which the pressed button is seen before the card folds. */
+  private static readonly FOLD_AFTER = 280;
+  private readonly folding = new Map<string, ReturnType<typeof setTimeout>>();
 
   /** The next practice and the next match day: filled with the colour of their kind (E-105). */
   protected readonly filled = computed(() => {
     const s = this.shown();
-    return new Set([this.firstPracticeId(), ...s.matchDayIds].filter((id): id is string => !!id));
-  });
-
-  /** «Diese Woche», «Nächste Woche» or «Woche vom 30.11.» above the first practice (TER-25). */
-  protected readonly weekLabel = computed(() => {
-    const week = this.shown().week;
-    if (!week) return '';
-    if (week.kind !== 'later') return TEXTS.start.week[week.kind];
-    return TEXTS.start.week.later(eventDate(`${week.monday}T12:00:00Z`, this.year()).slice(3));
+    return new Set([s.firstPracticeId, ...s.matchDayIds].filter((id): id is string => !!id));
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.leaving.forEach((timer) => clearTimeout(timer)));
+    inject(DestroyRef).onDestroy(() => this.folding.forEach((timer) => clearTimeout(timer)));
+  }
+
+  protected folded(t: EventSummary): boolean {
+    return !this.open().has(t.id);
+  }
+
+  /** An answered event can be opened and folded again; one that is over or unanswered cannot. */
+  protected canToggle(t: EventSummary): boolean {
+    return !this.shown().overIds.includes(t.id) && !unanswered(t.myResponse);
+  }
+
+  /** The pencil of a folded card opens it to change the answer; the arrow of an open one folds it again. */
+  protected toggle(id: string): void {
+    this.open.update((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   /**
-   * The answer of a card is complete (no dialog open any more): the card goes, and with the last one the list
-   * gives way to «Alle Termine beantwortet». «dabei» without a word on the pre-training is not an answer yet.
+   * The answer of a card is complete (no dialog open any more): the card folds to its line. «dabei» without a word
+   * on the pre-training is not an answer yet. The focus goes to the button that opens the card again, because the
+   * pressed button is folded away.
    */
   protected answered(id: string, response: EventSummary['myResponse']): void {
-    if (unanswered(response) || this.leaving.has(id)) return;
-    this.leaving.set(
+    if (unanswered(response) || this.folding.has(id)) return;
+    this.folding.set(
       id,
       setTimeout(() => {
-        this.leaving.delete(id);
-        this.asked.update((ids) => new Set([...ids].filter((x) => x !== id)));
-      }, Start.LEAVE_AFTER),
+        this.folding.delete(id);
+        this.open.update((ids) => new Set([...ids].filter((x) => x !== id)));
+        setTimeout(() => {
+          const inCard = document.activeElement?.closest(`[data-event="${id}"]`);
+          if (inCard || document.activeElement === document.body) document.getElementById(`start-toggle-${id}`)?.focus();
+        });
+      }, Start.FOLD_AFTER),
     );
+  }
+
+  /** The answer of a folded card as an icon: «dabei» (two ticks with the pre-training), «nicht dabei», «vielleicht». */
+  protected answerIcon(t: EventSummary): string {
+    const r = t.myResponse;
+    if (r.status === 'ATTENDING') return r.preTraining === 'ATTENDING' ? 'check-check' : 'check';
+    if (r.status === 'DECLINED') return 'x';
+    return r.status === 'MAYBE' ? 'circle-help' : 'circle-dashed';
+  }
+
+  protected answerText(t: EventSummary): string {
+    return TEXTS.start.answer(TEXTS.response.status[t.myResponse.status]);
+  }
+
+  /** «Di 17.11. · 18:30» on the line of a folded card. */
+  protected when(t: EventSummary): string {
+    return `${eventDate(t.start, this.year())} · ${clockTime(t.start)}`;
   }
 
   ngOnInit(): void {
@@ -114,14 +143,15 @@ export class Start implements OnInit {
 
   /**
    * Practices keep `start-practice-<id>`, the next match day `next-match-day`; pinned events `start-pinned-<id>`; a
-   * match day of today that is over `start-match-day-<id>` (E-188).
+   * match day that is not the next one `start-match-day-<id>`; another event that is not pinned `start-event-<id>`.
    */
   protected testId(t: EventSummary): string {
     if (t.id === this.shown().matchDayId) return 'next-match-day';
     // The next match day of another own team on the same list (E-182)
     if (this.shown().matchDayIds.includes(t.id)) return `next-match-day-${t.id}`;
     if (t.type === 'PRACTICE') return `start-practice-${t.id}`;
-    return t.type === 'MATCH_DAY' && !t.pinned ? `start-match-day-${t.id}` : `start-pinned-${t.id}`;
+    if (t.pinned) return `start-pinned-${t.id}`;
+    return t.type === 'MATCH_DAY' ? `start-match-day-${t.id}` : `start-event-${t.id}`;
   }
 
   /** «Di 17.11. · 18:30–20:00»: day and time lead, the teams follow on their own quiet line. */
@@ -174,7 +204,7 @@ export class Start implements OnInit {
     try {
       const events = await firstValueFrom(this.http.get<EventSummary[]>('/api/events'));
       this.events.set(events);
-      this.asked.set(new Set(unansweredIds(startEvents(events, this.now()))));
+      this.open.set(new Set(unansweredIds(startEvents(events, this.now()))));
     } catch (e) {
       this.eventError.set(errorText(e));
     } finally {

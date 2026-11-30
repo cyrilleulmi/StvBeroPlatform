@@ -48,16 +48,13 @@ export const TEXTS = {
     noTiles: 'Für dich gibt es noch keine Kacheln.',
     nextMatchDay: 'Nächster Spieltag',
     noEvent: 'Keine kommenden Termine',
-    /** Everything answered: the start page only shows what still needs an answer (E-202) */
-    done: 'Alle Termine beantwortet',
-    doneText: 'Sobald eine Antwort von dir fehlt, steht der Termin hier.',
+    /** A folded card (E-203): its answer, and the button that opens it again or folds it */
+    answer: (status: string) => `Deine Antwort: ${status}`,
+    changeAnswer: (event: string) => `Antwort ändern: ${event}`,
+    changeAnswerShort: 'Antwort ändern',
+    fold: (event: string) => `Einklappen: ${event}`,
+    foldShort: 'Einklappen',
     eventsTitle: 'Deine Termine',
-    /** Which week the practices are from (TER-25): «Diese Woche», «Nächste Woche», «Woche vom 30.11.» */
-    week: {
-      current: 'Diese Woche',
-      next: 'Nächste Woche',
-      later: (monday: string) => `Woche vom ${monday}`,
-    },
     allEvents: 'Alle Termine',
     toEvent: (title: string) => `${title} öffnen`,
   },

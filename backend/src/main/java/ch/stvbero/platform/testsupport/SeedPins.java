@@ -47,24 +47,23 @@ public class SeedPins {
     }
 
     /**
-     * Club data set: a «Teamessen» of «Damen KF 1. Liga» on the Friday of next week, 19:00–22:00, pinned by its coach
-     * Petra Keller a day ago.
+     * Club data set: a «Teamessen» of «Damen KF 1. Liga» on the Friday of next week, 19:00–22:00, without a place,
+     * pinned by its coach Petra Keller a day ago.
      */
     @Transactional
     public void club() {
         LocalDate today = EventRules.date(clock.now());
         LocalDate day = today.plusWeeks(1).with(TemporalAdjusters.nextOrSame(DayOfWeek.FRIDAY));
         em.createNativeQuery("""
-                        insert into event (id, season_id, type, title, starts_at, ends_at, status, location_name,
+                        insert into event (id, season_id, type, title, starts_at, ends_at, status,
                                            response_deadline_hours, pinned_at, pinned_by)
-                        values (?, ?, 'OTHER', 'Teamessen', ?, ?, 'PLANNED', ?, ?, ?, ?)""")
+                        values (?, ?, 'OTHER', 'Teamessen', ?, ?, 'PLANNED', ?, ?, ?)""")
                 .setParameter(1, CLUB_TEAM_DINNER).setParameter(2, Seed.seasonId(2))
                 .setParameter(3, EventRules.instant(day, LocalTime.of(19, 0)))
                 .setParameter(4, EventRules.instant(day, LocalTime.of(22, 0)))
-                .setParameter(5, "Gasthaus Rössli, Beromünster")
-                .setParameter(6, EventRules.DEFAULT_RESPONSE_DEADLINE)
-                .setParameter(7, clock.now().minusSeconds(24 * 3600))
-                .setParameter(8, Seed.personId(PETRA_CLUB))
+                .setParameter(5, EventRules.DEFAULT_RESPONSE_DEADLINE)
+                .setParameter(6, clock.now().minusSeconds(24 * 3600))
+                .setParameter(7, Seed.personId(PETRA_CLUB))
                 .executeUpdate();
         em.createNativeQuery("insert into event_team (event_id, team_id) values (?, ?)")
                 .setParameter(1, CLUB_TEAM_DINNER).setParameter(2, Seed.teamId(DAMEN_1))
