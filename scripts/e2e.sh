@@ -150,7 +150,7 @@ STACKS=""
 echo "Starting $WORKERS backend(s) from :$BASE_PORT (databases stv_e2e_0 … stv_e2e_$((WORKERS - 1)), test data set) …"
 for i in $(seq 0 $((WORKERS - 1))); do
   port=$((BASE_PORT + i))
-  (cd "$ROOT/backend" && STV_SIMULATION=true STV_DB_URL="jdbc:postgresql://localhost:$PGPORT/stv_e2e_$i" \
+  (cd "$ROOT/backend" && STV_SIMULATION=true STV_ROUTE_WARM_UP=false STV_DB_URL="jdbc:postgresql://localhost:$PGPORT/stv_e2e_$i" \
     STV_APP_URL="http://localhost:$port" \
     exec java -Dquarkus.http.port="$port" -jar "$JAR") >"$LOGS/e2e-backend-$i.log" 2>&1 &
   PIDS+=($!)

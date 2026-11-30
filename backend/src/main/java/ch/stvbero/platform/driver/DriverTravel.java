@@ -6,6 +6,7 @@ import ch.stvbero.platform.core.auth.CurrentUser;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
 
@@ -18,6 +19,9 @@ public class DriverTravel implements MatchDayTravel {
 
     @Inject
     TimelineService timeline;
+
+    @Inject
+    RouteWarmUp warmUp;
 
     @Inject
     DriverDeclines declines;
@@ -35,7 +39,12 @@ public class DriverTravel implements MatchDayTravel {
     }
 
     @Override
-    public void autoDeparture(UUID eventId) {
-        timeline.autoDeparture(eventId);
+    public boolean prepare(UUID eventId) {
+        return timeline.prepare(eventId);
+    }
+
+    @Override
+    public void prepareSoon(Collection<UUID> eventIds) {
+        warmUp.soon(eventIds);
     }
 }

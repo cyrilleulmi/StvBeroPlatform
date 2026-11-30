@@ -105,11 +105,39 @@ public class TimelineService implements MatchDayTimes.Source {
     }
 
     /**
+     * Works out what the times of a match day need (TER-34, E-205): the route between its meeting point and its
+     * venue if it was not calculated yet, also for a match day without the automatic departure, and then the
+     * automatic departure. Outside of a transaction; never fails.
+     *
+     * @return whether a route was calculated or the meeting time set
+     */
+    public boolean prepare(UUID eventId) {
+        boolean calculated = false;
+        try {
+            Optional<Place[]> places = QuarkusTransaction.requiringNew().call(() -> {
+                Event event = Event.findById(eventId);
+                return event != null && event.type == EventType.MATCH_DAY
+                        && matchDayRoutes.toCalculate(event, clock.now())
+                        ? Optional.of(matchDayRoutes.places(event)) : Optional.<Place[]>empty();
+            });
+            if (places.isPresent()) {
+                routes.ensure(eventId, places.get()[0], places.get()[1]);
+                calculated = true;
+            }
+        } catch (RuntimeException e) {
+            LOG.debugf(e, "Route of event %s not calculated", eventId);
+        }
+        return autoDeparture(eventId) || calculated;
+    }
+
+    /**
      * Automatic departure (TML-09, VAR-08): while nobody has entered a meeting time by hand, the meeting time of a
      * match day is the suggested departure. Calculates the route first if needed. Never fails: without a route or
      * a first match the time simply stays as it is.
+     *
+     * @return whether the meeting time was set
      */
-    public void autoDeparture(UUID eventId) {
+    public boolean autoDeparture(UUID eventId) {
         try {
             Optional<Place[]> places = QuarkusTransaction.requiringNew().call(() -> {
                 Event event = Event.findById(eventId);
@@ -117,22 +145,25 @@ public class TimelineService implements MatchDayTimes.Source {
                         ? Optional.of(matchDayRoutes.places(event)) : Optional.<Place[]>empty();
             });
             if (places.isEmpty()) {
-                return;
+                return false;
             }
             routes.ensure(eventId, places.get()[0], places.get()[1]);
-            QuarkusTransaction.requiringNew().run(() -> {
+            return QuarkusTransaction.requiringNew().call(() -> {
                 Event event = Event.findById(eventId);
                 if (event == null || !autoApplies(event)) {
-                    return;
+                    return false;
                 }
                 Instant suggestion = plan(event).suggestedDeparture();
-                if (suggestion != null && !suggestion.equals(event.meetingPointTime)) {
-                    event.meetingPointTime = suggestion;
-                    event.meetingPointTimeAuto = true;
+                if (suggestion == null || suggestion.equals(event.meetingPointTime)) {
+                    return false;
                 }
+                event.meetingPointTime = suggestion;
+                event.meetingPointTimeAuto = true;
+                return true;
             });
         } catch (RuntimeException e) {
             LOG.debugf(e, "Automatic departure of event %s not set", eventId);
+            return false;
         }
     }
 

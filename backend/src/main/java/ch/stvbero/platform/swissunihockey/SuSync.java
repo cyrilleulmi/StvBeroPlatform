@@ -145,12 +145,13 @@ public class SuSync {
     }
 
     /**
-     * After the daily sync has been committed: the stored automatic departure of the match days it changed follows
-     * their matches (TML-09), e.g. for the calendar; lists and time bars follow at once. Never fails.
+     * After the daily sync has been committed: the match days it created or changed get their route (E-205), so
+     * that lists show their departure before anybody opens them, and the stored automatic departure follows their
+     * matches (TML-09), e.g. for the calendar. Never fails.
      */
     public void refreshDepartures(SyncResultDto result) {
         if (travel.isResolvable()) {
-            result.affectedEvents().forEach(id -> travel.get().autoDeparture(id));
+            result.affectedEvents().forEach(id -> travel.get().prepare(id));
         }
     }
 

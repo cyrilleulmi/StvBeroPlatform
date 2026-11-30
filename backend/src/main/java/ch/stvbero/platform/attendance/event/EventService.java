@@ -48,6 +48,9 @@ public class EventService {
     Instance<MatchDayTimes.Source> matchDayTimes;
 
     @Inject
+    Instance<MatchDayTravel> travel;
+
+    @Inject
     BackendClock clock;
 
     @Inject
@@ -106,7 +109,14 @@ public class EventService {
         List<Event> events = query.getResultList();
         EventReader reader = new EventReader(em, user, events, now, Standings.sourceOf(league),
                 MatchDayTimes.sourceOf(matchDayTimes));
-        return events.stream().map(reader::summary).toList();
+        List<EventSummaryDto> list = events.stream().map(reader::summary).toList();
+        if (!past && travel.isResolvable()) {
+            // A list never waits for a route (TER-34); the times it does not know yet are worked out for the next one
+            travel.get().prepareSoon(list.stream().filter(e -> e.type() == EventType.MATCH_DAY
+                            && e.status() == EventStatus.PLANNED && (e.departure() == null || e.approximateReturn() == null))
+                    .map(EventSummaryDto::id).toList());
+        }
+        return list;
     }
 
     public EventDto get(CurrentUser user, UUID eventId) {
