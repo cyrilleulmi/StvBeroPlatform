@@ -27,10 +27,10 @@ import java.util.List;
  * <p>
  * It fetches the match list of a team ({@code GET <base>/games?mode=team&team_id=…&season=…}), the league table
  * ({@code GET <base>/rankings?team_id=…&season=…}, F-17), the teams of the club
- * ({@code GET <base>/teams?mode=by_club&club_id=…&season=…}, SUH-02) and, for the team comparison (SUH-17), match
+ * ({@code GET <base>/teams?mode=by_club&club_id=…&season=…}, SUH-02) and, for the team analysis (SUH-17), match
  * reports, earlier matches between two teams and the earlier seasons of a team.
  * Every failure (network, timeout, HTTP status other than 200, no JSON, unexpected table) becomes
- * {@link SuUnavailable} (SUH-09).
+ * {@link SuUnavailable} (SUH-09); HTTP 404 is its kind {@link SuNotFound}.
  * <p>
  * With a cache directory, a response is reused for {@code cacheTtl} instead of asking again (SUH-14): in
  * {@code dev} every restart loads the club data, and the free interface should not be asked each time.
@@ -154,6 +154,10 @@ public class SuApi {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new SuUnavailable("Request to swiss unihockey interrupted", e);
+        }
+        if (response.statusCode() == 404) {
+            // «Team not found» and the like: an answer, not an outage (SUH-17)
+            throw new SuNotFound("swiss unihockey answered with HTTP 404");
         }
         if (response.statusCode() != 200) {
             throw new SuUnavailable("swiss unihockey answered with HTTP " + response.statusCode());

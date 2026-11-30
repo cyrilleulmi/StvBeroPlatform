@@ -300,6 +300,14 @@ export const TEXTS = {
     filters: 'Filter',
     lastTeam: 'Mindestens ein Team bleibt gewählt.',
     optionalChip: 'Freiwillige',
+    /** Time bar, place and teams of the practices (TER-36) */
+    extrasChip: 'Zusatzinfos',
+    extrasFilter: 'Zusatzinfos der Trainings anzeigen',
+    /** A voluntary event of the list opens and closes (E-195) */
+    expand: 'Mehr anzeigen',
+    collapse: 'Weniger anzeigen',
+    expandFor: (card: string) => `Mehr anzeigen: ${card}`,
+    collapseFor: (card: string) => `Weniger anzeigen: ${card}`,
     type: { PRACTICE: 'Training', MATCH_DAY: 'Spieltag', OTHER: 'Anlass' },
   },
   matchDay: {
@@ -1309,19 +1317,46 @@ export const TEXTS = {
     toMatchDay: 'Zum Spieltag',
     outcome: { WIN: 'Sieg', DRAW: 'Unentschieden', LOSS: 'Niederlage' },
   },
-  // Team comparison with an opponent of the league table (SUH-17)
-  comparison: {
-    title: 'Teamvergleich',
+  // Team analysis: a team of swiss unihockey over a time span, on request next to the own team (SUH-17)
+  analysis: {
+    title: 'Teamanalyse',
     back: 'Zurück zu swiss unihockey',
-    intro: 'Für die Matchvorbereitung: euer Team und der Gegner nebeneinander, mit den Daten von swiss unihockey.',
-    open: 'Teamvergleich',
-    openWith: (team: string) => `Teamvergleich mit ${team}`,
-    tableHint: 'Tippe auf ein Team, um es mit eurem zu vergleichen.',
-    opponent: 'Gegner',
+    intro: 'Für die Matchvorbereitung: ein Team mit den Daten von swiss unihockey, auf Wunsch neben eurem.',
+    open: 'Teamanalyse',
+    openWith: (team: string) => `Teamanalyse von ${team}`,
+    tableHint: 'Tippe auf ein Team, um es zu analysieren.',
+    openOther: 'Anderes Team analysieren',
+    controls: 'Team und Zeitraum',
+    team: 'Team',
+    ownTeamOption: (rank: number, team: string) => `${rank}. ${team} (unser Team)`,
+    teamOption: (rank: number, team: string) => `${rank}. ${team}`,
+    otherOption: 'Anderes Team',
+    chooseOption: 'Bitte wählen',
+    unknownTeam: (suTeamId: number) => `Team ${suTeamId}`,
+    other: 'Team-ID oder Link von swissunihockey.ch',
+    otherHint: 'Für jedes Team: Die Team-ID steht im Link der Teamseite auf swissunihockey.ch («team_id=…»).',
+    otherSubmit: 'Analysieren',
+    otherInvalid: 'Das ist keine Team-ID und kein Link mit einer Team-ID.',
+    choose: 'Wähle ein Team oder gib eine Team-ID ein.',
+    range: 'Zeitraum',
+    rangeKind: { MATCHES: 'Letzte Spiele', SEASONS: 'Letzte Saisons', SEASON: 'Nur diese Saison' },
+    count: { MATCHES: 'Anzahl Spiele', SEASONS: 'Anzahl Saisons' },
+    rangeText: (kind: 'MATCHES' | 'SEASONS' | 'SEASON', count: number | null, season: string) =>
+      kind === 'SEASON'
+        ? `Saison ${season}`
+        : kind === 'SEASONS'
+          ? count === 1
+            ? `Saison ${season}`
+            : `Letzte ${count} Saisons`
+          : count === 1
+            ? 'Letztes Spiel'
+            : `Letzte ${count} Spiele`,
+    rangeHint:
+      'Eine Saison beginnt am 1. September. Spiele davor, etwa Cupspiele im Sommer, zählen zur Saison davor.',
+    compare: (team: string) => `Mit ${team} vergleichen`,
     loading: 'Lädt … Beim ersten Mal dauert es einen Moment.',
     incomplete:
       'swiss unihockey war nicht erreichbar. Ein Teil der Angaben fehlt oder ist nicht aktuell.',
-    notInTable: 'Dieses Team ist nicht in eurer Tabelle.',
     value: 'Angabe',
     none: '–',
     nextMeeting: 'Nächstes Spiel gegeneinander',
@@ -1364,7 +1399,7 @@ export const TEXTS = {
     form: 'Form',
     formHint: 'Die letzten fünf Spiele, das neuste zuerst.',
     formOf: (team: string) => `Form von ${team}`,
-    noMatches: 'Noch keine Spiele.',
+    noMatches: 'Keine Spiele im Zeitraum.',
     outcomeShort: { WIN: 'S', DRAW: 'U', LOSS: 'N' },
     outcome: { WIN: 'Sieg', DRAW: 'Unentschieden', LOSS: 'Niederlage' },
     played: (outcome: string, goalsFor: number, goalsAgainst: number, opponent: string, home: boolean) =>
@@ -1374,8 +1409,8 @@ export const TEXTS = {
       DRAW: (length: number) => (length === 1 ? 'Zuletzt ein Unentschieden' : `${length} Unentschieden in Folge`),
       LOSS: (length: number) => (length === 1 ? 'Zuletzt eine Niederlage' : `${length} Niederlagen in Folge`),
     },
-    balances: 'Bilanz der Saison',
-    balancesHint: 'Alle Spiele der Saison bei swiss unihockey, auch Cupspiele.',
+    balances: 'Bilanz',
+    balancesHint: (range: string) => `${range}: alle Spiele bei swiss unihockey, auch Cupspiele.`,
     goalsSection: 'Tore',
     scorers: 'Tore und Assists',
     scorersOf: (team: string) => `Wer bei ${team} trifft`,
@@ -1383,7 +1418,7 @@ export const TEXTS = {
       number: 'Nr.',
       earlier: (numbers: number[]) => `vorher Nr. ${numbers.join(', ')}`,
       numberHint:
-        '«Nr.»: die Dressnummer im letzten Spiel; «vorher Nr.» zeigt einen Wechsel der Nummer in dieser Saison.',
+        '«Nr.»: die Dressnummer im letzten Spiel; «vorher Nr.» zeigt einen Wechsel der Nummer im Zeitraum.',
       name: 'Name',
       goals: 'Tore',
       assists: 'Assists',
@@ -1397,7 +1432,7 @@ export const TEXTS = {
     course: 'Spielverlauf',
     courseHint: 'Aus den Spielberichten mit Toren.',
     headToHead: 'Direktbegegnungen',
-    headToHeadHint: 'Aus der Sicht von eurem Team, das neuste Spiel zuerst.',
+    headToHeadHint: 'Alle Spiele gegeneinander, aus der Sicht von eurem Team, das neuste zuerst.',
     noHeadToHead: 'swiss unihockey kennt keine Spiele zwischen den beiden Teams.',
     headToHeadBalance: (wins: number, draws: number, losses: number, goalsFor: number, goalsAgainst: number) =>
       `${wins} ${wins === 1 ? 'Sieg' : 'Siege'} · ${draws} Unentschieden · ${losses} ${
@@ -1405,10 +1440,10 @@ export const TEXTS = {
       } · ${goalsFor}:${goalsAgainst} Tore`,
     pairing: (home: string, away: string) => `${home} – ${away}`,
     commonOpponents: 'Gemeinsame Gegner',
-    commonHint: 'Gegen wen beide in dieser Saison schon gespielt haben.',
-    noCommonOpponents: 'Noch keine gemeinsamen Gegner.',
+    commonHint: 'Gegen wen beide im Zeitraum gespielt haben.',
+    noCommonOpponents: 'Keine gemeinsamen Gegner im Zeitraum.',
     commonTeam: 'Gegen',
-    resultsOf: (team: string) => `Alle Spiele von ${team}`,
+    resultsOf: (team: string) => `Spiele von ${team}`,
     upcomingOf: (team: string) => `Nächste Spiele von ${team}`,
     noUpcoming: 'Keine kommenden Spiele.',
     history: 'Frühere Saisons',
@@ -1906,7 +1941,7 @@ export const TEXTS = {
     league: 'Liga',
     lines: 'Linien',
     login: 'Anmelden',
-    comparison: 'Teamvergleich',
+    analysis: 'Teamanalyse',
     manageTeam: 'Team verwalten',
     myStatistics: 'Meine Statistik',
     newTeam: 'Neues Team',
@@ -2020,6 +2055,8 @@ export const TEXTS = {
   },
   participation: {
     optional: 'Freiwillig',
+    /** Title of a card of an event that is voluntary for the person (TER-17) */
+    optionalTitle: (title: string) => `Freiwillig: ${title}`,
     optionalTeam: (team: string) => `${team} (freiwillig)`,
     forYou: 'Für dich freiwillig',
     forYouText:

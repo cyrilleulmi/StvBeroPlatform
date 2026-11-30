@@ -43,7 +43,9 @@ If a term is missing, add it here in the same style before using it.
 | Training | practice | |
 | Vortraining | pre-training | what the people of a practice do together before it starts, with a title and a start time (TER-29); `PreTraining`, `pre_training_*` |
 | Spieltag | match day | |
-| Teamvergleich | team comparison | the own team and an opponent of its league table side by side (SUH-17) |
+| Teamanalyse | team analysis | a team of swiss unihockey over a time span, on request side by side with the own team (SUH-17) |
+| Zeitraum | time span | the played matches a team analysis counts: the last x matches, the last x seasons or only this season; a season begins on 1 September (SUH-17) |
+| Zusatzinfos | extras | time bar, place and teams on the card of a practice in the event list (TER-36) |
 | Direktbegegnungen | head-to-head | the matches between two teams over the seasons |
 | Spielbericht | match report | goals and penalties of a finished match at swiss unihockey |
 | Aufstellung | line-up | who played for a team in a match, with the jersey numbers, at swiss unihockey |

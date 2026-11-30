@@ -15,6 +15,14 @@ export function teamsLine(t: Pick<EventSummary, 'teams' | 'optionalTeamIds'>): s
 }
 
 /**
+ * The title of a card: what is voluntary for the person says so in front, «Freiwillig: Training» (TER-17, E-195).
+ * The chip «Freiwillig» of the cards is gone with it.
+ */
+export function eventTitle(t: Pick<EventSummary, 'title' | 'myParticipation'>): string {
+  return t.myParticipation === 'OPTIONAL' ? TEXTS.participation.optionalTitle(t.title) : t.title;
+}
+
+/**
  * The event has ended (TER-06). It stays in the list of the upcoming events and on the start page until the end of
  * its day (E-188), but nobody responds any more. Without a clock it counts as not over.
  */
@@ -35,9 +43,10 @@ export function pinnedNow(
 }
 
 /**
- * The markers of an event card, the same on `/termine` and the start page (E-160): the kind of event (VAR-05),
- * «Angeheftet» (TER-26), «freiwillig» (TER-17) and «abgesagt» or «verschoben». The parent puts them into its row of
- * chips; warnings and the pencil of the list follow there.
+ * The markers of an event card, the same on `/termine` and the start page (E-160): «Angeheftet» (TER-26) and
+ * «abgesagt» or «verschoben». The kind of event shows in the title and the colour of the card, «freiwillig» in the
+ * title ({@link eventTitle}); their chips are gone (E-195). The parent puts the markers into its row of chips;
+ * warnings and the pencil of the list follow there.
  */
 @Component({
   selector: 'app-event-markers',
@@ -45,18 +54,8 @@ export function pinnedNow(
   imports: [PinnedChip],
   template: `
     @let t = event();
-    @if (t.variant; as v) {
-      <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{
-        v.name
-      }}</span>
-    }
     @if (showPinned() && pinned()) {
       <app-pinned-chip [title]="texts.events.pinnedNote" />
-    }
-    @if (t.myParticipation === 'OPTIONAL') {
-      <span class="chip" data-kind="optional" data-testid="event-optional">{{
-        texts.participation.optional
-      }}</span>
     }
     @if (t.status === 'CANCELLED') {
       <span class="chip" data-kind="cancelled" data-testid="event-status">{{
@@ -79,14 +78,6 @@ export function pinnedNow(
 
     .chip[data-kind='rescheduled'] {
       background: var(--mustard-soft);
-    }
-
-    /* TER-17: voluntary for the person, as an outlined chip so that it differs from the kinds of events */
-    .chip[data-kind='optional'] {
-      background: transparent;
-      border: 1.5px dashed var(--muted);
-      color: var(--muted);
-      padding: 0.5px 9px;
     }
   `,
 })

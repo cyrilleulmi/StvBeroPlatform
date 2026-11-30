@@ -95,9 +95,9 @@ test('F-17 criterion 3: upcoming matches, those in the app link to the match day
   await expect(first).toContainText('Heim gegen UHC Musterdorf');
   await expect(first).toContainText('Sporthalle Seefeld, Musterdorf');
   await expect(page.getByTestId('league-upcoming-5000002')).toContainText('Auswärts bei Unihockey Beispielstadt');
-  // Not a match day in the app: no link to one, only the one to the team comparison (SUH-17)
+  // Not a match day in the app: no link to one, only the one to the team analysis (SUH-17)
   await expect(page.getByTestId('league-upcoming-5000017').getByRole('link', { name: /Zum Spieltag/ })).toHaveCount(0);
-  await expect(page.getByTestId('league-upcoming-5000017').getByRole('link')).toHaveText('Teamvergleich');
+  await expect(page.getByTestId('league-upcoming-5000017').getByRole('link')).toHaveText('Teamanalyse');
 
   await first.getByRole('link', { name: /Zum Spieltag/ }).click();
   await expect(page).toHaveURL(`/termine/${T04}`);

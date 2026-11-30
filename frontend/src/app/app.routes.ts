@@ -110,9 +110,15 @@ export const routes: Routes = [
         loadComponent: () => import('./swissunihockey/league').then((m) => m.League),
       },
       {
-        path: 'teams/:teamId/vergleich/:suTeamId',
-        title: title(page.comparison),
-        loadComponent: () => import('./swissunihockey/team-comparison').then((m) => m.TeamComparisonPage),
+        // Without a team: the page asks for one (SUH-17)
+        path: 'teams/:teamId/analyse',
+        title: title(page.analysis),
+        loadComponent: () => import('./swissunihockey/team-analysis').then((m) => m.TeamAnalysisPage),
+      },
+      {
+        path: 'teams/:teamId/analyse/:suTeamId',
+        title: title(page.analysis),
+        loadComponent: () => import('./swissunihockey/team-analysis').then((m) => m.TeamAnalysisPage),
       },
       {
         path: 'benachrichtigungen',

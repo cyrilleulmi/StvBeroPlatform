@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Tile, EventSummary } from '../../api/types';
 import { MyResponse } from '../../attendance/my-response';
-import { EventMarkers, teamsLine } from '../../attendance/event-markers';
+import { EventMarkers, eventTitle, teamsLine } from '../../attendance/event-markers';
 import { PinnedChip } from '../../attendance/pin';
 import { PreTrainingDisplay } from '../../attendance/pre-training';
 import { yearOf, eventDate, clockTime, periodText } from '../../core/time';
@@ -111,8 +111,13 @@ export class Start implements OnInit {
     (this.auth.me()?.memberships ?? []).length === 0 ? TEXTS.teams.empty : TEXTS.start.noEvent,
   );
 
+  /** «Freiwillig: Spieltag» for what is voluntary for the person, as on `/termine` (TER-17). */
+  protected title(t: EventSummary): string {
+    return eventTitle(t);
+  }
+
   protected cardName(t: EventSummary): string {
-    return TEXTS.events.card(t.title, eventDate(t.start, this.year()), clockTime(t.start));
+    return TEXTS.events.card(eventTitle(t), eventDate(t.start, this.year()), clockTime(t.start));
   }
 
   /** After a response: reload the counters of this event without reloading the page (F-13 K3). */

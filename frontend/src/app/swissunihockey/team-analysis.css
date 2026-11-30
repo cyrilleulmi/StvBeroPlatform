@@ -19,15 +19,67 @@ h3 {
   font-weight: 700;
   margin: 14px 0 6px;
 }
-.opponent-switch {
-  max-width: 420px;
+/* Which team, over which time span: the fields side by side where there is room */
+.controls {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
 }
-/* The head: both teams with their rank in the digits of the scoreboard */
+.controls > p {
+  margin: 0;
+}
+.control-grid {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 720px) {
+  .control-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.other {
+  margin: 0;
+}
+.other p {
+  margin: 0;
+}
+.other-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.other-row .button {
+  min-height: var(--touch);
+  padding: 0 16px;
+}
+.count input {
+  max-width: 140px;
+}
+/* «Mit <Team> vergleichen»: pressed while the own team stands next to the analysed one */
+.compare {
+  justify-self: start;
+  min-height: var(--touch);
+}
+.compare[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+/* The head: the team with its rank in the digits of the scoreboard, the own team next to it on request */
 .versus-teams {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-bottom: 10px;
+}
+.versus-teams[data-teams='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.versus-league {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .versus-team {
   display: grid;
@@ -35,7 +87,7 @@ h3 {
   margin: 0;
   min-width: 0;
 }
-.versus-team[data-side='opponent'] {
+.versus-team[data-side='own'] {
   text-align: right;
 }
 .versus-rank {
@@ -47,7 +99,7 @@ h3 {
   font-variant-numeric: tabular-nums;
   color: var(--primary);
 }
-.versus-team[data-side='opponent'] .versus-rank {
+.versus-team[data-side='own'] .versus-rank {
   color: var(--text);
 }
 .versus-word {

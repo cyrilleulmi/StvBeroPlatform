@@ -1,5 +1,5 @@
 import { TEXTS } from '../core/texts';
-import { isOver, pinnedNow, teamsLine } from './event-markers';
+import { eventTitle, isOver, pinnedNow, teamsLine } from './event-markers';
 
 const NOW = '2026-11-20T12:00:00+01:00';
 const pinned = { pinned: true, status: 'PLANNED' as const, end: '2026-11-27T21:00:00+01:00' };
@@ -17,6 +17,13 @@ describe('event markers (E-160)', () => {
     expect(isOver({ end: NOW }, NOW)).toBe(true);
     expect(isOver({ end: '2026-11-20T12:01:00+01:00' }, NOW)).toBe(false);
     expect(isOver({ end: '2026-11-20T11:00:00+01:00' }, undefined)).toBe(false);
+  });
+
+  it('titles what is voluntary for the person «Freiwillig: …» (TER-17, E-195)', () => {
+    expect(eventTitle({ title: 'Training', myParticipation: 'OPTIONAL' })).toBe('Freiwillig: Training');
+    expect(eventTitle({ title: 'Training', myParticipation: 'EXPECTED' })).toBe('Training');
+    // Coaches and admins who look at the event of another team have no participation
+    expect(eventTitle({ title: 'Spieltag' })).toBe('Spieltag');
   });
 
   it('names the teams invited without obligation as such (TER-17)', () => {

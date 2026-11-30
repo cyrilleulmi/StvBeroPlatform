@@ -85,14 +85,14 @@ test.beforeEach(async ({ request }) => {
 
 // ------------------------------------------------------------------ Colours and names (VAR-04, VAR-05, TER-14)
 
-test('VAR-05: the event list shows the variant of every event by name and colour', { tag: '@desktop' }, async ({ page }) => {
+test('VAR-05: the event list shows the variant of every event by its colour, the event page by name', { tag: '@desktop' }, async ({ page }) => {
   await login(page, 'anna');
   await page.goto('/termine');
 
-  await expect(card(page, T01).getByTestId('event-variant')).toHaveText('Training');
-  await expect(card(page, T01).getByTestId('event-variant')).toHaveAttribute('data-tag', 'GREEN');
-  await expect(card(page, T04).getByTestId('event-variant')).toHaveText('swiss unihockey Spieltag');
-  await expect(card(page, T04).getByTestId('event-variant')).toHaveAttribute('data-tag', 'BLUE');
+  // The card has the colour of its variant; the chip with the name is gone, the title says what it is (E-195)
+  await expect(card(page, T01)).toHaveAttribute('data-tag', 'GREEN');
+  await expect(card(page, T04)).toHaveAttribute('data-tag', 'BLUE');
+  await expect(page.getByTestId('event-variant')).toHaveCount(0);
   await checkAccessibility(page);
 
   await page.goto(`/termine/${T04}`);
@@ -122,8 +122,9 @@ test('VAR-04: a coach changes name and colour of a variant, and the events follo
   await expect(variants(page).getByTestId('variant-PRACTICE')).toHaveAttribute('data-color', 'ORANGE');
 
   await page.goto('/termine');
-  await expect(card(page, T01).getByTestId('event-variant')).toHaveText('Teamtraining');
-  await expect(card(page, T01).getByTestId('event-variant')).toHaveAttribute('data-tag', 'ORANGE');
+  await expect(card(page, T01)).toHaveAttribute('data-tag', 'ORANGE');
+  await page.goto(`/termine/${T01}`);
+  await expect(page.getByTestId('event-variant')).toHaveText('Teamtraining');
 });
 
 test('VAR-04: every colour of the palette has enough contrast', async ({ page }) => {
@@ -149,7 +150,7 @@ test('VAR-04: every colour of the palette has enough contrast', async ({ page })
 
   // The date box of the event list uses the same colours
   await page.goto('/termine');
-  await expect(card(page, T01).getByTestId('event-variant')).toHaveAttribute('data-tag', 'TEAL');
+  await expect(card(page, T01)).toHaveAttribute('data-tag', 'TEAL');
   await checkAccessibility(page);
 });
 
@@ -262,9 +263,8 @@ test('VAR-02: a variant of the team`s own can be chosen for an event', async ({ 
   await page.getByTestId('variant-remove-dialog-confirm').click();
   await expect(variants(page).getByRole('status')).toHaveText('Variante «Cupspiel» ist gelöscht.');
   await page.goto('/termine');
-  await expect(page.getByRole('listitem', { name: /Cup-Achtelfinal/ }).getByTestId('event-variant')).toHaveText(
-    'Spieltag',
-  );
+  await page.getByRole('listitem', { name: /Cup-Achtelfinal/ }).getByRole('link', { name: /Cup-Achtelfinal/ }).first().click();
+  await expect(page.getByTestId('event-variant')).toHaveText('Spieltag');
 });
 
 test('RR-07: players see no variants to manage', async ({ page }) => {
@@ -512,10 +512,32 @@ test('TER-15: a practice expects one team and invites another, which is marked a
   // Eva plays in Team 2 only: voluntary for her
   await login(page, 'eva');
   await page.goto('/termine');
-  const entry = page.getByRole('listitem', { name: /Donnerstagstraining/ });
-  await expect(entry.getByTestId('event-optional')).toHaveText('Freiwillig');
-  await expect(entry).toContainText('Team 1 + Team 2 (freiwillig)');
+  // «Freiwillig: » in the title instead of a chip, and closed: only title, day and counts (E-195)
+  const entry = page.getByRole('listitem', { name: 'Freiwillig: Donnerstagstraining Do 19.11. 19:00' });
+  await expect(entry.getByRole('link')).toContainText('Freiwillig: Donnerstagstraining');
+  await expect(entry.getByTestId('event-when')).toHaveText('Do 19.11. · 19:00–20:30');
+  await expect(entry.getByTestId('event-counter')).toBeVisible();
+  await expect(entry.getByTestId('event-optional')).toHaveCount(0);
+  await expect(entry.getByTestId('time-bar')).toHaveCount(0);
+  await expect(entry.getByTestId('my-response')).toHaveCount(0);
+  await expect(entry).not.toContainText('Team 1 + Team 2 (freiwillig)');
+  const more = entry.getByRole('button', { name: 'Mehr anzeigen: Freiwillig: Donnerstagstraining Do 19.11. 19:00' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
   await checkAccessibility(page);
+
+  // Opened it shows everything, with the buttons to respond
+  await more.click();
+  const less = entry.getByRole('button', { name: 'Weniger anzeigen: Freiwillig: Donnerstagstraining Do 19.11. 19:00' });
+  await expect(less).toHaveAttribute('aria-expanded', 'true');
+  await expect(entry).toContainText('Team 1 + Team 2 (freiwillig)');
+  await expect(entry.getByTestId('time-bar')).toBeVisible();
+  await expect(entry.getByTestId('my-response')).toBeVisible();
+  await checkAccessibility(page);
+  await less.click();
+  await expect(entry.getByTestId('my-response')).toHaveCount(0);
+  // An event she is expected at is never closed
+  await expect(card(page, T01).getByTestId('my-response')).toBeVisible();
+  await expect(card(page, T01).getByRole('button', { name: /Mehr anzeigen/ })).toHaveCount(0);
 
   await page.getByRole('checkbox', { name: 'Freiwillige Termine anzeigen' }).uncheck();
   await expect(page).toHaveURL(/freiwillig=aus/);
@@ -530,6 +552,7 @@ test('TER-15: a practice expects one team and invites another, which is marked a
   await expect(page).not.toHaveURL(/freiwillig/);
   await entry.getByRole('link').click();
 
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Donnerstagstraining');
   await expect(page.getByTestId('event-optional')).toContainText('Für dich freiwillig');
   await page.getByTestId('response-attending').click();
   await expect(page.getByTestId('my-response')).toHaveAttribute('data-response', 'ATTENDING');
@@ -538,7 +561,9 @@ test('TER-15: a practice expects one team and invites another, which is marked a
   // Anna plays in Team 1: no mark for her
   await login(page, 'anna');
   await page.goto('/termine');
-  await expect(page.getByRole('listitem', { name: /Donnerstagstraining/ }).getByTestId('event-optional')).toHaveCount(0);
+  const expected = page.getByRole('listitem', { name: 'Donnerstagstraining Do 19.11. 19:00' });
+  await expect(expected.getByRole('link', { name: /Donnerstagstraining/ })).not.toContainText('Freiwillig');
+  await expect(expected.getByTestId('my-response')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Freiwillige Termine anzeigen' })).toHaveCount(0);
 });
 

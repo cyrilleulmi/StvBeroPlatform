@@ -12,7 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Translates what swiss unihockey delivers about single matches and teams for the team comparison (SUH-17),
+ * Translates what swiss unihockey delivers about single matches and teams for the team analysis (SUH-17),
  * recorded live on 29.11.2026:
  * <ul>
  * <li>the match report ({@code GET /games/:id/summary}): one row with the title «Heim - Gast 5:1 (4:0, 1:1, 0:0)»,

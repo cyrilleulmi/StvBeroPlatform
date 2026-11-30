@@ -35,7 +35,7 @@ public interface Standings {
 
     /**
      * The opponent at swiss unihockey by its name as in the matches (SUH-17), or {@code null} if it is not in the
-     * table or the rank of the own team is unknown: with it and {@link #own()} the team comparison opens.
+     * table or the rank of the own team is unknown: with it and {@link #own()} the team analysis opens.
      */
     Integer suTeamIdOf(String team);
 

@@ -1,29 +1,34 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TEXTS } from '../core/texts';
-import type { ComparisonRow } from './comparison-rows';
+import type { AnalysisRow } from './analysis-rows';
 
 /**
- * A table of the team comparison (SUH-17): one figure per row, the own team and the opponent in a column each.
- * The test ID `comparison-row-<key>` names the row, `data-side` the team of a cell.
+ * A table of the team analysis (SUH-17): one figure per row, the analysed team in a column and, with the comparison
+ * on, the own team in a second one. The test ID `analysis-row-<key>` names the row, `data-side` the team of a cell
+ * (`team`, `own`).
  */
 @Component({
-  selector: 'app-comparison-table',
+  selector: 'app-analysis-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <table [attr.aria-label]="label()">
+    <table [attr.aria-label]="label()" [attr.data-columns]="own() ? 2 : 1">
       <thead>
         <tr>
           <th scope="col" class="what">{{ what() ?? t.value }}</th>
-          <th scope="col">{{ own() }}</th>
-          <th scope="col">{{ opponent() }}</th>
+          <th scope="col">{{ team() }}</th>
+          @if (own(); as ownName) {
+            <th scope="col">{{ ownName }}</th>
+          }
         </tr>
       </thead>
       <tbody>
         @for (r of rows(); track r.key) {
-          <tr [attr.data-testid]="'comparison-row-' + r.key">
+          <tr [attr.data-testid]="'analysis-row-' + r.key">
             <th scope="row" class="what">{{ r.label }}</th>
-            <td data-side="own">{{ r.own }}</td>
-            <td data-side="opponent">{{ r.opponent }}</td>
+            <td data-side="team">{{ r.team }}</td>
+            @if (own()) {
+              <td data-side="own">{{ r.own }}</td>
+            }
           </tr>
         }
       </tbody>
@@ -60,6 +65,10 @@ import type { ComparisonRow } from './comparison-rows';
       text-align: left;
       padding-left: 0;
     }
+    /* One team only: the figure has the room of two columns */
+    table[data-columns='1'] .what {
+      width: 50%;
+    }
     tbody .what {
       font-weight: 500;
       color: var(--muted);
@@ -78,14 +87,16 @@ import type { ComparisonRow } from './comparison-rows';
     }
   `,
 })
-export class ComparisonTable {
-  protected readonly t = TEXTS.comparison;
+export class AnalysisTable {
+  protected readonly t = TEXTS.analysis;
 
   /** Name of the table for screen readers and tests. */
   readonly label = input.required<string>();
-  readonly own = input.required<string>();
-  readonly opponent = input.required<string>();
-  readonly rows = input.required<ComparisonRow[]>();
+  /** The analysed team. */
+  readonly team = input.required<string>();
+  /** The own team, or `null` without the comparison. */
+  readonly own = input<string | null>(null);
+  readonly rows = input.required<AnalysisRow[]>();
   /** Heading of the first column, «Angabe» by default. */
   readonly what = input<string | null>(null);
 }

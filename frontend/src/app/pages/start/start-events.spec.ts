@@ -108,6 +108,33 @@ describe('startEvents', () => {
     expect(r.overIds).toEqual(['pinned']);
   });
 
+  it('leaves out the practices that are voluntary for the person; they do not decide the week (E-196)', () => {
+    const voluntary = event('voluntary', 'PRACTICE', '2026-11-18T18:30', { myParticipation: 'OPTIONAL' });
+    let r = startEvents([TUE, voluntary, THU, SUN_MATCH], NOW);
+    expect(ids(r.events)).toEqual(['tue', 'thu', 'sun-match']);
+    // Only a voluntary practice left this week: the week is the one of the next practice one is expected at
+    r = startEvents([voluntary, SUN_MATCH, NEXT_TUE], '2026-11-18T08:00:00+01:00');
+    expect(ids(r.events)).toEqual(['sun-match', 'next-tue']);
+    expect(r.firstPracticeId).toBe('next-tue');
+    expect(r.week).toEqual({ kind: 'next', monday: '2026-11-23' });
+    // Over today: it does not stay either
+    r = startEvents([voluntary, THU], '2026-11-18T21:00:00+01:00');
+    expect(ids(r.events)).toEqual(['thu']);
+    expect(r.overIds).toEqual([]);
+  });
+
+  it('keeps a voluntary practice that is pinned, and voluntary match days (TER-26, E-196)', () => {
+    const pinnedVoluntary = event('pinned-voluntary', 'PRACTICE', '2026-11-18T18:30', {
+      myParticipation: 'OPTIONAL',
+      pinned: true,
+    });
+    const voluntaryMatch = event('voluntary-match', 'MATCH_DAY', '2026-11-21T10:00', { myParticipation: 'OPTIONAL' });
+    const r = startEvents([TUE, pinnedVoluntary, voluntaryMatch], NOW);
+    expect(ids(r.events)).toEqual(['tue', 'pinned-voluntary', 'voluntary-match']);
+    // The pinned one is no practice of the week: the week is still the one of Tuesday
+    expect(r.firstPracticeId).toBe('tue');
+  });
+
   it('shows the practices of next week once all of this week are over', () => {
     const r = startEvents(all, '2026-11-20T08:00:00+01:00');
     expect(ids(r.events)).toEqual(['sun-match', 'next-tue', 'next-thu', 'dinner']);

@@ -100,15 +100,15 @@ export function resultOpen(startTime: string, now: string | undefined): boolean 
                   @if (m.opponentRank; as rank) {
                     · <span data-testid="opponent-rank">{{ texts.standings.opponent(rank) }}</span>
                   }
-                  <!-- The opponent is in the league table: to the team comparison (SUH-17) -->
+                  <!-- The opponent is in the league table: to the team analysis (SUH-17) -->
                   @if (event().standing; as st) {
                     @if (m.opponentSuTeamId; as opponentId) {
                       ·
                       <a
-                        [routerLink]="['/teams', st.teamId, 'vergleich', opponentId]"
-                        data-testid="match-compare"
-                        [attr.aria-label]="texts.comparison.openWith(m.opponent)"
-                        >{{ texts.comparison.open }}</a
+                        [routerLink]="['/teams', st.teamId, 'analyse', opponentId]"
+                        data-testid="match-analysis"
+                        [attr.aria-label]="texts.analysis.openWith(m.opponent)"
+                        >{{ texts.analysis.open }}</a
                       >
                     }
                   }

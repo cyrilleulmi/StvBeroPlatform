@@ -13,9 +13,10 @@ import java.util.Set;
 
 /**
  * The whole group of Team 1 in the simulator (docs/test-data.md, simulated league): the matches of the other seven
- * teams among each other, the reports of all played matches, earlier matches between two teams and the earlier
- * seasons of every team. With it the team comparison (SUH-17) has something to show for every opponent of the
- * table. The results add up to the table of {@link SuSimulator#SEED_LEAGUE}.
+ * teams among each other, a cup match in the summer before the championship, some matches of the season before,
+ * the reports of all played matches, earlier matches between two teams and the earlier seasons of every team. With
+ * it the team analysis (SUH-17) has something to show for every team of the table and for every time span. The
+ * results of the championship add up to the table of {@link SuSimulator#SEED_LEAGUE}.
  * <p>
  * The reports are made up by a fixed rule from the result and the match ID ({@link #report}), so they are the same
  * on every start: the first player of a team scores most often. Every team has a line-up of five players with
@@ -103,13 +104,28 @@ final class SuSimulatedLeague {
             match(5000120, at(2026, 11, 28, 17, 0), HUEGELWIL, WALDBERG, null),
             match(5000121, at(2026, 11, 29, 14, 0), MUSTERDORF, SEETAL, null));
 
-    /** Matches of the seasons before, as the «Direktbegegnungen» list them: the two next opponents of Team 1. */
-    private static final List<SuEncounter> EARLIER = List.of(
-            new SuEncounter(4900021, at(2026, 2, 14, 15, 0), "Team 1", "UHC Musterdorf", "4:5"),
-            new SuEncounter(4900008, at(2025, 11, 8, 13, 30), "UHC Musterdorf", "Team 1", "7:3"),
-            new SuEncounter(4800017, at(2025, 1, 25, 10, 0), "Team 1", "UHC Musterdorf", "6:4"),
-            new SuEncounter(4900030, at(2026, 3, 21, 11, 0), "Unihockey Beispielstadt", "Team 1", "2:4"),
-            new SuEncounter(4900012, at(2025, 11, 29, 16, 30), "Team 1", "Unihockey Beispielstadt", "5:5"));
+    /** The season the simulator delivers as the current one; every season before is an earlier one. */
+    static final int SEASON = 2026;
+
+    /**
+     * A cup match in summer: swiss unihockey lists it in the season 2026/27, the team analysis counts it for the
+     * season before, because it is played before 1 September (E-194).
+     */
+    private static final List<SuMatch> CUP = List.of(
+            match(5000090, at(2026, 8, 22, 18, 0), MUSTERDORF, TALMATT, "9:4"));
+
+    /** Matches of the season 2025/26, the earliest first: Team 1 and its two next opponents. */
+    private static final List<SuMatch> PREVIOUS = List.of(
+            match(4900003, at(2025, 10, 18, 14, 0), TALMATT, MUSTERDORF, "1:4"),
+            match(4900008, at(2025, 11, 8, 13, 30), MUSTERDORF, TEAM_1, "7:3"),
+            match(4900012, at(2025, 11, 29, 16, 30), TEAM_1, BEISPIELSTADT, "5:5"),
+            match(4900015, at(2025, 12, 13, 14, 0), MUSTERDORF, BEISPIELSTADT, "6:2"),
+            match(4900021, at(2026, 2, 14, 15, 0), TEAM_1, MUSTERDORF, "4:5"),
+            match(4900030, at(2026, 3, 21, 11, 0), BEISPIELSTADT, TEAM_1, "2:4"));
+
+    /** A match of the season 2024/25, only known to the «Direktbegegnungen». */
+    private static final List<SuEncounter> OLDER = List.of(
+            new SuEncounter(4800017, at(2025, 1, 25, 10, 0), "Team 1", "UHC Musterdorf", "6:4"));
 
     /** One played match has no goals in its report, as it happens in the lower leagues. */
     private static final Set<Integer> WITHOUT_GOALS = Set.of(5000103);
@@ -125,26 +141,43 @@ final class SuSimulatedLeague {
         return CLUBS.stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
     }
 
-    /** Every match of the group: the ones of Team 1 from the league view and the others. */
+    /**
+     * Every match swiss unihockey lists in the current season: the ones of Team 1 from the league view, the others
+     * of the group and the cup match in summer.
+     */
     static List<SuMatch> all() {
         List<SuMatch> all = new ArrayList<>(SuSimulator.SEED_LEAGUE.matches());
         all.addAll(OTHERS);
+        all.addAll(CUP);
         all.sort(Comparator.comparing(SuMatch::startTime).thenComparing(SuMatch::suMatchId));
         return all;
     }
 
-    /** The matches of one team of the group, the earliest first; empty for every other team ID. */
-    static List<SuMatch> matchesOf(int suTeamId) {
+    /** The matches of every season the simulator knows. */
+    private static List<SuMatch> everySeason() {
+        List<SuMatch> all = new ArrayList<>(PREVIOUS);
+        all.addAll(all());
+        return all;
+    }
+
+    /**
+     * The matches of one team of the group in a season, the earliest first: the current season from
+     * {@link #SEASON} on, the season before it, nothing earlier. Empty for every other team ID.
+     *
+     * @param season start year of the season, as swiss unihockey is asked
+     */
+    static List<SuMatch> matchesOf(int suTeamId, int season) {
         Club club = club(suTeamId);
-        if (club == null) {
+        if (club == null || season < SEASON - 1) {
             return List.of();
         }
-        return all().stream().filter(m -> m.homeTeam().equals(club.name()) || m.awayTeam().equals(club.name()))
+        return (season >= SEASON ? all() : PREVIOUS).stream()
+                .filter(m -> m.homeTeam().equals(club.name()) || m.awayTeam().equals(club.name()))
                 .toList();
     }
 
     static SuMatch match(int suMatchId) {
-        return all().stream().filter(m -> m.suMatchId() == suMatchId).findFirst().orElse(null);
+        return everySeason().stream().filter(m -> m.suMatchId() == suMatchId).findFirst().orElse(null);
     }
 
     /** The team IDs of the two teams of a match, empty if the match is not one of the group. */
@@ -251,8 +284,8 @@ final class SuSimulatedLeague {
     }
 
     /**
-     * Earlier matches between the two teams of a match, the latest first: the played ones of this season and, for
-     * Team 1 against «UHC Musterdorf» and «Unihockey Beispielstadt», the ones of the seasons before.
+     * Earlier matches between the two teams of a match, the latest first: the played ones of this season and of
+     * the season before and, for Team 1 against «UHC Musterdorf», one of the season 2024/25.
      */
     static List<SuEncounter> encounters(int suMatchId) {
         SuMatch match = match(suMatchId);
@@ -261,12 +294,12 @@ final class SuSimulatedLeague {
         }
         Set<String> pair = Set.of(match.homeTeam(), match.awayTeam());
         List<SuEncounter> encounters = new ArrayList<>();
-        for (SuMatch m : all()) {
+        for (SuMatch m : everySeason()) {
             if (m.result() != null && pair.equals(Set.of(m.homeTeam(), m.awayTeam()))) {
                 encounters.add(new SuEncounter(m.suMatchId(), m.startTime(), m.homeTeam(), m.awayTeam(), m.result()));
             }
         }
-        EARLIER.stream().filter(e -> pair.equals(Set.of(e.homeTeam(), e.awayTeam()))).forEach(encounters::add);
+        OLDER.stream().filter(e -> pair.equals(Set.of(e.homeTeam(), e.awayTeam()))).forEach(encounters::add);
         encounters.sort(Comparator.comparing(SuEncounter::startTime).reversed());
         return encounters;
     }

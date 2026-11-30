@@ -1,4 +1,4 @@
-import type { ComparisonMatch, ComparisonSide } from '../api/types';
+import type { AnalysisMatch, AnalysisSide } from '../api/types';
 import {
   balanceRows,
   commonRows,
@@ -9,9 +9,9 @@ import {
   perMatch,
   playedText,
   standingRows,
-} from './comparison-rows';
+} from './analysis-rows';
 
-function match(over: Partial<ComparisonMatch> = {}): ComparisonMatch {
+function match(over: Partial<AnalysisMatch> = {}): AnalysisMatch {
   return {
     suMatchId: 1,
     startTime: '2026-11-07T13:00:00+01:00',
@@ -24,7 +24,7 @@ function match(over: Partial<ComparisonMatch> = {}): ComparisonMatch {
   };
 }
 
-function side(over: Partial<ComparisonSide> = {}): ComparisonSide {
+function side(over: Partial<AnalysisSide> = {}): AnalysisSide {
   return {
     suTeamId: 1,
     name: 'Team 1',
@@ -51,9 +51,10 @@ function side(over: Partial<ComparisonSide> = {}): ComparisonSide {
   };
 }
 
-const values = (rows: { key: string; own: string; opponent: string }[], key: string) => {
+/** The figure of the analysed team and of the own team. */
+const values = (rows: { key: string; team: string; own: string | null }[], key: string) => {
   const row = rows.find((r) => r.key === key)!;
-  return [row.own, row.opponent];
+  return [row.team, row.own];
 };
 
 describe('perMatch and difference', () => {
@@ -72,10 +73,10 @@ describe('perMatch and difference', () => {
 
 describe('standingRows', () => {
   it('puts the two rows of the table side by side', () => {
-    const opponent = side({
+    const own = side({
       standing: { rank: 1, matches: 6, wins: 5, draws: 1, losses: 0, goalsFor: 38, goalsAgainst: 17, points: 11 },
     });
-    const rows = standingRows(side(), opponent);
+    const rows = standingRows(side(), own);
     expect(rows.map((r) => r.label)).toEqual([
       'Rang',
       'Punkte',
@@ -95,8 +96,14 @@ describe('standingRows', () => {
 
   it('shows a dash for a team that is not in the table', () => {
     const rows = standingRows(side({ standing: null }), side());
-    expect(rows.every((r) => r.own === '–')).toBe(true);
+    expect(rows.every((r) => r.team === '–')).toBe(true);
     expect(values(rows, 'points')).toEqual(['–', '9']);
+  });
+
+  it('has only the analysed team without the comparison', () => {
+    const rows = standingRows(side(), null);
+    expect(values(rows, 'rank')).toEqual(['2.', null]);
+    expect(rows.every((r) => r.own === null)).toBe(true);
   });
 });
 
@@ -117,14 +124,14 @@ describe('balanceRows', () => {
 
 describe('goalRows', () => {
   it('shows goals per match and per period, with a dash where one team has fewer periods', () => {
-    const opponent = side({
+    const own = side({
       periods: [
         { period: 1, goalsFor: 6, goalsAgainst: 4 },
         { period: 2, goalsFor: 7, goalsAgainst: 2 },
         { period: 3, goalsFor: 2, goalsAgainst: 0 },
       ],
     });
-    const rows = goalRows(side(), opponent);
+    const rows = goalRows(side(), own);
     expect(rows.map((r) => r.label)).toEqual([
       'Tore pro Spiel',
       'Gegentore pro Spiel',
@@ -136,6 +143,12 @@ describe('goalRows', () => {
     expect(values(rows, 'conceded-per-match')[0]).toBe('3.7');
     expect(values(rows, 'period-1')).toEqual(['14:10', '6:4']);
     expect(values(rows, 'period-3')).toEqual(['–', '2:0']);
+  });
+
+  it('has the periods of the analysed team alone without the comparison', () => {
+    const rows = goalRows(side(), null);
+    expect(rows.map((r) => r.key)).toEqual(['goals-per-match', 'conceded-per-match', 'period-1', 'period-2']);
+    expect(values(rows, 'period-2')).toEqual(['17:12', null]);
   });
 });
 
@@ -155,7 +168,8 @@ describe('courseRows', () => {
       firstGoal: { matches: 0, scoredFirst: 0, wonScoringFirst: 0, concededFirst: 0, wonConcedingFirst: 0 },
       penalties: { matches: 0, count: 0, minutes: 0, opponentCount: 0, opponentMinutes: 0 },
     });
-    expect(courseRows(without, side()).every((r) => r.own === '–')).toBe(true);
+    expect(courseRows(without, side()).every((r) => r.team === '–')).toBe(true);
+    expect(courseRows(without, null).every((r) => r.own === null)).toBe(true);
   });
 
   it('shows a dash where the team never scored or never conceded first', () => {
@@ -170,14 +184,14 @@ describe('commonRows', () => {
   it('lists the results of both against a team, with its rank', () => {
     const rows = commonRows([
       {
-        team: 'UHC Waldberg',
+        name: 'UHC Waldberg',
         rank: 5,
+        team: [match({ goalsFor: 3, goalsAgainst: 7, outcome: 'LOSS' })],
         own: [match({ goalsFor: 5, goalsAgainst: 2 }), match({ goalsFor: 1, goalsAgainst: 1, outcome: 'DRAW' })],
-        opponent: [match({ goalsFor: 3, goalsAgainst: 7, outcome: 'LOSS' })],
       },
-      { team: 'Cupgegner', rank: null, own: [match()], opponent: [match()] },
+      { name: 'Cupgegner', rank: null, team: [match()], own: [match()] },
     ]);
-    expect(rows[0]).toEqual({ key: 'UHC Waldberg', label: 'UHC Waldberg (5.)', own: '5:2 S, 1:1 U', opponent: '3:7 N' });
+    expect(rows[0]).toEqual({ key: 'UHC Waldberg', label: 'UHC Waldberg (5.)', team: '3:7 N', own: '5:2 S, 1:1 U' });
     expect(rows[1].label).toBe('Cupgegner');
   });
 });

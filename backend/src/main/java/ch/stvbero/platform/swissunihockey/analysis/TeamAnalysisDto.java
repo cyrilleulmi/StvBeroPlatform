@@ -1,4 +1,4 @@
-package ch.stvbero.platform.swissunihockey.comparison;
+package ch.stvbero.platform.swissunihockey.analysis;
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -7,20 +7,51 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The own team and one opponent of its league table side by side, for preparing a match (SUH-17). Everything
- * comes from swiss unihockey: the table from the league data last loaded, the rest loaded when the comparison is
- * opened and kept for a while.
+ * A team of swiss unihockey analysed for preparing a match (SUH-17), on request side by side with the own team.
+ * Everything comes from swiss unihockey, loaded when the analysis is opened and kept for a while.
  *
- * @param loadedAt        «Stand» of the league table the comparison is based on
+ * @param teamId          the own team the analysis is opened from
+ * @param range           the time span the figures are worked out from
+ * @param loadedAt        when the matches of the analysed team were loaded from swiss unihockey, or {@code null}
  * @param complete        {@code false} if swiss unihockey was not reachable for a part of the data (SUH-09)
- * @param nextMeeting     the next match between the two, or {@code null}
- * @param commonOpponents teams both have played in this season, in the order of the table
+ * @param comparable      whether the own team can be put next to the analysed one: it is linked, has league data
+ *                        and is another team
+ * @param team            the analysed team
+ * @param own             the own team over the same time span, only if the comparison was asked for
+ * @param nextMeeting     the next match between the two, only with the comparison
+ * @param headToHead      the matches between the two over the seasons, only with the comparison
+ * @param commonOpponents teams both have played in the time span, in the order of the table of the own team; empty
+ *                        without the comparison
  */
-@Schema(name = "TeamComparison")
-public record TeamComparisonDto(UUID teamId, String teamName, String league, String group, OffsetDateTime loadedAt,
-                                boolean complete, Side own, Side opponent,
-                                @Schema(nullable = true) Fixture nextMeeting, HeadToHead headToHead,
-                                List<CommonOpponent> commonOpponents) {
+@Schema(name = "TeamAnalysis")
+public record TeamAnalysisDto(UUID teamId, String teamName, Range range,
+                              @Schema(nullable = true) OffsetDateTime loadedAt, boolean complete,
+                              boolean comparable, Side team, @Schema(nullable = true) Side own,
+                              @Schema(nullable = true) Fixture nextMeeting,
+                              @Schema(nullable = true) HeadToHead headToHead,
+                              List<CommonOpponent> commonOpponents) {
+
+    /** How the time span of an analysis is given. */
+    @Schema(name = "AnalysisRangeKind")
+    public enum RangeKind {
+        /** The last {@code count} played matches. */
+        MATCHES,
+        /** The last {@code count} seasons, the current one included. */
+        SEASONS,
+        /** Only the current season. */
+        SEASON
+    }
+
+    /**
+     * The time span of an analysis. A season runs from 1 September to 31 August: matches before the start of the
+     * championship (cup matches in summer) count for the season before.
+     *
+     * @param count  how many matches or seasons; {@code null} for {@link RangeKind#SEASON}
+     * @param season the current season, e.g. «2026/27»
+     */
+    @Schema(name = "AnalysisRange")
+    public record Range(RangeKind kind, @Schema(nullable = true) Integer count, String season) {
+    }
 
     /** Win, draw or loss from the view of the team the entry belongs to. */
     @Schema(name = "MatchOutcome")
@@ -29,24 +60,28 @@ public record TeamComparisonDto(UUID teamId, String teamName, String league, Str
     }
 
     /**
-     * One of the two teams.
+     * A team with its figures over the time span.
      *
-     * @param standing    its row of the league table, or {@code null}
-     * @param total       all played matches of the season at swiss unihockey, cup included
-     * @param form        the last five played matches, the latest first
+     * @param league      its league in the current season, e.g. «Herren Kleinfeld 3. Liga», or {@code null}
+     * @param group       its group, e.g. «Gruppe 12», or {@code null}
+     * @param standing    its row of its league table, or {@code null}
+     * @param total       all played matches of the time span at swiss unihockey, cup included
+     * @param form        the last five played matches of the time span, the latest first
      * @param streak      how many of the latest matches in a row ended the same way, or {@code null}
      * @param highestWin  the win with the largest margin, or {@code null}
      * @param highestLoss the loss with the largest margin, or {@code null}
-     * @param results     all played matches of the season, the latest first
-     * @param upcoming    the next five matches, the earliest first
+     * @param results     all played matches of the time span, the latest first
+     * @param upcoming    the next five matches, the earliest first; not limited by the time span
      * @param reports     how many of the played matches have a report with goals; scorers, periods and first goals
      *                    only count these
      * @param scorers     who scored, most points first, at most ten
      * @param periods     goals per period, over all reports
      * @param history     the latest five seasons at swiss unihockey, the latest first
      */
-    @Schema(name = "ComparisonSide")
-    public record Side(int suTeamId, String name, @Schema(nullable = true) Standing standing, Balance total,
+    @Schema(name = "AnalysisSide")
+    public record Side(int suTeamId, String name, @Schema(nullable = true) String league,
+                       @Schema(nullable = true) String group, @Schema(nullable = true) Standing standing,
+                       Balance total,
                        Balance home, Balance away, List<PlayedMatch> form, @Schema(nullable = true) Streak streak,
                        @Schema(nullable = true) PlayedMatch highestWin,
                        @Schema(nullable = true) PlayedMatch highestLoss, List<PlayedMatch> results,
@@ -54,13 +89,13 @@ public record TeamComparisonDto(UUID teamId, String teamName, String league, Str
                        FirstGoal firstGoal, Penalties penalties, List<SeasonRecord> history) {
     }
 
-    @Schema(name = "ComparisonStanding")
+    @Schema(name = "AnalysisStanding")
     public record Standing(int rank, int matches, int wins, int draws, int losses, int goalsFor, int goalsAgainst,
                            int points) {
     }
 
     /** Matches, outcomes and goals of a set of played matches. */
-    @Schema(name = "ComparisonBalance")
+    @Schema(name = "AnalysisBalance")
     public record Balance(int matches, int wins, int draws, int losses, int goalsFor, int goalsAgainst) {
     }
 
@@ -69,7 +104,7 @@ public record TeamComparisonDto(UUID teamId, String teamName, String league, Str
      *
      * @param home whether that team was the home team
      */
-    @Schema(name = "ComparisonMatch")
+    @Schema(name = "AnalysisMatch")
     public record PlayedMatch(int suMatchId, OffsetDateTime startTime, String opponent, boolean home, int goalsFor,
                               int goalsAgainst, Outcome outcome) {
     }
@@ -79,20 +114,20 @@ public record TeamComparisonDto(UUID teamId, String teamName, String league, Str
      *
      * @param eventId the match day in the app, if the match belongs to one of the own team
      */
-    @Schema(name = "ComparisonFixture")
+    @Schema(name = "AnalysisFixture")
     public record Fixture(int suMatchId, OffsetDateTime startTime, String opponent, boolean home, String hall,
                           @Schema(nullable = true) String location, @Schema(nullable = true) UUID eventId) {
     }
 
-    @Schema(name = "ComparisonStreak")
+    @Schema(name = "AnalysisStreak")
     public record Streak(Outcome outcome, int length) {
     }
 
     /**
-     * @param matches    played matches of the season
+     * @param matches    played matches of the time span
      * @param withReport of them with goals in the report
      */
-    @Schema(name = "ComparisonReports")
+    @Schema(name = "AnalysisReports")
     public record Reports(int matches, int withReport) {
     }
 
@@ -102,19 +137,19 @@ public record TeamComparisonDto(UUID teamId, String teamName, String league, Str
      *
      * @param fullName       first name and surname as in the line-ups, or {@code null}
      * @param number         the jersey number of her latest match, or {@code null}
-     * @param earlierNumbers other numbers she wore in this season, the latest first; not empty means she changed
+     * @param earlierNumbers other numbers she wore in the time span, the latest first; not empty means she changed
      * @param points         goals and assists
      * @param matches        matches with at least one point
      * @param recentGoals    goals in the last three matches with a report
      */
-    @Schema(name = "ComparisonScorer")
+    @Schema(name = "AnalysisScorer")
     public record Scorer(String name, @Schema(nullable = true) String fullName,
                          @Schema(nullable = true) Integer number, List<Integer> earlierNumbers, int goals,
                          int assists, int points, int matches, int recentGoals) {
     }
 
     /** Goals scored and conceded in a period (1 = the first). */
-    @Schema(name = "ComparisonPeriod")
+    @Schema(name = "AnalysisPeriod")
     public record Period(int period, int goalsFor, int goalsAgainst) {
     }
 
@@ -126,7 +161,7 @@ public record TeamComparisonDto(UUID teamId, String teamName, String league, Str
      * @param concededFirst     matches in which the opponent scored the first goal
      * @param wonConcedingFirst of them won
      */
-    @Schema(name = "ComparisonFirstGoal")
+    @Schema(name = "AnalysisFirstGoal")
     public record FirstGoal(int matches, int scoredFirst, int wonScoringFirst, int concededFirst,
                             int wonConcedingFirst) {
     }
@@ -139,12 +174,12 @@ public record TeamComparisonDto(UUID teamId, String teamName, String league, Str
      * @param opponentCount  penalties against its opponents
      * @param opponentMinutes their minutes
      */
-    @Schema(name = "ComparisonPenalties")
+    @Schema(name = "AnalysisPenalties")
     public record Penalties(int matches, int count, int minutes, int opponentCount, int opponentMinutes) {
     }
 
     /** A season of a team at swiss unihockey; all texts as delivered. */
-    @Schema(name = "ComparisonSeason")
+    @Schema(name = "AnalysisSeason")
     public record SeasonRecord(String season, @Schema(nullable = true) String league,
                                @Schema(nullable = true) String rank, @Schema(nullable = true) String playoff,
                                @Schema(nullable = true) String cup) {
@@ -155,19 +190,19 @@ public record TeamComparisonDto(UUID teamId, String teamName, String league, Str
      *
      * @param matches the latest first
      */
-    @Schema(name = "ComparisonHeadToHead")
+    @Schema(name = "AnalysisHeadToHead")
     public record HeadToHead(Balance total, List<PlayedMatch> matches) {
     }
 
     /**
-     * A team both have played in this season.
+     * A team both have played in the time span.
      *
-     * @param rank     its rank in the league table, or {@code null} (cup)
-     * @param own      the matches of the own team against it, the latest first
-     * @param opponent the matches of the opponent against it, the latest first
+     * @param rank its rank in the league table of the own team, or {@code null}
+     * @param team the matches of the analysed team against it, the latest first
+     * @param own  the matches of the own team against it, the latest first
      */
-    @Schema(name = "ComparisonCommonOpponent")
-    public record CommonOpponent(String team, @Schema(nullable = true) Integer rank, List<PlayedMatch> own,
-                                 List<PlayedMatch> opponent) {
+    @Schema(name = "AnalysisCommonOpponent")
+    public record CommonOpponent(String name, @Schema(nullable = true) Integer rank, List<PlayedMatch> team,
+                                 List<PlayedMatch> own) {
     }
 }

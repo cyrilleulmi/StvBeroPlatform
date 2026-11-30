@@ -64,7 +64,8 @@ function weekKind(monday: string, nowMonday: string): StartWeekKind {
  * (`GET /api/events`), `now` is the backend clock. Cancelled events and events that ended before today stay out.
  *
  * 1. The practices of the week (Monday to Sunday, Europe/Zurich) of the next practice that is not over: this week's
- *    remaining practices, or, when they are all over, those of the next week that has practices.
+ *    remaining practices, or, when they are all over, those of the next week that has practices. Practices that are
+ *    voluntary for the person stay out and do not decide the week (E-196); they are on `/termine`.
  * 2. The next match day of each own team, whenever it is (AUF-35, E-182).
  * 3. Pinned events (TER-26).
  * 4. The practices, match days and pinned events of today that are over: what stood here this morning stays until
@@ -77,14 +78,16 @@ export function startEvents(events: EventSummary[], now: string): StartEvents {
   const today = dayKey(now);
   const planned = events.filter((e) => e.status !== 'CANCELLED');
   const open = planned.filter((e) => Date.parse(e.end) > at);
+  // A practice the person is expected at; a voluntary one only shows if it is pinned (TER-26)
+  const practice = (e: EventSummary) => e.type === 'PRACTICE' && e.myParticipation !== 'OPTIONAL';
   const overToday = planned.filter(
     (e) =>
       Date.parse(e.end) <= at &&
       lastDayKey(e.start, e.end) === today &&
-      (e.type === 'PRACTICE' || e.type === 'MATCH_DAY' || e.pinned),
+      (practice(e) || e.type === 'MATCH_DAY' || e.pinned),
   );
   const byStart = (a: EventSummary, b: EventSummary) => Date.parse(a.start) - Date.parse(b.start);
-  const practices = open.filter((e) => e.type === 'PRACTICE').sort(byStart);
+  const practices = open.filter(practice).sort(byStart);
   const firstPractice = practices[0] ?? null;
   const monday = firstPractice ? mondayOf(firstPractice.start) : null;
   const ofWeek = monday ? practices.filter((e) => mondayOf(e.start) === monday) : [];

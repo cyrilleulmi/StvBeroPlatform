@@ -23,7 +23,7 @@ public record LeagueDto(UUID teamId, String teamName, boolean linked, String lea
     /**
      * A row of the table. {@code own} marks the own team (criterion 2).
      *
-     * @param suTeamId the team at swiss unihockey, if the table says so: with it the team comparison (SUH-17) opens
+     * @param suTeamId the team at swiss unihockey, if the table says so: with it the team analysis (SUH-17) opens
      */
     @Schema(name = "LeagueRow")
     public record Row(int rank, String team, int matches, int wins, int draws, int losses, int goalsFor,

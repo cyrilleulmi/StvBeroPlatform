@@ -1,4 +1,4 @@
-package ch.stvbero.platform.swissunihockey.comparison;
+package ch.stvbero.platform.swissunihockey.analysis;
 
 import ch.stvbero.platform.swissunihockey.SuEncounter;
 import ch.stvbero.platform.swissunihockey.SuLineup;
@@ -8,17 +8,21 @@ import ch.stvbero.platform.swissunihockey.SuMatchReport.Goal;
 import ch.stvbero.platform.swissunihockey.SuMatchReport.Penalty;
 import ch.stvbero.platform.swissunihockey.SuSeasonRecord;
 import ch.stvbero.platform.swissunihockey.SuStanding;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Balance;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.CommonOpponent;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.FirstGoal;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.HeadToHead;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Outcome;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Penalties;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Period;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Reports;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Scorer;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Side;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Streak;
+import ch.stvbero.platform.core.error.DomainError;
+import ch.stvbero.platform.swissunihockey.analysis.TimeSpan.Span;
+import ch.stvbero.platform.swissunihockey.analysis.AnalysisRules.TeamMatch;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.RangeKind;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Balance;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.CommonOpponent;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.FirstGoal;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.HeadToHead;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Outcome;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Penalties;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Period;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Reports;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Scorer;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Side;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Streak;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -27,10 +31,13 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** SUH-17: what the team comparison works out. Our team is «Rot», the opponent «Blau». */
-class ComparisonRulesTest {
+/** SUH-17: what the team analysis works out. Our team is «Rot», the analysed team «Blau». */
+class AnalysisRulesTest {
 
     private static final Instant NOW = Instant.parse("2026-11-16T05:00:00Z");
     private static final UUID MATCH_DAY = UUID.fromString("40000000-0000-4000-8000-000000000004");
@@ -100,10 +107,137 @@ class ComparisonRulesTest {
             4, lineup(4, "Rot", 7, "Anna Eins", 18, "Bea Zwei", null, "Cleo Drei"),
             5, lineup(5, "Rot", 18, "Bea Zwei", null, "Cleo Drei", 4, "Dora Vier", 5, "Dina Vier"));
 
+    private static final Span THIS_SEASON = new Span(RangeKind.SEASON, 1);
+
+    /** A team over the season 2026/27, from one match list. */
+    private static Side side(int suTeamId, String name, SuStanding standing, List<SuMatch> matches,
+                             Map<Integer, SuMatchReport> reports, Map<Integer, SuLineup> lineups,
+                             List<SuSeasonRecord> history, Map<Integer, UUID> events) {
+        List<TeamMatch> all = AnalysisRules.teamMatches(matches, name);
+        return AnalysisRules.side(suTeamId, name, "3. Liga", "Gruppe 1", standing,
+                TimeSpan.inSpan(all, THIS_SEASON, 2026), all, reports, lineups, history, events, NOW);
+    }
+
     private static Side red() {
-        return ComparisonRules.side(100, "Rot", new SuStanding(2, 100, "Rot", 5, 3, 1, 1, 20, 14, 7), RED, REPORTS,
+        return side(100, "Rot", new SuStanding(2, 100, "Rot", 5, 3, 1, 1, 20, 14, 7), RED, REPORTS,
                 LINEUPS, List.of(new SuSeasonRecord("2026/27", "3. Liga", "2.", null, "Keine Teilnahme")),
-                Map.of(6, MATCH_DAY), NOW);
+                Map.of(6, MATCH_DAY));
+    }
+
+    // ------------------------------------------------------------------ Time span
+
+    @Test
+    void suh17WithoutAChoiceTheLastTenMatches() {
+        assertEquals(new Span(RangeKind.MATCHES, 10), TimeSpan.span(null, null));
+        assertEquals(new Span(RangeKind.MATCHES, 25), TimeSpan.span(RangeKind.MATCHES, 25));
+        assertEquals(new Span(RangeKind.SEASONS, 2), TimeSpan.span(RangeKind.SEASONS, null));
+        assertEquals(new Span(RangeKind.SEASONS, 5), TimeSpan.span(RangeKind.SEASONS, 5));
+        // «Only this season» has no count
+        assertEquals(new Span(RangeKind.SEASON, 1), TimeSpan.span(RangeKind.SEASON, 7));
+    }
+
+    @Test
+    void suh17CountOutOfRangeIsRefused() {
+        assertEquals(400, assertThrows(DomainError.class, () -> TimeSpan.span(RangeKind.MATCHES, 0)).status());
+        assertEquals(400, assertThrows(DomainError.class, () -> TimeSpan.span(RangeKind.MATCHES, 51)).status());
+        assertEquals(400, assertThrows(DomainError.class, () -> TimeSpan.span(RangeKind.SEASONS, 6)).status());
+        assertEquals(400, assertThrows(DomainError.class, () -> TimeSpan.span(null, -1)).status());
+    }
+
+    @Test
+    void suh17ASeasonBeginsOnTheFirstOfSeptember() {
+        // Europe/Zurich: 31 August 23:30 is still the season before
+        assertEquals(2025, TimeSpan.seasonOf(Instant.parse("2026-08-31T21:30:00Z")));
+        assertEquals(2026, TimeSpan.seasonOf(Instant.parse("2026-08-31T22:30:00Z")));
+        assertEquals(2026, TimeSpan.seasonOf(Instant.parse("2026-12-31T12:00:00Z")));
+        assertEquals(2026, TimeSpan.seasonOf(Instant.parse("2027-03-14T12:00:00Z")));
+        // A cup match in summer, before the championship starts
+        assertEquals(2025, TimeSpan.seasonOf(Instant.parse("2026-08-22T16:00:00Z")));
+        assertEquals("2026/27", TimeSpan.seasonName(2026));
+        assertEquals("1999/00", TimeSpan.seasonName(1999));
+    }
+
+    /** «Rot» over three seasons: a cup match in August 2026, two matches of 2025/26, one of 2024/25. */
+    private static List<TeamMatch> redOverTheSeasons() {
+        List<TeamMatch> all = new java.util.ArrayList<>(AnalysisRules.teamMatches(RED, "Rot"));
+        all.addAll(AnalysisRules.teamMatches(List.of(
+                match(20, "2026-08-22", "Rot", "Cupteam", "9:0"),
+                match(21, "2026-03-07", "Blau", "Rot", "2:2"),
+                match(22, "2025-10-11", "Rot", "Gelb", "0:1"),
+                match(23, "2025-01-18", "Rot", "Blau", "3:3")), "Rot"));
+        return all;
+    }
+
+    private static List<Integer> ids(List<TeamMatch> matches) {
+        return matches.stream().map(m -> m.match().suMatchId()).toList();
+    }
+
+    @Test
+    void suh17TheLastMatchesReachOverTheSeasons() {
+        List<TeamMatch> all = redOverTheSeasons();
+
+        // Only played matches, the latest first
+        assertEquals(List.of(5, 4, 3), ids(TimeSpan.inSpan(all, new Span(RangeKind.MATCHES, 3), 2026)));
+        assertEquals(List.of(5, 4, 3, 2, 1, 20, 21),
+                ids(TimeSpan.inSpan(all, new Span(RangeKind.MATCHES, 7), 2026)));
+        assertEquals(9, TimeSpan.inSpan(all, new Span(RangeKind.MATCHES, 50), 2026).size());
+    }
+
+    @Test
+    void suh17OnlyThisSeasonLeavesOutTheCupMatchOfTheSummer() {
+        assertEquals(List.of(5, 4, 3, 2, 1), ids(TimeSpan.inSpan(redOverTheSeasons(), THIS_SEASON, 2026)));
+    }
+
+    @Test
+    void suh17TheLastSeasonsCountTheSummerForTheSeasonBefore() {
+        List<TeamMatch> all = redOverTheSeasons();
+
+        assertEquals(List.of(5, 4, 3, 2, 1),
+                ids(TimeSpan.inSpan(all, new Span(RangeKind.SEASONS, 1), 2026)));
+        // 2025/26 with the cup match of August 2026
+        assertEquals(List.of(5, 4, 3, 2, 1, 20, 21, 22),
+                ids(TimeSpan.inSpan(all, new Span(RangeKind.SEASONS, 2), 2026)));
+        assertEquals(List.of(5, 4, 3, 2, 1, 20, 21, 22, 23),
+                ids(TimeSpan.inSpan(all, new Span(RangeKind.SEASONS, 3), 2026)));
+    }
+
+    @Test
+    void suh17AMatchOfTwoListsCountsOnce() {
+        List<TeamMatch> twice = new java.util.ArrayList<>(AnalysisRules.teamMatches(RED, "Rot"));
+        twice.addAll(AnalysisRules.teamMatches(RED, "Rot"));
+
+        assertEquals(List.of(5, 4, 3, 2, 1), ids(TimeSpan.inSpan(twice, new Span(RangeKind.MATCHES, 10), 2026)));
+    }
+
+    @Test
+    void suh17EarlierSeasonsAreAskedOnlyAsFarAsNeeded() {
+        Span ten = new Span(RangeKind.MATCHES, 10);
+        assertTrue(TimeSpan.earlierNeeded(ten, 6, 1));
+        assertFalse(TimeSpan.earlierNeeded(ten, 10, 1));
+        // A team with few matches: not further back than five seasons before the current one
+        assertTrue(TimeSpan.earlierNeeded(ten, 6, TimeSpan.MAX_BACK));
+        assertFalse(TimeSpan.earlierNeeded(ten, 6, TimeSpan.MAX_BACK + 1));
+        Span three = new Span(RangeKind.SEASONS, 3);
+        assertTrue(TimeSpan.earlierNeeded(three, 100, 2));
+        assertFalse(TimeSpan.earlierNeeded(three, 0, 3));
+        assertFalse(TimeSpan.earlierNeeded(THIS_SEASON, 0, 1));
+    }
+
+    @Test
+    void suh17TheTeamOfAMatchListIsTheNameInEveryMatch() {
+        // An earlier season under another name: the name of the table does not fit, the name in every match does
+        List<TeamMatch> earlier = AnalysisRules.teamMatches(List.of(
+                match(30, "2025-10-04", "Rot-Weiss", "Gelb", "3:1"),
+                match(31, "2025-10-18", "Blau", "Rot-Weiss", "2:0")), "Rot");
+
+        assertEquals(List.of(true, false), earlier.stream().map(TeamMatch::home).toList());
+        assertEquals(List.of("Gelb", "Blau"), earlier.stream().map(TeamMatch::opponent).toList());
+        assertEquals("Rot-Weiss", earlier.get(1).name());
+        // One match only: the known name decides
+        assertEquals(false, AnalysisRules.teamMatches(List.of(match(32, "2025-10-04", "Gelb", "Rot", "3:1")), "Rot")
+                .get(0).home());
+        assertEquals(List.of(), AnalysisRules.teamMatches(List.of(), "Rot"));
+        assertEquals(java.util.Set.of("rot", "rot-weiss"), AnalysisRules.names("Rot", earlier));
     }
 
     // ------------------------------------------------------------------ Balance, form, streak
@@ -141,8 +275,7 @@ class ComparisonRulesTest {
 
         assertEquals(3, side.highestWin().suMatchId());
         assertEquals(1, side.highestLoss().suMatchId());
-        assertNull(ComparisonRules.side(1, "Niemand", null, RED, Map.of(), Map.of(), List.of(), Map.of(), NOW)
-                .highestWin());
+        assertNull(side(1, "Niemand", null, List.of(), Map.of(), Map.of(), List.of(), Map.of()).highestWin());
     }
 
     @Test
@@ -161,7 +294,7 @@ class ComparisonRulesTest {
         List<SuSeasonRecord> seasons = java.util.stream.IntStream.range(0, 8)
                 .mapToObj(i -> new SuSeasonRecord((2026 - i) + "/" + (27 - i), "3. Liga", "1.", null, null)).toList();
 
-        Side side = ComparisonRules.side(1, "Rot", null, RED, Map.of(), Map.of(), seasons, Map.of(), NOW);
+        Side side = side(1, "Rot", null, RED, Map.of(), Map.of(), seasons, Map.of());
 
         assertEquals(List.of("2026/27", "2025/26", "2024/25", "2023/24", "2022/23"),
                 side.history().stream().map(h -> h.season()).toList());
@@ -169,8 +302,7 @@ class ComparisonRulesTest {
 
     @Test
     void suh17TeamWithoutMatchesHasNothing() {
-        Side side = ComparisonRules.side(1, "Niemand", null, List.of(), Map.of(), Map.of(), List.of(), Map.of(),
-                NOW);
+        Side side = side(1, "Niemand", null, List.of(), Map.of(), Map.of(), List.of(), Map.of());
 
         assertEquals(new Balance(0, 0, 0, 0, 0, 0), side.total());
         assertNull(side.streak());
@@ -178,6 +310,26 @@ class ComparisonRulesTest {
         assertEquals(new Reports(0, 0), side.reports());
         assertEquals(List.of(), side.scorers());
         assertEquals(List.of(), side.periods());
+        assertEquals("3. Liga", side.league());
+        assertEquals("Gruppe 1", side.group());
+    }
+
+    @Test
+    void suh17FiguresCountOnlyTheMatchesOfTheTimeSpan() {
+        List<TeamMatch> all = AnalysisRules.teamMatches(RED, "Rot");
+        Side side = AnalysisRules.side(100, "Rot", null, null, null,
+                TimeSpan.inSpan(all, new Span(RangeKind.MATCHES, 2), 2026), all, REPORTS, LINEUPS, List.of(),
+                Map.of(), NOW);
+
+        // Match 5 and 4 only
+        assertEquals(new Balance(2, 2, 0, 0, 9, 5), side.total());
+        assertEquals(new Reports(2, 2), side.reports());
+        assertEquals(new FirstGoal(2, 0, 0, 2, 2), side.firstGoal());
+        assertEquals(new Penalties(2, 2, 12, 3, 6), side.penalties());
+        assertEquals(4, side.highestWin().suMatchId());
+        assertNull(side.highestLoss());
+        // The next matches do not depend on the time span
+        assertEquals(List.of(6, 7), side.upcoming().stream().map(m -> m.suMatchId()).toList());
     }
 
     // ------------------------------------------------------------------ From the reports
@@ -251,7 +403,7 @@ class ComparisonRulesTest {
         // The line-up kept for match 3 names the other team: no numbers from it
         Map<Integer, SuLineup> wrong = Map.of(3, lineup(3, "Blau", 99, "Anna Eins"));
 
-        Side side = ComparisonRules.side(100, "Rot", null, RED, REPORTS, wrong, List.of(), Map.of(), NOW);
+        Side side = side(100, "Rot", null, RED, REPORTS, wrong, List.of(), Map.of());
 
         assertNull(side.scorers().stream().filter(s -> s.name().equals("A. Eins")).findFirst().orElseThrow().number());
     }
@@ -264,7 +416,7 @@ class ComparisonRulesTest {
         Map<Integer, SuMatchReport> reports = new java.util.HashMap<>(REPORTS);
         reports.put(8, report(8, "1:0", List.of("1:0"), List.of(new Goal(7, "A. Eins", null, 1, 0, true))));
 
-        Scorer one = ReportRules.scorers(four, reports, "rot", List.of()).stream()
+        Scorer one = ReportRules.scorers(AnalysisRules.teamMatches(four, "Rot"), reports, List.of()).stream()
                 .filter(s -> s.name().equals("A. Eins")).findFirst().orElseThrow();
 
         // 3 goals in match 3 are older than the last three matches
@@ -279,7 +431,8 @@ class ComparisonRulesTest {
 
         List<SuMatch> two = List.of(match(3, "2026-10-03", "Rot", "Blau", "6:1"),
                 match(4, "2026-10-17", "Gelb", "Rot", "1:4"));
-        assertEquals(List.of(new Period(1, 5, 1), new Period(2, 5, 1)), ReportRules.periods(two, REPORTS, "rot"));
+        assertEquals(List.of(new Period(1, 5, 1), new Period(2, 5, 1)),
+                ReportRules.periods(AnalysisRules.teamMatches(two, "Rot"), REPORTS));
     }
 
     @Test
@@ -307,7 +460,8 @@ class ComparisonRulesTest {
                 new SuEncounter(70, Instant.parse("2025-01-01T10:00:00Z"), "Blau", "Rot", null),
                 new SuEncounter(60, Instant.parse("2024-01-01T10:00:00Z"), "Gelb", "Grün", "1:0"));
 
-        HeadToHead headToHead = ComparisonRules.headToHead(encounters, RED, "Rot", "Blau");
+        HeadToHead headToHead = AnalysisRules.headToHead(encounters, AnalysisRules.teamMatches(RED, "Rot"),
+                java.util.Set.of("blau"));
 
         assertEquals(List.of(3, 90, 80), headToHead.matches().stream().map(m -> m.suMatchId()).toList());
         assertEquals(new Balance(3, 1, 1, 1, 12, 12), headToHead.total());
@@ -317,9 +471,22 @@ class ComparisonRulesTest {
 
     @Test
     void suh17HeadToHeadWithoutEncountersStillHasThisSeason() {
-        HeadToHead headToHead = ComparisonRules.headToHead(List.of(), RED, "Rot", "Blau");
+        HeadToHead headToHead = AnalysisRules.headToHead(List.of(), AnalysisRules.teamMatches(RED, "Rot"),
+                java.util.Set.of("blau"));
 
         assertEquals(List.of(3), headToHead.matches().stream().map(m -> m.suMatchId()).toList());
+    }
+
+    @Test
+    void suh17HeadToHeadKnowsTheOtherTeamUnderItsEarlierName() {
+        List<SuEncounter> encounters = List.of(
+                new SuEncounter(85, Instant.parse("2025-03-01T10:00:00Z"), "Rot", "Blau-Gelb", "5:2"));
+
+        HeadToHead headToHead = AnalysisRules.headToHead(encounters, AnalysisRules.teamMatches(RED, "Rot"),
+                java.util.Set.of("blau", "blau-gelb"));
+
+        assertEquals(List.of(3, 85), headToHead.matches().stream().map(m -> m.suMatchId()).toList());
+        assertEquals(Outcome.WIN, headToHead.matches().get(1).outcome());
     }
 
     @Test
@@ -330,17 +497,17 @@ class ComparisonRulesTest {
                 match(3, "2026-10-03", "Rot", "Blau", "6:1"),
                 match(13, "2026-10-18", "Blau", "Schwarz", "9:0"));
         Side own = red();
-        Side opponent = ComparisonRules.side(200, "Blau", null, blue, Map.of(), Map.of(), List.of(), Map.of(), NOW);
+        Side team = side(200, "Blau", null, blue, Map.of(), Map.of(), List.of(), Map.of());
 
-        List<CommonOpponent> common = ComparisonRules.commonOpponents(own.results(), opponent.results(), "Rot", "Blau",
-                Map.of("gelb", 1, "grün", 4));
+        List<CommonOpponent> common = AnalysisRules.commonOpponents(team.results(), own.results(),
+                java.util.Set.of("rot", "blau"), Map.of("gelb", 1, "grün", 4));
 
         // Not each other, not «Schwarz» (only «Blau» played it)
-        assertEquals(List.of("Gelb", "Grün"), common.stream().map(CommonOpponent::team).toList());
+        assertEquals(List.of("Gelb", "Grün"), common.stream().map(CommonOpponent::name).toList());
         assertEquals(1, common.get(0).rank());
         // We played «Gelb» twice, the latest first
         assertEquals(List.of(4, 1), common.get(0).own().stream().map(m -> m.suMatchId()).toList());
-        assertEquals(Outcome.LOSS, common.get(0).opponent().get(0).outcome());
-        assertEquals(0, common.get(0).opponent().get(0).goalsFor());
+        assertEquals(Outcome.LOSS, common.get(0).team().get(0).outcome());
+        assertEquals(0, common.get(0).team().get(0).goalsFor());
     }
 }

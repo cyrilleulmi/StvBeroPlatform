@@ -76,7 +76,7 @@
         "paths": ["swissunihockey"],
         "dependsOn": ["core"]
       },
-      "e2e": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "club-data", "driver-plan-swaps", "su-overview", "team-comparison"]
+      "e2e": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "club-data", "driver-plan-swaps", "su-overview", "team-analysis"]
     },
     "driver": {
       "purpose": "Tile «Fahrerliste»: driver list of a match day, driver plan of the season, routes and timeline.",

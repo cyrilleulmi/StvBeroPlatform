@@ -1,6 +1,7 @@
-package ch.stvbero.platform.swissunihockey.comparison;
+package ch.stvbero.platform.swissunihockey.analysis;
 
 import ch.stvbero.platform.core.clock.BackendClock;
+import ch.stvbero.platform.swissunihockey.SuNotFound;
 import ch.stvbero.platform.swissunihockey.SuUnavailable;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -17,9 +18,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -27,7 +30,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Keeps what swiss unihockey delivered for the team comparison (SUH-17, table {@code su_cache}), so that the free
+ * Keeps what swiss unihockey delivered for the team analysis (SUH-17, table {@code su_cache}), so that the free
  * interface is asked as rarely as possible. A value that is still fresh is taken from the store; otherwise swiss
  * unihockey is asked, a few requests at a time, and the answer is stored. If swiss unihockey is not reachable, the
  * value stored earlier is used, however old (SUH-09); without one the value is missing.
@@ -52,7 +55,7 @@ public class SuStore {
     ObjectMapper json;
 
     private final ExecutorService requests = Executors.newFixedThreadPool(PARALLEL, runnable -> {
-        Thread thread = new Thread(runnable, "su-comparison");
+        Thread thread = new Thread(runnable, "su-analysis");
         thread.setDaemon(true);
         return thread;
     });
@@ -66,9 +69,18 @@ public class SuStore {
      * What was asked for.
      *
      * @param values   by key; a key is missing if swiss unihockey was not reachable and nothing was stored
+     * @param loadedAt when swiss unihockey delivered each value, by key
+     * @param notFound the keys swiss unihockey answered with «not found» ({@link SuNotFound}): an answer, so they
+     *                 do not make the result incomplete
      * @param complete {@code false} if swiss unihockey was not reachable for at least one key
      */
-    public record Loaded<T>(Map<String, T> values, boolean complete) {
+    public record Loaded<T>(Map<String, T> values, Map<String, Instant> loadedAt, Set<String> notFound,
+                            boolean complete) {
+
+        /** The only value asked for, or {@code null}. */
+        public T value() {
+            return values.values().stream().findFirst().orElse(null);
+        }
     }
 
     /**
@@ -77,17 +89,19 @@ public class SuStore {
      */
     public <T> Loaded<T> load(Map<String, Supplier<T>> fetch, TypeReference<T> type, Function<T, Duration> fresh) {
         if (fetch.isEmpty()) {
-            return new Loaded<>(Map.of(), true);
+            return new Loaded<>(Map.of(), Map.of(), Set.of(), true);
         }
         Instant now = clock.now();
         Map<String, Entry> stored = QuarkusTransaction.requiringNew().call(() -> stored(new ArrayList<>(fetch.keySet())));
         Map<String, T> values = new LinkedHashMap<>();
+        Map<String, Instant> loadedAt = new HashMap<>();
         Map<String, CompletableFuture<T>> asked = new LinkedHashMap<>();
         for (Map.Entry<String, Supplier<T>> entry : fetch.entrySet()) {
             Entry known = stored.get(entry.getKey());
             T value = known == null ? null : read(known.payload(), type);
             if (value != null) {
                 values.put(entry.getKey(), value);
+                loadedAt.put(entry.getKey(), known.loadedAt());
                 if (known.loadedAt().plus(fresh.apply(value)).isAfter(now)) {
                     continue;
                 }
@@ -96,28 +110,34 @@ public class SuStore {
             asked.put(entry.getKey(), CompletableFuture.supplyAsync(supplier, requests));
         }
         boolean complete = true;
+        Set<String> notFound = new HashSet<>();
         Map<String, String> loaded = new LinkedHashMap<>();
         for (Map.Entry<String, CompletableFuture<T>> entry : asked.entrySet()) {
             try {
                 T value = entry.getValue().join();
                 values.put(entry.getKey(), value);
+                loadedAt.put(entry.getKey(), now);
                 loaded.put(entry.getKey(), json.writeValueAsString(value));
             } catch (JsonProcessingException e) {
                 throw new IllegalStateException("swiss unihockey data not writable", e);
             } catch (RuntimeException e) {
-                if (!(e.getCause() instanceof SuUnavailable) && !(e instanceof SuUnavailable)) {
+                Throwable cause = e instanceof SuUnavailable ? e : e.getCause();
+                if (!(cause instanceof SuUnavailable)) {
                     throw e;
+                }
+                if (cause instanceof SuNotFound) {
+                    notFound.add(entry.getKey());
+                    continue;
                 }
                 // The value stored earlier stays (SUH-09)
                 complete = false;
-                LOG.warnf("swiss unihockey: %s not loaded: %s", entry.getKey(),
-                        (e.getCause() == null ? e : e.getCause()).getMessage());
+                LOG.warnf("swiss unihockey: %s not loaded: %s", entry.getKey(), cause.getMessage());
             }
         }
         if (!loaded.isEmpty()) {
             QuarkusTransaction.requiringNew().run(() -> store(loaded, now));
         }
-        return new Loaded<>(values, complete);
+        return new Loaded<>(values, loadedAt, notFound, complete);
     }
 
     private record Entry(String payload, Instant loadedAt) {
@@ -135,7 +155,7 @@ public class SuStore {
     }
 
     private void store(Map<String, String> payloads, Instant loadedAt) {
-        // Two people can open the same comparison at the same time: the later answer wins.
+        // Two people can open the same analysis at the same time: the later answer wins.
         payloads.forEach((key, payload) -> em.createNativeQuery("""
                         insert into su_cache (cache_key, payload, loaded_at) values (:key, :payload, :loadedAt)
                         on conflict (cache_key) do update set payload = excluded.payload, loaded_at = excluded.loaded_at""")

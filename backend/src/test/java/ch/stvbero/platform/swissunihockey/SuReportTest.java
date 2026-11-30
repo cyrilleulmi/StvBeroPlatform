@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * SUH-17: what the team comparison reads from swiss unihockey. The match report, the line-up, the
+ * SUH-17: what the team analysis reads from swiss unihockey. The match report, the line-up, the
  * «Direktbegegnungen» and the «Teamstatistik» as recorded from {@code wc.swissunihockey.ch} on 29.11.2026
  * (src/test/resources/swissunihockey/live-game-summary.json, live-game-lineup.json, live-games-direct.json,
  * live-team-statistics.json; the names of the players and the referee are made up), through a local HTTP server. And the free text of reports as

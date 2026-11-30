@@ -1,14 +1,14 @@
-package ch.stvbero.platform.swissunihockey.comparison;
+package ch.stvbero.platform.swissunihockey.analysis;
 
 import ch.stvbero.platform.swissunihockey.SuLineup;
-import ch.stvbero.platform.swissunihockey.SuMatch;
 import ch.stvbero.platform.swissunihockey.SuMatchReport;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.FirstGoal;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Outcome;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Penalties;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Period;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.PlayedMatch;
-import ch.stvbero.platform.swissunihockey.comparison.TeamComparisonDto.Scorer;
+import ch.stvbero.platform.swissunihockey.analysis.AnalysisRules.TeamMatch;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.FirstGoal;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Outcome;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Penalties;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Period;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.PlayedMatch;
+import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Scorer;
 import ch.stvbero.platform.swissunihockey.league.LeagueRules;
 
 import java.util.ArrayList;
@@ -23,7 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * What the team comparison works out from the match reports and line-ups of swiss unihockey (SUH-17): who scores,
+ * What the team analysis works out from the match reports and line-ups of swiss unihockey (SUH-17): who scores,
  * with which jersey number, goals per period, who scores first, penalties. Without a database, so that unit tests
  * can check it.
  */
@@ -62,14 +62,13 @@ final class ReportRules {
      * @param withReport the matches with goals in the report, the earliest first
      * @param lineups    the line-ups of the team, the earliest first: full name and jersey numbers ({@link #jersey})
      */
-    static List<Scorer> scorers(List<SuMatch> withReport, Map<Integer, SuMatchReport> reports, String team,
+    static List<Scorer> scorers(List<TeamMatch> withReport, Map<Integer, SuMatchReport> reports,
                                 List<SuLineup> lineups) {
         Map<String, Tally> tallies = new LinkedHashMap<>();
         for (int i = 0; i < withReport.size(); i++) {
-            SuMatch match = withReport.get(i);
-            boolean home = LeagueRules.norm(match.homeTeam()).equals(team);
+            boolean home = withReport.get(i).home();
             boolean recent = i >= withReport.size() - RECENT;
-            for (SuMatchReport.Goal goal : reports.get(match.suMatchId()).goals()) {
+            for (SuMatchReport.Goal goal : reports.get(withReport.get(i).match().suMatchId()).goals()) {
                 if (goal.homeScored() != home) {
                     continue;
                 }
@@ -165,11 +164,11 @@ final class ReportRules {
      * Goals scored and conceded per period. Periods at the end in which nobody ever scored are left out: swiss
      * unihockey fills up to three periods with «0:0» for matches of two.
      */
-    static List<Period> periods(List<SuMatch> withReport, Map<Integer, SuMatchReport> reports, String team) {
+    static List<Period> periods(List<TeamMatch> withReport, Map<Integer, SuMatchReport> reports) {
         List<int[]> totals = new ArrayList<>();
-        for (SuMatch match : withReport) {
-            boolean home = LeagueRules.norm(match.homeTeam()).equals(team);
-            List<String> periods = reports.get(match.suMatchId()).periods();
+        for (TeamMatch match : withReport) {
+            boolean home = match.home();
+            List<String> periods = reports.get(match.match().suMatchId()).periods();
             for (int i = 0; i < periods.size(); i++) {
                 Matcher goals = RESULT.matcher(periods.get(i));
                 if (!goals.matches()) {
@@ -192,17 +191,15 @@ final class ReportRules {
         return periods;
     }
 
-    static FirstGoal firstGoal(List<SuMatch> withReport, Map<Integer, SuMatchReport> reports, String team) {
+    static FirstGoal firstGoal(List<TeamMatch> withReport, Map<Integer, SuMatchReport> reports) {
         int scoredFirst = 0;
         int wonScoringFirst = 0;
         int concededFirst = 0;
         int wonConcedingFirst = 0;
-        for (SuMatch match : withReport) {
-            boolean home = LeagueRules.norm(match.homeTeam()).equals(team);
-            PlayedMatch played = ComparisonRules.played(match.suMatchId(), match.startTime(), match.homeTeam(), match.awayTeam(),
-                    match.result(), team);
+        for (TeamMatch match : withReport) {
+            PlayedMatch played = AnalysisRules.played(match);
             boolean won = played != null && played.outcome() == Outcome.WIN;
-            if (reports.get(match.suMatchId()).goals().get(0).homeScored() == home) {
+            if (reports.get(match.match().suMatchId()).goals().get(0).homeScored() == match.home()) {
                 scoredFirst++;
                 wonScoringFirst += won ? 1 : 0;
             } else {
@@ -214,17 +211,18 @@ final class ReportRules {
     }
 
     /** Penalties over the played matches that have a report, with or without goals in it. */
-    static Penalties penalties(List<SuMatch> matches, Map<Integer, SuMatchReport> reports, String team) {
+    static Penalties penalties(List<TeamMatch> matches, Map<Integer, SuMatchReport> reports) {
         int with = 0;
         int count = 0;
         int minutes = 0;
         int opponentCount = 0;
         int opponentMinutes = 0;
-        for (SuMatch match : matches) {
-            SuMatchReport report = reports.get(match.suMatchId());
-            if (report == null || !ComparisonRules.plays(match, team) || (report.goals().isEmpty() && report.penalties().isEmpty())) {
+        for (TeamMatch match : matches) {
+            SuMatchReport report = reports.get(match.match().suMatchId());
+            if (report == null || (report.goals().isEmpty() && report.penalties().isEmpty())) {
                 continue;
             }
+            String team = LeagueRules.norm(match.name());
             with++;
             for (SuMatchReport.Penalty penalty : report.penalties()) {
                 if (LeagueRules.norm(penalty.team()).equals(team)) {

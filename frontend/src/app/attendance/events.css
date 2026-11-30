@@ -256,3 +256,36 @@ li[data-participation='OPTIONAL'] .event-title {
     font-size: 24px;
   }
 }
+
+/* A voluntary event (TER-17, E-195): closed it is only title, day and counts; this button opens and closes it.
+   A 44px target over the whole width of the card, quiet like the teams line. */
+.expand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--touch);
+  margin: -6px 0 -10px;
+  padding: 0;
+  border: 0;
+  border-top: 1px dashed var(--border);
+  background: transparent;
+  color: var(--muted);
+  font: 600 14px/1 var(--font);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .expand:hover {
+    color: var(--text);
+  }
+}
+
+/* Closed, the title is a size smaller: several voluntary events in a row stay a short list */
+li[data-collapsed='true'] .event-title {
+  font-size: 21px;
+}
+
+li[data-collapsed='true'] .score-number {
+  font-size: 24px;
+}

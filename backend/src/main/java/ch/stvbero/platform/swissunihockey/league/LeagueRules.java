@@ -68,7 +68,7 @@ public final class LeagueRules {
     }
 
     /**
-     * The teams of the table the team comparison can open (SUH-17): team ID at swiss unihockey by normalised name,
+     * The teams of the table the team analysis can open (SUH-17): team ID at swiss unihockey by normalised name,
      * without the own team and without rows that have no ID.
      *
      * @param ownRow index of the own team in the table, or -1
