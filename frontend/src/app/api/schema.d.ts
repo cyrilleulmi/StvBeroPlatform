@@ -2405,6 +2405,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{teamId}/analysis/{suTeamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+                /** @description The analysed team at swiss unihockey: any team, e.g. one of the league table of the team (`LeagueRow.suTeamId`) or the own team */
+                suTeamId: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A team of swiss unihockey over a time span, on request next to the own team (SUH-17)
+         * @description Everyone who may see the team: its members in the current season, coaches and admins; others 403. The
+         *     figures are worked out from the played matches of the time span (`range`, `count`): by default the last
+         *     ten matches. A season runs from 1 September to 31 August: matches before the start of the championship
+         *     (cup matches in summer) count for the season before. With `compare=true` the own team is put next to the
+         *     analysed one over the same time span, with the next match between the two, the matches between the two
+         *     over the seasons and the common opponents; this needs an own team that is linked, has league data and is
+         *     another team (`comparable`), otherwise the parameter has no effect. Table and matches of the analysed
+         *     team, the match lists of earlier seasons, the reports of the played matches of the time span (goals with
+         *     scorer and assist, periods, penalties), the line-ups of the matches with goals (full name and jersey
+         *     number of the scorers), the earlier matches between the two and the earlier seasons are asked from swiss
+         *     unihockey when the analysis is opened and kept: table and matches of the current season for three hours,
+         *     a report with goals and a line-up for the season, the rest for twelve hours to thirty days. The first
+         *     request for a team therefore takes a moment. The current season of the own team comes from the league
+         *     data last loaded (F-17). If swiss unihockey is not reachable, what was kept is used however old, the
+         *     rest is missing and `complete` is `false` (SUH-09); the request itself never fails because of it. 404 if
+         *     swiss unihockey knows no team with this ID, 400 for a `count` out of range. With `cup=false` the cup
+         *     matches are left out (E-201): the match list does not name the competition, so every played match is asked
+         *     for it once (the subtitle of its detail, «Mobiliar Ligacup Männer 1/64-Final 2026/27») and the answer is
+         *     kept for the season; the next matches and the matches between the two are not filtered.
+         */
+        get: operations["getTeamAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications": {
         parameters: {
             query?: never;
@@ -3455,6 +3497,11 @@ export interface components {
              * @description Only for MATCH_DAY: the approximate return of the timeline (TML-06). Missing without a driving time (TER-34)
              */
             approximateReturn?: string;
+            /**
+             * Format: int32
+             * @description Only for OTHER: from how many days before its start the event shows on the start page (TER-38). Missing: always. The start page shows it within its seven days and while it is pinned in any case
+             */
+            startPageDays?: number;
         };
         Event: components["schemas"]["EventSummary"] & {
             /** @example Weisse Trikots mitnehmen */
@@ -3512,6 +3559,11 @@ export interface components {
             preTraining?: components["schemas"]["PreTraining"] | null;
             /** @description `version` of the event as it was loaded (TER-35). If the event changed since, the change is refused with 409 (rule TER-35) instead of overwriting the other change. Missing: not checked */
             version?: string | null;
+            /**
+             * Format: int32
+             * @description Only for OTHER: from how many days before its start the event shows on the start page (TER-38). Missing or `null`: always. Ignored for other types
+             */
+            startPageDays?: number | null;
         };
         /**
          * @description How a person takes part in an event (TER-15): EXPECTED if she belongs to a team that is expected, OPTIONAL if all her teams of the event are invited without obligation
@@ -3723,6 +3775,8 @@ export interface components {
             travelsIndividually?: boolean;
             /** @description Practices with a pre-training (ANM-14, ANM-15): the response to the pre-training. With `ATTENDING` at the practice what the person said (`ATTENDING`, `DECLINED` or `MAYBE`), `PENDING` until she says so; with `MAYBE` at the practice `DECLINED` if she said so (E-191), otherwise `MAYBE`; otherwise the status of the practice. Missing if the event has no pre-training */
             preTraining?: components["schemas"]["ResponseStatus"];
+            /** @description Practices, for who plays and coaches in them (ANM-33): with ATTENDING whether she comes as a player or as a coach. As a coach she does not count among the players. Missing if she did not choose */
+            role?: components["schemas"]["TeamRole"];
         };
         ResponseInput: {
             /** @enum {string} */
@@ -3733,6 +3787,8 @@ export interface components {
             travelsIndividually?: boolean | null;
             /** @description Practices with a pre-training (ANM-14, E-191): with ATTENDING at the practice `ATTENDING`, `DECLINED` or `MAYBE` (only the pre-training «vielleicht»; needs a comment like MAYBE, 422 with rule ANM-04); with MAYBE at the practice `DECLINED` (only the practice «vielleicht») or `MAYBE` (both). Missing: unchanged while the status of the practice stays the same, otherwise removed. `ATTENDING` without `ATTENDING` at the practice, or `MAYBE` with DECLINED at the practice: 422 with rule ANM-15, field `preTraining`; an event without a pre-training: 400 */
             preTraining?: components["schemas"]["PreTrainingChoice"] | null;
+            /** @description Practices, for who is a player in a team of it and a coach in a team of it (ANM-33): with ATTENDING whether she comes as a player or as a coach. Missing: unchanged; removed with any other status; ignored for everybody else */
+            role?: components["schemas"]["TeamRole"] | null;
         };
         Overview: {
             /** @description Only for coaches and admins (F-16), missing for everyone else. Empty for past, cancelled and other events. By team, then goalies, field players, lines. */
@@ -3813,6 +3869,11 @@ export interface components {
              * @description Rank of the opponent in the league table last loaded (AUF-34); `null` if unknown
              */
             opponentRank?: number | null;
+            /**
+             * Format: int32
+             * @description The opponent at swiss unihockey, if it is in the league table last loaded: opens the team analysis of `standing.teamId` for it (SUH-17); `null` if unknown
+             */
+            opponentSuTeamId?: number | null;
         };
         /** @description What swiss unihockey changed about an imported match since a coach or admin last confirmed it (SUH-12). The change itself is already applied; `changes` holds the values before and after as texts for display. */
         SuChange: {
@@ -4260,6 +4321,11 @@ export interface components {
             points: number;
             /** @description The own team (criterion 2) */
             own: boolean;
+            /**
+             * Format: int32
+             * @description The team at swiss unihockey, if the table says so; with it the team analysis opens (SUH-17)
+             */
+            suTeamId?: number | null;
         };
         LeagueMatch: {
             suMatchId: number;
@@ -4280,6 +4346,330 @@ export interface components {
              * @description The match day in the app the match belongs to (criterion 3)
              */
             eventId?: string | null;
+            /**
+             * Format: int32
+             * @description The opponent at swiss unihockey, if it is in the table (SUH-17); `null` e.g. for a cup match against a team of another group
+             */
+            opponentSuTeamId?: number | null;
+        };
+        /** @description A team of swiss unihockey analysed for preparing a match, on request side by side with the own team (SUH-17). Everything comes from swiss unihockey. */
+        TeamAnalysis: {
+            /**
+             * Format: uuid
+             * @description The own team the analysis is opened from
+             */
+            teamId: string;
+            /** @example Team 1 */
+            teamName: string;
+            range: components["schemas"]["AnalysisRange"];
+            /**
+             * Format: date-time
+             * @description When the matches of the analysed team were loaded from swiss unihockey
+             */
+            loadedAt?: string | null;
+            /** @description `false` if swiss unihockey was not reachable for a part of the data (SUH-09) */
+            complete: boolean;
+            /** @description Whether the own team can be put next to the analysed one: it is linked, has league data and is another team */
+            comparable: boolean;
+            /** @description The analysed team */
+            team: components["schemas"]["AnalysisSide"];
+            /** @description The own team over the same time span; only with `compare=true` */
+            own?: components["schemas"]["AnalysisSide"] | null;
+            /** @description The next match between the two; only with `compare=true`, `null` if there is none */
+            nextMeeting?: components["schemas"]["AnalysisFixture"] | null;
+            /** @description The matches between the two over the seasons; only with `compare=true` */
+            headToHead?: components["schemas"]["AnalysisHeadToHead"] | null;
+            /** @description Teams both have played in the time span, in the order of the table of the own team; empty without `compare=true` */
+            commonOpponents: components["schemas"]["AnalysisCommonOpponent"][];
+        };
+        /**
+         * @description How the time span of a team analysis is given: the last `count` played matches, the last `count` seasons (the current one included) or only the current season
+         * @enum {string}
+         */
+        AnalysisRangeKind: "MATCHES" | "SEASONS" | "SEASON";
+        /** @description The time span of a team analysis. A season runs from 1 September to 31 August: matches before the start of the championship count for the season before. */
+        AnalysisRange: {
+            kind: components["schemas"]["AnalysisRangeKind"];
+            /**
+             * Format: int32
+             * @description How many matches or seasons; `null` for `SEASON`
+             */
+            count?: number | null;
+            /**
+             * @description The current season
+             * @example 2026/27
+             */
+            season: string;
+            /** @description Whether the cup matches count; `false` leaves them out (E-201) */
+            cup: boolean;
+        };
+        /**
+         * @description Win, draw or loss from the view of the team the entry belongs to
+         * @enum {string}
+         */
+        MatchOutcome: "WIN" | "DRAW" | "LOSS";
+        /** @description A team of a team analysis with its figures over the time span (SUH-17) */
+        AnalysisSide: {
+            /**
+             * Format: int32
+             * @example 900011
+             */
+            suTeamId: number;
+            /**
+             * @description As swiss unihockey writes it
+             * @example UHC Musterdorf
+             */
+            name: string;
+            /**
+             * @description Its league in the current season
+             * @example Herren Kleinfeld 3. Liga
+             */
+            league?: string | null;
+            /** @example Gruppe 12 */
+            group?: string | null;
+            /** @description Its row of its league table, `null` if it is not in one */
+            standing?: components["schemas"]["AnalysisStanding"] | null;
+            /** @description All played matches of the time span at swiss unihockey, with or without the cup (`range.cup`) */
+            total: components["schemas"]["AnalysisBalance"];
+            /** @description The first matches of the days on which the team played more than one match (E-201): the lower leagues play two matches on a match day */
+            firstOfDay: components["schemas"]["AnalysisBalance"];
+            /** @description The second matches of those days */
+            secondOfDay: components["schemas"]["AnalysisBalance"];
+            /** @description The last five played matches, the latest first */
+            form: components["schemas"]["AnalysisMatch"][];
+            /** @description How many of the latest matches in a row ended the same way, `null` without a played match */
+            streak?: components["schemas"]["AnalysisStreak"] | null;
+            /** @description The win with the largest margin */
+            highestWin?: components["schemas"]["AnalysisMatch"] | null;
+            /** @description The loss with the largest margin */
+            highestLoss?: components["schemas"]["AnalysisMatch"] | null;
+            /** @description All played matches of the time span, the latest first */
+            results: components["schemas"]["AnalysisMatch"][];
+            /** @description The next five matches, the earliest first */
+            upcoming: components["schemas"]["AnalysisFixture"][];
+            reports: components["schemas"]["AnalysisReports"];
+            /** @description Who scored, most points first, then most goals, at most ten; from the match reports */
+            scorers: components["schemas"]["AnalysisScorer"][];
+            /** @description Goals per period over all match reports */
+            periods: components["schemas"]["AnalysisPeriod"][];
+            firstGoal: components["schemas"]["AnalysisFirstGoal"];
+            penalties: components["schemas"]["AnalysisPenalties"];
+            /** @description The latest five seasons of the team at swiss unihockey, the latest first */
+            history: components["schemas"]["AnalysisSeason"][];
+        };
+        AnalysisStanding: {
+            /** Format: int32 */
+            rank: number;
+            /** Format: int32 */
+            matches: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            draws: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            goalsFor: number;
+            /** Format: int32 */
+            goalsAgainst: number;
+            /** Format: int32 */
+            points: number;
+        };
+        /** @description Matches, outcomes and goals of a set of played matches */
+        AnalysisBalance: {
+            /** Format: int32 */
+            matches: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            draws: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            goalsFor: number;
+            /** Format: int32 */
+            goalsAgainst: number;
+        };
+        /** @description A played match from the view of one team */
+        AnalysisMatch: {
+            /** Format: int32 */
+            suMatchId: number;
+            /** Format: date-time */
+            startTime: string;
+            opponent: string;
+            /** @description Whether that team was the home team */
+            home: boolean;
+            /** Format: int32 */
+            goalsFor: number;
+            /** Format: int32 */
+            goalsAgainst: number;
+            outcome: components["schemas"]["MatchOutcome"];
+        };
+        /** @description A match still to be played, from the view of one team */
+        AnalysisFixture: {
+            /** Format: int32 */
+            suMatchId: number;
+            /** Format: date-time */
+            startTime: string;
+            opponent: string;
+            home: boolean;
+            hall: string;
+            location?: string | null;
+            /**
+             * Format: uuid
+             * @description The match day in the app, if the match belongs to one of the own team
+             */
+            eventId?: string | null;
+        };
+        AnalysisStreak: {
+            outcome: components["schemas"]["MatchOutcome"];
+            /** Format: int32 */
+            length: number;
+        };
+        /** @description How many played matches have a report with goals; scorers, periods and first goals only count these */
+        AnalysisReports: {
+            /**
+             * Format: int32
+             * @description Played matches of the time span
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description Of them with goals in the report
+             */
+            withReport: number;
+        };
+        /** @description A scorer of the match reports. Full name and jersey numbers come from the line-ups of the matches; they are missing if no line-up names her or if two players of the team fit the name of the report. */
+        AnalysisScorer: {
+            /**
+             * @description As in the reports
+             * @example R. Zeller
+             */
+            name: string;
+            /**
+             * @description First name and surname as in the line-ups
+             * @example Reto Zeller
+             */
+            fullName?: string | null;
+            /**
+             * Format: int32
+             * @description The jersey number of her latest match
+             * @example 19
+             */
+            number?: number | null;
+            /**
+             * @description Other numbers she wore in the time span, the latest first; not empty means she changed the number
+             * @example [
+             *       9
+             *     ]
+             */
+            earlierNumbers: number[];
+            /** Format: int32 */
+            goals: number;
+            /** Format: int32 */
+            assists: number;
+            /**
+             * Format: int32
+             * @description Goals and assists
+             */
+            points: number;
+            /**
+             * Format: int32
+             * @description Matches with at least one point
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description In how many of the matches with a report she played: she was in the line-up or has a point (E-201). `null` if the line-ups do not name her
+             */
+            played?: number | null;
+        };
+        AnalysisPeriod: {
+            /**
+             * Format: int32
+             * @description 1 is the first period
+             */
+            period: number;
+            /** Format: int32 */
+            goalsFor: number;
+            /** Format: int32 */
+            goalsAgainst: number;
+            /**
+             * Format: int32
+             * @description How many matches with a report had this period (E-201). A period without a goal that swiss unihockey adds after the second one is not counted, so a third period is mostly one of the cup matches
+             */
+            matches: number;
+        };
+        /** @description Who scores first and who comes back, over the matches with a report */
+        AnalysisFirstGoal: {
+            /** Format: int32 */
+            matches: number;
+            /** Format: int32 */
+            scoredFirst: number;
+            /** Format: int32 */
+            wonScoringFirst: number;
+            /** Format: int32 */
+            concededFirst: number;
+            /** Format: int32 */
+            wonConcedingFirst: number;
+            /**
+             * Format: int32
+             * @description Matches in which the team was behind at some time
+             */
+            trailed: number;
+            /**
+             * Format: int32
+             * @description Of the matches in trailed, the ones won
+             */
+            wonTrailing: number;
+        };
+        /** @description Penalties over the matches with a report */
+        AnalysisPenalties: {
+            /** Format: int32 */
+            matches: number;
+            /**
+             * Format: int32
+             * @description Penalties against the team
+             */
+            count: number;
+            /** Format: int32 */
+            minutes: number;
+            /**
+             * Format: int32
+             * @description Penalties against its opponents
+             */
+            opponentCount: number;
+            /** Format: int32 */
+            opponentMinutes: number;
+        };
+        /** @description A season of a team at swiss unihockey; all texts as delivered */
+        AnalysisSeason: {
+            /** @example 2025/26 */
+            season: string;
+            league?: string | null;
+            /** @example 6. */
+            rank?: string | null;
+            playoff?: string | null;
+            cup?: string | null;
+        };
+        /** @description The matches between the two over the seasons, from the view of the own team */
+        AnalysisHeadToHead: {
+            total: components["schemas"]["AnalysisBalance"];
+            /** @description The latest first */
+            matches: components["schemas"]["AnalysisMatch"][];
+        };
+        /** @description A team both have played in the time span */
+        AnalysisCommonOpponent: {
+            name: string;
+            /**
+             * Format: int32
+             * @description Its rank in the league table of the own team
+             */
+            rank?: number | null;
+            /** @description The matches of the analysed team against it, the latest first */
+            team: components["schemas"]["AnalysisMatch"][];
+            /** @description The matches of the own team against it, the latest first */
+            own: components["schemas"]["AnalysisMatch"][];
         };
         /** @description Driver list of a match day (DRV-01 to DRV-10) */
         DriverList: {
@@ -4849,9 +5239,14 @@ export interface components {
             pushPublicKey?: string | null;
             /** @description Devices with push, oldest first */
             devices: components["schemas"]["PushDevice"][];
+            /** @description Push for late cancellations of a practice (BEN-02, BEN-23); off by default. The list in the app and the e-mail have them anyway */
+            practicePush: boolean;
         };
+        /** @description What is missing stays as it is; both missing is 400 */
         NotificationSettingsInput: {
-            email: boolean;
+            email?: boolean | null;
+            /** @description Push for late cancellations of a practice (BEN-23) */
+            practicePush?: boolean | null;
         };
         /** @description A device with push (F-19). The browser compares `endpoint` with its own subscription. */
         PushDevice: {
@@ -8578,6 +8973,42 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    getTeamAnalysis: {
+        parameters: {
+            query?: {
+                /** @description How the time span is given; default `MATCHES` */
+                range?: components["schemas"]["AnalysisRangeKind"];
+                /** @description How many matches (1 to 50, default 10) or seasons (1 to 5, default 2, the current one included); ignored for `SEASON` */
+                count?: number;
+                /** @description Put the own team next to the analysed one */
+                compare?: boolean;
+                /** @description `false`: without the cup matches, only the championship (E-201) */
+                cup?: boolean;
+            };
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+                /** @description The analysed team at swiss unihockey: any team, e.g. one of the league table of the team (`LeagueRow.suTeamId`) or the own team */
+                suTeamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team analysis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamAnalysis"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listNotifications: {

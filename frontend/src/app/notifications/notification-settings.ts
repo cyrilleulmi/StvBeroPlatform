@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { NotificationSettings, PushDevice } from '../api/types';
+import { AuthService } from '../core/auth.service';
 import { errorText } from '../core/error-text';
 import { date } from '../core/format';
 import {
@@ -79,6 +80,25 @@ import { pushOnThisDevice } from './notification-summary';
             }
           </p>
         </div>
+
+        @if (coach()) {
+          <!-- Coaches hear of every late cancellation of a practice: by push only on request (BEN-23) -->
+          <div class="channel">
+            <label class="checkbox">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-describedby="channel-practice-push-hint"
+                data-testid="practice-push"
+                [checked]="s.practicePush"
+                [disabled]="busy()"
+                (change)="setPracticePush($any($event.target))"
+              />
+              {{ texts.practicePush }}
+            </label>
+            <p id="channel-practice-push-hint" class="secondary-text hint">{{ texts.practicePushHint }}</p>
+          </div>
+        }
 
         @if (s.pushAvailable && support === 'iphone-home-screen') {
           <div class="message-notice explanation" data-testid="push-iphone-hint">
@@ -195,7 +215,10 @@ import { pushOnThisDevice } from './notification-summary';
 })
 export class NotificationSettingsSection {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   protected readonly texts = TEXTS.notificationSettings;
+  /** Coaches get the late cancellations of the players (BEN-02); others have nothing to switch here. */
+  protected readonly coach = computed(() => this.auth.me()?.coach ?? false);
   protected readonly common = TEXTS.common;
   protected readonly support: PushSupport = pushSupport();
   protected readonly deniedHowTo = isIos()
@@ -273,6 +296,28 @@ export class NotificationSettingsSection {
     } finally {
       this.busy.set(false);
       target.checked = this.settings()?.email ?? false;
+    }
+  }
+
+  /** Push for late cancellations of a practice (BEN-23); the switch shows the saved state afterwards. */
+  protected async setPracticePush(target: HTMLInputElement): Promise<void> {
+    const on = target.checked;
+    if (!this.start()) {
+      target.checked = !on;
+      return;
+    }
+    try {
+      this.settings.set(
+        await firstValueFrom(
+          this.http.put<NotificationSettings>('/api/me/notification-settings', { practicePush: on }),
+        ),
+      );
+      this.message.set(on ? this.texts.practicePushOn : this.texts.practicePushOff);
+    } catch (e) {
+      this.error.set(errorText(e));
+    } finally {
+      this.busy.set(false);
+      target.checked = this.settings()?.practicePush ?? false;
     }
   }
 

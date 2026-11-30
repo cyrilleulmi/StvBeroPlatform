@@ -14,5 +14,9 @@ public record MatchDto(UUID id, String opponent, OffsetDateTime startTime, boole
                        SuChangeDto suChange,
                        @Schema(nullable = true, description = "Rank of the opponent in the league table last loaded "
                                + "(AUF-34); `null` if unknown")
-                       Integer opponentRank) {
+                       Integer opponentRank,
+                       @Schema(nullable = true, description = "The opponent at swiss unihockey, if it is in the "
+                               + "league table last loaded: opens the team analysis of `standing.teamId` with it "
+                               + "(SUH-17); `null` if unknown")
+                       Integer opponentSuTeamId) {
 }

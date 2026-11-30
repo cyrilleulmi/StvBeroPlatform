@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { environment } from '../environments/environment';
 import { authGuard } from './core/auth.guard';
+import { analysisStartGuard } from './swissunihockey/analysis-start.guard';
 import { noSeasonGuard } from './core/no-season.guard';
 import { Unreachable } from './pages/unreachable/unreachable';
 import { Shell } from './shell/shell';
@@ -108,6 +109,23 @@ export const routes: Routes = [
         path: 'teams/:teamId/liga',
         title: title(page.league),
         loadComponent: () => import('./swissunihockey/league').then((m) => m.League),
+      },
+      {
+        // The tile «Teamanalyse»: on to the analysis of the current team (SUH-17, E-198)
+        path: 'teamanalyse',
+        canActivate: [analysisStartGuard],
+        children: [],
+      },
+      {
+        // Without a team: the page asks for one (SUH-17)
+        path: 'teams/:teamId/analyse',
+        title: title(page.analysis),
+        loadComponent: () => import('./swissunihockey/team-analysis').then((m) => m.TeamAnalysisPage),
+      },
+      {
+        path: 'teams/:teamId/analyse/:suTeamId',
+        title: title(page.analysis),
+        loadComponent: () => import('./swissunihockey/team-analysis').then((m) => m.TeamAnalysisPage),
       },
       {
         path: 'benachrichtigungen',

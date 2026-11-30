@@ -32,7 +32,7 @@ final class EditVersion {
     static String of(Event e) {
         return hash(e.type, e.title, ms(e.start), ms(e.end), e.status, e.cancellationReason, location(e.location), e.notes,
                 e.responseDeadlineHours, ms(e.meetingPointTime), e.meetingPointLocation, e.attendanceCheck, e.variantId,
-                e.preTrainingTitle, ms(e.preTrainingStart), ids(e.teams), sorted(e.optionalTeamIds));
+                e.preTrainingTitle, ms(e.preTrainingStart), ids(e.teams), sorted(e.optionalTeamIds), e.startPageDays);
     }
 
     static String of(Series s) {

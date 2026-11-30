@@ -20,6 +20,11 @@ public interface Standings {
         public Integer rankOf(String team) {
             return null;
         }
+
+        @Override
+        public Integer suTeamIdOf(String team) {
+            return null;
+        }
     };
 
     /** Rank of the own team, or {@code null}. */
@@ -27,6 +32,12 @@ public interface Standings {
 
     /** Rank of a team by its name as in the matches, or {@code null} if it is not in the table. */
     Integer rankOf(String team);
+
+    /**
+     * The opponent at swiss unihockey by its name as in the matches (SUH-17), or {@code null} if it is not in the
+     * table or the rank of the own team is unknown: with it and {@link #own()} the team analysis opens.
+     */
+    Integer suTeamIdOf(String team);
 
     /** The source of the application, or one that knows nothing if no module offers ranks. */
     static Source sourceOf(Instance<Source> sources) {

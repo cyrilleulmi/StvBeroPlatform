@@ -48,13 +48,13 @@ export const TEXTS = {
     noTiles: 'Für dich gibt es noch keine Kacheln.',
     nextMatchDay: 'Nächster Spieltag',
     noEvent: 'Keine kommenden Termine',
+    /** A folded card (E-203): its answer, and the button that opens it again or folds it */
+    answer: (status: string) => `Deine Antwort: ${status}`,
+    changeAnswer: (event: string) => `Antwort ändern: ${event}`,
+    changeAnswerShort: 'Antwort ändern',
+    fold: (event: string) => `Einklappen: ${event}`,
+    foldShort: 'Einklappen',
     eventsTitle: 'Deine Termine',
-    /** Which week the practices are from (TER-25): «Diese Woche», «Nächste Woche», «Woche vom 30.11.» */
-    week: {
-      current: 'Diese Woche',
-      next: 'Nächste Woche',
-      later: (monday: string) => `Woche vom ${monday}`,
-    },
     allEvents: 'Alle Termine',
     toEvent: (title: string) => `${title} öffnen`,
   },
@@ -110,6 +110,19 @@ export const TEXTS = {
     choiceRequired: 'Bitte eine Antwort wählen.',
     preTrainingOpen: 'Du bist dabei. Bitte wähle noch: mit Vortraining oder nur Haupttraining.',
     saved: (status: string) => `Gespeichert: ${status}.`,
+    /** Who plays and coaches in a practice: as what she comes with «dabei» (ANM-33, E-199) */
+    roleTitle: 'Wie bist du dabei?',
+    roleText: 'Du bist in diesem Training Spielerin und Coach.',
+    as: { PLAYER: 'Als Spielerin', COACH: 'Als Coach' } as Record<string, string>,
+    asShort: { PLAYER: 'als Spielerin', COACH: 'als Coach' } as Record<string, string>,
+    asHint: {
+      PLAYER: 'Du zählst bei den Spielerinnen mit.',
+      COACH: 'Du zählst nicht bei den Spielerinnen.',
+    } as Record<string, string>,
+    roleNote: { PLAYER: 'Du bist als Spielerin dabei.', COACH: 'Du bist als Coach dabei.' } as Record<
+      string,
+      string
+    >,
     reasonSaved: 'Grund gespeichert.',
     cancelled: 'Der Termin ist abgesagt. Antworten sind nicht mehr möglich.',
     past: 'Der Termin ist vorbei. Antworten sind nicht mehr möglich.',
@@ -300,6 +313,14 @@ export const TEXTS = {
     filters: 'Filter',
     lastTeam: 'Mindestens ein Team bleibt gewählt.',
     optionalChip: 'Freiwillige',
+    /** Time bar, place and teams of the practices (TER-36) */
+    extrasChip: 'Zusatzinfos',
+    extrasFilter: 'Zusatzinfos der Trainings anzeigen',
+    /** A voluntary event of the list opens and closes (E-195) */
+    expand: 'Mehr anzeigen',
+    collapse: 'Weniger anzeigen',
+    expandFor: (card: string) => `Mehr anzeigen: ${card}`,
+    collapseFor: (card: string) => `Weniger anzeigen: ${card}`,
     type: { PRACTICE: 'Training', MATCH_DAY: 'Spieltag', OTHER: 'Anlass' },
   },
   matchDay: {
@@ -925,6 +946,17 @@ export const TEXTS = {
     notes: 'Hinweise (freiwillig)',
     responseDeadline: 'Antwortfrist: Stunden vor Beginn',
     responseDeadlineHint: 'Bis dann sollen alle geantwortet haben. Standard: 24 Stunden.',
+    /** From when an event of the type OTHER shows on the start page (TER-38) */
+    startPage: 'Auf der Startseite anzeigen',
+    startPageAlways: 'Immer',
+    startPageFrom: (days: number) =>
+      days % 7 === 0
+        ? days === 7
+          ? 'Ab 1 Woche vorher'
+          : `Ab ${days / 7} Wochen vorher`
+        : `Ab ${days} Tagen vorher`,
+    startPageHint:
+      'Ab wann der Anlass auf der Startseite der Teams steht. In den 7 Tagen davor und angeheftet steht er dort immer.',
     responseDeadlineMin: 'Mindestens 0 Stunden.',
     responseDeadlineMax: 'Höchstens 336 Stunden (14 Tage).',
     attendanceCheck: 'Präsenz erfassen',
@@ -1309,6 +1341,164 @@ export const TEXTS = {
     toMatchDay: 'Zum Spieltag',
     outcome: { WIN: 'Sieg', DRAW: 'Unentschieden', LOSS: 'Niederlage' },
   },
+  // Team analysis: a team of swiss unihockey over a time span, on request next to the own team (SUH-17)
+  analysis: {
+    title: 'Teamanalyse',
+    back: 'Zurück zu swiss unihockey',
+    intro: 'Für die Matchvorbereitung: ein Team mit den Daten von swiss unihockey, auf Wunsch neben eurem.',
+    open: 'Teamanalyse',
+    openWith: (team: string) => `Teamanalyse von ${team}`,
+    tableHint: 'Tippe auf ein Team, um es zu analysieren.',
+    openOther: 'Anderes Team analysieren',
+    controls: 'Team und Zeitraum',
+    team: 'Team',
+    ownTeamOption: (rank: number, team: string) => `${rank}. ${team} (unser Team)`,
+    teamOption: (rank: number, team: string) => `${rank}. ${team}`,
+    otherOption: 'Anderes Team',
+    chooseOption: 'Bitte wählen',
+    unknownTeam: (suTeamId: number) => `Team ${suTeamId}`,
+    other: 'Team-ID oder Link von swissunihockey.ch',
+    otherHint: 'Für jedes Team: Die Team-ID steht im Link der Teamseite auf swissunihockey.ch («team_id=…»).',
+    otherSubmit: 'Analysieren',
+    otherInvalid: 'Das ist keine Team-ID und kein Link mit einer Team-ID.',
+    choose: 'Wähle ein Team oder gib eine Team-ID ein.',
+    range: 'Zeitraum',
+    rangeKind: { MATCHES: 'Letzte Spiele', SEASONS: 'Letzte Saisons', SEASON: 'Nur diese Saison' },
+    count: { MATCHES: 'Anzahl Spiele', SEASONS: 'Anzahl Saisons' },
+    rangeText: (kind: 'MATCHES' | 'SEASONS' | 'SEASON', count: number | null, season: string) =>
+      kind === 'SEASON'
+        ? `Saison ${season}`
+        : kind === 'SEASONS'
+          ? count === 1
+            ? `Saison ${season}`
+            : `Letzte ${count} Saisons`
+          : count === 1
+            ? 'Letztes Spiel'
+            : `Letzte ${count} Spiele`,
+    rangeHint:
+      'Eine Saison beginnt am 1. September. Spiele davor, etwa Cupspiele im Sommer, zählen zur Saison davor.',
+    compare: (team: string) => `Mit ${team} vergleichen`,
+    /** The switch that leaves the cup matches out, and what the head says while it is on (E-201) */
+    withoutCup: 'Ohne Cupspiele',
+    withoutCupText: (range: string) => `${range}, ohne Cupspiele`,
+    loading: 'Lädt … Beim ersten Mal dauert es einen Moment.',
+    incomplete:
+      'swiss unihockey war nicht erreichbar. Ein Teil der Angaben fehlt oder ist nicht aktuell.',
+    value: 'Angabe',
+    none: '–',
+    nextMeeting: 'Nächstes Spiel gegeneinander',
+    home: (opponent: string) => `Heim gegen ${opponent}`,
+    away: (opponent: string) => `Auswärts bei ${opponent}`,
+    table: 'Tabelle',
+    row: {
+      rank: 'Rang',
+      points: 'Punkte',
+      matches: 'Spiele',
+      wins: 'Siege',
+      draws: 'Unentschieden',
+      losses: 'Niederlagen',
+      goals: 'Tore',
+      goalDifference: 'Tordifferenz',
+      pointsPerMatch: 'Punkte pro Spiel',
+      goalsPerMatch: 'Tore pro Spiel',
+      concededPerMatch: 'Gegentore pro Spiel',
+      allBalance: 'Alle Spiele',
+      firstOfDay: '1. Spiel des Tages',
+      secondOfDay: '2. Spiel des Tages',
+      highestWin: 'Höchster Sieg',
+      highestLoss: 'Höchste Niederlage',
+      period: (period: number) => `${period}. Drittel`,
+      scoredFirst: 'Erstes Tor erzielt',
+      wonScoringFirst: 'Sieg nach dem ersten Tor',
+      wonConcedingFirst: 'Sieg nach erstem Gegentor',
+      wonTrailing: 'Sieg nach Rückstand',
+      penalties: 'Strafen pro Spiel',
+      penaltyMinutes: 'Strafminuten pro Spiel',
+      opponentPenalties: 'Strafen der Gegner pro Spiel',
+    },
+    rank: (rank: number) => `${rank}.`,
+    goals: (goalsFor: number, goalsAgainst: number) => `${goalsFor}:${goalsAgainst}`,
+    balance: (wins: number, draws: number, losses: number, goalsFor: number, goalsAgainst: number) =>
+      `${wins} S · ${draws} U · ${losses} N, ${goalsFor}:${goalsAgainst}`,
+    balanceLegend: 'S = Sieg, U = Unentschieden, N = Niederlage',
+    resultAgainst: (goalsFor: number, goalsAgainst: number, opponent: string) =>
+      `${goalsFor}:${goalsAgainst} gegen ${opponent}`,
+    of: (count: number, total: number) => `${count} von ${total}`,
+    /** Over all matches with a report («2 von 6 Spielen»); the short form beside it is gone (E-200). */
+    ofMatches: (count: number, matches: number) => `${count} von ${matches} Spielen`,
+    form: 'Form',
+    formHint: 'Die letzten fünf Spiele, das neuste zuerst.',
+    formOf: (team: string) => `Form von ${team}`,
+    noMatches: 'Keine Spiele im Zeitraum.',
+    outcomeShort: { WIN: 'S', DRAW: 'U', LOSS: 'N' },
+    outcome: { WIN: 'Sieg', DRAW: 'Unentschieden', LOSS: 'Niederlage' },
+    played: (outcome: string, goalsFor: number, goalsAgainst: number, opponent: string, home: boolean) =>
+      `${outcome} ${goalsFor}:${goalsAgainst} ${home ? 'gegen' : 'bei'} ${opponent}`,
+    streak: {
+      WIN: (length: number) => (length === 1 ? 'Zuletzt ein Sieg' : `${length} Siege in Folge`),
+      DRAW: (length: number) => (length === 1 ? 'Zuletzt ein Unentschieden' : `${length} Unentschieden in Folge`),
+      LOSS: (length: number) => (length === 1 ? 'Zuletzt eine Niederlage' : `${length} Niederlagen in Folge`),
+    },
+    balances: 'Bilanz',
+    balancesHint: (range: string, cup: boolean) =>
+      cup
+        ? `${range}: alle Spiele bei swiss unihockey, auch Cupspiele.`
+        : `${range}, nur Meisterschaft: Cupspiele zählen nicht.`,
+    goalsSection: 'Tore',
+    scorers: 'Tore und Assists',
+    scorersOf: (team: string) => `Wer bei ${team} trifft`,
+    scorer: {
+      number: 'Nr.',
+      earlier: (numbers: number[]) => `vorher Nr. ${numbers.join(', ')}`,
+      numberHint:
+        '«Nr.»: die Dressnummer im letzten Spiel; «vorher Nr.» zeigt einen Wechsel der Nummer im Zeitraum.',
+      name: 'Name',
+      goals: 'Tore',
+      assists: 'Assists',
+      points: 'Punkte',
+      played: 'Spiele',
+      goalsPerMatch: 'Tore/Spiel',
+      assistsPerMatch: 'Assists/Spiel',
+      playedHint:
+        '«Spiele»: in so vielen der ausgewerteten Spiele stand sie in der Aufstellung oder hat gepunktet; «–», wenn die Aufstellungen sie nicht nennen.',
+    },
+    /** Goals of a period with the matches that had it: «14:10 (9 Spiele)» (E-201) */
+    periodGoals: (goalsFor: number, goalsAgainst: number, matches: number) =>
+      `${goalsFor}:${goalsAgainst} (${matches} ${matches === 1 ? 'Spiel' : 'Spiele'})`,
+    dayHint: '«1. Spiel des Tages» und «2. Spiel des Tages»: nur Tage mit mehr als einem Spiel.',
+    reports: (withReport: number, matches: number) =>
+      `Aus den Spielberichten von ${withReport} von ${matches} Spielen.`,
+    noReports: 'swiss unihockey hat für diese Spiele keine Tore mit Namen erfasst.',
+    course: 'Spielverlauf',
+    courseHint: 'Aus den Spielberichten mit Toren.',
+    headToHead: 'Direktbegegnungen',
+    headToHeadHint: 'Alle Spiele gegeneinander, aus der Sicht von eurem Team, das neuste zuerst.',
+    noHeadToHead: 'swiss unihockey kennt keine Spiele zwischen den beiden Teams.',
+    headToHeadBalance: (wins: number, draws: number, losses: number, goalsFor: number, goalsAgainst: number) =>
+      `${wins} ${wins === 1 ? 'Sieg' : 'Siege'} · ${draws} Unentschieden · ${losses} ${
+        losses === 1 ? 'Niederlage' : 'Niederlagen'
+      } · ${goalsFor}:${goalsAgainst} Tore`,
+    pairing: (home: string, away: string) => `${home} – ${away}`,
+    commonOpponents: 'Gemeinsame Gegner',
+    commonHint: 'Gegen wen beide im Zeitraum gespielt haben.',
+    noCommonOpponents: 'Keine gemeinsamen Gegner im Zeitraum.',
+    commonTeam: 'Gegen',
+    resultsOf: (team: string) => `Spiele von ${team}`,
+    upcomingOf: (team: string) => `Nächste Spiele von ${team}`,
+    noUpcoming: 'Keine kommenden Spiele.',
+    history: 'Frühere Saisons',
+    historyOf: (team: string) => `Saisons von ${team}`,
+    noHistory: 'swiss unihockey hat keine früheren Saisons.',
+    seasonLine: (league: string | null, rank: string | null) =>
+      [league, rank ? `${rank} Rang` : null].filter((x) => !!x).join(' · ') || '–',
+    seasonExtra: (playoff: string | null, cup: string | null) =>
+      [playoff, cup ? `Cup: ${cup}` : null].filter((x) => !!x).join(' · '),
+    commonTeamRank: (team: string, rank: number | null) => (rank ? `${team} (${rank}.)` : team),
+    commonResult: (goalsFor: number, goalsAgainst: number, outcome: string) =>
+      `${goalsFor}:${goalsAgainst} ${outcome}`,
+    atSu: (team: string) => `${team} auf swissunihockey.ch ansehen`,
+    atSuLabel: (team: string) => `${team} auf swissunihockey.ch ansehen (öffnet ein neues Fenster)`,
+  },
   lines: {
     title: 'Linien',
     backTo: (team: string) => `Zurück zu ${team}`,
@@ -1519,6 +1709,11 @@ export const TEXTS = {
     emailUnavailable: 'E-Mails sind zurzeit nicht eingerichtet.',
     emailOn: 'E-Mails sind eingeschaltet.',
     emailOff: 'E-Mails sind ausgeschaltet.',
+    practicePush: 'Push bei kurzfristigen Abmeldungen vom Training',
+    practicePushHint:
+      'Ausgeschaltet stehen sie nur in der App und kommen per E-Mail, aber nicht als Push-Mitteilung.',
+    practicePushOn: 'Kurzfristige Abmeldungen vom Training kommen jetzt auch als Push.',
+    practicePushOff: 'Kurzfristige Abmeldungen vom Training kommen nicht mehr als Push.',
     push: 'Push auf diesem Gerät',
     pushHint: 'Eine Mitteilung auf diesem Gerät, auch wenn die App geschlossen ist.',
     pushOn: 'Push ist auf diesem Gerät eingeschaltet.',
@@ -1791,6 +1986,7 @@ export const TEXTS = {
     league: 'Liga',
     lines: 'Linien',
     login: 'Anmelden',
+    analysis: 'Teamanalyse',
     manageTeam: 'Team verwalten',
     myStatistics: 'Meine Statistik',
     newTeam: 'Neues Team',
@@ -1904,6 +2100,9 @@ export const TEXTS = {
   },
   participation: {
     optional: 'Freiwillig',
+    /** Title of a card of an event that is voluntary for the person (TER-17) */
+    optionalTitle: (title: string) => `Freiwillig: ${title}`,
+    coachingTitle: (title: string) => `Coaching: ${title}`,
     optionalTeam: (team: string) => `${team} (freiwillig)`,
     forYou: 'Für dich freiwillig',
     forYouText:

@@ -109,6 +109,13 @@ public class Event extends PanacheEntityBase {
     @Column(name = "pre_training_starts_at")
     public Instant preTrainingStart;
 
+    /**
+     * From how many days before its start an event of the type OTHER shows on the start page (TER-38); {@code null}:
+     * always. Other types have none.
+     */
+    @Column(name = "start_page_days")
+    public Integer startPageDays;
+
     /** Pinned to the start page of the members of its teams since then (TER-26); {@code null}: not pinned. */
     @Column(name = "pinned_at")
     public Instant pinnedAt;

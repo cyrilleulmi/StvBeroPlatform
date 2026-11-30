@@ -95,14 +95,16 @@ public class LeagueService {
         for (int i = 0; i < standings.size(); i++) {
             SuStanding s = standings.get(i);
             table.add(new LeagueDto.Row(s.rank(), s.team(), s.matches(), s.wins(), s.draws(), s.losses(),
-                    s.goalsFor(), s.goalsAgainst(), s.points(), i == own));
+                    s.goalsFor(), s.goalsAgainst(), s.points(), i == own, s.suTeamId()));
         }
+        Map<String, Integer> teamIds = LeagueRules.teamIds(standings, own);
         String ownName = own >= 0 ? LeagueRules.norm(standings.get(own).team()) : SyncRules.ownTeam(matches, name);
         Map<Integer, UUID> events = matchDays(team, matches);
         return new LeagueDto(team.id, name, true, snapshot.league, snapshot.group, time(snapshot.loadedAt),
                 time(snapshot.failedAt), table,
-                LeagueRules.upcoming(matches, clock.now()).stream().map(m -> match(m, ownName, events)).toList(),
-                LeagueRules.results(matches).stream().map(m -> match(m, ownName, events)).toList());
+                LeagueRules.upcoming(matches, clock.now()).stream().map(m -> match(m, ownName, events, teamIds))
+                        .toList(),
+                LeagueRules.results(matches).stream().map(m -> match(m, ownName, events, teamIds)).toList());
     }
 
     /** Outcome of a reload by hand. */
@@ -207,8 +209,8 @@ public class LeagueService {
         snapshot.failedAt = null;
     }
 
-    /** Match days of this team the matches belong to (criterion 3). */
-    private Map<Integer, UUID> matchDays(Team team, List<SuMatch> matches) {
+    /** Match days of this team the matches belong to (criterion 3), by match ID at swiss unihockey. */
+    public Map<Integer, UUID> matchDays(Team team, List<SuMatch> matches) {
         Map<Integer, UUID> events = new HashMap<>();
         if (matches.isEmpty()) {
             return events;
@@ -224,10 +226,12 @@ public class LeagueService {
         return events;
     }
 
-    private static LeagueDto.LeagueMatch match(SuMatch m, String ownName, Map<Integer, UUID> events) {
+    private static LeagueDto.LeagueMatch match(SuMatch m, String ownName, Map<Integer, UUID> events,
+                                               Map<String, Integer> teamIds) {
         SyncRules.Side side = SyncRules.side(m, ownName);
         return new LeagueDto.LeagueMatch(m.suMatchId(), time(m.startTime()), m.homeTeam(), m.awayTeam(),
-                side.opponent(), side.home(), m.hall(), m.location(), m.result(), events.get(m.suMatchId()));
+                side.opponent(), side.home(), m.hall(), m.location(), m.result(), events.get(m.suMatchId()),
+                teamIds.get(LeagueRules.norm(side.opponent())));
     }
 
     private static OffsetDateTime time(Instant instant) {

@@ -1,10 +1,21 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FlipNumber } from '../core/flip-number';
 import { Icon } from '../core/icon';
 import { TEXTS } from '../core/texts';
 import { durationText, preTrainingAttending, preTrainingView } from './pre-training-model';
-import { timeBar, WithTimes } from './time-bar';
+import { DEFAULT_ROOM, LabelRoom, labelRoom, timeBar, WithTimes } from './time-bar';
 
 /**
  * When an event takes place, as a bar to scale, «Zeitbalken» (TER-31, E-124, E-127): a practice with a pre-training
@@ -40,8 +51,13 @@ export class PreTrainingDisplay {
   protected readonly name = computed(() => this.event().title || this.t.practice);
   protected readonly lead = computed(() => durationText(this.view()?.leadMinutes ?? 0));
   protected readonly practice = computed(() => durationText(this.view()?.practiceMinutes ?? 0));
+  /**
+   * The room a time takes at the width the bar has now (E-200): measured, so that the times stand upright exactly
+   * when they would overlap, on a phone as in a wide window, and again when the width changes.
+   */
+  private readonly room = signal<LabelRoom>(DEFAULT_ROOM);
   /** Every event as a bar to scale (E-124). */
-  protected readonly bar = computed(() => timeBar(this.event()));
+  protected readonly bar = computed(() => timeBar(this.event(), this.room()));
   /** From start to end, for the legend of an event without a pre-training: «1 Std. 30 Min.» */
   protected readonly duration = computed(() => {
     const e = this.event();
@@ -67,4 +83,36 @@ export class PreTrainingDisplay {
   });
   /** Players who are «dabei» at the pre-training; `null` where no count shows. */
   protected readonly count = computed(() => preTrainingAttending(this.event()));
+
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+
+  constructor() {
+    // Other times: measure again once they are drawn
+    afterRenderEffect(() => {
+      this.event();
+      this.measure();
+    });
+    // Another width: the card, the window or the phone turned
+    const destroyed = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.measure());
+      observer.observe(this.host.nativeElement);
+      destroyed.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  /**
+   * The widest time against the width of the bar. `offsetWidth` is the width before the turn, and the block of the
+   * bar is as wide upright as flat, so the answer does not flip back and forth.
+   */
+  private measure(): void {
+    const drawing = this.host.nativeElement.querySelector<HTMLElement>('.tb');
+    if (!drawing) return;
+    const labels = Array.from(drawing.querySelectorAll<HTMLElement>('.tb-time'));
+    const widest = Math.max(0, ...labels.map((l) => l.offsetWidth));
+    const next = labelRoom(widest, drawing.offsetWidth);
+    const now = this.room();
+    if (next.label !== now.label || next.gap !== now.gap) this.room.set(next);
+  }
 }

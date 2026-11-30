@@ -20,21 +20,27 @@ public record LeagueDto(UUID teamId, String teamName, boolean linked, String lea
                         OffsetDateTime loadedAt, OffsetDateTime failedAt, List<Row> table,
                         List<LeagueMatch> upcoming, List<LeagueMatch> results) {
 
-    /** A row of the table. {@code own} marks the own team (criterion 2). */
+    /**
+     * A row of the table. {@code own} marks the own team (criterion 2).
+     *
+     * @param suTeamId the team at swiss unihockey, if the table says so: with it the team analysis (SUH-17) opens
+     */
     @Schema(name = "LeagueRow")
     public record Row(int rank, String team, int matches, int wins, int draws, int losses, int goalsFor,
-                      int goalsAgainst, int points, boolean own) {
+                      int goalsAgainst, int points, boolean own, Integer suTeamId) {
     }
 
     /**
      * A match of the team. Home and away team as at swiss unihockey, {@code opponent} and {@code home} from the
      * view of the own team. {@code eventId} is the match day in the app, if the match belongs to one (criterion 3).
      *
-     * @param result home:away, e.g. «5:3», or {@code null}
+     * @param result           home:away, e.g. «5:3», or {@code null}
+     * @param opponentSuTeamId the opponent at swiss unihockey, if it is in the table (SUH-17); {@code null} e.g.
+     *                         for a cup match against a team of another group
      */
     @Schema(name = "LeagueMatch")
     public record LeagueMatch(int suMatchId, OffsetDateTime startTime, String homeTeam, String awayTeam,
                               String opponent, boolean home, String hall, String location, String result,
-                              UUID eventId) {
+                              UUID eventId, Integer opponentSuTeamId) {
     }
 }

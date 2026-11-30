@@ -3,11 +3,63 @@
   gap: var(--section-gap);
 }
 
+/* The greeting with the bell at its right: a round button of 48px with the number of unread notifications. It is
+   part of the page, so it scrolls away with it (E-204). */
+.greeting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.greeting h1 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1.5px solid var(--control-border);
+  color: var(--text);
+}
+
+.bell-counter {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--coral);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* From 1024px the navigation has the notifications */
+@media (min-width: 1024px) {
+  .bell {
+    display: none;
+  }
+}
+
 .tiles {
   display: grid;
   gap: 12px;
 }
 
+/* Always two tiles in a row, on a phone as in a wide window, with icons large enough to hit (E-202) */
 .grid {
   list-style: none;
   margin: 0;
@@ -17,18 +69,17 @@
   gap: 12px;
 }
 
-@media (min-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+/* The tiles of a row are equally high, also when the title of one runs over two lines (E-204) */
+.grid > li {
+  display: grid;
 }
 
 .tile {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 112px;
-  padding: 14px;
+  gap: 12px;
+  min-height: 136px;
+  padding: 16px;
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-tile);
@@ -37,16 +88,17 @@
 }
 
 .tile-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .icon-field {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 56px;
+  height: 56px;
   border-radius: var(--radius-icon);
   background: var(--primary-soft);
   color: var(--primary);
@@ -105,14 +157,174 @@
   overflow-wrap: anywhere;
 }
 
-/* The event cards (E-105): a little more air between the blocks, the teams a little smaller */
+/* The event cards (E-105): a little more air between the blocks, the teams a little smaller. The blocks bring
+   their distance with them, so that a folded block leaves none behind (E-203). */
 .card.next {
-  gap: 14px;
+  gap: 0;
   padding: 20px 18px 18px;
+  transition: padding var(--fold) var(--ease-out);
+}
+
+/* E-203: an answered card folds to one line and opens again. The height of a block goes from its own to nothing
+   with the row of a grid (no fixed height to guess), smooth: 700ms, ease-out (chosen by Cyrille, E-204). What is folded is
+   `inert`, so nothing in it is reached. Without motion the global rule switches the transitions off. */
+.cards {
+  --fold: 700ms;
+}
+
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--fold) var(--ease-out),
+    opacity var(--fold) var(--ease-out),
+    visibility 0s;
+}
+
+/* What is cut off while folding. It has no padding of its own: padding does not shrink with the row, so the
+   distances are inside it. */
+.fold > .clip {
+  display: block;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Folded: really hidden once the fold has run, so that nothing in it shows or is reached */
+[data-folded] .fold:not(.fold-line),
+.card:not([data-folded]) .fold-line {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--fold) var(--ease-out),
+    opacity var(--fold) var(--ease-out),
+    visibility 0s var(--fold);
+}
+
+/* Day and time as text: only on the line of a folded card, the open one has its time bar */
+[data-folded] .fold-line {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.line-when {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.link-details {
+  display: grid;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.fold-top .card-top {
+  margin: 0;
+  padding-bottom: 10px;
+}
+
+/* Room for the focus ring of the buttons at the edge of what is cut off */
+.fold > .clip:has(> .body) {
+  margin: 0 -4px -4px;
+}
+
+.body {
+  display: grid;
+  gap: 14px;
+  padding: 14px 4px 4px;
+}
+
+.card.next[data-folded] {
+  padding: 10px 12px 10px 16px;
+}
+
+.card.next[data-folded] .head {
+  align-items: center;
+}
+
+.event-title {
+  transition: font-size var(--fold) var(--ease-out);
+}
+
+/* Stronger than the rule for the cards that are not filled further down */
+.cards > li.card.next[data-folded] .event-title {
+  font-size: 20px;
+}
+
+/* The answer on the line: the colours of the pressed response buttons */
+.answer {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid var(--control-border);
+  color: var(--muted);
+  animation: answer-in var(--fold) var(--ease-out);
+}
+
+.answer[data-kind='ATTENDING'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.answer[data-kind='DECLINED'] {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: var(--on-coral);
+}
+
+.answer[data-kind='MAYBE'] {
+  background: var(--mustard-soft);
+  border-color: var(--mustard);
+  color: var(--text);
+}
+
+.answer[data-kind='PENDING'] {
+  border-style: dashed;
+}
+
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* Opens a folded card to change the answer, folds an open one: 44px to tap, quiet until hovered */
+.fold-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .fold-toggle:hover {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
 }
 
 .card.next .event-link {
-  gap: 4px;
+  gap: 0;
 }
 
 .card.next .secondary-text {
@@ -198,7 +410,7 @@
 }
 
 /* Only the next practice and the next match day get the big title; the others are a little smaller */
-.cards > li:not([data-filled]) .event-title {
+.cards > li:not([data-next]) .event-title {
   font-size: 24px;
 }
 

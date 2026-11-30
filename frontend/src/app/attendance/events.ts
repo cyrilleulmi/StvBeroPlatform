@@ -19,7 +19,7 @@ import { LoadError } from '../core/load-error';
 import { Scoreboard } from '../core/scoreboard';
 import { TEXTS } from '../core/texts';
 import { MyResponse } from './my-response';
-import { EventMarkers, isOver, teamsLine } from './event-markers';
+import { EventMarkers, choosesRole, eventTitle, isOver, teamsLine } from './event-markers';
 import { PreTrainingDisplay } from './pre-training';
 import { TeamChipRow } from './team-chip-row';
 import { yearOf, month, monthKey, eventDate, clockTime, periodText } from '../core/time';
@@ -41,215 +41,15 @@ interface Month {
 /**
  * Tile Anwesenheit: events of all own teams, chronological (TER-13), with the own response directly
  * in the card (ANM-08) and the total counter, which updates after a response without reloading. Team chips
- * `?teams=<id>,<id>` (E-111), voluntary events `?freiwillig=aus` and view `?ansicht=vergangen` are in the URL
- * (docs/testability.md, rule 5).
+ * `?teams=<id>,<id>` (E-111), voluntary events `?freiwillig=aus`, «Zusatzinfos» `?zusatzinfos=aus` (TER-36) and view
+ * `?ansicht=vergangen` are in the URL (docs/testability.md, rule 5). An event that is voluntary for the person is
+ * titled «Freiwillig: …» and shows only title, day and counts until it is opened (TER-17, E-195).
  */
 @Component({
   selector: 'app-events',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Icon, LoadError, MyResponse, Scoreboard, EventMarkers, PreTrainingDisplay, TeamChipRow],
-  template: `
-    <div class="title-row">
-      <h1>{{ texts.events.title }}</h1>
-      <!-- Actions as icons, so that title and actions fit into one row on a phone (E-111) -->
-      <div class="title-actions">
-        <a
-          class="icon-action"
-          routerLink="/termine/kalender"
-          [queryParams]="{ teams: teamsParam() }"
-          data-testid="calendar-link"
-          [attr.aria-label]="texts.calendarView.link"
-          [title]="texts.calendarView.link"
-        >
-          <app-icon name="calendar" [size]="22" />
-        </a>
-        @if (canCreate()) {
-          <!-- Series, single events, match days, swiss unihockey of a team in one place (TER-21) -->
-          <a
-            class="icon-action"
-            routerLink="/termine/ueberarbeiten"
-            [queryParams]="{ team: singleTeam() }"
-            data-testid="rework-link"
-            [attr.aria-label]="texts.rework.button"
-            [title]="texts.rework.button"
-          >
-            <app-icon name="wrench" [size]="22" />
-          </a>
-          <a
-            class="icon-action primary"
-            routerLink="/termine/neu"
-            [attr.aria-label]="texts.events.create"
-            [title]="texts.events.create"
-          >
-            <app-icon name="plus" [size]="24" />
-          </a>
-        }
-      </div>
-    </div>
-
-    <div class="filter">
-      <nav class="switch" [attr.aria-label]="texts.events.view">
-        <a
-          routerLink="/termine"
-          [queryParams]="{ ansicht: null }"
-          queryParamsHandling="merge"
-          [attr.aria-current]="!past() ? 'page' : null"
-          >{{ texts.events.upcoming }}</a
-        >
-        <a
-          routerLink="/termine"
-          [queryParams]="{ ansicht: 'vergangen' }"
-          queryParamsHandling="merge"
-          [attr.aria-current]="past() ? 'page' : null"
-          >{{ texts.events.past }}</a
-        >
-      </nav>
-      @if (optionalChip() || teamChips()) {
-        <!-- One row of chips that scrolls sideways on a phone: voluntary events, then the teams (TER-17, E-111) -->
-        <div class="chips chip-row" role="group" [attr.aria-label]="texts.events.filters">
-          @if (optionalChip()) {
-            <label class="toggle-chip">
-              <input
-                name="optional-filter"
-                type="checkbox"
-                data-testid="optional-filter"
-                [attr.aria-label]="texts.participation.filter"
-                [checked]="showOptional()"
-                (change)="toggleOptional($any($event.target).checked)"
-              />
-              <span class="bubble"
-                ><app-icon class="tick" name="check" [size]="14" />{{ texts.events.optionalChip }}</span
-              >
-            </label>
-          }
-          @if (teamChips()) {
-            <!-- The same chips as in the calendar view (E-187) -->
-            <app-team-chip-row
-              [options]="options()"
-              [selected]="selected()"
-              [locked]="locked()"
-              name="events-team"
-              testIdPrefix="team-chip-"
-              (toggled)="toggleTeam($event.id, $event.on)"
-            />
-          }
-        </div>
-      }
-    </div>
-
-    @if (error(); as message) {
-      <app-load-error [message]="message" (retry)="load(apiTeams(), view())" />
-    } @else {
-      <section aria-labelledby="events-list-title" [attr.aria-busy]="loading() ? 'true' : null">
-        <h2 id="events-list-title" class="visually-hidden">
-          {{ past() ? texts.events.pastEvents : texts.events.upcomingEvents }}
-        </h2>
-        @if (loading()) {
-          <p class="card empty">{{ texts.common.loading }}</p>
-        } @else if (shown().length === 0) {
-          <div class="card">
-            <p class="empty">{{ past() ? texts.events.emptyPast : texts.events.empty }}</p>
-            @if (hiddenCount(); as n) {
-              <p class="secondary-text" data-testid="optional-hidden">
-                {{ texts.participation.hidden(n) }}
-              </p>
-            }
-          </div>
-        } @else {
-          @if (hiddenCount(); as n) {
-            <p class="secondary-text" data-testid="optional-hidden">
-              {{ texts.participation.hidden(n) }}
-            </p>
-          }
-          @for (m of months(); track m.key) {
-            <h3 class="month" [id]="'month-' + m.key">{{ m.name }}</h3>
-            <!-- Every event as a card like on the start screen, in the colour of its kind (VAR-05, TER-14) -->
-            <ul class="cards" [attr.aria-labelledby]="'month-' + m.key">
-              @for (t of m.events; track t.id) {
-                <li
-                  class="card event-card event-tint"
-                  [attr.data-filled]="filled().has(t.id) ? 'true' : null"
-                  [attr.data-testid]="'event-card-' + t.id"
-                  [attr.aria-label]="cardName(t)"
-                  [attr.data-status]="t.status"
-                  [attr.data-variant]="t.variant?.kind"
-                  [attr.data-tag]="t.status === 'CANCELLED' ? null : (t.variant?.color ?? null)"
-                  [attr.data-participation]="t.myParticipation ?? null"
-                >
-                  <a class="event-link" [routerLink]="['/termine', t.id]">
-                    <span class="event-title" [class.struck-through]="t.status === 'CANCELLED'">{{ t.title }}</span>
-                    <!-- When and where lead (they decide whether one can come), the teams follow quietly -->
-                    <app-pre-training class="when-where" [event]="t" [day]="date(t.start)" [period]="period(t)" />
-                    @if (t.location) {
-                      <span class="place">{{ t.location.name }}</span>
-                    }
-                    <span class="secondary-text">{{ teams(t) }}</span>
-                    <app-icon class="chevron" name="chevron-right" [size]="22" />
-                  </a>
-                  <!-- One row of markers: kind of event (VAR-05, TER-14), voluntary, status, warnings -->
-                  <span class="status-row">
-                    <!-- The same markers as on the start page (E-160) -->
-                    <app-event-markers [event]="t" />
-                    <!-- Only coaches and admins get a warning count from the API (F-16) -->
-                    @if (t.status !== 'CANCELLED' && t.warningCount; as n) {
-                      <span
-                        class="chip warning-chip"
-                        data-kind="warning"
-                        data-testid="event-warnings"
-                        [attr.data-warning-count]="n"
-                      >
-                        <app-icon name="triangle-alert" [size]="14" />
-                        {{ texts.warnings.count(n) }}
-                      </span>
-                    }
-                    <!-- Coaches, admins and people with a special permission edit right from the list (E-111, RR-09) -->
-                    @if (t.canEdit) {
-                      <a
-                        class="edit-link"
-                        [routerLink]="['/termine', t.id, 'bearbeiten']"
-                        [attr.data-testid]="'event-edit-' + t.id"
-                        [attr.aria-label]="texts.events.editFor(cardName(t))"
-                        [title]="texts.events.edit"
-                      >
-                        <app-icon name="pencil" [size]="18" />
-                      </a>
-                    }
-                  </span>
-                  @if (t.status === 'CANCELLED') {
-                    @if (t.cancellationReason) {
-                      <p class="secondary-text reason">{{ t.cancellationReason }}</p>
-                    }
-                  } @else if (t.counts; as z) {
-                    <!-- The counts as on the start screen: big digits, «8 dabei · 3 nicht dabei …» for screen readers -->
-                    <p class="scoreboard counter" data-testid="event-counter">
-                      <app-scoreboard [counts]="z" />
-                    </p>
-                  }
-                  @if (past() && isMember(t)) {
-                    <p class="secondary-text" [attr.data-response]="t.myResponse.status">{{
-                      texts.response.yourResponse(texts.response.status[t.myResponse.status])
-                    }}</p>
-                  }
-                  @if (!past() && isMember(t)) {
-                    <app-my-response
-                      class="card-response"
-                      [eventId]="t.id"
-                      [response]="t.myResponse"
-                      [reasonRequired]="!!t.variant?.declineReasonRequired"
-                      [deadline]="t.responseDeadline"
-                      [name]="texts.response.myResponseFor(cardName(t))"
-                      [locked]="lock(t)"
-                      (changed)="reload(t.id)"
-                    />
-                  }
-                </li>
-              }
-            </ul>
-          }
-        }
-      </section>
-    }
-  `,
+  templateUrl: './events.html',
   styleUrl: './events.css',
 })
 export class Events {
@@ -275,8 +75,16 @@ export class Events {
   // eslint-disable-next-line @angular-eslint/no-input-rename -- query parameter `?freiwillig=` is part of the browser URL and stays German (NF-40)
   readonly optional = input<string | undefined>(undefined, { alias: 'freiwillig' });
 
+  /** Query `?zusatzinfos=aus`: practices without time bar, place and teams (TER-36). */
+  // eslint-disable-next-line @angular-eslint/no-input-rename -- query parameter `?zusatzinfos=` is part of the browser URL and stays German (NF-40)
+  readonly extras = input<string | undefined>(undefined, { alias: 'zusatzinfos' });
+
   protected readonly past = computed(() => this.view() === 'vergangen');
   protected readonly showOptional = computed(() => this.optional() !== 'aus');
+  protected readonly showExtras = computed(() => this.extras() !== 'aus');
+
+  /** The voluntary events that are opened: closed again with the next visit of the page (E-195). */
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
 
   /** Events that are voluntary for the logged-in person (TER-15). */
   protected readonly optionalCount = computed(
@@ -374,6 +182,31 @@ export class Events {
     return teamsLine(t);
   }
 
+  /** «Freiwillig: Training» for what is voluntary for the person (TER-17). */
+  /** Player and coach in this practice: «dabei» asks as which (ANM-33). */
+  protected chooseRole(t: EventSummary): boolean {
+    return choosesRole(t, this.auth.me()?.memberships);
+  }
+
+  protected title(t: EventSummary): string {
+    return eventTitle(t, this.auth.me()?.memberships);
+  }
+
+  protected toggle(id: string): void {
+    this.expanded.update((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  protected toggleExtras(show: boolean): void {
+    void this.router.navigate(['/termine'], {
+      queryParams: { zusatzinfos: show ? null : 'aus' },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   protected toggleOptional(show: boolean): void {
     void this.router.navigate(['/termine'], {
       queryParams: { freiwillig: show ? null : 'aus' },
@@ -417,9 +250,9 @@ export class Events {
     return this.over(t) ? TEXTS.response.past : null;
   }
 
-  /** Name of the list entry, e.g. «Training Di 17.11. 18:30». */
+  /** Name of the list entry, e.g. «Training Di 17.11. 18:30», «Freiwillig: Training Do 19.11. 18:30». */
   protected cardName(t: EventSummary): string {
-    return TEXTS.events.card(t.title, this.date(t.start), clockTime(t.start));
+    return TEXTS.events.card(eventTitle(t, this.auth.me()?.memberships), this.date(t.start), clockTime(t.start));
   }
 
   protected toggleTeam(id: string, on: boolean): void {

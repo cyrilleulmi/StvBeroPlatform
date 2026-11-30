@@ -2,6 +2,7 @@ package ch.stvbero.platform.attendance.event;
 
 import ch.stvbero.platform.core.auth.CurrentUser;
 
+import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
 
@@ -25,8 +26,13 @@ public interface MatchDayTravel {
         }
 
         @Override
-        public void autoDeparture(UUID eventId) {
-            // no suggestion
+        public boolean prepare(UUID eventId) {
+            return false;
+        }
+
+        @Override
+        public void prepareSoon(Collection<UUID> eventIds) {
+            // nothing to work out
         }
     };
 
@@ -40,8 +46,18 @@ public interface MatchDayTravel {
     Set<UUID> individual(UUID eventId);
 
     /**
-     * Automatic departure (TML-09): while nobody has entered a meeting time by hand, the meeting time of a match day
-     * is the suggested departure. Runs outside of a transaction and never fails.
+     * Works out what the times of a match day need (TER-34, E-205): the route between meeting point and venue, if
+     * both are known and it was not calculated yet, and with it the automatic departure (TML-09: while nobody has
+     * entered a meeting time by hand, the meeting time is the suggested departure). Runs outside of a transaction
+     * and never fails.
+     *
+     * @return whether something was stored, so that the event has to be read again
      */
-    void autoDeparture(UUID eventId);
+    boolean prepare(UUID eventId);
+
+    /**
+     * The same in the background, for an event list: it never waits for the routing service, the next list has the
+     * times (E-205). Returns at once.
+     */
+    void prepareSoon(Collection<UUID> eventIds);
 }

@@ -16,7 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code dev} and {@code test}, docs/test-data.md, simulated
  * swiss unihockey data). After the reset it delivers for team ID {@code 900001} exactly match 01 and 02 of event 04
  * to the sync, and the league «Herren Kleinfeld 3. Liga», «Gruppe 12» with a table of eight teams and ten matches
- * to the league page (F-17). The test support endpoint {@code PUT /api/test/swiss-unihockey/matches} sets other
+ * to the league page (F-17). For the team analysis (SUH-17) it knows the whole group: table and matches of the
+ * other seven teams, matches of the season before, the reports of the played matches, earlier matches between two
+ * teams and the earlier seasons ({@link SuSimulatedLeague}). The test support endpoint {@code PUT /api/test/swiss-unihockey/matches} sets other
  * data or an outage.
  * <p>
  * The league view has its own match list here, so that a sync after the reset still changes nothing; the real
@@ -28,6 +30,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SuSimulator implements SwissUnihockeySource {
 
     public static final int TEAM_1 = 900001;
+
+    /** A team ID the simulated swiss unihockey does not know: it answers «not found» like the real one (SUH-17). */
+    public static final int UNKNOWN_TEAM = 999999;
 
     private static final String MAPS_SEEFELD =
             "https://www.google.com/maps/search/?api=1&query=Sporthalle+Seefeld+Musterdorf";
@@ -122,20 +127,73 @@ public class SuSimulator implements SwissUnihockeySource {
         teams.put(suTeamId, new Data(List.copyOf(matches), league == null ? previous : league, unavailable));
     }
 
-    /** The season does not matter in the simulator: it delivers whatever was set. */
+    /**
+     * From {@link SuSimulatedLeague#SEASON} on the season does not matter: the simulator delivers whatever was set,
+     * and for the other teams of the group of Team 1 their matches of the simulated league (SUH-17), as long as
+     * nothing else was set. A season before delivers the matches the simulated league has for it; an outage set for
+     * the team applies there too.
+     */
     @Override
     public List<SuMatch> matches(int suTeamId, int season) {
-        return data(suTeamId).matches();
+        Data data = data(suTeamId);
+        if (season < SuSimulatedLeague.SEASON || !teams.containsKey(suTeamId)) {
+            return SuSimulatedLeague.matchesOf(suTeamId, season);
+        }
+        return data.matches();
     }
 
-    /** Without a league view set, an empty table without league name and the matches of the sync. */
+    /** The report of a played match of the simulated league (SUH-17); an outage if one of its teams has one. */
+    @Override
+    public SuMatchReport report(int suMatchId) {
+        SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);
+        return SuSimulatedLeague.report(suMatchId);
+    }
+
+    /** The line-up of a team in a match of the simulated league (SUH-17); an outage if one of its teams has one. */
+    @Override
+    public SuLineup lineup(int suMatchId, boolean home) {
+        SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);
+        return SuSimulatedLeague.lineup(suMatchId, home);
+    }
+
+    /** The competition of a match of the simulated league (E-201); an outage if one of its teams has one. */
+    @Override
+    public String competition(int suMatchId) {
+        SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);
+        return SuSimulatedLeague.competition(suMatchId);
+    }
+
+    @Override
+    public List<SuEncounter> encounters(int suMatchId) {
+        SuSimulatedLeague.teamsOf(suMatchId).forEach(this::data);
+        return SuSimulatedLeague.encounters(suMatchId);
+    }
+
+    @Override
+    public List<SuSeasonRecord> history(int suTeamId) {
+        data(suTeamId);
+        return SuSimulatedLeague.history(suTeamId);
+    }
+
+    /**
+     * Without a league view set, an empty table without league name and the matches of the sync. The other teams
+     * of the group of Team 1 have the table of the group and their own matches (SUH-17), as long as nothing else
+     * was set.
+     */
     @Override
     public SuLeague league(int suTeamId, int season) {
         Data data = data(suTeamId);
+        if (!teams.containsKey(suTeamId) && SuSimulatedLeague.club(suTeamId) != null) {
+            return new SuLeague(SEED_LEAGUE.league(), SEED_LEAGUE.group(), SEED_LEAGUE.table(),
+                    SuSimulatedLeague.matchesOf(suTeamId, season));
+        }
         return data.league() == null ? new SuLeague(null, null, List.of(), data.matches()) : data.league();
     }
 
     private Data data(int suTeamId) {
+        if (suTeamId == UNKNOWN_TEAM) {
+            throw new SuNotFound("Team not found (simulated)");
+        }
         Data data = teams.getOrDefault(suTeamId, new Data(List.of(), null, false));
         if (data.unavailable()) {
             throw new SuUnavailable("swiss unihockey not reachable (simulated)");

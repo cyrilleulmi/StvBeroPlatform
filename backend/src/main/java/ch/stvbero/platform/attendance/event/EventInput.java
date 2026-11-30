@@ -37,6 +37,10 @@ public record EventInput(
         List<@NotNull UUID> optionalTeamIds,
         @Schema(nullable = true, description = "Pre-training before the practice (TER-29); only for practices, missing or null removes it")
         PreTrainingDto preTraining,
+        @Schema(nullable = true, description = "Only for OTHER: from how many days before its start the event shows on "
+                + "the start page (TER-38), 1 to 365; missing or null: always. Ignored for other types")
+        @Min(value = 1, message = EventRules.START_PAGE_DAYS_TEXT)
+        @Max(value = EventRules.MAX_START_PAGE_DAYS, message = EventRules.START_PAGE_DAYS_TEXT) Integer startPageDays,
         @Schema(nullable = true, description = "Version of the event as it was loaded (`version`, TER-35); 409 if it changed since. Without it the change is not checked")
         String version) {
 }

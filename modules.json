@@ -20,7 +20,8 @@
         "nb15-navigation-labels",
         "nb17-css-selectors",
         "nb23-navigation-narrow",
-        "nb26-logout-idempotent"
+        "nb26-logout-idempotent",
+        "start-layout"
       ]
     },
     "notification": {
@@ -33,7 +34,7 @@
         "paths": ["notifications"],
         "dependsOn": ["core"]
       },
-      "e2e": ["f06-notifications", "f19-notification-channels"]
+      "e2e": ["f06-notifications", "f19-notification-channels", "role-choice", "start-layout"]
     },
     "attendance": {
       "purpose": "Tile «Anwesenheit»: events, series, responses, call-up, attendance check, warnings, event variants, absences, calendar, special line-ups.",
@@ -48,6 +49,10 @@
       "e2e": [
         "f03-events",
         "f04-responses",
+        "coaching-title",
+        "role-choice",
+        "start-layout",
+        "time-bar-responsive",
         "pre-training-responses",
         "f05-match-days",
         "f13-start-practices",
@@ -76,7 +81,7 @@
         "paths": ["swissunihockey"],
         "dependsOn": ["core"]
       },
-      "e2e": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "club-data", "driver-plan-swaps", "su-overview"]
+      "e2e": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "club-data", "driver-plan-swaps", "su-overview", "team-analysis"]
     },
     "driver": {
       "purpose": "Tile «Fahrerliste»: driver list of a match day, driver plan of the season, routes and timeline.",

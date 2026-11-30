@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import type { EventSummary } from '../api/types';
+import type { EventSummary, TeamMembership } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { TEXTS } from '../core/texts';
 import { PinnedChip } from './pin';
@@ -12,6 +12,52 @@ export function teamsLine(t: Pick<EventSummary, 'teams' | 'optionalTeamIds'>): s
       optional.includes(x.id) ? TEXTS.participation.optionalTeam(x.name) : x.name,
     ),
   );
+}
+
+/** The memberships {@link eventTitle} needs: which team, and as what. */
+export type Roles = readonly Pick<TeamMembership, 'team' | 'teamRole'>[];
+
+/**
+ * The person plays and coaches (in this season), and comes to this practice as a coach: she coaches a team of it
+ * and plays in none of its expected teams, only in teams invited without obligation, if at all (TER-37, E-198,
+ * E-199). Someone who only coaches gets no mark: for her every practice is one.
+ */
+export function coachingOnly(
+  t: Pick<EventSummary, 'type' | 'teams' | 'optionalTeamIds'>,
+  roles: Roles,
+): boolean {
+  if (t.type !== 'PRACTICE') return false;
+  if (!roles.some((m) => m.teamRole === 'PLAYER') || !roles.some((m) => m.teamRole === 'COACH')) return false;
+  const ids = new Set(t.teams.map((x) => x.id));
+  const optional = new Set(t.optionalTeamIds ?? []);
+  const mine = roles.filter((m) => ids.has(m.team.id));
+  return (
+    mine.some((m) => m.teamRole === 'COACH') &&
+    !mine.some((m) => m.teamRole === 'PLAYER' && !optional.has(m.team.id))
+  );
+}
+
+/**
+ * Player in a team of this practice and coach in a team of it (the same or another): «dabei» asks as which
+ * (ANM-33, E-199), like the backend decides it.
+ */
+export function choosesRole(t: Pick<EventSummary, 'type' | 'teams'>, roles: Roles = []): boolean {
+  if (t.type !== 'PRACTICE') return false;
+  const ids = new Set(t.teams.map((x) => x.id));
+  const mine = roles.filter((m) => ids.has(m.team.id));
+  return mine.some((m) => m.teamRole === 'PLAYER') && mine.some((m) => m.teamRole === 'COACH');
+}
+
+/**
+ * The title of a card: what is voluntary for the person says so in front, «Freiwillig: Training» (TER-17, E-195);
+ * a practice she only coaches, «Coaching: Training» (TER-37, E-198). The chip «Freiwillig» of the cards is gone.
+ */
+export function eventTitle(
+  t: Pick<EventSummary, 'title' | 'myParticipation' | 'type' | 'teams' | 'optionalTeamIds'>,
+  roles: Roles = [],
+): string {
+  if (coachingOnly(t, roles)) return TEXTS.participation.coachingTitle(t.title);
+  return t.myParticipation === 'OPTIONAL' ? TEXTS.participation.optionalTitle(t.title) : t.title;
 }
 
 /**
@@ -35,9 +81,10 @@ export function pinnedNow(
 }
 
 /**
- * The markers of an event card, the same on `/termine` and the start page (E-160): the kind of event (VAR-05),
- * «Angeheftet» (TER-26), «freiwillig» (TER-17) and «abgesagt» or «verschoben». The parent puts them into its row of
- * chips; warnings and the pencil of the list follow there.
+ * The markers of an event card, the same on `/termine` and the start page (E-160): «Angeheftet» (TER-26) and
+ * «abgesagt» or «verschoben». The kind of event shows in the title and the colour of the card, «freiwillig» in the
+ * title ({@link eventTitle}); their chips are gone (E-195). The parent puts the markers into its row of chips;
+ * warnings and the pencil of the list follow there.
  */
 @Component({
   selector: 'app-event-markers',
@@ -45,18 +92,8 @@ export function pinnedNow(
   imports: [PinnedChip],
   template: `
     @let t = event();
-    @if (t.variant; as v) {
-      <span class="tag-chip" data-testid="event-variant" [attr.data-tag]="v.color">{{
-        v.name
-      }}</span>
-    }
     @if (showPinned() && pinned()) {
       <app-pinned-chip [title]="texts.events.pinnedNote" />
-    }
-    @if (t.myParticipation === 'OPTIONAL') {
-      <span class="chip" data-kind="optional" data-testid="event-optional">{{
-        texts.participation.optional
-      }}</span>
     }
     @if (t.status === 'CANCELLED') {
       <span class="chip" data-kind="cancelled" data-testid="event-status">{{
@@ -79,14 +116,6 @@ export function pinnedNow(
 
     .chip[data-kind='rescheduled'] {
       background: var(--mustard-soft);
-    }
-
-    /* TER-17: voluntary for the person, as an outlined chip so that it differs from the kinds of events */
-    .chip[data-kind='optional'] {
-      background: transparent;
-      border: 1.5px dashed var(--muted);
-      color: var(--muted);
-      padding: 0.5px 9px;
     }
   `,
 })

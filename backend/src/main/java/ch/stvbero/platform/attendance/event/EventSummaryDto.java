@@ -35,5 +35,8 @@ public record EventSummaryDto(UUID id, EventType type, String title, OffsetDateT
                             @Schema(description = "Only for MATCH_DAY: meeting time or suggested departure (TER-34, TML-04)")
                             OffsetDateTime departure,
                             @Schema(description = "Only for MATCH_DAY: approximate return (TER-34, TML-06)")
-                            OffsetDateTime approximateReturn) {
+                            OffsetDateTime approximateReturn,
+                            @Schema(description = "Only for OTHER: from how many days before its start the event shows "
+                                    + "on the start page (TER-38); missing: always")
+                            Integer startPageDays) {
 }

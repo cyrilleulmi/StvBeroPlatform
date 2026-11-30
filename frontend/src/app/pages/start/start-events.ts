@@ -1,21 +1,14 @@
 import type { EventSummary } from '../../api/types';
-import { dayKey, lastDayKey, parts } from '../../core/time';
+import { preTrainingOpen } from '../../attendance/response-choice';
+import { dayKey, lastDayKey } from '../../core/time';
 
-/** Which week the practices on the start page are from (TER-25). */
-export type StartWeekKind = 'current' | 'next' | 'later';
-
-export interface StartWeek {
-  kind: StartWeekKind;
-  /** Monday of that week in Zurich, «2026-11-30». */
-  monday: string;
-}
+/** How many days the start page looks ahead, today included: Wednesday to Tuesday (E-203). */
+export const START_DAYS = 7;
 
 /** The events of the start page in one list sorted by start, and what the cards need to know about them. */
 export interface StartEvents {
   events: EventSummary[];
-  /** The week of the practices; `null` without upcoming practices. */
-  week: StartWeek | null;
-  /** The first practice of the list: it carries the week as its eyebrow. */
+  /** The next practice that is not over: filled with its colour (E-105). */
   firstPracticeId: string | null;
   /** The next match day, shown whenever there is one (AUF-35); the first of `matchDayIds`. */
   matchDayId: string | null;
@@ -44,60 +37,71 @@ function nextMatchDays(matchDays: EventSummary[]): EventSummary[] {
 
 const DAY = 86_400_000;
 
-/** Monday of the week (Monday to Sunday, Europe/Zurich) of an instant, as «2026-11-16». */
-export function mondayOf(iso: string): string {
-  const t = parts(iso);
+/** The day `days` after a day of Zurich («2026-11-18» + 6 is «2026-11-24»). */
+export function plusDays(day: string, days: number): string {
   // Calendar arithmetic on the local date in UTC: no offset, no daylight saving time involved
-  const date = Date.UTC(t.year, t.month - 1, t.day);
-  const weekday = (new Date(date).getUTCDay() + 6) % 7; // Monday 0 … Sunday 6
-  return new Date(date - weekday * DAY).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 }
 
-function weekKind(monday: string, nowMonday: string): StartWeekKind {
-  if (monday === nowMonday) return 'current';
-  const next = new Date(Date.parse(nowMonday) + 7 * DAY).toISOString().slice(0, 10);
-  return monday === next ? 'next' : 'later';
+/** No response yet, or «dabei» without a word on the pre-training (ANM-14). */
+export function unanswered(response: EventSummary['myResponse']): boolean {
+  return response.status === 'PENDING' || preTrainingOpen(response);
 }
 
 /**
- * Events of the start page (TER-25, E-113). `events` are the upcoming events of the own teams in chronological order
+ * The events the start page asks the person about (E-203): the ones of {@link startEvents} she has not answered and
+ * that are not over. Their cards are open; every other card is folded to one line. The IDs in the order of the list.
+ */
+export function unansweredIds(shown: StartEvents): string[] {
+  return shown.events
+    .filter((e) => !shown.overIds.includes(e.id))
+    .filter((e) => unanswered(e.myResponse))
+    .map((e) => e.id);
+}
+
+/**
+ * Events of the start page (TER-25, E-203). `events` are the upcoming events of the own teams in chronological order
  * (`GET /api/events`), `now` is the backend clock. Cancelled events and events that ended before today stay out.
  *
- * 1. The practices of the week (Monday to Sunday, Europe/Zurich) of the next practice that is not over: this week's
- *    remaining practices, or, when they are all over, those of the next week that has practices.
+ * 1. Every event of the next seven days, today included (on a Wednesday: until Tuesday): practices, match days and
+ *    other events. Practices that are voluntary for the person stay out (E-196); they are on `/termine`.
  * 2. The next match day of each own team, whenever it is (AUF-35, E-182).
- * 3. Pinned events (TER-26).
- * 4. The practices, match days and pinned events of today that are over: what stood here this morning stays until
- *    the end of the day (E-188).
+ * 3. Every other event («Anlass», type `OTHER`) that is not over, whenever it is; one that says from when it
+ *    shows (`startPageDays`, TER-38) only from then on.
+ * 4. Pinned events (TER-26).
+ * 5. Of today, also what is over: what stood here this morning stays until the end of the day (E-188).
  *
  * All in one list sorted by start, each event once.
  */
 export function startEvents(events: EventSummary[], now: string): StartEvents {
   const at = Date.parse(now);
   const today = dayKey(now);
+  const last = plusDays(today, START_DAYS - 1);
   const planned = events.filter((e) => e.status !== 'CANCELLED');
   const open = planned.filter((e) => Date.parse(e.end) > at);
+  // A practice the person is not expected at only shows if it is pinned (TER-26)
+  const voluntaryPractice = (e: EventSummary) => e.type === 'PRACTICE' && e.myParticipation === 'OPTIONAL';
   const overToday = planned.filter(
     (e) =>
-      Date.parse(e.end) <= at &&
-      lastDayKey(e.start, e.end) === today &&
-      (e.type === 'PRACTICE' || e.type === 'MATCH_DAY' || e.pinned),
+      Date.parse(e.end) <= at && lastDayKey(e.start, e.end) === today && (!voluntaryPractice(e) || e.pinned),
   );
   const byStart = (a: EventSummary, b: EventSummary) => Date.parse(a.start) - Date.parse(b.start);
-  const practices = open.filter((e) => e.type === 'PRACTICE').sort(byStart);
-  const firstPractice = practices[0] ?? null;
-  const monday = firstPractice ? mondayOf(firstPractice.start) : null;
-  const ofWeek = monday ? practices.filter((e) => mondayOf(e.start) === monday) : [];
+  // What has begun earlier and is still on (a camp over the weekend) belongs to these days too
+  const days = open.filter((e) => dayKey(e.start) <= last && !voluntaryPractice(e));
   const matchDays = nextMatchDays(open.filter((e) => e.type === 'MATCH_DAY').sort(byStart));
+  // An «Anlass» shows always, or from so many days before its start as it says (TER-38)
+  const others = open.filter(
+    (e) => e.type === 'OTHER' && (e.startPageDays == null || dayKey(e.start) <= plusDays(today, e.startPageDays)),
+  );
   const pinned = open.filter((e) => e.pinned);
 
   const chosen = new Map<string, EventSummary>();
-  for (const e of [...overToday, ...ofWeek, ...matchDays, ...pinned]) chosen.set(e.id, e);
+  for (const e of [...overToday, ...days, ...matchDays, ...others, ...pinned]) chosen.set(e.id, e);
   // A stable sort keeps the order of the API for events with the same start
   const list = planned.filter((e) => chosen.has(e.id)).sort(byStart);
+  const firstPractice = list.find((e) => e.type === 'PRACTICE' && Date.parse(e.end) > at) ?? null;
   return {
     events: list,
-    week: monday ? { kind: weekKind(monday, mondayOf(now)), monday } : null,
     firstPracticeId: firstPractice?.id ?? null,
     matchDayId: matchDays[0]?.id ?? null,
     matchDayIds: matchDays.map((e) => e.id),

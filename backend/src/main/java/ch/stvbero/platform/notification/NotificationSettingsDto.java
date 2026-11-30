@@ -16,5 +16,8 @@ import java.util.List;
  */
 @Schema(name = "NotificationSettings")
 public record NotificationSettingsDto(boolean email, String emailAddress, boolean emailAvailable,
-                                      boolean pushAvailable, String pushPublicKey, List<PushDeviceDto> devices) {
+                                      boolean pushAvailable, String pushPublicKey, List<PushDeviceDto> devices,
+                                      @Schema(description = "Push for late cancellations of a practice (BEN-23); "
+                                              + "off by default")
+                                      boolean practicePush) {
 }

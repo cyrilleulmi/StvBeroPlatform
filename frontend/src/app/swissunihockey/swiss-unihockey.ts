@@ -21,11 +21,9 @@ import { TEXTS } from '../core/texts';
 import { LeagueOverview } from './league-overview';
 import { SuConnectionSection } from './su-connection';
 import { chosenSuTeamId, type SuTeamRef } from './su-team-choice';
+import { suTeamUrl } from './su-team-url';
 
-/** Address of a team at swissunihockey.ch (SUH-16). */
-export function suTeamUrl(suTeamId: number): string {
-  return `https://www.swissunihockey.ch/de/team-detail/?team_id=${suTeamId}`;
-}
+export { suTeamUrl };
 
 /**
  * «swiss unihockey» (`/swissunihockey`, SUH-16, E-116): the overview of the current team right away (league and

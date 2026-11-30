@@ -403,26 +403,27 @@ test('F-04 K8 RR-02: Players respond on behalf of nobody', async ({ page }) => {
 });
 
 test('F-04 K9: Start screen shows the next own event with response buttons', async ({ page }) => {
-  await login(page, 'anna');
+  // Nina has not answered yet: her card is open (E-203)
+  await login(page, 'nina');
   await page.goto('/');
   // The first card of the start page is the next practice (TER-25)
   const nextEvent = page.getByTestId(`start-practice-${T01}`);
-  await expect(nextEvent.getByTestId('start-week')).toHaveText('Diese Woche');
   await expect(nextEvent.getByRole('link')).toContainText('Training');
   await expect(nextEvent).toContainText('Di 17.11.');
   await expect(nextEvent).toContainText('18:30–20:00');
   await expect(
     nextEvent.getByRole('group', { name: 'Meine Antwort für Training Di 17.11. 18:30' }),
   ).toBeVisible();
-  await expect(responseButton(nextEvent, 'attending')).toHaveAttribute('aria-pressed', 'true');
+  await expect(responseButton(nextEvent, 'attending')).toHaveAttribute('aria-pressed', 'false');
   await checkAccessibility(page);
 
   await responseButton(nextEvent, 'declined').click();
   await page.getByRole('dialog', { name: 'Nicht dabei' }).getByRole('button', { name: 'Überspringen' }).click();
-  await expect(responseButton(nextEvent, 'declined')).toHaveAttribute('aria-pressed', 'true');
-  await nextEvent.getByRole('link').click();
-  await expect(page).toHaveURL(new RegExp(`/termine/${T01}$`));
-  await expect(page.getByTestId(`overview-person-${ANNA}`)).toHaveAttribute('data-response', 'DECLINED');
+  // Answered: the card folds with the answer (E-203)
+  await expect(nextEvent).toHaveAttribute('data-folded', 'true');
+  await expect(nextEvent.getByTestId('start-answer')).toHaveText('Deine Antwort: nicht dabei');
+  await page.goto(`/termine/${T01}`);
+  await expect(page.getByTestId(`overview-person-${NINA}`).first()).toHaveAttribute('data-response', 'DECLINED');
 });
 
 test('F-04 K9: Without a team the start screen shows no event', async ({ page }) => {

@@ -304,10 +304,21 @@ class TimelineTest {
         autoDeparture(petra, false);
         String matchDay = createMatchDay(petra, "Parkplatz Sporthalle Nord");
         addMatch(petra, matchDay, "10:00");
-        // Before any route is calculated the list knows no return; it never starts a calculation itself
+        // The route was calculated when the match day was created (E-205), so the list knows departure and return
+        // before anybody has opened the match day, its driver list or its timeline: the time bar begins with the
+        // departure, not with the first match. The list itself never starts a calculation
+        String inList = "find { it.id == '" + matchDay + "' }.";
+        given().cookie("stv_session", petra).get("/api/events?from=2026-12-06&to=2026-12-06").then().statusCode(200)
+                .body(inList + "departure", equalTo("2026-12-06T08:20:00+01:00"))
+                .body(inList + "approximateReturn", org.hamcrest.Matchers.notNullValue())
+                .body(inList + "matchSlots.opponent", org.hamcrest.Matchers.contains("UHC Drei"));
+
+        // The same on the match day itself. 10:00 - 70 - 26 = 08:24, rounded down to 08:20; the meeting time itself
+        // stays open
         given().cookie("stv_session", petra).get("/api/events/" + matchDay).then().statusCode(200)
-                .body("approximateReturn", nullValue())
-                .body("matchSlots.opponent", org.hamcrest.Matchers.contains("UHC Drei"))
+                .body("departure", equalTo("2026-12-06T08:20:00+01:00"))
+                .body("approximateReturn", org.hamcrest.Matchers.notNullValue())
+                .body("meetingPoint.time", nullValue())
                 .body("matchSlots.home", org.hamcrest.Matchers.contains(false));
 
         io.restassured.path.json.JsonPath plan = timeline(petra, matchDay).statusCode(200).extract().jsonPath();

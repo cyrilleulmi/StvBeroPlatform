@@ -40,6 +40,8 @@ import {
   EMPTY,
   WEEKDAYS,
   matchRow,
+  startPageChoices,
+  startPageDays,
   valuesOfEventDetail,
   valuesOfSeriesData,
   type Field,
@@ -76,6 +78,7 @@ export class EventForm {
   private readonly auth = inject(AuthService);
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
+  protected readonly startPageChoices = startPageChoices;
   protected readonly weekdays = WEEKDAYS;
   protected readonly timeFields: { field: 'start' | 'end'; label: string }[] = [
     { field: 'start', label: TEXTS.eventForm.start },
@@ -549,6 +552,7 @@ export class EventForm {
         : null,
       optionalTeamIds: this.optionalTeams(),
       preTraining: eventPreTraining(w),
+      startPageDays: startPageDays(w),
       version: before?.version ?? null,
     };
   }

@@ -40,24 +40,34 @@ public class NotificationSettingsService {
         List<PushDeviceDto> devices = PushSubscription.<PushSubscription>list("person.id = ?1 order by createdAt, sequenceNumber",
                 personId).stream().map(PushDeviceDto::of).toList();
         String address = DeliveryRules.hasAddress(person.email) ? person.email.trim() : null;
+        NotificationPreference preference = NotificationPreference.findById(personId);
         return new NotificationSettingsDto(emailOn(person), address, email.available(), push.available(),
-                push.publicKey(), devices);
+                push.publicKey(), devices, preference != null && Boolean.TRUE.equals(preference.practicePush));
     }
 
-    /** E-mails on or off. Switching on without an e-mail address: 422. */
+    /**
+     * E-mails on or off, and push for the late cancellations of a practice (BEN-23); what is missing stays.
+     * Switching e-mails on without an e-mail address: 422.
+     */
     @Transactional
     public NotificationSettingsDto change(UUID personId, NotificationSettingsInput input) {
+        if (input.email() == null && input.practicePush() == null) {
+            throw DomainError.invalidField("email", "Bitte wählen.");
+        }
         Person person = Person.findById(personId);
-        if (input.email() && !DeliveryRules.hasAddress(person.email)) {
+        if (Boolean.TRUE.equals(input.email()) && !DeliveryRules.hasAddress(person.email)) {
             throw DomainError.ruleViolation("email", "Keine E-Mail-Adresse",
                     "Für E-Mails braucht es eine E-Mail-Adresse. Die Verwaltung kann sie bei deiner Person eintragen.",
                     "BEN-10");
         }
         // Upsert: two concurrent changes never result in a 500 (BEN-10, states.md)
         Person.getEntityManager().createNativeQuery("""
-                        insert into notification_preference (person_id, email) values (?1, ?2)
-                        on conflict (person_id) do update set email = excluded.email""")
-                .setParameter(1, personId).setParameter(2, input.email()).executeUpdate();
+                        insert into notification_preference (person_id, email, practice_push) values (?1, ?2, ?3)
+                        on conflict (person_id) do update
+                        set email = coalesce(excluded.email, notification_preference.email),
+                            practice_push = coalesce(excluded.practice_push, notification_preference.practice_push)""")
+                .setParameter(1, personId).setParameter(2, input.email()).setParameter(3, input.practicePush())
+                .executeUpdate();
         return mine(personId);
     }
 
@@ -124,6 +134,17 @@ public class NotificationSettingsService {
     boolean emailOn(Person person) {
         NotificationPreference preference = NotificationPreference.findById(person.id);
         return DeliveryRules.emailOn(person.email, preference == null ? null : preference.email);
+    }
+
+    /** Push for this message (BEN-23): a late cancellation of a practice only if the person wants it. */
+    boolean pushWanted(Message message) {
+        if (message.type() != NotificationType.LATE_CANCELLATION || message.eventId() == null) {
+            return true;
+        }
+        boolean practice = events.stream().flatMap(lookup -> lookup.find(message.eventId()).stream())
+                .findFirst().map(EventLookup.EventRef::practice).orElse(false);
+        NotificationPreference preference = NotificationPreference.findById(message.recipientId());
+        return DeliveryRules.pushWanted(message.type(), practice, preference == null ? null : preference.practicePush);
     }
 
     String subject(Message message) {

@@ -113,9 +113,12 @@ public class AuthTest {
     @Test
     void nf11TileAttendanceIsRegistered() {
         given().cookie("stv_session", login("anna")).get("/api/tiles").then().statusCode(200)
-                .body("id", contains("anwesenheit", "fahrerliste", "swissunihockey"))
+                .body("id", contains("anwesenheit", "fahrerliste", "swissunihockey", "teamanalyse"))
                 .body("[1].route", equalTo("/fahrerliste"))
                 .body("[2].route", equalTo("/swissunihockey"))
+                // SUH-17, E-198: the team analysis from the start page
+                .body("[3].route", equalTo("/teamanalyse"))
+                .body("[3].title", equalTo("Teamanalyse"))
                 .body("[0].title", equalTo("Anwesenheit"))
                 .body("[0].route", equalTo("/termine"))
                 .body("[0].icon", equalTo("calendar-check"))

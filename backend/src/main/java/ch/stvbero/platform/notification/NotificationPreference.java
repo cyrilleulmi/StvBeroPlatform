@@ -8,7 +8,10 @@ import jakarta.persistence.Table;
 
 import java.util.UUID;
 
-/** The person's choice for e-mails (F-19). Without a row the default applies (DeliveryRules#emailOn). */
+/**
+ * The person's choices (F-19, BEN-23). Without a row, or with null, the default applies (DeliveryRules#emailOn,
+ * DeliveryRules#practicePushOn).
+ */
 @Entity
 @Table(name = "notification_preference")
 public class NotificationPreference extends PanacheEntityBase {
@@ -17,5 +20,9 @@ public class NotificationPreference extends PanacheEntityBase {
     @Column(name = "person_id")
     public UUID personId;
 
-    public boolean email;
+    public Boolean email;
+
+    /** Push for the late cancellations of a practice (BEN-23). */
+    @Column(name = "practice_push")
+    public Boolean practicePush;
 }

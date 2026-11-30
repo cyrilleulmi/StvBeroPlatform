@@ -43,5 +43,8 @@ public record EventDto(UUID id, EventType type, String title, OffsetDateTime sta
                             @Schema(description = "Only for an imported MATCH_DAY without matches: where swiss unihockey moved all of them (E-142)")
                             MatchesMovedDto matchesMovedTo,
                             @Schema(description = "Version of what the event form edits; sent back with a change (TER-35)")
-                            String version) {
+                            String version,
+                            @Schema(description = "Only for OTHER: from how many days before its start the event shows "
+                                    + "on the start page (TER-38); missing: always")
+                            Integer startPageDays) {
 }

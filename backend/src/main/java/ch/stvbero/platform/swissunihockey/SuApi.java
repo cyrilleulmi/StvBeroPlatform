@@ -26,15 +26,19 @@ import java.util.List;
  * with recorded responses (F-07, criterion 2).
  * <p>
  * It fetches the match list of a team ({@code GET <base>/games?mode=team&team_id=…&season=…}), the league table
- * ({@code GET <base>/rankings?team_id=…&season=…}, F-17) and the teams of the club
- * ({@code GET <base>/teams?mode=by_club&club_id=…&season=…}, SUH-02).
+ * ({@code GET <base>/rankings?team_id=…&season=…}, F-17), the teams of the club
+ * ({@code GET <base>/teams?mode=by_club&club_id=…&season=…}, SUH-02) and, for the team analysis (SUH-17), match
+ * reports, earlier matches between two teams and the earlier seasons of a team.
  * Every failure (network, timeout, HTTP status other than 200, no JSON, unexpected table) becomes
- * {@link SuUnavailable} (SUH-09).
+ * {@link SuUnavailable} (SUH-09); HTTP 404 is its kind {@link SuNotFound}.
  * <p>
  * With a cache directory, a response is reused for {@code cacheTtl} instead of asking again (SUH-14): in
  * {@code dev} every restart loads the club data, and the free interface should not be asked each time.
  */
 public class SuApi {
+
+    /** How many earlier matches between two teams are asked for (SUH-17). */
+    static final int ENCOUNTERS = 20;
 
     private final URI base;
     private final Duration timeout;
@@ -74,6 +78,43 @@ public class SuApi {
         SuLeague ranking = SuRanking.league(get("/rankings?team_id=" + suTeamId + "&season=" + season
                 + "&locale=de_CH"));
         return new SuLeague(ranking.league(), ranking.group(), ranking.table(), matches(suTeamId, season, today));
+    }
+
+    /** The report of a finished match (SUH-17): {@code GET <base>/games/:id/summary}. */
+    public SuMatchReport report(int suMatchId) {
+        return SuReport.report(suMatchId, get("/games/" + suMatchId + "/summary?locale=de_CH"));
+    }
+
+    /**
+     * The line-up of one team in a match with the jersey numbers (SUH-17):
+     * {@code GET <base>/games/:id/teams/:index/players}. Index 0 is the home team, 1 the away team, although the
+     * interface calls the value {@code is_home} (checked live on 29.11.2026 with a match in each direction).
+     */
+    public SuLineup lineup(int suMatchId, boolean home) {
+        return SuReport.lineup(suMatchId, get("/games/" + suMatchId + "/teams/" + (home ? 0 : 1)
+                + "/players?locale=de_CH"));
+    }
+
+    /**
+     * The competition of a match (SUH-17, E-201): the subtitle of {@code GET <base>/games/:id}, «Herren KF 3. Liga
+     * Gruppe 6 Runde 1 2026/27» or «Mobiliar Ligacup Männer 1/64-Final 2026/27» (checked live on 30.11.2026).
+     */
+    public String competition(int suMatchId) {
+        return SuReport.competition(suMatchId, get("/games/" + suMatchId + "?locale=de_CH"));
+    }
+
+    /**
+     * Earlier matches between the two teams of a match, over the seasons (SUH-17):
+     * {@code GET <base>/games?mode=direct&game_id=…}. The interface only takes a match, not two teams.
+     */
+    public List<SuEncounter> encounters(int suMatchId, LocalDate today) {
+        return SuReport.encounters(get("/games?mode=direct&game_id=" + suMatchId + "&amount=" + ENCOUNTERS
+                + "&locale=de_CH"), today);
+    }
+
+    /** How a team did in the earlier seasons (SUH-17): {@code GET <base>/teams/:id/statistics}. */
+    public List<SuSeasonRecord> history(int suTeamId) {
+        return SuReport.history(get("/teams/" + suTeamId + "/statistics?locale=de_CH"));
     }
 
     /**
@@ -121,6 +162,10 @@ public class SuApi {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new SuUnavailable("Request to swiss unihockey interrupted", e);
+        }
+        if (response.statusCode() == 404) {
+            // «Team not found» and the like: an answer, not an outage (SUH-17)
+            throw new SuNotFound("swiss unihockey answered with HTTP 404");
         }
         if (response.statusCode() != 200) {
             throw new SuUnavailable("swiss unihockey answered with HTTP " + response.statusCode());

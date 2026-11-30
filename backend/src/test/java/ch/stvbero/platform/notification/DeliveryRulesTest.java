@@ -163,4 +163,14 @@ class DeliveryRulesTest {
         assertEquals("Unbekanntes Gerät", DeliveryRules.deviceLabel(null));
         assertEquals("Unbekanntes Gerät", DeliveryRules.deviceLabel("curl/8.0"));
     }
+
+    @Test
+    void ben23PushForALateCancellationOfAPracticeOnlyOnRequest() {
+        assertFalse(DeliveryRules.pushWanted(NotificationType.LATE_CANCELLATION, true, null));
+        assertFalse(DeliveryRules.pushWanted(NotificationType.LATE_CANCELLATION, true, false));
+        assertTrue(DeliveryRules.pushWanted(NotificationType.LATE_CANCELLATION, true, true));
+        // A match day, and every other notification: by push as before
+        assertTrue(DeliveryRules.pushWanted(NotificationType.LATE_CANCELLATION, false, null));
+        assertTrue(DeliveryRules.pushWanted(NotificationType.EVENT_CANCELLED, true, null));
+    }
 }

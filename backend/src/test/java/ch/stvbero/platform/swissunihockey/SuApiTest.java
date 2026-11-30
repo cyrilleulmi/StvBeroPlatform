@@ -117,6 +117,14 @@ class SuApiTest {
     }
 
     @Test
+    void suh17NotFoundIsAnAnswerOfItsOwnKind() {
+        // «Team not found» for a team ID swiss unihockey does not know: still unavailable for the sync
+        status.set(404);
+        SuNotFound error = assertThrows(SuNotFound.class, () -> api().matches(1, 2026, TODAY));
+        assertTrue(error.getMessage().contains("HTTP 404"), error.getMessage());
+    }
+
+    @Test
     void suh09NotReachable() throws IOException {
         int freePort;
         try (ServerSocket socket = new ServerSocket(0)) {

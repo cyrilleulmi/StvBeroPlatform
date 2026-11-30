@@ -50,7 +50,7 @@ public class LeagueStandings implements Standings.Source {
                         team.nameIn(event.season));
                 StandingDto own = ownRow < 0 ? null
                         : new StandingDto(team.id, table.get(ownRow).rank(), table.size(), snapshot.league, snapshot.group);
-                return new Ranks(own, ranks);
+                return new Ranks(own, ranks, own == null ? Map.of() : LeagueRules.teamIds(table, ownRow));
             } catch (Exception unreadable) {
                 // League data that cannot be read never breaks the match day, but it must not go unnoticed
                 LOG.warnf(unreadable, "League data of team %s cannot be read, match day %s shows no ranks", team.id, event.id);
@@ -59,11 +59,17 @@ public class LeagueStandings implements Standings.Source {
         return Standings.NONE;
     }
 
-    private record Ranks(StandingDto own, Map<String, Integer> ranks) implements Standings {
+    private record Ranks(StandingDto own, Map<String, Integer> ranks, Map<String, Integer> teamIds)
+            implements Standings {
 
         @Override
         public Integer rankOf(String team) {
             return team == null ? null : ranks.get(LeagueRules.norm(team));
+        }
+
+        @Override
+        public Integer suTeamIdOf(String team) {
+            return team == null ? null : teamIds.get(LeagueRules.norm(team));
         }
     }
 }

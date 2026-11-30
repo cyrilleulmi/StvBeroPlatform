@@ -6,8 +6,10 @@ import ch.stvbero.platform.swissunihockey.SyncRules;
 
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** Rules of the league page (F-17). Without a database, so that unit tests can check them. */
 public final class LeagueRules {
@@ -63,6 +65,22 @@ public final class LeagueRules {
                         .thenComparing(Comparator.comparing(SuMatch::suMatchId).reversed()))
                 .limit(RESULTS)
                 .toList();
+    }
+
+    /**
+     * The teams of the table the team analysis can open (SUH-17): team ID at swiss unihockey by normalised name,
+     * without the own team and without rows that have no ID.
+     *
+     * @param ownRow index of the own team in the table, or -1
+     */
+    public static Map<String, Integer> teamIds(List<SuStanding> table, int ownRow) {
+        Map<String, Integer> ids = new HashMap<>();
+        for (int i = 0; i < table.size(); i++) {
+            if (i != ownRow && table.get(i).suTeamId() != null) {
+                ids.putIfAbsent(norm(table.get(i).team()), table.get(i).suTeamId());
+            }
+        }
+        return ids;
     }
 
     public static String norm(String name) {

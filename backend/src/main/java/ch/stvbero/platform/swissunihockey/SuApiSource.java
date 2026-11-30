@@ -64,4 +64,29 @@ public class SuApiSource implements SwissUnihockeySource {
     public List<SuClubTeam> clubTeams(int season) {
         return api.clubTeams(clubId, season);
     }
+
+    @Override
+    public SuMatchReport report(int suMatchId) {
+        return api.report(suMatchId);
+    }
+
+    @Override
+    public SuLineup lineup(int suMatchId, boolean home) {
+        return api.lineup(suMatchId, home);
+    }
+
+    @Override
+    public String competition(int suMatchId) {
+        return api.competition(suMatchId);
+    }
+
+    @Override
+    public List<SuEncounter> encounters(int suMatchId) {
+        return api.encounters(suMatchId, EventRules.date(clock.now()));
+    }
+
+    @Override
+    public List<SuSeasonRecord> history(int suTeamId) {
+        return api.history(suTeamId);
+    }
 }

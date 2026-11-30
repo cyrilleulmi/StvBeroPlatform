@@ -1,0 +1,63 @@
+{
+ "type": "table",
+ "subtype": "attribute_list",
+ "doc": "https://office.swissunihockey.ch/api/legacy/doc",
+ "data": {
+  "context": null,
+  "headers": [
+   {
+    "text": "Titel",
+    "key": "title",
+    "long": "Titel",
+    "short": "Titel",
+    "prefer": "fit"
+   },
+   {
+    "text": "Untertitel",
+    "key": "subtitle",
+    "long": "Untertitel",
+    "short": "Untertitel",
+    "prefer": "fit"
+   },
+   {
+    "text": "Text",
+    "key": "text",
+    "long": "Text",
+    "short": "Text",
+    "prefer": "fit"
+   }
+  ],
+  "title": "I. M. Davos-Klosters - Eintracht Beromünster 5:1 (4:0, 1:1, 0:0)",
+  "subtitle": "AL arena, Gossau ZH. SR Muster.",
+  "tabs": [],
+  "slider": null,
+  "regions": [
+   {
+    "text": null,
+    "rows": [
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "I. M. Davos-Klosters - Eintracht Beromünster 5:1 (4:0, 1:1, 0:0)"
+        ]
+       },
+       {
+        "text": [
+         "AL arena, Gossau ZH. SR Muster."
+        ]
+       },
+       {
+        "text": [
+         "Tore: 12. A. Beispiel (C. Muster) 1:0. 14. N. Hofer 2:0. 16. A. Meier 3:0. 17. S. Huber (C. Muster) 4:0. 23. G. Keller 4:1. 39. C. Muster (E. Jung) 5:1.",
+         "Strafen: 1mal 2 Minuten gegen Eintracht Beromünster."
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

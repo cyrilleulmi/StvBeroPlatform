@@ -91,7 +91,7 @@ final class SuTable {
             throw unexpected("match " + suMatchId + " without a home or away team");
         }
         String result = null;
-        if (cells.size() > 4) {
+        if (cells.size() > 4 && !running(text(cells.path(4)))) {
             Matcher resultMatcher = RESULT.matcher(text(cells.path(4)));
             if (resultMatcher.find()) {
                 result = Integer.parseInt(resultMatcher.group(1)) + ":" + Integer.parseInt(resultMatcher.group(2));
@@ -101,6 +101,14 @@ final class SuTable {
                 latitude, longitude, result);
     }
 
+    /**
+     * «0:0*»: the match is running. swiss unihockey marks a score that is not final with a star (recorded live on
+     * 29.11.2026); it is no result yet (SUH-08).
+     */
+    static boolean running(String result) {
+        return result.contains("*");
+    }
+
     /** A status word such as «Abgesagt» instead of a date: no digit and none of the relative days. */
     private static boolean withoutDate(String text) {
         String lower = text.toLowerCase();
@@ -108,7 +116,7 @@ final class SuTable {
                 && !lower.contains("heute") && !lower.contains("gestern") && !lower.contains("morgen");
     }
 
-    private static LocalDateTime startTime(String text, LocalDate today, int suMatchId) {
+    static LocalDateTime startTime(String text, LocalDate today, int suMatchId) {
         String lower = text.toLowerCase();
         LocalDate day;
         int timeFrom = 0;

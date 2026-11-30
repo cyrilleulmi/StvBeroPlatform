@@ -1,0 +1,370 @@
+{
+ "type": "table",
+ "subtype": "table",
+ "doc": "https://office.swissunihockey.ch/api/legacy/doc",
+ "data": {
+  "context": {
+   "tabs": "on",
+   "locale": "de_CH",
+   "game_id": 1116957,
+   "is_home": 0,
+   "view": "full",
+   "order": "natural",
+   "direction": "asc",
+   "hide_empty": true
+  },
+  "headers": [
+   {
+    "text": "Nr",
+    "align": "l",
+    "width": 2,
+    "key": "number",
+    "link": {
+     "type": "reload",
+     "set_in_context": {
+      "order": "number",
+      "direction": "asc"
+     },
+     "resource": "/games/lineup"
+    },
+    "long": "Nummer",
+    "short": "Nr",
+    "prefer": "short"
+   },
+   {
+    "text": "Position",
+    "align": "l",
+    "width": 3,
+    "key": "position",
+    "short": "Pos",
+    "long": "Position",
+    "prefer": "long"
+   },
+   {
+    "text": "Spielername",
+    "align": "l",
+    "width": 4,
+    "key": "name",
+    "link": {
+     "type": "reload",
+     "set_in_context": {
+      "order": "name",
+      "direction": "asc"
+     },
+     "resource": "/games/lineup"
+    },
+    "short": "Name",
+    "long": "Spielername",
+    "prefer": "long"
+   }
+  ],
+  "title": "Aufstellung I. M. Davos-Klosters",
+  "subtitle": null,
+  "tabs": [],
+  "slider": null,
+  "regions": [
+   {
+    "text": null,
+    "rows": [
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "71"
+        ]
+       },
+       {
+        "text": [
+         "Stürmerin"
+        ]
+       },
+       {
+        "text": [
+         "Carla Muster"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100001
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "65"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Anna Beispiel"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100002
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "9"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Eva Jung"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100003
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "5"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Gina Sommer"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100004
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "98"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Laura Nef"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100005
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "22"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Nina Hofer"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100006
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "14"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Sandra Huber"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100007
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "10"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Alina Sommer"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100008
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "21"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Andrea Meier"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100009
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "8"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Anita Schmid"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100010
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "highlight": false,
+      "cells": [
+       {
+        "text": [
+         "18"
+        ]
+       },
+       {
+        "text": [
+         null
+        ]
+       },
+       {
+        "text": [
+         "Nora Sutter"
+        ],
+        "link": {
+         "type": "web",
+         "page": "player_detail",
+         "ids": [
+          100011
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

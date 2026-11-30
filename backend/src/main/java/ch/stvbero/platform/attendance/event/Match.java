@@ -82,13 +82,13 @@ public class Match extends PanacheEntityBase {
     }
 
     public MatchDto dto() {
-        return dto(null);
+        return dto(Standings.NONE);
     }
 
-    /** With the rank of the opponent in the league table, if known (AUF-34). */
-    public MatchDto dto(Integer opponentRank) {
+    /** With the rank of the opponent in the league table and its team at swiss unihockey, if known (AUF-34, SUH-17). */
+    public MatchDto dto(Standings standings) {
         return new MatchDto(id, opponent, EventReader.time(startTime), home, result, source, suMatchId,
-                missingAtSu, suChange(), opponentRank);
+                missingAtSu, suChange(), standings.rankOf(opponent), standings.suTeamIdOf(opponent));
     }
 
     /** The unconfirmed change by swiss unihockey, or {@code null} (SUH-12). */

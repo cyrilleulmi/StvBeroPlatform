@@ -49,6 +49,17 @@ public final class DeliveryRules {
         return hasAddress(address) && (preference == null || preference);
     }
 
+    /**
+     * Push for a late cancellation of a practice (BEN-23, E-199): off by default, because coaches would otherwise
+     * hear of every one; on when the person switched it on. Every other notification goes by push as before.
+     */
+    public static boolean pushWanted(NotificationType type, boolean practice, Boolean practicePush) {
+        if (type != NotificationType.LATE_CANCELLATION || !practice) {
+            return true;
+        }
+        return Boolean.TRUE.equals(practicePush);
+    }
+
     public static boolean hasAddress(String address) {
         return address != null && !address.isBlank();
     }

@@ -1,0 +1,198 @@
+{
+ "type": "table",
+ "subtype": "attribute_list",
+ "doc": "https://office.swissunihockey.ch/api/legacy/doc",
+ "data": {
+  "context": null,
+  "headers": [
+   {
+    "text": "Heim Logo",
+    "key": "home_logo",
+    "long": "Heim Logo",
+    "short": "Heim Logo",
+    "prefer": "fit"
+   },
+   {
+    "text": "Heim",
+    "key": "home_name",
+    "long": "Heim",
+    "short": "Heim",
+    "prefer": "fit"
+   },
+   {
+    "text": "Gast Logo",
+    "key": "away_logo",
+    "long": "Gast Logo",
+    "short": "Gast Logo",
+    "prefer": "fit"
+   },
+   {
+    "text": "Gast",
+    "key": "away_name",
+    "long": "Gast",
+    "short": "Gast",
+    "prefer": "fit"
+   },
+   {
+    "text": "Resultat",
+    "key": "result",
+    "long": "Resultat",
+    "short": "Resultat",
+    "prefer": "fit"
+   },
+   {
+    "text": "Datum",
+    "key": "date",
+    "long": "Datum",
+    "short": "Datum",
+    "prefer": "fit"
+   },
+   {
+    "text": "Zeit",
+    "key": "time",
+    "long": "Zeit",
+    "short": "Zeit",
+    "prefer": "fit"
+   },
+   {
+    "text": "Ort",
+    "key": "location",
+    "long": "Ort",
+    "short": "Ort",
+    "prefer": "fit"
+   },
+   {
+    "text": "Schiedsrichter",
+    "key": "first_referee",
+    "long": "Schiedsrichter",
+    "short": "Schiedsrichter",
+    "prefer": "fit"
+   },
+   {
+    "text": "Schiedsrichter",
+    "key": "second_referee",
+    "long": "Schiedsrichter",
+    "short": "Schiedsrichter",
+    "prefer": "fit"
+   },
+   {
+    "text": "Zuschauer",
+    "key": "spectators",
+    "long": "Zuschauer",
+    "short": "Zuschauer",
+    "prefer": "fit"
+   }
+  ],
+  "title": "Eintracht Beromünster - Richenthal Cannibals",
+  "subtitle": "Mobiliar Ligacup Männer 1/64-Final 2026/27",
+  "tabs": [],
+  "slider": null,
+  "regions": [
+   {
+    "text": null,
+    "rows": [
+     {
+      "highlight": false,
+      "debug": {
+       "seconds_since_start": 13802944.4516073,
+       "hours_since_start": 3834.151236557583
+      },
+      "cells": [
+       {
+        "image": {
+         "alt": "Eintracht Beromünster (Logo)",
+         "url": "https://swissunihockeysa.blob.core.windows.net/clublogos/4ddf5542-30d6-45c4-b981-83885f3db7c4_43.png"
+        },
+        "link": {
+         "type": "web",
+         "page": "team_detail",
+         "ids": [
+          428216
+         ]
+        }
+       },
+       {
+        "text": [
+         "Eintracht Beromünster"
+        ],
+        "link": {
+         "type": "web",
+         "page": "team_detail",
+         "ids": [
+          428216
+         ]
+        }
+       },
+       {
+        "image": {
+         "alt": "Richenthal Cannibals (Logo)",
+         "url": "https://swissunihockeysa.blob.core.windows.net/clublogos/cfb351c5-ac02-4c80-8eee-7459fec897c9_383.png"
+        },
+        "link": {
+         "type": "web",
+         "page": "team_detail",
+         "ids": [
+          427831
+         ]
+        }
+       },
+       {
+        "text": [
+         "Richenthal Cannibals"
+        ],
+        "link": {
+         "type": "web",
+         "page": "team_detail",
+         "ids": [
+          427831
+         ]
+        }
+       },
+       {
+        "text": [
+         "10:15",
+         "(4:8, 2:2, 4:5)"
+        ]
+       },
+       {
+        "text": [
+         "23.06.2026"
+        ]
+       },
+       {
+        "text": [
+         "20:30"
+        ]
+       },
+       {
+        "text": [
+         "Oberstufenschulhaus Beromünster"
+        ],
+        "link": {
+         "type": "map",
+         "x": 8.188356,
+         "y": 47.20666833333333
+        }
+       },
+       {
+        "text": [
+         "Max Muster"
+        ]
+       },
+       {
+        "text": [
+         ""
+        ]
+       },
+       {
+        "text": [
+         "0"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,411 @@
+<div class="header">
+  <a class="back" [routerLink]="['/swissunihockey']" [queryParams]="{ team: teamId() }">{{ t.back }}</a>
+  <h1>{{ t.title }}</h1>
+  <p class="secondary-text">{{ t.intro }}</p>
+</div>
+
+<section class="card controls" aria-labelledby="analysis-controls-title" data-testid="analysis-controls">
+  <h2 id="analysis-controls-title" class="visually-hidden">{{ t.controls }}</h2>
+  <div class="control-grid">
+    @if (teams().length > 0) {
+      <div class="field">
+        <label for="analysis-team">{{ t.team }}</label>
+        <select
+          id="analysis-team"
+          name="analysis-team"
+          data-testid="analysis-team"
+          (change)="openTeam($any($event.target).value)"
+        >
+          @if (!inTable()) {
+            <!-- A team from outside of the table, or none yet -->
+            <option value="" selected>{{ analysedId() === null ? t.chooseOption : outsideName() }}</option>
+          }
+          @for (o of teams(); track o.suTeamId) {
+            <option [value]="o.suTeamId" [selected]="o.suTeamId === analysedId()">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+    }
+    <form class="field other" novalidate (submit)="openOther($event, other.value)">
+      <label for="analysis-other">{{ t.other }}</label>
+      <div class="other-row">
+        <input
+          #other
+          id="analysis-other"
+          name="analysis-other"
+          type="text"
+          inputmode="url"
+          autocomplete="off"
+          spellcheck="false"
+          data-testid="analysis-other"
+          [attr.aria-invalid]="otherError() ? 'true' : null"
+          [attr.aria-describedby]="otherError() ? 'analysis-other-error analysis-other-hint' : 'analysis-other-hint'"
+          (input)="otherError.set(false)"
+        />
+        <button type="submit" class="button button-secondary">{{ t.otherSubmit }}</button>
+      </div>
+      @if (otherError()) {
+        <p id="analysis-other-error" class="field-error" role="alert">{{ t.otherInvalid }}</p>
+      }
+      <p id="analysis-other-hint" class="secondary-text">{{ t.otherHint }}</p>
+    </form>
+    <div class="field">
+      <label for="analysis-range">{{ t.range }}</label>
+      <select
+        id="analysis-range"
+        name="analysis-range"
+        data-testid="analysis-range"
+        aria-describedby="analysis-range-hint"
+        (change)="setKind($any($event.target).value)"
+      >
+        @for (k of kinds; track k.kind) {
+          <option [value]="k.kind" [selected]="k.kind === range().kind">{{ t.rangeKind[k.kind] }}</option>
+        }
+      </select>
+    </div>
+    @if (countLimits(); as limits) {
+      <div class="field count">
+        <label for="analysis-count">{{ limits.label }}</label>
+        <input
+          id="analysis-count"
+          name="analysis-count"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [max]="limits.max"
+          [value]="range().count"
+          data-testid="analysis-count"
+          (change)="setCount($any($event.target))"
+        />
+      </div>
+    }
+  </div>
+  <p id="analysis-range-hint" class="secondary-text">{{ t.rangeHint }}</p>
+  <!-- Only the championship: the cup matches are left out of every figure (E-201) -->
+  <button
+    type="button"
+    class="button button-secondary compare"
+    data-testid="analysis-without-cup"
+    [attr.aria-pressed]="withoutCup() ? 'true' : 'false'"
+    (click)="toggleCup()"
+  >
+    @if (withoutCup()) {
+      <app-icon name="check" [size]="18" />
+    }
+    {{ t.withoutCup }}
+  </button>
+  @if (compareWith(); as ownName) {
+    <!-- The own team next to the analysed one; off by default: the page is about the other team -->
+    <button
+      type="button"
+      class="button button-secondary compare"
+      data-testid="analysis-compare"
+      [attr.aria-pressed]="comparing() ? 'true' : 'false'"
+      (click)="toggleCompare()"
+    >
+      @if (comparing()) {
+        <app-icon name="check" [size]="18" />
+      }
+      {{ t.compare(ownName) }}
+    </button>
+  }
+</section>
+
+@if (error(); as message) {
+  <p class="message-error" role="alert">{{ message }}</p>
+}
+
+<div class="sections" [attr.aria-busy]="loading() ? 'true' : null" data-testid="analysis">
+  @if (analysedId() === null) {
+    <p class="empty" data-testid="analysis-choose">{{ t.choose }}</p>
+  } @else if (loading()) {
+    <p class="empty">{{ t.loading }}</p>
+  } @else if (data(); as d) {
+    @let team = d.team;
+    @let own = d.own ?? null;
+    @let sides = own ? [team, own] : [team];
+    @let rangeOnly = t.rangeText(d.range.kind, d.range.count ?? null, d.range.season);
+    @let rangeName = d.range.cup ? rangeOnly : t.withoutCupText(rangeOnly);
+    @if (!d.complete) {
+      <p class="message-notice" role="status" data-testid="analysis-incomplete">{{ t.incomplete }}</p>
+    }
+
+    <!-- The team, like the head of a scoreboard; with the comparison on, the own team next to it -->
+    <section class="card board versus" aria-labelledby="analysis-versus-title" data-testid="analysis-versus">
+      <h2 id="analysis-versus-title" class="visually-hidden">{{
+        own ? t.pairing(team.name, own.name) : team.name
+      }}</h2>
+      <div class="versus-teams" [attr.data-teams]="sides.length">
+        @for (side of sides; track side.suTeamId; let first = $first) {
+          <p
+            class="versus-team"
+            [attr.data-side]="first ? 'team' : 'own'"
+            [attr.data-testid]="'analysis-versus-' + (first ? 'team' : 'own')"
+          >
+            <span class="versus-rank">{{ side.standing ? t.rank(side.standing.rank) : t.none }}</span>
+            <span class="versus-word">{{ texts.league.column.rank }}</span>
+            <span class="versus-name">{{ side.name }}</span>
+            @if (side.league || side.group) {
+              <span class="versus-league">{{
+                texts.league.leagueGroup(side.league ?? null, side.group ?? null)
+              }}</span>
+            }
+          </p>
+        }
+      </div>
+      <p class="secondary-text" data-testid="analysis-range-text">
+        {{ rangeName }}
+        @if (d.loadedAt) {
+          · {{ texts.league.loadedAt(day(d.loadedAt) + ', ' + time(d.loadedAt)) }}
+        }
+      </p>
+    </section>
+
+    @if (d.nextMeeting; as next) {
+      <section class="card" aria-labelledby="analysis-next-title" data-testid="analysis-next">
+        <h2 id="analysis-next-title" class="section-title">{{ t.nextMeeting }}</h2>
+        <p class="next-when">{{ day(next.startTime) }} · {{ time(next.startTime) }}</p>
+        <p>{{ next.home ? t.home(next.opponent) : t.away(next.opponent) }}</p>
+        <p class="secondary-text">{{ texts.league.venue(next.hall, next.location ?? null) }}</p>
+        @if (next.eventId) {
+          <a class="to-match-day" [routerLink]="['/termine', next.eventId]">{{ texts.league.toMatchDay }}</a>
+        }
+      </section>
+    }
+
+    <section class="card" aria-labelledby="analysis-table-title" data-testid="analysis-standing">
+      <h2 id="analysis-table-title" class="section-title">{{ t.table }}</h2>
+      <app-analysis-table
+        [label]="t.table"
+        [team]="team.name"
+        [own]="own?.name ?? null"
+        [rows]="standingRows(team, own)"
+      />
+    </section>
+
+    <section class="card" aria-labelledby="analysis-form-title" data-testid="analysis-form">
+      <h2 id="analysis-form-title" class="section-title">{{ t.form }}</h2>
+      <p class="secondary-text">{{ t.formHint }} {{ t.balanceLegend }}.</p>
+      @for (side of sides; track side.suTeamId; let first = $first) {
+        <div class="form-team" [attr.data-testid]="'analysis-form-' + (first ? 'team' : 'own')">
+          <h3>{{ side.name }}</h3>
+          @if (side.form.length === 0) {
+            <p class="empty">{{ t.noMatches }}</p>
+          } @else {
+            <ol class="form-list" [attr.aria-label]="t.formOf(side.name)">
+              @for (m of side.form; track m.suMatchId) {
+                <li class="chip outcome" [attr.data-kind]="m.outcome" [attr.title]="playedText(m)">
+                  <span aria-hidden="true">{{ t.outcomeShort[m.outcome] }}</span>
+                  <span class="visually-hidden">{{ playedText(m) }}</span>
+                </li>
+              }
+            </ol>
+            @if (side.streak; as streak) {
+              <p class="streak" data-testid="analysis-streak">{{ t.streak[streak.outcome](streak.length) }}</p>
+            }
+          }
+        </div>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="analysis-balance-title" data-testid="analysis-balance">
+      <h2 id="analysis-balance-title" class="section-title">{{ t.balances }}</h2>
+      <p class="secondary-text">{{ t.balancesHint(rangeOnly, d.range.cup) }}</p>
+      <app-analysis-table
+        [label]="t.balances"
+        [team]="team.name"
+        [own]="own?.name ?? null"
+        [rows]="balanceRows(team, own)"
+      />
+      <p class="secondary-text">{{ t.dayHint }}</p>
+    </section>
+
+    <section class="card" aria-labelledby="analysis-goals-title" data-testid="analysis-goals">
+      <h2 id="analysis-goals-title" class="section-title">{{ t.goalsSection }}</h2>
+      <app-analysis-table
+        [label]="t.goalsSection"
+        [team]="team.name"
+        [own]="own?.name ?? null"
+        [rows]="goalRows(team, own)"
+      />
+    </section>
+
+    <section class="card" aria-labelledby="analysis-scorers-title" data-testid="analysis-scorers">
+      <h2 id="analysis-scorers-title" class="section-title">{{ t.scorers }}</h2>
+      @for (side of sides; track side.suTeamId; let first = $first) {
+        <div class="scorers-team" [attr.data-testid]="'analysis-scorers-' + (first ? 'team' : 'own')">
+          <h3>{{ t.scorersOf(side.name) }}</h3>
+          @if (side.scorers.length === 0) {
+            <p class="empty">{{ t.noReports }}</p>
+          } @else {
+            <p class="secondary-text" data-testid="analysis-reports">
+              {{ t.reports(side.reports.withReport, side.reports.matches) }}
+            </p>
+            <div class="scroll" tabindex="0" role="region" [attr.aria-label]="t.scorersOf(side.name)">
+              <table class="scorers" [attr.aria-label]="t.scorersOf(side.name)">
+                <thead>
+                  <tr>
+                    <th scope="col" class="number">{{ t.scorer.number }}</th>
+                    <th scope="col" class="name">{{ t.scorer.name }}</th>
+                    <th scope="col">{{ t.scorer.played }}</th>
+                    <th scope="col">{{ t.scorer.goals }}</th>
+                    <th scope="col">{{ t.scorer.assists }}</th>
+                    <th scope="col">{{ t.scorer.points }}</th>
+                    <th scope="col">{{ t.scorer.goalsPerMatch }}</th>
+                    <th scope="col">{{ t.scorer.assistsPerMatch }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (s of side.scorers; track s.name) {
+                    <tr>
+                      <!-- The jersey number of the latest match; a change of the number is marked -->
+                      <td data-column="number" class="number">{{ s.number ?? t.none }}</td>
+                      <th scope="row" class="name">
+                        {{ s.fullName ?? s.name }}
+                        @if (s.earlierNumbers.length > 0) {
+                          <span class="chip changed" data-testid="analysis-number-changed">{{
+                            t.scorer.earlier(s.earlierNumbers)
+                          }}</span>
+                        }
+                      </th>
+                      <!-- In how many of the analysed matches she played; «–» if the line-ups do not name her -->
+                      <td data-column="played">{{ s.played ?? t.none }}</td>
+                      <td data-column="goals">{{ s.goals }}</td>
+                      <td data-column="assists">{{ s.assists }}</td>
+                      <td data-column="points" class="points">{{ s.points }}</td>
+                      <td data-column="goals-per-match">{{ perMatch(s.goals, s.played ?? 0) }}</td>
+                      <td data-column="assists-per-match">{{ perMatch(s.assists, s.played ?? 0) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+      <p class="secondary-text">{{ t.scorer.numberHint }} {{ t.scorer.playedHint }}</p>
+    </section>
+
+    @if (own) {
+      <section class="card" aria-labelledby="analysis-h2h-title" data-testid="analysis-head-to-head">
+        <h2 id="analysis-h2h-title" class="section-title">{{ t.headToHead }}</h2>
+        @let headToHead = d.headToHead ?? null;
+        @if (!headToHead || headToHead.matches.length === 0) {
+          <p class="empty">{{ t.noHeadToHead }}</p>
+        } @else {
+          @let total = headToHead.total;
+          <p class="h2h-balance" data-testid="analysis-head-to-head-balance">
+            {{ t.headToHeadBalance(total.wins, total.draws, total.losses, total.goalsFor, total.goalsAgainst) }}
+          </p>
+          <p class="secondary-text">{{ t.headToHeadHint }}</p>
+          <ul class="list" [attr.aria-label]="t.headToHead">
+            @for (m of headToHead.matches; track m.suMatchId) {
+              <li class="match" [attr.data-outcome]="m.outcome">
+                <span class="when">{{ day(m.startTime) }}</span>
+                <span class="what">{{ pairing(m, own.name) }}</span>
+                <span class="chip outcome" [attr.data-kind]="m.outcome">{{ t.outcome[m.outcome] }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="analysis-common-title" data-testid="analysis-common">
+        <h2 id="analysis-common-title" class="section-title">{{ t.commonOpponents }}</h2>
+        @if (d.commonOpponents.length === 0) {
+          <p class="empty">{{ t.noCommonOpponents }}</p>
+        } @else {
+          <p class="secondary-text">{{ t.commonHint }} {{ t.balanceLegend }}.</p>
+          <app-analysis-table
+            [label]="t.commonOpponents"
+            [what]="t.commonTeam"
+            [team]="team.name"
+            [own]="own.name"
+            [rows]="commonRows(d.commonOpponents)"
+          />
+        }
+      </section>
+    }
+
+    <section class="card" aria-labelledby="analysis-course-title" data-testid="analysis-course">
+      <h2 id="analysis-course-title" class="section-title">{{ t.course }}</h2>
+      <p class="secondary-text">{{ t.courseHint }}</p>
+      <app-analysis-table
+        [label]="t.course"
+        [team]="team.name"
+        [own]="own?.name ?? null"
+        [rows]="courseRows(team, own)"
+      />
+    </section>
+
+    <section class="card" aria-labelledby="analysis-results-title" data-testid="analysis-results">
+      <h2 id="analysis-results-title" class="section-title">{{ t.resultsOf(team.name) }}</h2>
+      @if (team.results.length === 0) {
+        <p class="empty">{{ t.noMatches }}</p>
+      } @else {
+        <p class="secondary-text">{{ rangeName }}</p>
+        <ul class="list" [attr.aria-label]="t.resultsOf(team.name)">
+          @for (m of team.results; track m.suMatchId) {
+            <li class="match" [attr.data-outcome]="m.outcome">
+              <span class="when">{{ day(m.startTime) }}</span>
+              <span class="what">{{ pairing(m, team.name) }}</span>
+              <span class="chip outcome" [attr.data-kind]="m.outcome">{{ t.outcome[m.outcome] }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="analysis-upcoming-title" data-testid="analysis-upcoming">
+      <h2 id="analysis-upcoming-title" class="section-title">{{ t.upcomingOf(team.name) }}</h2>
+      @if (team.upcoming.length === 0) {
+        <p class="empty">{{ t.noUpcoming }}</p>
+      } @else {
+        <ul class="list" [attr.aria-label]="t.upcomingOf(team.name)">
+          @for (m of team.upcoming; track m.suMatchId) {
+            <li class="match">
+              <span class="when">{{ day(m.startTime) }} · {{ time(m.startTime) }}</span>
+              <span class="what">{{ m.home ? t.home(m.opponent) : t.away(m.opponent) }}</span>
+              <span class="secondary-text">{{ texts.league.venue(m.hall, m.location ?? null) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="analysis-history-title" data-testid="analysis-history">
+      <h2 id="analysis-history-title" class="section-title">{{ t.history }}</h2>
+      @for (side of sides; track side.suTeamId; let first = $first) {
+        <div class="history-team" [attr.data-testid]="'analysis-history-' + (first ? 'team' : 'own')">
+          <h3>{{ side.name }}</h3>
+          @if (side.history.length === 0) {
+            <p class="empty">{{ t.noHistory }}</p>
+          } @else {
+            <ul class="list" [attr.aria-label]="t.historyOf(side.name)">
+              @for (h of side.history; track h.season) {
+                <li class="match">
+                  <span class="when">{{ h.season }}</span>
+                  <span class="what">{{ t.seasonLine(h.league ?? null, h.rank ?? null) }}</span>
+                  @if (t.seasonExtra(h.playoff ?? null, h.cup ?? null); as extra) {
+                    <span class="secondary-text">{{ extra }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </section>
+
+    <p class="at-su">
+      <a
+        [href]="suTeamUrl(team.suTeamId)"
+        target="_blank"
+        rel="noopener"
+        data-testid="analysis-open-at-su"
+        [attr.aria-label]="t.atSuLabel(team.name)"
+        >{{ t.atSu(team.name) }}</a
+      >
+    </p>
+  }
+</div>

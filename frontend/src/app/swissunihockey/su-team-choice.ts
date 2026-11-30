@@ -31,3 +31,15 @@ export function chosenSuTeamId(
   if (requested && teams.some((t) => t.id === requested)) return requested;
   return defaultSuTeamId(teams, memberships);
 }
+
+/**
+ * Where the tile «Teamanalyse» leads (SUH-17, E-198): the analysis of the current team, which asks for the team to
+ * analyse; without an own team the page «swiss unihockey», where coaches and admins choose one.
+ */
+export function analysisStart(memberships: (MembershipRef & { team: SuTeamRef })[]): string[] {
+  const id = defaultSuTeamId(
+    memberships.map((m) => m.team),
+    memberships,
+  );
+  return id ? ['/teams', id, 'analyse'] : ['/swissunihockey'];
+}

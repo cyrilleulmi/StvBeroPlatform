@@ -1,4 +1,4 @@
-import { chosenSuTeamId, defaultSuTeamId } from './su-team-choice';
+import { analysisStart, chosenSuTeamId, defaultSuTeamId } from './su-team-choice';
 
 const teams = [
   { id: 'b', name: 'Team B' },
@@ -47,5 +47,18 @@ describe('chosenSuTeamId', () => {
   it('falls back without a request', () => {
     expect(chosenSuTeamId(teams, memberships, undefined)).toBe('c');
     expect(chosenSuTeamId(teams, memberships, '')).toBe('c');
+  });
+});
+
+describe('analysisStart (E-198)', () => {
+  const m = (id: string, teamRole: string) => ({ team: { id, name: `Team ${id}` }, teamRole });
+
+  it('leads to the analysis of the first own team as a player', () => {
+    expect(analysisStart([m('2', 'COACH'), m('1', 'PLAYER')])).toEqual(['/teams', '1', 'analyse']);
+    expect(analysisStart([m('2', 'COACH')])).toEqual(['/teams', '2', 'analyse']);
+  });
+
+  it('leads to «swiss unihockey» without an own team', () => {
+    expect(analysisStart([])).toEqual(['/swissunihockey']);
   });
 });
