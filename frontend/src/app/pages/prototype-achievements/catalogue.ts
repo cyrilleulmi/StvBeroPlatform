@@ -1,22 +1,32 @@
 /**
- * PROTOTYPE (throwaway): the catalogue of achievements («Errungenschaften») that the design variants and the admin
- * overview show. Nothing here is stored or calculated by the backend; the numbers of the demo person are made up.
+ * PROTOTYPE (throwaway): the catalogue of achievements («Errungenschaften») that the design and the admin overview
+ * show. Nothing here is stored or calculated by the backend; the numbers of the demo person are made up.
  * The question the prototype answers: what should gamification look like, and which achievements do we want?
  */
 
 /** Who switches an achievement on or off: the team (coaches) or the club (admins). */
 export type Scope = 'TEAM' | 'CLUB';
 
-export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+/** `LOELI`: a teasing achievement for something that went wrong. Only in active teams, never in junior teams. */
+export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'LOELI';
 
 /**
- * `ONCE` earned one time; `REPEAT` earned again and again, the medal counts («×7»); `STACK` a series that grows
- * week by week up to ×100 and falls back to 0; `TIERS` levels at thresholds; `HOLDER` a challenge trophy that one
- * person of the team holds at a time.
+ * `ONCE` earned one time; `REPEAT` earned again and again without an end, the banner counts («×7»); `STARS` counts
+ * as well and shows a star per threshold; `HOLDER` a challenge trophy that one person of the team holds at a time.
  */
-export type Kind = 'ONCE' | 'REPEAT' | 'STACK' | 'TIERS' | 'HOLDER';
+export type Kind = 'ONCE' | 'REPEAT' | 'STARS' | 'HOLDER';
 
-export type CategoryId = 'answers' | 'presence' | 'team' | 'statistics' | 'driving' | 'start' | 'secret';
+/** How often at most an achievement that repeats is earned. */
+export type Limit = 'EVENT' | 'WEEK' | 'MONTH' | 'MATCH' | 'MATCH_DAY' | 'SEASON' | 'YEAR';
+
+/** The gender of the person (`person.gender`, optional): which form of a name she or he reads. `X`: not entered. */
+export type Gender = 'F' | 'M' | 'X';
+
+/** A junior team gets tamer names and no «Löli». */
+export type Audience = 'ACTIVE' | 'JUNIOR';
+
+export type CategoryId =
+  'answers' | 'presence' | 'team' | 'statistics' | 'tokens' | 'driving' | 'start' | 'secret' | 'loeli';
 
 export interface Category {
   id: CategoryId;
@@ -30,22 +40,29 @@ export interface Category {
 export interface Achievement {
   id: string;
   category: CategoryId;
-  /** Three proposals for the name; the first is the working title. */
-  names: [string, string, string];
+  /** The name in active teams. A name with two forms is written «weiblich / männlich». */
+  name: string;
+  /** The name in junior teams, where the one for actives is cheeky, a brand or pop culture. */
+  junior?: string;
+  /** Further ideas for the name. */
+  more?: string[];
   /** How to get it, as the player reads it. */
   how: string;
   /** Rules behind it that an admin wants to know. */
   note?: string;
   scope: Scope;
   kind: Kind;
-  /** `TIERS` and `STACK`: the thresholds. */
-  tiers?: number[];
-  /** Names of the tiers, if they have their own. */
-  tierNames?: string[];
-  /** What the thresholds count: «Wochen», «Trainings» … */
+  /** `REPEAT` and `STARS`: at most once per … */
+  limit?: Limit;
+  /** `STARS`: the thresholds, one star each. */
+  stars?: number[];
+  /** Names of the stars, if they have their own. */
+  starNames?: string[];
+  juniorStarNames?: string[];
+  /** What the thresholds count: «Trainings», «km» … */
   unit?: string;
   rarity: Rarity;
-  /** Hidden until found (easter egg). */
+  /** Hidden until found (easter egg). Every «Löli» is hidden. */
   secret?: boolean;
   /** Proposed as switched off by default. */
   defaultOff?: boolean;
@@ -55,73 +72,59 @@ export interface Achievement {
   emoji: string;
 }
 
-export interface Rank {
-  points: number;
-  /** Three ladders of names to choose from. */
-  names: [string, string, string];
-  emoji: string;
+/** The form of a name for a person: «Königin / König» gives «Königin», «König», or both without a gender. */
+export function form(text: string, gender: Gender): string {
+  const [female, male] = text.split(' / ');
+  if (male === undefined || gender === 'X') return text;
+  return gender === 'F' ? female : male;
 }
 
 export const CATEGORIES: Category[] = [
   { id: 'answers', name: 'Antworten', hint: 'Wer pünktlich antwortet, wird belohnt. «Nicht dabei» zählt genauso wie «Dabei».', tag: 'blue', emoji: '✅' },
   { id: 'presence', name: 'Präsenz', hint: 'Für alle, die in der Halle stehen.', tag: 'green', emoji: '💪' },
   { id: 'team', name: 'Gemeinsam', hint: 'Das ganze Team holt sie zusammen. Alle bekommen sie.', tag: 'teal', emoji: '🙌' },
-  { id: 'statistics', name: 'Auf dem Feld', hint: 'Aus den Spielen von swiss unihockey und aus Abstimmungen im Team.', tag: 'orange', emoji: '🏑' },
+  { id: 'statistics', name: 'Auf dem Feld', hint: 'Aus den Spielberichten von swiss unihockey. Ohne Tore im Bericht gibt es sie nicht.', tag: 'orange', emoji: '🏑' },
+  { id: 'tokens', name: 'Vom Team', hint: 'Nach dem Spieltag wählt das Team den MVP. Danach verteilen alle bis zu drei Tokens.', tag: 'red', emoji: '💌' },
   { id: 'driving', name: 'Fahren', hint: 'Für alle, die das Team an die Spieltage bringen.', tag: 'violet', emoji: '🚗' },
   { id: 'start', name: 'Sammeln', hint: 'Der Einstieg und das grosse Ganze.', tag: 'pink', emoji: '🏆' },
   { id: 'secret', name: 'Geheim', hint: 'Eastereggs. Sie zeigen sich erst, wenn jemand sie gefunden hat.', tag: 'yellow', emoji: '🥚' },
+  { id: 'loeli', name: 'Löli', hint: 'Zum Schmunzeln, wenn etwas schiefging. Nur in aktiven Teams, nur für das eigene Team sichtbar und immer geheim.', tag: 'grey', emoji: '🤦' },
 ];
-
-export const RANKS: Rank[] = [
-  { points: 0, names: ['Ballkind', 'Küken', 'Holz'], emoji: '🐣' },
-  { points: 50, names: ['Ersatzbank', 'Hase', 'Bronze'], emoji: '🪑' },
-  { points: 150, names: ['Stammkraft', 'Fuchs', 'Silber'], emoji: '👟' },
-  { points: 300, names: ['Teamstütze', 'Steinbock', 'Gold'], emoji: '🧱' },
-  { points: 500, names: ['Captain', 'Adler', 'Platin'], emoji: '🎖️' },
-  { points: 800, names: ['Vereinslegende', 'Löwe', 'Diamant'], emoji: '🏅' },
-  { points: 1200, names: ['Hall of Fame', 'Drache', 'Komet'], emoji: '🏛️' },
-];
-
-export const RANK_LADDERS = ['Karriere', 'Tierisch', 'Edel'];
-
-export const POINTS: Record<Rarity, number> = { COMMON: 10, RARE: 25, EPIC: 50, LEGENDARY: 100 };
-
-/** Points of one week of the series. */
-export const STREAK_WEEK_POINTS = 5;
 
 export const RARITY_NAMES: Record<Rarity, string> = {
   COMMON: 'Alltag',
   RARE: 'Selten',
   EPIC: 'Episch',
   LEGENDARY: 'Legendär',
+  LOELI: 'Löli',
 };
 
 export const KIND_NAMES: Record<Kind, string> = {
   ONCE: 'Einmalig',
-  REPEAT: 'Mehrfach, zählt mit',
-  STACK: 'Serie bis ×100',
-  TIERS: 'Stufen',
+  REPEAT: 'Zählt mit',
+  STARS: 'Sterne',
   HOLDER: 'Wanderpokal',
 };
 
 export const KIND_HINTS: Record<Kind, string> = {
-  ONCE: 'Man holt sie einmal und behält sie.',
-  REPEAT: 'Man kann sie immer wieder holen. Die Medaille zählt mit: ×2, ×3 …',
-  STACK: 'Wächst jede Woche um 1, höchstens bis ×100. Wer eine Frist verpasst, beginnt wieder bei 0.',
-  TIERS: 'Wird mit jeder Schwelle wertvoller: Bronze, Silber, Gold …',
-  HOLDER: 'Im Team hat sie immer genau eine Person: wer gerade vorne liegt.',
+  ONCE: 'Das gibt es nur einmal: man holt es und behält es.',
+  REPEAT: 'Ohne Ende sammelbar. Das Banner zählt mit: ×2, ×3 … Wie oft höchstens, steht bei jeder Errungenschaft.',
+  STARS: 'Zählt ebenfalls ohne Ende. Bei jeder Schwelle kommt ein Stern dazu, der Balken zeigt den Weg zum nächsten.',
+  HOLDER: 'Im Team hat ihn immer genau eine Person: wer gerade vorne liegt. Das Banner zeigt, ob man ihn jetzt hat und an wie vielen Spieltagen man ihn schon hatte.',
+};
+
+export const LIMIT_NAMES: Record<Limit, string> = {
+  EVENT: '1× pro Termin',
+  WEEK: '1× pro Woche',
+  MONTH: '1× pro Monat',
+  MATCH: '1× pro Spiel',
+  MATCH_DAY: '1× pro Spieltag',
+  SEASON: '1× pro Saison',
+  YEAR: '1× pro Jahr',
 };
 
 export const SCOPE_NAMES: Record<Scope, string> = { TEAM: 'Pro Team', CLUB: 'Pro Verein' };
 
-/** The metals of the tiers, lowest first. */
-export const METALS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'comet'] as const;
-export type Metal = (typeof METALS)[number];
+export const GENDER_NAMES: Record<Gender, string> = { F: 'Spielerin', M: 'Spieler', X: 'Ohne Angabe' };
 
-/** The metal of an achievement without tiers: its rarity. */
-export const RARITY_METAL: Record<Rarity, Metal> = {
-  COMMON: 'bronze',
-  RARE: 'silver',
-  EPIC: 'gold',
-  LEGENDARY: 'diamond',
-};
+export const AUDIENCE_NAMES: Record<Audience, string> = { ACTIVE: 'Aktive', JUNIOR: 'Junioren' };

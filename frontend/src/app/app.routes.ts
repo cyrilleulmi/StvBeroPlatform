@@ -177,7 +177,7 @@ export const routes: Routes = [
             },
             {
               path: 'prototyp/errungenschaften/katalog',
-              title: 'Prototyp: Alle Ränge und Medaillen',
+              title: 'Prototyp: Alle Errungenschaften',
               loadComponent: () =>
                 import('./pages/prototype-achievements/catalogue-page').then((m) => m.CataloguePage),
             },

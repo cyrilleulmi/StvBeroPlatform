@@ -1,152 +1,151 @@
 import { computed, Injectable, signal } from '@angular/core';
-import {
-  Achievement,
-  CATEGORIES,
-  Category,
-  Metal,
-  METALS,
-  POINTS,
-  Rank,
-  RANKS,
-  RARITY_METAL,
-  STREAK_WEEK_POINTS,
-} from './catalogue';
+import { Achievement, Audience, CATEGORIES, Category, form, Gender } from './catalogue';
 import { ACHIEVEMENTS } from './catalogue-list';
+import { deadlineMissed, LEVELS, Series, TOP_LEVEL, weekOnTime } from './series';
 
 /**
  * PROTOTYPE (throwaway): the made-up state of the demo person «Kim» and what the visitor of the prototype chose
- * (names, switched off achievements, the ladder of ranks) and wrote (a comment per achievement). The choice is kept
- * in the browser only, so that the designs show the chosen names.
+ * (who Kim is, own names and titles, switched off achievements) and wrote (comments). The choice is kept in the
+ * browser only.
  */
 
-/** What Kim has: how often or how many, or simply earned. */
-const DEMO: Record<string, { count?: number; earned?: boolean; when?: string }> = {
+/** What Kim has: how often (`count`), what was measured for the stars (`value`), and whether a trophy is held now. */
+const DEMO: Record<string, { count?: number; value?: number; held?: boolean; when?: string }> = {
   'week-done': { count: 31, when: '23.11.2026' },
-  streak: { count: 12, when: '23.11.2026' },
   lightning: { count: 14, when: '02.10.2026' },
   first: { count: 6, when: '19.10.2026' },
   'no-reminder': { count: 2, when: '31.10.2026' },
-  planner: { count: 2 },
+  planner: { count: 2, when: '04.09.2026' },
   'month-all': { count: 3, when: '31.10.2026' },
-  practices: { count: 37, when: '05.11.2026' },
-  'pre-training': { count: 6 },
+  practices: { value: 37, when: '05.11.2026' },
+  'season-90': { count: 2, value: 91, when: '30.04.2026' },
+  'pre-training': { value: 6, when: '12.11.2026' },
   voluntary: { count: 5, when: '12.11.2026' },
-  social: { count: 1 },
+  social: { count: 1, when: '26.09.2026' },
   'full-house': { count: 2, when: '28.10.2026' },
   'all-answered': { count: 4, when: '23.11.2026' },
   'clean-sheet': { count: 1, when: '25.10.2026' },
   'ten-goals': { count: 1, when: '08.11.2026' },
+  double: { count: 1, when: '08.11.2026' },
+  'top-scorer': { count: 4, held: true, when: '22.11.2026' },
+  assists: { count: 2, when: '25.10.2026' },
   hattrick: { count: 1, when: '08.11.2026' },
-  'first-goal': { earned: true, when: '20.09.2026' },
+  'first-goal': { count: 1, when: '20.09.2026' },
+  'party-started': { count: 2, when: '22.11.2026' },
+  'hot-stick': { value: 3, when: '22.11.2026' },
+  mvp: { count: 1, when: '08.11.2026' },
+  'token-pass': { count: 3, when: '22.11.2026' },
+  'token-mood': { count: 2, when: '22.11.2026' },
+  'token-engine': { count: 1, when: '08.11.2026' },
   driver: { count: 4, when: '25.10.2026' },
-  kilometres: { count: 320 },
-  ready: { earned: true, when: '24.08.2026' },
-  'night-owl': { earned: true, when: '01.11.2026' },
-  'yes-no': { earned: true, when: '17.10.2026' },
+  kilometres: { value: 320, when: '25.10.2026' },
+  ready: { count: 1, when: '24.08.2026' },
+  'night-owl': { count: 1, when: '01.11.2026' },
+  'yes-no': { count: 2, when: '17.10.2026' },
+  'last-one': { count: 1, when: '31.10.2026' },
 };
 
-/** An achievement as a design shows it for the demo person. */
+/** An achievement as the design shows it for the demo person. */
 export interface Shown {
   a: Achievement;
   name: string;
   /** The name with soft hyphens, for narrow fields. */
   label: string;
   earned: boolean;
-  /** A secret one nobody has found yet: shown as «???». */
+  /** A secret one that is not found yet: shown as «???». */
   hidden: boolean;
-  /** How often (`REPEAT`), how long (`STACK`) or how many (`TIERS`). */
+  /** How often it was earned; a trophy: on how many match days it was held. */
   count: number;
-  /** How many thresholds are reached. */
-  tier: number;
-  tierName: string | null;
-  metal: Metal | null;
+  /** `STARS`: what was measured, how many stars that gives, and the name of the highest one. */
+  value: number;
+  stars: number;
+  starName: string | null;
+  /** The names of all stars, if they have their own. */
+  starNames: string[];
+  /** `HOLDER`: Kim has it right now. */
+  held: boolean;
   /** «×12» for what counts. */
   badge: string | null;
-  /** On the way to the next threshold. */
+  /** On the way to the next star. */
   next: { have: number; at: number; unit: string } | null;
-  /** 0 to 1 on the way to `next`, 1 without one. */
+  /** 0 to 1 on the way to `next`. */
   share: number;
-  points: number;
   when: string | null;
   category: Category;
 }
 
+/** What the banner at the edge of the screen announces. */
+export type News =
+  | { kind: 'achievement'; shown: Shown }
+  | { kind: 'level'; up: boolean; level: number; title: string };
+
 /** Long words and where they may break (soft hyphen), since browsers rarely hyphenate German on their own. */
 const SOFT: [string, string][] = [
-  ['Trainingsweltmeister', 'Trainings­welt­meister'],
   ['Hallenkilometer', 'Hallen­kilometer'],
   ['Stehaufmännchen', 'Stehauf­männchen'],
   ['Senkrechtstarter', 'Senkrecht­starter'],
-  ['Entscheidungsfreudig', 'Entscheidungs­freudig'],
-  ['Kilometerfresser', 'Kilometer­fresser'],
-  ['Servierkünstler', 'Servier­künstler'],
-  ['Schweissperlen', 'Schweiss­perlen'],
-  ['Unverwüstlichen', 'Unver­wüstlichen'],
-  ['Vereinslegende', 'Vereins­legende'],
+  ['Schützenkönig', 'Schützen­könig'],
+  ['Stimmungskanone', 'Stimmungs­kanone'],
+  ['Hallenallergie', 'Hallen­allergie'],
+  ['Sammelfieber', 'Sammel­fieber'],
 ];
 
-const STORE = 'stv-prototype-achievements';
+const STORE = 'stv-prototype-achievements-2';
+
+/** The key of the comment that belongs to no achievement, and of the one about the series. */
+export const GENERAL = '*';
+export const SERIES = 'serie';
 
 interface Choice {
-  names: Record<string, number>;
+  gender: Gender;
+  audience: Audience;
+  /** Own names per audience, by the ID of the achievement. */
+  names: Record<Audience, Record<string, string>>;
+  /** Own titles of the levels of the series, by level. */
+  titles: Record<number, string>;
   off: string[];
-  ladder: number;
-  /** What the visitor wrote about an achievement, by its ID; `GENERAL` for everything else. */
   comments: Record<string, string>;
 }
 
-/** The key of the comment that belongs to no achievement. */
-export const GENERAL = '*';
+function fresh(): Choice {
+  return {
+    gender: 'F',
+    audience: 'ACTIVE',
+    names: { ACTIVE: {}, JUNIOR: {} },
+    titles: {},
+    off: ACHIEVEMENTS.filter((a) => a.defaultOff).map((a) => a.id),
+    comments: {},
+  };
+}
 
 function stored(): Choice {
   try {
-    const value = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Choice> | null;
-    return {
-      names: value?.names ?? {},
-      off: value?.off ?? defaultOff(),
-      ladder: value?.ladder ?? 0,
-      comments: value?.comments ?? {},
-    };
+    return { ...fresh(), ...(JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Choice> | null) };
   } catch {
-    return { names: {}, off: defaultOff(), ladder: 0, comments: {} };
+    return fresh();
   }
 }
 
-function defaultOff(): string[] {
-  return ACHIEVEMENTS.filter((a) => a.defaultOff).map((a) => a.id);
-}
+const START: Series = { level: 7, weeks: 3 };
 
 @Injectable({ providedIn: 'root' })
 export class PrototypeState {
   private readonly choice = signal<Choice>(stored());
-  /** Earned while playing with the prototype (celebrations, the easter egg of the mascot). */
+  /** Earned while playing with the prototype. */
   private readonly extra = signal<Record<string, number>>({});
 
-  readonly ladder = computed(() => this.choice().ladder);
-  readonly names = computed(() => this.choice().names);
+  readonly gender = computed(() => this.choice().gender);
+  readonly audience = computed(() => this.choice().audience);
   readonly comments = computed(() => this.choice().comments);
+  readonly series = signal<Series>(START);
 
   /** Everything, also what is switched off: the admin overview. */
   readonly all = computed(() => ACHIEVEMENTS.map((a) => this.shown(a)));
-  /** What players see: without what the team or the club switched off. */
-  readonly visible = computed(() => this.all().filter((s) => !this.isOff(s.a.id)));
+  /** What players see: without what is switched off, and in a junior team without the «Löli». */
+  readonly visible = computed(() =>
+    this.all().filter((s) => !this.isOff(s.a.id) && (this.audience() === 'ACTIVE' || s.a.rarity !== 'LOELI')),
+  );
   readonly earned = computed(() => this.visible().filter((s) => s.earned));
-  readonly points = computed(() => this.earned().reduce((sum, s) => sum + s.points, 0));
-  readonly streak = computed(() => this.count('streak'));
-
-  readonly rankIndex = computed(() => {
-    const points = this.points();
-    return RANKS.reduce((at, rank, i) => (points >= rank.points ? i : at), 0);
-  });
-  readonly rank = computed(() => RANKS[this.rankIndex()]);
-  readonly nextRank = computed<Rank | null>(() => RANKS[this.rankIndex() + 1] ?? null);
-  /** 0 to 1 on the way to the next rank. */
-  readonly rankShare = computed(() => {
-    const next = this.nextRank();
-    if (!next) return 1;
-    const from = this.rank().points;
-    return (this.points() - from) / (next.points - from);
-  });
 
   readonly byCategory = computed(() =>
     CATEGORIES.map((category) => {
@@ -155,14 +154,30 @@ export class PrototypeState {
     }).filter((group) => group.items.length > 0),
   );
 
-  /** «noch 40 Punkte bis Captain», or `null` at the top. */
-  readonly toNextRank = computed(() => {
-    const next = this.nextRank();
-    return next ? { points: next.points - this.points(), name: this.rankName(next) } : null;
+  /** The level of the series, its title and the way to the next one. */
+  readonly level = computed(() => {
+    const { level, weeks } = this.series();
+    const next = level < TOP_LEVEL ? { level: level + 1, title: this.title(level + 1), of: LEVELS[level + 1].step } : null;
+    return { level, weeks, title: this.title(level), next, share: next ? weeks / next.of : 1 };
   });
 
-  rankName(rank: Rank): string {
-    return rank.names[this.ladder()];
+  /** The title of a level for the demo person: the own one, else the proposed one in her or his form. */
+  title(level: number): string {
+    return form(this.choice().titles[level]?.trim() || LEVELS[level].title, this.gender());
+  }
+
+  ownTitle(level: number): string {
+    return this.choice().titles[level] ?? '';
+  }
+
+  /** The name as an audience reads it, before the form of the person is picked. */
+  nameFor(a: Achievement, audience: Audience): string {
+    const own = this.choice().names[audience][a.id]?.trim();
+    return own || (audience === 'JUNIOR' ? (a.junior ?? a.name) : a.name);
+  }
+
+  ownName(id: string, audience: Audience): string {
+    return this.choice().names[audience][id] ?? '';
   }
 
   isOff(id: string): boolean {
@@ -173,8 +188,20 @@ export class PrototypeState {
     this.update((c) => ({ ...c, off: c.off.includes(id) ? c.off.filter((o) => o !== id) : [...c.off, id] }));
   }
 
-  chooseName(id: string, index: number): void {
-    this.update((c) => ({ ...c, names: { ...c.names, [id]: index } }));
+  setGender(gender: Gender): void {
+    this.update((c) => ({ ...c, gender }));
+  }
+
+  setAudience(audience: Audience): void {
+    this.update((c) => ({ ...c, audience }));
+  }
+
+  rename(id: string, audience: Audience, name: string): void {
+    this.update((c) => ({ ...c, names: { ...c.names, [audience]: { ...c.names[audience], [id]: name } } }));
+  }
+
+  retitle(level: number, title: string): void {
+    this.update((c) => ({ ...c, titles: { ...c.titles, [level]: title } }));
   }
 
   /** An empty comment is none. */
@@ -186,35 +213,46 @@ export class PrototypeState {
     });
   }
 
-  chooseLadder(ladder: number): void {
-    this.update((c) => ({ ...c, ladder }));
-  }
-
-  /** One more of it, as if Kim had just earned it. */
+  /** One more of it, as if Kim had just earned it: the next star, or one more on the counter. */
   earn(id: string): Shown {
     const a = ACHIEVEMENTS.find((x) => x.id === id)!;
-    const step = a.tiers && a.kind !== 'STACK' ? Math.max(1, (a.tiers.find((t) => t > this.count(id)) ?? 0) - this.count(id)) : 1;
-    this.extra.update((e) => ({ ...e, [id]: (e[id] ?? 0) + step }));
+    const value = this.value(a);
+    const toNextStar = (a.stars?.find((t) => t > value) ?? value + 1) - value;
+    this.extra.update((e) => ({ ...e, [id]: (e[id] ?? 0) + (a.kind === 'STARS' && !a.limit ? toNextStar : 1) }));
     return this.shown(a);
+  }
+
+  /** A week of the series: on time, or a deadline missed. Says what to announce, if the level changed. */
+  week(onTime: boolean): News | null {
+    const before = this.series().level;
+    this.series.update((s) => (onTime ? weekOnTime(s) : deadlineMissed(s)));
+    const level = this.series().level;
+    return level === before ? null : { kind: 'level', up: level > before, level, title: this.title(level) };
   }
 
   /** Back to the made-up state. */
   resetPlay(): void {
     this.extra.set({});
+    this.series.set(START);
   }
 
-  private count(id: string): number {
-    const demo = DEMO[id];
-    return (demo?.count ?? (demo?.earned ? 1 : 0)) + (this.extra()[id] ?? 0);
+  /** What the stars measure. Stars that are awarded per season keep their value and count the seasons instead. */
+  private value(a: Achievement): number {
+    if (a.id === 'collector') return this.collected();
+    return (DEMO[a.id]?.value ?? 0) + (a.limit ? 0 : (this.extra()[a.id] ?? 0));
   }
 
   private shown(a: Achievement): Shown {
-    const count = a.id === 'collector' ? this.collected() : this.count(a.id);
-    const tiers = a.tiers ?? [];
-    const tier = tiers.filter((t) => count >= t).length;
-    const earned = tiers.length > 0 ? tier > 0 : count > 0;
-    const name = a.names[this.names()[a.id] ?? 0];
-    const next = this.next(a, count, tier);
+    const thresholds = a.kind === 'STARS' ? (a.stars ?? []) : [];
+    const value = this.value(a);
+    const stars = thresholds.filter((t) => value >= t).length;
+    // Stars awarded per season count the seasons; the other stars have no counter besides what they measure
+    const counted = a.kind !== 'STARS' || !!a.limit;
+    const count = counted ? this.count(a.id) : value;
+    const earned = a.kind === 'STARS' ? stars > 0 : count > 0;
+    const starNames = this.starNames(a);
+    const starName = starNames[stars - 1] ?? null;
+    const name = starName ?? form(this.nameFor(a, this.audience()), this.gender());
     return {
       a,
       name,
@@ -222,40 +260,38 @@ export class PrototypeState {
       earned,
       hidden: !!a.secret && !earned,
       count,
-      tier,
-      tierName: a.tierNames?.[tier - 1] ?? null,
-      metal: earned ? metalOf(a, tier) : null,
-      badge: earned && count > 1 && (a.kind === 'REPEAT' || a.kind === 'STACK') ? `×${count}` : null,
-      next: next?.step ?? null,
-      share: next ? next.share : Number(earned),
-      points: earned ? pointsOf(a, count, tier) : 0,
+      value,
+      stars,
+      starName,
+      starNames,
+      held: a.kind === 'HOLDER' && this.held(a.id),
+      badge: earned && counted && count > 1 ? `×${count}` : null,
+      ...toNextStar(thresholds, stars, value, a.unit ?? ''),
       when: earned ? this.when(a.id) : null,
       category: CATEGORIES.find((c) => c.id === a.category)!,
     };
   }
 
-  /** The next threshold and how far the way to it is walked, or `null` without one. */
-  private next(a: Achievement, count: number, tier: number): { step: NonNullable<Shown['next']>; share: number } | null {
-    const at = a.tiers?.[tier];
-    if (at === undefined) return null;
-    const from = tier > 0 ? a.tiers![tier - 1] : 0;
-    return {
-      step: { have: count, at, unit: a.unit ?? '' },
-      share: Math.max(0, Math.min(1, (count - from) / (at - from))),
-    };
+  private count(id: string): number {
+    return (DEMO[id]?.count ?? 0) + (this.extra()[id] ?? 0);
+  }
+
+  private held(id: string): boolean {
+    return !!DEMO[id]?.held || !!this.extra()[id];
   }
 
   private when(id: string): string | null {
     return this.extra()[id] ? 'heute' : (DEMO[id]?.when ?? null);
   }
 
+  private starNames(a: Achievement): string[] {
+    const names = this.audience() === 'JUNIOR' ? (a.juniorStarNames ?? a.starNames) : a.starNames;
+    return (names ?? []).map((name) => form(name, this.gender()));
+  }
+
   /** How many different achievements Kim has, without the collector itself. */
   private collected(): number {
-    return ACHIEVEMENTS.filter((a) => {
-      if (a.id === 'collector' || this.isOff(a.id)) return false;
-      const count = this.count(a.id);
-      return a.tiers ? count >= a.tiers[0] : count > 0;
-    }).length;
+    return ACHIEVEMENTS.filter((a) => a.id !== 'collector' && !this.isOff(a.id) && !!DEMO[a.id]).length;
   }
 
   private update(change: (choice: Choice) => Choice): void {
@@ -268,15 +304,13 @@ export class PrototypeState {
   }
 }
 
-/** The metal of an earned achievement: its tier, or its rarity without tiers. */
-function metalOf(a: Achievement, tier: number): Metal {
-  return a.tiers ? METALS[Math.min(tier, METALS.length) - 1] : RARITY_METAL[a.rarity];
+/** The next star and how far the way to it is walked; without a next one the way is done. */
+function toNextStar(thresholds: number[], stars: number, value: number, unit: string): Pick<Shown, 'next' | 'share'> {
+  const at = thresholds[stars];
+  if (at === undefined) return { next: null, share: 1 };
+  const from = stars > 0 ? thresholds[stars - 1] : 0;
+  return { next: { have: value, at, unit }, share: Math.max(0, Math.min(1, (value - from) / (at - from))) };
 }
 
-/** A series gives points per week, tiers per tier reached, everything else once. */
-function pointsOf(a: Achievement, count: number, tier: number): number {
-  return a.kind === 'STACK' ? count * STREAK_WEEK_POINTS : POINTS[a.rarity] * Math.max(1, tier);
-}
-
-/** What «Feiern» shows, one after the other: a tier, the series, a secret one, a vote. */
-export const CELEBRATIONS = ['planner', 'streak', 'buzzer', 'mvp', 'practices'];
+/** What «Neue Errungenschaft» shows, one after the other: a counter, a star, the vote, a secret one, a «Löli». */
+export const CELEBRATIONS = ['week-done', 'practices', 'mvp', 'carnival', 'german-rail', 'goal-record'];

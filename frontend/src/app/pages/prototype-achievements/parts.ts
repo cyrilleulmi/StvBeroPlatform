@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { DomSanitizer } from '@angular/platform-browser';
 import { GLYPHS } from './glyphs';
 
-/** PROTOTYPE (throwaway): small pieces all design variants share: line icon, mascot, flame and confetti. */
+/** PROTOTYPE (throwaway): small pieces the pages share: line icon, the mascot and confetti. */
 
 @Component({
   selector: 'app-proto-glyph',
@@ -37,56 +37,62 @@ export class Glyph {
   protected readonly content = computed(() => this.sanitizer.bypassSecurityTrustHtml(GLYPHS[this.name()] ?? ''));
 }
 
-export type Mood = 'happy' | 'wow' | 'sleepy';
+export type Mood = 'happy' | 'wow' | 'sad';
 
-/** «Löchli», a floorball with a face. A tap tickles it. */
+/** The arms of one side, from the outside in; the other side is the mirror image. */
+const ARMS = ['M30 64C16 68 12 82 5 85', 'M38 72C28 82 27 95 17 100', 'M47 77C43 89 42 100 33 106', 'M56 79C56 91 55 102 49 109'];
+/** The outermost arm thrown up. */
+const ARM_UP = 'M30 60C15 54 12 38 17 26';
+
+/** «Okti», an octopus with eight arms and a face. A tap tickles it. */
 @Component({
   selector: 'app-proto-mascot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-mood]': 'mood()', '[attr.data-tickled]': 'tickled() ? "" : null' },
   template: `
     <button type="button" (click)="tickle()" [style.width.px]="size()" [style.height.px]="size()">
-      <span class="visually-hidden">Löchli, das Maskottchen</span>
+      <span class="visually-hidden">Okti, das Maskottchen</span>
       <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-        <ellipse class="shadow" cx="60" cy="110" rx="26" ry="5" />
+        <ellipse class="shadow" cx="60" cy="113" rx="30" ry="5" />
         <g class="body">
-          <ellipse class="foot" cx="47" cy="99" rx="9" ry="5" />
-          <ellipse class="foot" cx="73" cy="99" rx="9" ry="5" />
-          @if (mood() === 'wow') {
-            <path class="arm" d="M23 50q-10-6-9-17" />
-            <path class="arm" d="M97 50q10-6 9-17" />
-          } @else {
-            <path class="arm" d="M21 60q-9 3-11-6" />
-            <path class="arm" d="M99 60q9 3 11-6" />
-          }
-          <circle class="ball" cx="60" cy="56" r="40" />
-          <g class="holes">
-            <ellipse cx="60" cy="23" rx="6" ry="3.5" />
-            <ellipse cx="36" cy="31" rx="5.5" ry="3.8" transform="rotate(-38 36 31)" />
-            <ellipse cx="84" cy="31" rx="5.5" ry="3.8" transform="rotate(38 84 31)" />
-            <ellipse cx="26" cy="76" rx="3.6" ry="5.4" transform="rotate(-28 26 76)" />
-            <ellipse cx="94" cy="76" rx="3.6" ry="5.4" transform="rotate(28 94 76)" />
-            <ellipse cx="45" cy="89" rx="5" ry="3.2" transform="rotate(18 45 89)" />
-            <ellipse cx="75" cy="89" rx="5" ry="3.2" transform="rotate(-18 75 89)" />
-          </g>
-          <ellipse class="cheek" cx="38" cy="64" rx="6.5" ry="4" />
-          <ellipse class="cheek" cx="82" cy="64" rx="6.5" ry="4" />
-          @if (mood() === 'sleepy') {
-            <path class="line" d="M42 54q5 4 10 0" />
-            <path class="line" d="M68 54q5 4 10 0" />
-            <ellipse class="mouth" cx="60" cy="68" rx="3" ry="3.5" />
-          } @else {
-            <g class="eyes">
-              <ellipse class="eye" cx="47" cy="52" rx="5" ry="6" />
-              <ellipse class="eye" cx="73" cy="52" rx="5" ry="6" />
-              <circle class="glint" cx="49" cy="49.5" r="1.9" />
-              <circle class="glint" cx="75" cy="49.5" r="1.9" />
+          @for (mirror of sides; track mirror) {
+            <g [attr.transform]="mirror ? 'translate(120 0) scale(-1 1)' : null">
+              @for (arm of arms(); track $index; let i = $index) {
+                <g class="arm" [style.--i]="i + (mirror ? 0.5 : 0)">
+                  <path class="edge" [attr.d]="arm" />
+                  <path class="skin" [attr.d]="arm" />
+                </g>
+              }
             </g>
-            @if (mood() === 'wow') {
-              <path class="mouth" d="M51 64h18q0 12-9 12t-9-12z" />
-              <path class="tongue" d="M55 72q5-4 10 0q-5 5-10 0z" />
-            } @else {
-              <path class="line" d="M52 65q8 8 16 0" />
+          }
+          <path class="head" d="M22 60C22 30 39 12 60 12C81 12 98 30 98 60C98 76 84 84 60 84C36 84 22 76 22 60Z" />
+          <ellipse class="shine" cx="45" cy="29" rx="12" ry="6" transform="rotate(-28 45 29)" />
+          <circle class="spot" cx="79" cy="27" r="4" />
+          <circle class="spot" cx="87" cy="39" r="2.6" />
+          <circle class="spot" cx="70" cy="19" r="2.2" />
+          <ellipse class="cheek" cx="35" cy="68" rx="6.5" ry="3.8" />
+          <ellipse class="cheek" cx="85" cy="68" rx="6.5" ry="3.8" />
+          <g class="eyes">
+            <ellipse class="eye" cx="46" cy="56" rx="6.5" ry="8" />
+            <ellipse class="eye" cx="74" cy="56" rx="6.5" ry="8" />
+            <circle class="glint" cx="48.5" cy="52.5" r="2.5" />
+            <circle class="glint" cx="76.5" cy="52.5" r="2.5" />
+            <circle class="glint" cx="43.5" cy="59.5" r="1.1" />
+            <circle class="glint" cx="71.5" cy="59.5" r="1.1" />
+          </g>
+          @switch (mood()) {
+            @case ('wow') {
+              <path class="mouth" d="M52 67h16q0 11-8 11t-8-11z" />
+              <path class="tongue" d="M55.5 74q4.5-3.5 9 0q-4.5 4.5-9 0z" />
+            }
+            @case ('sad') {
+              <path class="line" d="M37 47l11-4" />
+              <path class="line" d="M83 47l-11-4" />
+              <path class="line" d="M53 74q7-6 14 0" />
+              <path class="tear" d="M84 62q4 6 0 8q-4-2 0-8z" />
+            }
+            @default {
+              <path class="line" d="M53 68q7 7 14 0" />
             }
           }
         </g>
@@ -97,6 +103,9 @@ export type Mood = 'happy' | 'wow' | 'sleepy';
     :host {
       display: inline-block;
       line-height: 0;
+      --skin: #ff7a59;
+      --edge: #a8391f;
+      --ink: #3b1a12;
     }
     button {
       all: unset;
@@ -114,27 +123,39 @@ export type Mood = 'happy' | 'wow' | 'sleepy';
       height: 100%;
       overflow: visible;
     }
-    .ball {
-      fill: #fff;
-      stroke: #1f2a37;
+    .head {
+      fill: var(--skin);
+      stroke: var(--edge);
       stroke-width: 3;
     }
-    .holes {
-      fill: #c3cedd;
+    .arm path {
+      fill: none;
+      stroke-linecap: round;
     }
-    .foot {
-      fill: var(--primary);
+    .edge {
+      stroke: var(--edge);
+      stroke-width: 15;
     }
-    .arm,
+    .skin {
+      stroke: var(--skin);
+      stroke-width: 9.5;
+    }
+    .shine {
+      fill: #ffb39e;
+      opacity: 0.8;
+    }
+    .spot {
+      fill: #ff9a80;
+    }
     .line {
       fill: none;
-      stroke: #1f2a37;
+      stroke: var(--ink);
       stroke-width: 3.2;
       stroke-linecap: round;
     }
     .eye,
     .mouth {
-      fill: #1f2a37;
+      fill: var(--ink);
     }
     .glint {
       fill: #fff;
@@ -142,28 +163,38 @@ export type Mood = 'happy' | 'wow' | 'sleepy';
     .tongue {
       fill: #ff8fab;
     }
+    .tear {
+      fill: #74c0fc;
+    }
     .cheek {
-      fill: #ff9db5;
-      opacity: 0.75;
+      fill: #ff3d6e;
+      opacity: 0.4;
     }
     .shadow {
       fill: #000;
-      opacity: 0.14;
-      transform-origin: 60px 110px;
+      opacity: var(--shadow, 0.14);
+      transform-origin: 60px 113px;
     }
     .body {
-      transform-origin: 60px 100px;
+      transform-origin: 60px 104px;
+    }
+    .arm {
+      transform-origin: 60px 66px;
     }
     @media (prefers-reduced-motion: no-preference) {
       .body {
-        animation: hop 1.5s ease-in-out infinite;
+        animation: bob 2.6s ease-in-out infinite;
       }
       .shadow {
-        animation: squash 1.5s ease-in-out infinite;
+        animation: squash 2.6s ease-in-out infinite;
+      }
+      .arm {
+        animation: wave 2.2s ease-in-out infinite alternate;
+        animation-delay: calc(var(--i) * -0.42s);
       }
       .eyes {
-        transform-origin: 60px 52px;
-        animation: blink 4.2s infinite;
+        transform-origin: 60px 56px;
+        animation: blink 4.6s infinite;
       }
       :host([data-mood='wow']) .body {
         animation: jump 0.62s cubic-bezier(0.3, 0, 0.3, 1) infinite;
@@ -171,16 +202,30 @@ export type Mood = 'happy' | 'wow' | 'sleepy';
       :host([data-mood='wow']) .shadow {
         animation-duration: 0.62s;
       }
-      :host([data-mood='sleepy']) .body {
-        animation: breathe 3s ease-in-out infinite;
+      :host([data-mood='wow']) .arm {
+        animation-duration: 0.4s;
+      }
+      :host([data-mood='sad']) .body {
+        animation: sigh 3.4s ease-in-out infinite;
+      }
+      :host([data-mood='sad']) .arm {
+        animation-duration: 4s;
       }
       :host([data-tickled]) svg {
         animation: wiggle 0.45s ease-in-out;
       }
     }
-    @keyframes hop {
+    @keyframes bob {
       50% {
-        transform: translateY(-5px) scaleY(1.02);
+        transform: translateY(-5px);
+      }
+    }
+    @keyframes wave {
+      from {
+        transform: rotate(-5deg);
+      }
+      to {
+        transform: rotate(6deg);
       }
     }
     @keyframes jump {
@@ -189,17 +234,17 @@ export type Mood = 'happy' | 'wow' | 'sleepy';
         transform: translateY(0) scale(1.06, 0.92);
       }
       45% {
-        transform: translateY(-22px) scale(0.96, 1.05);
+        transform: translateY(-20px) scale(0.96, 1.05);
       }
     }
-    @keyframes breathe {
+    @keyframes sigh {
       50% {
-        transform: scale(1.03, 0.97);
+        transform: translateY(2px) scale(1.02, 0.97);
       }
     }
     @keyframes squash {
       50% {
-        transform: scaleX(0.82);
+        transform: scaleX(0.84);
       }
     }
     @keyframes blink {
@@ -227,6 +272,8 @@ export class Mascot {
   readonly size = input(96);
   readonly poked = output<void>();
   protected readonly tickled = signal(false);
+  protected readonly sides = [false, true];
+  protected readonly arms = computed(() => (this.mood() === 'wow' ? [ARM_UP, ...ARMS.slice(1)] : ARMS));
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected tickle(): void {
@@ -237,72 +284,6 @@ export class Mascot {
     requestAnimationFrame(() => this.tickled.set(true));
     this.timer = setTimeout(() => this.tickled.set(false), 500);
   }
-}
-
-/** The flame of the series: it has a face and flickers. */
-@Component({
-  selector: 'app-proto-flame',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <svg viewBox="0 0 100 110" aria-hidden="true" focusable="false" [attr.width]="size()" [attr.height]="size() * 1.1">
-      <path class="outer" d="M50 4c8 20 34 32 34 62a34 34 0 0 1-68 0c0-17 10-25 14-38 6 11 13 10 15 0 1-9 0-17 5-24z" />
-      <path class="inner" d="M50 42c6 11 18 17 18 30a18 18 0 0 1-36 0c0-11 11-17 18-30z" />
-      <circle class="eye" cx="43" cy="72" r="3.2" />
-      <circle class="eye" cx="57" cy="72" r="3.2" />
-      <path class="smile" d="M44 80q6 5 12 0" />
-    </svg>
-  `,
-  styles: `
-    :host {
-      display: inline-block;
-      line-height: 0;
-    }
-    svg {
-      overflow: visible;
-    }
-    .outer {
-      fill: #ff7a1a;
-      stroke: #c2410c;
-      stroke-width: 3;
-      stroke-linejoin: round;
-      transform-origin: 50px 100px;
-    }
-    .inner {
-      fill: #ffd43b;
-      transform-origin: 50px 90px;
-    }
-    .eye {
-      fill: #5b2a06;
-    }
-    .smile {
-      fill: none;
-      stroke: #5b2a06;
-      stroke-width: 3;
-      stroke-linecap: round;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .outer {
-        animation: flicker 1.1s ease-in-out infinite alternate;
-      }
-      .inner {
-        animation: flicker 0.8s ease-in-out infinite alternate-reverse;
-      }
-    }
-    @keyframes flicker {
-      0% {
-        transform: scale(1, 1) skewX(0deg);
-      }
-      50% {
-        transform: scale(0.97, 1.04) skewX(-2deg);
-      }
-      100% {
-        transform: scale(1.02, 0.98) skewX(2deg);
-      }
-    }
-  `,
-})
-export class Flame {
-  readonly size = input(64);
 }
 
 interface Piece {
@@ -323,7 +304,7 @@ const CONFETTI = ['#ffc93c', '#ff6b6b', '#4dabf7', '#69db7c', '#b197fc', '#ff8fa
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true' },
   template: `
-    @for (p of pieces; track $index) {
+    @for (p of pieces(); track $index) {
       <i
         [class.round]="p.round"
         [style.--x.px]="p.x"
@@ -377,18 +358,24 @@ const CONFETTI = ['#ffc93c', '#ff6b6b', '#4dabf7', '#69db7c', '#b197fc', '#ff8fa
   `,
 })
 export class Confetti {
-  protected readonly pieces: Piece[] = Array.from({ length: 54 }, (_, i) => {
-    const angle = Math.random() * Math.PI * 2;
-    const far = 110 + Math.random() * 230;
-    return {
-      x: Math.cos(angle) * far,
-      // Up first, then gravity: most pieces end below where they started
-      y: Math.sin(angle) * far * 0.7 + 120 + Math.random() * 160,
-      r: (Math.random() - 0.5) * 1080,
-      d: Math.random() * 180,
-      t: 1300 + Math.random() * 900,
-      c: CONFETTI[i % CONFETTI.length],
-      round: i % 4 === 0,
-    };
-  });
+  /** How many pieces, and how far they fly (1: a whole screen). */
+  readonly count = input(54);
+  readonly reach = input(1);
+
+  protected readonly pieces = computed<Piece[]>(() =>
+    Array.from({ length: this.count() }, (_, i) => {
+      const angle = Math.random() * Math.PI * 2;
+      const far = (110 + Math.random() * 230) * this.reach();
+      return {
+        x: Math.cos(angle) * far,
+        // Up first, then gravity: most pieces end below where they started
+        y: Math.sin(angle) * far * 0.7 + (120 + Math.random() * 160) * this.reach(),
+        r: (Math.random() - 0.5) * 1080,
+        d: Math.random() * 180,
+        t: 1300 + Math.random() * 900,
+        c: CONFETTI[i % CONFETTI.length],
+        round: i % 4 === 0,
+      };
+    }),
+  );
 }

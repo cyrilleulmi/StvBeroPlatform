@@ -20,6 +20,8 @@ dd {
 [data-tag='violet'] { --tag: var(--tag-violet); --tag-soft: var(--tag-violet-soft); }
 [data-tag='pink'] { --tag: var(--tag-pink); --tag-soft: var(--tag-pink-soft); }
 [data-tag='yellow'] { --tag: var(--tag-yellow); --tag-soft: var(--tag-yellow-soft); }
+[data-tag='red'] { --tag: var(--tag-red); --tag-soft: var(--tag-red-soft); }
+[data-tag='grey'] { --tag: var(--tag-grey); --tag-soft: var(--tag-grey-soft); }
 
 .head,
 .card,
@@ -83,47 +85,6 @@ dd {
 .pick:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
-}
-
-.ranks {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-
-.ranks li {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 0;
-  border-top: 1.5px solid var(--border);
-}
-
-.rank-emoji {
-  font-size: 24px;
-  text-align: center;
-}
-
-.rank-name {
-  font: 700 18px/1.2 var(--font-display);
-}
-
-.legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px;
-}
-
-.legend li {
-  display: grid;
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
-  background: var(--bg);
 }
 
 .kinds {
@@ -284,4 +245,78 @@ textarea.summary {
 
 .card > .button {
   justify-self: start;
+}
+
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.levels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.levels li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1.5px solid var(--border);
+}
+
+.level-n {
+  font: 700 24px/1.1 var(--font-display);
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.level-body {
+  display: grid;
+  gap: 4px;
+}
+
+.level-title {
+  font-weight: 700;
+}
+
+.names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.names label {
+  display: grid;
+  gap: 3px;
+}
+
+.names span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input[type='text'] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.3 var(--font);
+}
+
+input[type='text']:not(:placeholder-shown) {
+  border-color: var(--primary);
+}
+
+.chip.loeli {
+  background: var(--tag-grey-soft);
+  color: var(--tag-grey);
 }

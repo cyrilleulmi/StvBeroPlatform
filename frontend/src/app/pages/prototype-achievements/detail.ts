@@ -1,51 +1,56 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { KIND_HINTS, KIND_NAMES, RARITY_NAMES, SCOPE_NAMES } from './catalogue';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { LIMIT_NAMES, RARITY_NAMES, SCOPE_NAMES } from './catalogue';
 import { Shown } from './demo';
 import { Glyph } from './parts';
+import { Pennant } from './pennant';
 
-/** PROTOTYPE (throwaway): what a tap on an achievement shows, the same in every design variant. */
+/** PROTOTYPE (throwaway): what a tap on a banner shows. */
 @Component({
   selector: 'app-proto-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Glyph],
+  imports: [Glyph, Pennant],
   template: `
     <button type="button" class="backdrop" tabindex="-1" aria-label="Schliessen" (click)="closed.emit()"></button>
-    <div class="sheet card" role="dialog" aria-modal="true" [attr.aria-label]="title()" [attr.data-tag]="shown().category.tag">
+    <div class="sheet card" role="dialog" aria-modal="true" [attr.aria-label]="title()" data-testid="proto-detail">
       <button type="button" class="close" (click)="closed.emit()" aria-label="Schliessen">
         <app-proto-glyph name="x" [size]="20" />
       </button>
-      <p class="art" [class.locked]="!shown().earned" aria-hidden="true">
-        {{ shown().hidden ? '❓' : shown().a.emoji }}
-      </p>
+      <app-proto-pennant [shown]="shown()" [big]="true" />
       <h2>{{ title() }}</h2>
       <p class="chips">
         <span class="chip">{{ shown().category.name }}</span>
-        <span class="chip">{{ rarity[shown().a.rarity] }}</span>
+        @if (shown().a.rarity !== 'LOELI') {
+          <span class="chip">{{ rarity[shown().a.rarity] }}</span>
+        }
         <span class="chip">{{ scope[shown().a.scope] }}</span>
       </p>
       @if (shown().hidden) {
-        <p>Eine geheime Errungenschaft. Niemand verrät, wie man sie holt. Probier Dinge aus!</p>
+        <p>Ein geheimes Banner. Niemand verrät, wie man es holt. Probier Dinge aus!</p>
       } @else {
         <p class="how">{{ shown().a.how }}</p>
-        @if (shown().earned) {
-          <p class="state">
-            <app-proto-glyph name="check" [size]="18" />
-            Geholt{{ shown().when ? ' am ' + shown().when : '' }}
-            @if (shown().badge) {
-              · {{ shown().badge }}
+        @if (state(); as text) {
+          <p class="state"><app-proto-glyph name="check" [size]="18" /> {{ text }}</p>
+        }
+        @if (steps().length) {
+          <ol class="steps">
+            @for (step of steps(); track step.at) {
+              <li [class.on]="step.on">
+                <span aria-hidden="true">{{ step.stars }}</span>
+                <span>{{ step.at }} {{ shown().a.unit }}{{ step.name ? ' · «' + step.name + '»' : '' }}</span>
+              </li>
             }
-            @if (shown().tierName) {
-              · Stufe «{{ shown().tierName }}»
-            }
-          </p>
+          </ol>
         }
         @if (shown().next; as next) {
           <div class="progress">
             <div class="bar"><span [style.width.%]="shown().share * 100"></span></div>
-            <p class="secondary-text">{{ next.have }} von {{ next.at }} {{ next.unit }} bis zur nächsten Stufe</p>
+            <p class="secondary-text">{{ next.have }} von {{ next.at }} {{ next.unit }} bis zum nächsten Stern</p>
           </div>
         }
-        <p class="secondary-text">{{ kind[shown().a.kind] }}: {{ kindHint[shown().a.kind] }}</p>
+        <p class="secondary-text">{{ rule() }}</p>
+        @if (shown().a.rarity === 'LOELI') {
+          <p class="secondary-text">Einen Löli sieht nur dein Team. Nimm ihn mit Humor.</p>
+        }
       }
     </div>
   `,
@@ -67,21 +72,15 @@ import { Glyph } from './parts';
     .sheet {
       position: relative;
       width: min(100%, 460px);
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
       margin: 0 0 12px;
       display: grid;
       gap: 10px;
       justify-items: center;
       text-align: center;
-      padding: 22px 20px 24px;
-      border-top: 5px solid var(--tag, var(--primary));
+      padding: 0 20px 24px;
     }
-    .sheet[data-tag='blue'] { --tag: var(--tag-blue); }
-    .sheet[data-tag='green'] { --tag: var(--tag-green); }
-    .sheet[data-tag='teal'] { --tag: var(--tag-teal); }
-    .sheet[data-tag='orange'] { --tag: var(--tag-orange); }
-    .sheet[data-tag='violet'] { --tag: var(--tag-violet); }
-    .sheet[data-tag='pink'] { --tag: var(--tag-pink); }
-    .sheet[data-tag='yellow'] { --tag: var(--tag-yellow); }
     .close {
       all: unset;
       position: absolute;
@@ -98,18 +97,12 @@ import { Glyph } from './parts';
     .close:focus-visible {
       outline: 3px solid var(--primary);
     }
-    .art {
-      margin: 0;
-      font-size: 56px;
-      line-height: 1.1;
-    }
-    .art.locked {
-      filter: grayscale(1);
-      opacity: 0.45;
-    }
     h2,
     p {
       margin: 0;
+    }
+    h2 {
+      text-wrap: balance;
     }
     .chips {
       display: flex;
@@ -125,6 +118,25 @@ import { Glyph } from './parts';
       align-items: center;
       gap: 6px;
       color: var(--primary);
+      font-weight: 600;
+    }
+    .steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 2px;
+      justify-items: start;
+      text-align: left;
+      color: var(--muted);
+    }
+    .steps li {
+      display: grid;
+      grid-template-columns: 76px auto;
+      gap: 8px;
+    }
+    .steps li.on {
+      color: var(--text);
       font-weight: 600;
     }
     .progress {
@@ -162,10 +174,45 @@ export class Detail {
   readonly closed = output<void>();
   protected readonly rarity = RARITY_NAMES;
   protected readonly scope = SCOPE_NAMES;
-  protected readonly kind = KIND_NAMES;
-  protected readonly kindHint = KIND_HINTS;
 
-  protected title(): string {
-    return this.shown().hidden ? '???' : this.shown().name;
-  }
+  protected readonly title = computed(() => (this.shown().hidden ? '???' : this.shown().name));
+
+  /** What Kim has of it, in a sentence. */
+  protected readonly state = computed(() => {
+    const s = this.shown();
+    if (!s.earned) return null;
+    const when = s.when ? `, zuletzt ${s.when === 'heute' ? 'heute' : 'am ' + s.when}` : '';
+    if (s.a.kind === 'HOLDER') {
+      const days = s.count === 1 ? 'an einem Spieltag' : `an ${s.count} Spieltagen`;
+      return s.held ? `Du hast ihn gerade. Bei dir war er schon ${days}.` : `Im Moment bei jemand anderem. Bei dir war er ${days}.`;
+    }
+    if (s.a.kind === 'STARS') {
+      const stars = `${s.stars} von ${s.a.stars?.length} Sternen`;
+      return s.a.limit ? `${stars}, ${s.count}× geholt${when}` : `${stars}${when}`;
+    }
+    return s.a.kind === 'ONCE' || s.count === 1 ? `Geholt${when.replace(', zuletzt', '')}` : `${s.count}× geholt${when}`;
+  });
+
+  /** How often it can be earned, in a sentence. */
+  protected readonly rule = computed(() => {
+    const a = this.shown().a;
+    if (a.kind === 'ONCE') return 'Das gibt es nur einmal.';
+    if (a.kind === 'HOLDER') return 'Ein Wanderpokal: er ist immer bei der Person im Team, die gerade vorne liegt.';
+    if (a.category === 'tokens') return 'Dein Team vergibt es nach einem Spieltag. Du kannst es immer wieder bekommen.';
+    const often = a.limit ? `, höchstens ${LIMIT_NAMES[a.limit]}` : '';
+    if (a.rarity === 'LOELI') return `Das kann immer wieder passieren${often}.`;
+    return a.kind === 'STARS' ? `Bei jeder Schwelle kommt ein Stern dazu${often}.` : `Du kannst es immer wieder holen${often}.`;
+  });
+
+  /** The thresholds of the stars and their names. */
+  protected readonly steps = computed(() => {
+    const s = this.shown();
+    if (s.a.kind !== 'STARS') return [];
+    return (s.a.stars ?? []).map((at, i) => ({
+      at,
+      stars: '★'.repeat(i + 1),
+      name: s.starNames[i] ?? null,
+      on: i < s.stars,
+    }));
+  });
 }
