@@ -166,6 +166,23 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./statistics/person-statistics').then((m) => m.PersonStatisticsPage),
       },
+      // PROTOTYPE (throwaway, test mode only): design variants of the achievements and the overview for admins
+      ...(environment.testMode
+        ? [
+            {
+              path: 'prototyp/errungenschaften',
+              title: 'Prototyp: Errungenschaften',
+              loadComponent: () =>
+                import('./pages/prototype-achievements/achievements-prototype').then((m) => m.AchievementsPrototype),
+            },
+            {
+              path: 'prototyp/errungenschaften/katalog',
+              title: 'Prototyp: Alle Ränge und Medaillen',
+              loadComponent: () =>
+                import('./pages/prototype-achievements/catalogue-page').then((m) => m.CataloguePage),
+            },
+          ]
+        : []),
       {
         path: 'verwaltung',
         loadChildren: () =>

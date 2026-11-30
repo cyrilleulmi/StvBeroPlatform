@@ -1,0 +1,147 @@
+<!-- PROTOTYPE (throwaway): the overview of all ranks and achievements for admins -->
+<header class="head">
+  <a class="back" routerLink="..">Zu den Entwürfen</a>
+  <p><span class="chip">Prototyp · Ansicht für Admins</span></p>
+  <h1>Alle Ränge und Medaillen</h1>
+  <p class="secondary-text">
+    Was es gibt, wie man es holt und wer es ein- oder ausschaltet. Wähle bei jeder Errungenschaft den Namen, der dir
+    gefällt: die Entwürfe zeigen ihn sofort.
+  </p>
+</header>
+
+<dl class="numbers card board">
+  @for (n of numbers(); track n.label) {
+    <div>
+      <dd>{{ n.value }}</dd>
+      <dt>{{ n.label }}</dt>
+    </div>
+  }
+</dl>
+
+<section class="card">
+  <h2>Ränge</h2>
+  <p class="secondary-text">
+    Jede Errungenschaft gibt Punkte, die Punkte ergeben den Rang. Der Rang gilt im ganzen Verein und sinkt nie.
+  </p>
+  <div class="choice" role="radiogroup" aria-label="Namen der Ränge">
+    @for (ladder of ladders; track ladder; let i = $index) {
+      <button type="button" role="radio" class="pick" [attr.aria-checked]="state.ladder() === i" (click)="state.chooseLadder(i)">
+        {{ ladder }}
+      </button>
+    }
+  </div>
+  <ol class="ranks">
+    @for (rank of ranks; track rank.points; let i = $index) {
+      <li>
+        <span class="rank-emoji" aria-hidden="true">{{ rank.emoji }}</span>
+        <span class="rank-name">{{ i + 1 }}. {{ state.rankName(rank) }}</span>
+        <span class="secondary-text">{{ rank.points === 0 ? 'Start' : 'ab ' + rank.points + ' Punkten' }}</span>
+      </li>
+    }
+  </ol>
+</section>
+
+<section class="card">
+  <h2>Punkte und Arten</h2>
+  <ul class="legend">
+    @for (r of rarities; track r) {
+      <li>
+        <strong>{{ rarityNames[r] }}</strong>
+        <span>{{ points[r] }} Punkte</span>
+      </li>
+    }
+    <li>
+      <strong>Serie</strong>
+      <span>{{ weekPoints }} Punkte pro Woche</span>
+    </li>
+  </ul>
+  <p class="secondary-text">Stufen geben ihre Punkte für jede erreichte Stufe. Was mehrfach geholt wird, zählt einmal.</p>
+  <dl class="kinds">
+    @for (k of kinds; track k) {
+      <div>
+        <dt>{{ kindNames[k] }}</dt>
+        <dd>{{ kindHints[k] }}</dd>
+      </div>
+    }
+  </dl>
+  <p class="secondary-text">
+    <strong>Pro Team:</strong> die Coaches des Teams schalten sie ein oder aus. <strong>Pro Verein:</strong> die Admins.
+    Was aus ist, sieht niemand, und es gibt dafür keine Punkte.
+  </p>
+</section>
+
+<div class="choice filter" role="radiogroup" aria-label="Filter">
+  <button type="button" role="radio" class="pick" [attr.aria-checked]="scope() === null" (click)="scope.set(null)">Alle</button>
+  <button type="button" role="radio" class="pick" [attr.aria-checked]="scope() === 'TEAM'" (click)="scope.set('TEAM')">Pro Team</button>
+  <button type="button" role="radio" class="pick" [attr.aria-checked]="scope() === 'CLUB'" (click)="scope.set('CLUB')">Pro Verein</button>
+</div>
+
+@for (group of groups(); track group.category.id) {
+  <section class="group" [attr.data-tag]="group.category.tag">
+    <h2>
+      <span aria-hidden="true">{{ group.category.emoji }}</span> {{ group.category.name }}
+      <span class="secondary-text">{{ group.items.length }}</span>
+    </h2>
+    <p class="secondary-text">{{ group.category.hint }}</p>
+    <ul class="items">
+      @for (s of group.items; track s.a.id) {
+        <li class="card item" [class.off]="state.isOff(s.a.id)">
+          <div class="art" aria-hidden="true">
+            <span class="art-emoji">{{ s.a.emoji }}</span>
+            <span class="art-glyph"><app-proto-glyph [name]="s.a.icon" [size]="22" /></span>
+          </div>
+          <div class="body">
+            <h3>{{ s.name }}</h3>
+            <p class="chips">
+              <span class="chip" [attr.data-kind]="s.a.scope === 'TEAM' ? 'coach' : 'admin'">{{ scopeNames[s.a.scope] }}</span>
+              <span class="chip">{{ kindNames[s.a.kind] }}</span>
+              <span class="chip">{{ rarityNames[s.a.rarity] }} · {{ points[s.a.rarity] }} P.</span>
+              @if (s.a.secret) {
+                <span class="chip secret">Geheim</span>
+              }
+              @if (s.a.needs) {
+                <span class="chip needs">Braucht Neues</span>
+              }
+            </p>
+            <p class="how">{{ s.a.how }}</p>
+            @if (s.a.tiers) {
+              <p class="secondary-text"><strong>Stufen:</strong> {{ tiers(s) }}</p>
+            }
+            @if (s.a.note) {
+              <p class="secondary-text">{{ s.a.note }}</p>
+            }
+            @if (s.a.needs) {
+              <p class="secondary-text"><strong>Müsste zuerst gebaut werden:</strong> {{ s.a.needs }}</p>
+            }
+            <div class="choice" role="radiogroup" [attr.aria-label]="'Name für ' + s.name">
+              @for (name of s.a.names; track name; let i = $index) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="pick"
+                  [attr.aria-checked]="(state.names()[s.a.id] ?? 0) === i"
+                  (click)="state.chooseName(s.a.id, i)"
+                >
+                  {{ name }}
+                </button>
+              }
+            </div>
+            <label class="switch">
+              <input type="checkbox" [checked]="!state.isOff(s.a.id)" (change)="state.toggle(s.a.id)" />
+              <span>{{ state.isOff(s.a.id) ? 'Ausgeschaltet' : 'Eingeschaltet' }}</span>
+            </label>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<section class="card">
+  <h2>Deine Auswahl</h2>
+  <p class="secondary-text">Kopiere den Text und gib ihn zurück: dann weiss ich, welche Namen und welche Medaillen bleiben.</p>
+  <textarea readonly rows="8" aria-label="Deine Auswahl">{{ summary() }}</textarea>
+  <button type="button" class="button button-primary" (click)="copy()">
+    {{ copied() ? 'Kopiert' : 'Auswahl kopieren' }}
+  </button>
+</section>

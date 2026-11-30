@@ -1,0 +1,300 @@
+/* PROTOTYPE (throwaway), variant C «Hallenwimpel»: only the tokens of the design «Sporthalle» */
+:host {
+  display: grid;
+  gap: var(--section-gap);
+  --shape: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+}
+
+p,
+h2,
+dl,
+dd {
+  margin: 0;
+}
+
+[data-tag='blue'] { --tag: var(--tag-blue); --tag-soft: var(--tag-blue-soft); }
+[data-tag='green'] { --tag: var(--tag-green); --tag-soft: var(--tag-green-soft); }
+[data-tag='teal'] { --tag: var(--tag-teal); --tag-soft: var(--tag-teal-soft); }
+[data-tag='orange'] { --tag: var(--tag-orange); --tag-soft: var(--tag-orange-soft); }
+[data-tag='violet'] { --tag: var(--tag-violet); --tag-soft: var(--tag-violet-soft); }
+[data-tag='pink'] { --tag: var(--tag-pink); --tag-soft: var(--tag-pink-soft); }
+[data-tag='yellow'] { --tag: var(--tag-yellow); --tag-soft: var(--tag-yellow-soft); }
+
+.card {
+  display: grid;
+  gap: 12px;
+}
+
+/* --- Scoreboard ------------------------------------------------------------------------------------------- */
+.scores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  --flip-bg: var(--board);
+}
+
+.scores > div {
+  display: grid;
+  padding-left: 10px;
+  border-left: 2px solid var(--board-border);
+}
+
+.scores > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.scores dd {
+  font: 700 44px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+.scores dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ladder {
+  display: grid;
+  gap: 8px;
+}
+
+.court {
+  position: relative;
+  height: 4px;
+  margin: 6px 7px;
+  background: var(--board-border);
+}
+
+.walked {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--primary);
+  transition: width 900ms var(--ease-out, ease-out);
+}
+
+.court i {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--board);
+  border: 3px solid var(--board-border);
+}
+
+.court i.done {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* --- Pennants on the cord --------------------------------------------------------------------------------- */
+h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.cord {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  row-gap: 14px;
+}
+
+.cord li {
+  display: grid;
+  border-top: 2px solid var(--control-border);
+}
+
+.cord button {
+  all: unset;
+  cursor: pointer;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 0 3px 4px;
+  border-radius: var(--radius-control);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cord button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.pennant {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  width: 58px;
+  height: 80px;
+  padding-top: 13px;
+  box-sizing: border-box;
+  transform-origin: 50% 0;
+  clip-path: var(--shape);
+  background: var(--border);
+  color: var(--muted);
+}
+
+/* Not earned yet: an outline that fills with the colour from below, as far as the progress goes */
+.pennant::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: var(--shape);
+  background: linear-gradient(to top, var(--tag-soft) calc(var(--p) * 100%), var(--surface) 0);
+}
+
+.pennant.earned {
+  background: var(--tag);
+  color: var(--surface);
+}
+
+.pennant.earned::before {
+  display: none;
+}
+
+.pennant app-proto-glyph {
+  position: relative;
+}
+
+.dots {
+  position: relative;
+  display: flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 1px solid var(--surface);
+}
+
+.dots i.on {
+  background: var(--surface);
+}
+
+.count {
+  position: absolute;
+  top: 58px;
+  left: calc(50% + 12px);
+  padding: 0 6px;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  border: 1.5px solid var(--tag);
+  color: var(--tag);
+  font: 700 13px/1.5 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  font: 600 13px/1.2 var(--font);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: manual;
+}
+
+.name.open {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* --- A new pennant ---------------------------------------------------------------------------------------- */
+.party {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 22px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(4px);
+  border-top: 4px solid var(--primary);
+}
+
+.banner {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  width: min(290px, 78vw);
+  min-height: min(430px, 62vh);
+  padding: 44px 22px 110px;
+  box-sizing: border-box;
+  text-align: center;
+  transform-origin: 50% 0;
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+  background: var(--tag);
+  color: var(--surface);
+}
+
+.shout {
+  font: 700 17px/1.2 var(--font);
+  opacity: 0.85;
+}
+
+.party-name {
+  font: 700 32px/1.05 var(--font-display);
+  font-stretch: var(--display-stretch);
+  text-wrap: balance;
+}
+
+.party .button {
+  min-width: 160px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pennant.earned {
+    animation: sway 4.4s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.53s);
+  }
+  .banner {
+    animation:
+      unroll 760ms cubic-bezier(0.2, 1.3, 0.4, 1) both,
+      sway 5s ease-in-out 760ms infinite;
+  }
+  .banner > * {
+    animation: appear 320ms ease-out 520ms both;
+  }
+  .party .button {
+    animation: appear 320ms ease-out 900ms both;
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+@keyframes unroll {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
