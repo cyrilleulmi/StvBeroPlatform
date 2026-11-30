@@ -4,8 +4,8 @@
   <p><span class="chip">Prototyp · Ansicht für Admins</span></p>
   <h1>Alle Errungenschaften</h1>
   <p class="secondary-text">
-    Was es gibt, wie man es holt und wer es ein- oder ausschaltet. Du kannst jeden Namen überschreiben, ausschalten, was
-    nicht passt, und überall einen Kommentar schreiben.
+    Was es gibt, wie man es holt und wer es ein- oder ausschaltet. Du kannst pro Team eine Fassung wählen, jeden Namen
+    überschreiben, ausschalten, was nicht passt, und überall einen Kommentar schreiben.
   </p>
 </header>
 
@@ -19,29 +19,33 @@
 </dl>
 
 <section class="card">
-  <h2>Namen: für wen?</h2>
+  <h2>Fassungen: für welches Team?</h2>
   <p class="secondary-text">
-    Jeder Name hat eine Fassung für <strong>Aktive</strong> und, wo die zu frech, eine Marke oder Popkultur ist, eine
-    zahmere für <strong>Junioren</strong>. Wo es eine weibliche und eine männliche Form gibt, stehen beide da, getrennt
-    mit Schrägstrich: «Königin / König». Die App zeigt die Form, die zur Person passt; ohne Angabe beide.
+    Wo ein anderer Name ein anderes Bild verlangt, hat eine Errungenschaft mehrere <strong>Fassungen</strong>: Name und
+    Icon. Jedes Team wählt seine Fassung und kann den Namen überschreiben. Aktive Teams bekommen zuerst die erste
+    Fassung, Juniorenteams die zahmere; das sind nur Vorgaben. Im Beispiel haben die Damen bei «Biiiier» die Fassung
+    «Kuuuchen» gewählt.
   </p>
   <div class="switches">
-    <div class="choice" role="radiogroup" aria-label="Vorschau für">
+    <div class="choice" role="radiogroup" aria-label="Team">
+      @for (t of teams; track t.id) {
+        <button type="button" role="radio" class="pick" [attr.aria-checked]="state.team().id === t.id" (click)="state.setTeam(t)" [attr.data-testid]="'proto-team-' + t.id">
+          {{ t.name }}
+        </button>
+      }
+    </div>
+    <div class="choice" role="radiogroup" aria-label="Form der Person">
       @for (g of genders; track g[0]) {
         <button type="button" role="radio" class="pick" [attr.aria-checked]="state.gender() === g[0]" (click)="state.setGender(g[0])" [attr.data-testid]="'proto-gender-' + g[0]">
           {{ g[1] }}
         </button>
       }
     </div>
-    <div class="choice" role="radiogroup" aria-label="Team der Vorschau">
-      @for (a of audiences; track a[0]) {
-        <button type="button" role="radio" class="pick" [attr.aria-checked]="state.audience() === a[0]" (click)="state.setAudience(a[0])" [attr.data-testid]="'proto-audience-' + a[0]">
-          {{ a[1] }}
-        </button>
-      }
-    </div>
   </div>
-  <p class="secondary-text">Die Auswahl bestimmt nur, welche Fassung die Titel unten und die Seite «Meine Errungenschaften» zeigen.</p>
+  <p class="secondary-text">
+    Wo es eine weibliche und eine männliche Form gibt, stehen beide da, getrennt mit Schrägstrich: «Königin / König».
+    Die App zeigt die Form, die zur Person passt; ohne Angabe beide.
+  </p>
 </section>
 
 <section class="card">
@@ -55,30 +59,37 @@
     }
   </dl>
   <p class="secondary-text">
-    <strong>Pro Team:</strong> die Coaches des Teams schalten sie ein oder aus und geben ihnen eigene Namen.
-    <strong>Pro Verein:</strong> die Admins. Was aus ist, sieht niemand.
+    <strong>Pro Team:</strong> die Coaches des Teams schalten sie ein oder aus und wählen Fassung und Namen.
+    <strong>Pro Verein:</strong> die Admins; sie wählen die Fassung je einmal für aktive und für Juniorenteams. Was aus
+    ist, sieht niemand.
+  </p>
+  <p class="secondary-text">
+    <strong>Dabei sein:</strong> kaum ein Team führt die Anwesenheitskontrolle. Darum zählt überall die Antwort «Dabei»,
+    die beim Beginn des Termins steht. Führt ein Team die Anwesenheitskontrolle doch, zählt diese.
   </p>
   <p class="secondary-text">
     <strong>Löli:</strong> nur in aktiven Teams, nie in Juniorenteams. Vorschlag: zuerst aus, bis die Coaches sie
     einschalten; immer geheim, damit niemand absichtlich einen holt; nur das eigene Team sieht sie.
   </p>
-  <p class="secondary-text">Punkte und Ränge gibt es vorerst nicht. Die Seltenheit zeigt sich nur am Banner: Streifen unter dem Saum.</p>
 </section>
 
 <section class="card">
   <h2>Serie: {{ levels.length - 1 }} Level</h2>
   <p class="secondary-text">
-    Jede Woche, in der alle Termine vor der Antwortfrist beantwortet sind, zählt. Drei Level nach je einer Woche, drei
-    nach je zwei, drei nach je fünf, zehn nach je zehn. <strong>Eine verpasste Frist: ein Level zurück</strong>, und der
-    Weg zum nächsten Level beginnt neu. Wochen ohne Termine und die Sommerpause halten die Serie an. Eine Abwesenheit, die
-    vorher eingetragen wurde, gilt als Antwort.
+    Jede Woche, in der alle Termine vor der Antwortfrist beantwortet sind, zählt. Je drei Level nach einer, zwei, fünf
+    und zehn Wochen, danach sechs nach je zwanzig. <strong>Eine verpasste Frist: ein Level zurück</strong>, und der Weg
+    zum nächsten Level beginnt neu. Wochen ohne Termine und die Sommerpause halten die Serie an.
+  </p>
+  <p class="secondary-text">
+    <strong>Geheim:</strong> ein Level, das jemand noch nie erreicht hat, zeigt weder Titel noch Maskottchen. Hier
+    siehst du alle.
   </p>
   <ol class="levels">
     @for (level of levels; track level.n) {
       <li>
-        <span class="level-n">{{ level.n }}</span>
+        <app-proto-mascot [size]="64" [level]="level.n" [decor]="true" />
         <div class="level-body">
-          <p class="level-title">{{ state.title(level.n) }}</p>
+          <p class="level-title"><span class="level-n">{{ level.n }}</span> {{ state.title(level.n) }}</p>
           <p class="secondary-text">{{ level.n === 0 ? 'Start' : 'nach ' + level.weeks + (level.weeks === 1 ? ' Woche' : ' Wochen') + ' in Serie' }}</p>
           <input
             type="text"
@@ -94,7 +105,7 @@
   </ol>
   <label class="comment" [class.filled]="state.comments()[series]">
     <span><app-proto-glyph name="message-circle" [size]="16" /> Dein Kommentar zur Serie</span>
-    <textarea rows="2" placeholder="Regeln, Titel, Abstände …" data-testid="proto-comment-serie" [value]="state.comments()[series] ?? ''" (input)="write(series, $event)"></textarea>
+    <textarea rows="2" placeholder="Regeln, Titel, Maskottchen, Abstände …" data-testid="proto-comment-serie" [value]="state.comments()[series] ?? ''" (input)="write(series, $event)"></textarea>
   </label>
 </section>
 
@@ -115,11 +126,11 @@
       @for (s of group.items; track s.a.id) {
         <li class="card item" [class.off]="state.isOff(s.a.id)" [attr.data-testid]="'proto-item-' + s.a.id">
           <div class="art" aria-hidden="true">
-            <span class="art-emoji">{{ s.a.emoji }}</span>
-            <span class="art-glyph"><app-proto-glyph [name]="s.a.icon" [size]="22" /></span>
+            <span class="art-emoji">{{ s.emoji }}</span>
+            <span class="art-glyph"><app-proto-glyph [name]="s.icon" [size]="22" /></span>
           </div>
           <div class="body">
-            <h3>{{ state.nameFor(s.a, state.audience()) }}</h3>
+            <h3>{{ state.nameIn(s.a, state.team()) }}</h3>
             <p class="chips">
               <span class="chip" [attr.data-kind]="s.a.scope === 'TEAM' ? 'coach' : 'admin'">{{ scopeNames[s.a.scope] }}</span>
               <span class="chip">{{ kindNames[s.a.kind] }}{{ s.a.limit ? ', ' + limitNames[s.a.limit] : '' }}</span>
@@ -144,18 +155,37 @@
             @if (s.a.needs) {
               <p class="secondary-text"><strong>Müsste zuerst gebaut werden:</strong> {{ s.a.needs }}</p>
             }
-            <div class="names">
-              <label>
-                <span>Name bei Aktiven</span>
-                <input type="text" [placeholder]="s.a.name" [value]="state.ownName(s.a.id, 'ACTIVE')" (input)="rename(s.a.id, 'ACTIVE', $event)" [attr.data-testid]="'proto-name-' + s.a.id" />
-              </label>
-              @if (s.a.rarity !== 'LOELI') {
-                <label>
-                  <span>Name bei Junioren</span>
-                  <input type="text" [placeholder]="s.a.junior ?? s.a.name" [value]="state.ownName(s.a.id, 'JUNIOR')" (input)="rename(s.a.id, 'JUNIOR', $event)" [attr.data-testid]="'proto-junior-' + s.a.id" />
-                </label>
-              }
-            </div>
+            @if (looksOf(s.a).length > 1) {
+              <div class="looks" role="radiogroup" [attr.aria-label]="'Fassung für ' + who(s.a)">
+                @for (look of looksOf(s.a); track look.name; let i = $index) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="look"
+                    [attr.aria-checked]="state.lookIndex(s.a, state.team()) === i"
+                    (click)="state.pick(s.a, state.team(), i)"
+                    [attr.data-testid]="'proto-look-' + s.a.id + '-' + i"
+                  >
+                    <span class="look-art" aria-hidden="true">
+                      <span>{{ look.emoji }}</span>
+                      <app-proto-glyph [name]="look.icon" [size]="20" />
+                    </span>
+                    <span class="look-name">{{ look.name }}</span>
+                    <span class="look-default">{{ i === 0 ? 'Vorgabe Aktive' : i === s.a.junior ? 'Vorgabe Junioren' : 'Zur Wahl' }}</span>
+                  </button>
+                }
+              </div>
+            }
+            <label class="own">
+              <span>Eigener Name für {{ who(s.a) }}</span>
+              <input
+                type="text"
+                [placeholder]="state.look(s.a, state.team()).name"
+                [value]="state.ownName(s.a, state.team())"
+                (input)="rename(s.a, $event)"
+                [attr.data-testid]="'proto-name-' + s.a.id"
+              />
+            </label>
             @if (s.a.more?.length) {
               <p class="secondary-text"><strong>Weitere Ideen:</strong> {{ s.a.more?.join(' · ') }}</p>
             }
@@ -167,7 +197,7 @@
               <span><app-proto-glyph name="message-circle" [size]="16" /> Dein Kommentar</span>
               <textarea
                 rows="2"
-                placeholder="Was soll anders sein? Regel, Name, Sterne …"
+                placeholder="Was soll anders sein? Regel, Name, Icon …"
                 [attr.data-testid]="'proto-comment-' + s.a.id"
                 [value]="state.comments()[s.a.id] ?? ''"
                 (input)="write(s.a.id, $event)"
@@ -183,8 +213,8 @@
 <section class="card">
   <h2>Deine Auswahl</h2>
   <p class="secondary-text">
-    Kopiere den Text und gib ihn zurück: dann weiss ich, welche Namen du geändert hast, was aus ist und was du dazu
-    geschrieben hast.
+    Kopiere den Text und gib ihn zurück: dann weiss ich, welche Fassungen und Namen du gewählt hast, was aus ist und was
+    du dazu geschrieben hast.
   </p>
   <label class="comment" [class.filled]="state.comments()[general]">
     <span><app-proto-glyph name="message-circle" [size]="16" /> Sonst noch etwas?</span>

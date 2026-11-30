@@ -1,0 +1,217 @@
+<!-- PROTOTYPE (throwaway): «Okti» the octopus, dressed for a level of the series -->
+<ng-template #art>
+  <svg viewBox="-12 -24 144 144" aria-hidden="true" focusable="false">
+    <ellipse class="shadow" cx="60" cy="113" rx="30" ry="5" />
+    <g class="body">
+      @for (mirror of sides; track mirror) {
+        <g [attr.transform]="mirror ? 'translate(120 0) scale(-1 1)' : null">
+          @for (arm of arms(mirror); track $index; let i = $index) {
+            <g class="arm" [style.--i]="i + (mirror ? 0.5 : 0)">
+              <path class="edge" [attr.d]="arm" />
+              <path class="skin" [attr.d]="arm" />
+            </g>
+          }
+        </g>
+      }
+      <path class="head" d="M22 60C22 30 39 12 60 12C81 12 98 30 98 60C98 76 84 84 60 84C36 84 22 76 22 60Z" />
+      @if (secret()) {
+        <text class="q" x="60" y="64" text-anchor="middle">?</text>
+      } @else {
+        <ellipse class="shine" cx="45" cy="29" rx="12" ry="6" transform="rotate(-28 45 29)" />
+        <circle class="spot" cx="79" cy="27" r="4" />
+        <circle class="spot" cx="87" cy="39" r="2.6" />
+        <circle class="spot" cx="70" cy="19" r="2.2" />
+        <ellipse class="cheek" cx="35" cy="68" rx="6.5" ry="3.8" />
+        <ellipse class="cheek" cx="85" cy="68" rx="6.5" ry="3.8" />
+        <g class="eyes">
+          <ellipse class="eye" cx="46" cy="56" rx="6.5" ry="8" />
+          <ellipse class="eye" cx="74" cy="56" rx="6.5" ry="8" />
+          <circle class="glint" cx="48.5" cy="52.5" r="2.5" />
+          <circle class="glint" cx="76.5" cy="52.5" r="2.5" />
+          <circle class="glint" cx="43.5" cy="59.5" r="1.1" />
+          <circle class="glint" cx="71.5" cy="59.5" r="1.1" />
+        </g>
+        @switch (mood()) {
+          @case ('wow') {
+            <path class="mouth" d="M52 67h16q0 11-8 11t-8-11z" />
+            <path class="tongue" d="M55.5 74q4.5-3.5 9 0q-4.5 4.5-9 0z" />
+          }
+          @case ('sad') {
+            <path class="line" d="M37 47l11-4" />
+            <path class="line" d="M83 47l-11-4" />
+            <path class="line" d="M53 74q7-6 14 0" />
+            <path class="tear" d="M84 62q4 6 0 8q-4-2 0-8z" />
+          }
+          @default {
+            <path class="line" d="M53 68q7 7 14 0" />
+          }
+        }
+
+        <!-- What the level wears or holds -->
+        @switch (level()) {
+          @case (0) {
+            <!-- Schnupperlehre: a seedling -->
+            <path d="M60 14c-1-6 0-10 2-15" fill="none" stroke="#2f9e44" stroke-width="3.5" stroke-linecap="round" />
+            <path class="o" fill="#69db7c" d="M62-1c-6-9-15-8-18-2 6 6 13 6 18 2z" />
+            <path class="o" fill="#8ce99a" d="M62-1c4-10 13-11 18-5-5 7-12 8-18 5z" />
+          }
+          @case (1) {
+            <!-- Högeli-Setzer: the first check mark and a pencil -->
+            <path d="M51 30l6 6 11-12" fill="none" stroke="#2f9e44" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            <g transform="translate(15 24) rotate(-18)">
+              <rect class="o" x="-4.5" y="-30" width="9" height="26" fill="#ffd43b" />
+              <path class="o" fill="#f3d9b1" d="M-4.5-30L0-40l4.5 10z" />
+              <path fill="#3b1a12" d="M-1.6-36.4L0-40l1.6 3.6z" />
+              <rect class="o" x="-4.5" y="-4" width="9" height="6" rx="1.5" fill="#ff8fab" />
+            </g>
+          }
+          @case (2) {
+            <!-- Högeli-Fachkraft: a hard hat -->
+            <path class="o" fill="#ffd43b" d="M29 31C29 3 91 3 91 31z" />
+            <path d="M60 10v19" fill="none" stroke="#f08c00" stroke-width="4" stroke-linecap="round" />
+            <rect class="o" x="24" y="29" width="72" height="8" rx="4" fill="#fcc419" />
+          }
+          @case (3) {
+            <!-- Sachbearbeitung: glasses -->
+            <g fill="rgb(255 255 255 / 0.28)" stroke="#3b1a12" stroke-width="3">
+              <circle cx="46" cy="56" r="11.5" />
+              <circle cx="74" cy="56" r="11.5" />
+            </g>
+            <path d="M57.5 55h5M34.5 54l-9-4M85.5 54l9-4" fill="none" stroke="#3b1a12" stroke-width="3" stroke-linecap="round" />
+          }
+          @case (4) {
+            <!-- Teamleitung: a headset -->
+            <path d="M25 54C22 4 98 4 95 54" fill="none" stroke="#343a40" stroke-width="5" stroke-linecap="round" />
+            <rect x="17" y="46" width="11" height="20" rx="5.5" fill="#343a40" />
+            <rect x="92" y="46" width="11" height="20" rx="5.5" fill="#343a40" />
+            <path d="M23 66q1 15 20 15" fill="none" stroke="#343a40" stroke-width="3" stroke-linecap="round" />
+            <ellipse cx="45" cy="81" rx="4.5" ry="3" fill="#343a40" />
+          }
+          @case (5) {
+            <!-- Fristen-Beauftragte: an alarm clock -->
+            <g transform="translate(15 12)">
+              <circle cx="-8" cy="-10" r="4.5" fill="#e03131" />
+              <circle cx="8" cy="-10" r="4.5" fill="#e03131" />
+              <circle r="12" fill="#fff" stroke="#e03131" stroke-width="3.5" />
+              <path d="M0-7v7h5" fill="none" stroke="#3b1a12" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+          }
+          @case (6) {
+            <!-- Kalenderpflege: a calendar page with a check mark -->
+            <g transform="translate(14 10) rotate(-10)">
+              <rect class="o" x="-13" y="-14" width="26" height="28" rx="3.5" fill="#fff" />
+              <path d="M-13-6.5h26v-4a3.5 3.5 0 0 0-3.5-3.5h-19a3.5 3.5 0 0 0-3.5 3.5z" fill="#e03131" />
+              <path d="M-7 4l4.5 4.5 9-10" fill="none" stroke="#2f9e44" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+          }
+          @case (7) {
+            <!-- Senior Consultant: collar and tie -->
+            <path class="o" fill="#fff" d="M46 79l14 5-9 8z" />
+            <path class="o" fill="#fff" d="M74 79l-14 5 9 8z" />
+            <path class="o" fill="#1c7ed6" d="M56.5 83h7l-1.5 6h-4z" />
+            <path class="o" fill="#1c7ed6" d="M58 89h4l4 13-6 7-6-7z" />
+          }
+          @case (8) {
+            <!-- Head of Zusagen: sunglasses -->
+            <path d="M34 48h24v7a12 9.5 0 0 1-24 0z" fill="#212529" />
+            <path d="M62 48h24v7a12 9.5 0 0 1-24 0z" fill="#212529" />
+            <path d="M58 50h4M34 50l-9-3M86 50l9-3" fill="none" stroke="#212529" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M38 52h5M66 52h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+          }
+          @case (9) {
+            <!-- Chief Officer: a top hat -->
+            <ellipse class="o" cx="60" cy="17" rx="31" ry="6.5" fill="#212529" />
+            <path class="o" fill="#212529" d="M42 16V-14a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v30z" />
+            <rect x="42" y="6" width="36" height="7" fill="#e03131" />
+          }
+          @case (10) {
+            <!-- Verwaltungsrat: a monocle and a bow tie -->
+            <circle cx="74" cy="56" r="12" fill="rgb(255 255 255 / 0.3)" stroke="#e6a700" stroke-width="3.5" />
+            <path d="M85 62q9 13 5 28" fill="none" stroke="#e6a700" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round" />
+            <path class="o" fill="#212529" d="M60 84l-12-7v14zM60 84l12-7v14z" />
+            <circle cx="60" cy="84" r="3.2" fill="#495057" />
+          }
+          @case (11) {
+            <!-- Bundesamt für Pünktlichkeit: the red cap of the station -->
+            <path class="o" fill="#e03131" d="M31 28C31 2 89 2 89 28z" />
+            <path fill="#fff" d="M57.5 7h5v4h4v5h-4v4h-5v-4h-4v-5h4z" />
+            <rect x="29" y="24" width="62" height="8" rx="2" fill="#212529" />
+            <path d="M33 32h54q-5 9-27 9t-27-9z" fill="#212529" />
+          }
+          @case (12) {
+            <!-- UNO: the blue beret -->
+            <path class="o" fill="#4dabf7" d="M27 29C22 6 74-4 95 17c5 6 0 12-8 10-18-6-42-4-60 2z" />
+            <path d="M63 3q1-6 6-6" fill="none" stroke="#1971c2" stroke-width="3" stroke-linecap="round" />
+            <circle cx="44" cy="19" r="4.5" fill="#fff" />
+          }
+          @case (13) {
+            <!-- Hüterin der heiligen Antwortfrist: a halo -->
+            <ellipse class="glow" cx="60" cy="1" rx="24" ry="6.5" fill="none" stroke="#fcc419" stroke-width="5.5" />
+          }
+          @case (14) {
+            <!-- Orakel: a crystal ball and a third eye -->
+            <path fill="#fcc419" d="M60 23l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+            <g transform="translate(15 10)">
+              <path class="o" fill="#845ef7" d="M-9 12h18l3 6h-24z" />
+              <circle class="o" r="13" fill="#d0bfff" />
+              <path d="M-6-5q3-5 8-5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+              <path class="glow" fill="#fff" d="M3 1l1.5 3.5L8 6 4.5 7.5 3 11 1.5 7.5-2 6l3.5-1.5z" />
+            </g>
+          }
+          @case (15) {
+            <!-- Erzkanzlerin: a wig and a chain of office -->
+            <g class="o" fill="#f1f3f5">
+              <circle cx="22" cy="48" r="8" />
+              <circle cx="20" cy="62" r="8" />
+              <circle cx="24" cy="75" r="7.5" />
+              <circle cx="98" cy="48" r="8" />
+              <circle cx="100" cy="62" r="8" />
+              <circle cx="96" cy="75" r="7.5" />
+              <path d="M24 44C18 0 102 0 96 44c-6-18-18-26-36-26S30 26 24 44z" />
+            </g>
+            <path d="M38 80q22 16 44 0" fill="none" stroke="#e6a700" stroke-width="3.5" stroke-dasharray="0.5 5.5" stroke-linecap="round" />
+            <circle class="o" cx="60" cy="91" r="7" fill="#fcc419" />
+          }
+          @case (16) {
+            <!-- Grossmeisterin: a helmet with a plume -->
+            <path class="o" fill="#e03131" d="M61 6C56-14 80-22 88-8 79-11 71-5 68 7z" />
+            <path class="o" fill="#ced4da" d="M27 41C27 1 93 1 93 41z" />
+            <path d="M33 34h54" fill="none" stroke="#868e96" stroke-width="2.5" />
+            <rect class="o" x="56.5" y="36" width="7" height="19" rx="2.5" fill="#ced4da" />
+          }
+          @case (17) {
+            <!-- Intergalaktisch: a space helmet -->
+            <path d="M60 2v-13" fill="none" stroke="#adb5bd" stroke-width="3" stroke-linecap="round" />
+            <circle class="glow" cx="60" cy="-13" r="4.5" fill="#e03131" />
+            <circle cx="60" cy="48" r="46" fill="rgb(165 216 255 / 0.22)" stroke="#dee2e6" stroke-width="4.5" />
+            <path d="M28 26q9-15 24-19" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity="0.85" />
+            <rect class="o" x="32" y="86" width="56" height="9" rx="4.5" fill="#dee2e6" />
+          }
+          @case (18) {
+            <!-- Herrscherin über Raum, Zeit und Kalender: a crown and stars -->
+            <path class="o" fill="#fcc419" d="M35 24L30-4l16 13L60-11 74 9 90-4 85 24z" />
+            <circle cx="60" cy="14" r="4" fill="#e03131" />
+            <circle cx="44" cy="16" r="3" fill="#4dabf7" />
+            <circle cx="76" cy="16" r="3" fill="#4dabf7" />
+            <g class="glow" fill="#fcc419">
+              <path d="M6 36l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+              <path d="M114 28l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" />
+              <path d="M108 78l1.3 3.2 3.2 1.3-3.2 1.3-1.3 3.2-1.3-3.2-3.2-1.3 3.2-1.3z" />
+            </g>
+          }
+        }
+      }
+    </g>
+  </svg>
+</ng-template>
+
+@if (decor()) {
+  <span class="frame" [style.width.px]="size()" [style.height.px]="size()">
+    <ng-container *ngTemplateOutlet="art" />
+  </span>
+} @else {
+  <button type="button" class="frame" (click)="tickle()" [style.width.px]="size()" [style.height.px]="size()">
+    <span class="visually-hidden">Okti, das Maskottchen</span>
+    <ng-container *ngTemplateOutlet="art" />
+  </button>
+}

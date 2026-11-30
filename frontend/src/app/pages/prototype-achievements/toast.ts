@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { News } from './demo';
-import { Confetti, Mascot } from './parts';
+import { Mascot } from './mascot';
+import { Confetti } from './parts';
 
 /**
  * PROTOTYPE (throwaway): how the app says that something was earned: a banner at the upper or lower edge of the
@@ -17,7 +18,7 @@ import { Confetti, Mascot } from './parts';
       @if (cheer()) {
         <app-proto-confetti [count]="22" [reach]="0.42" />
       }
-      <app-proto-mascot [size]="50" [mood]="sad() ? 'sad' : 'wow'" />
+      <app-proto-mascot [size]="52" [mood]="sad() ? 'sad' : 'wow'" [level]="dressed()" [decor]="true" />
       <button type="button" class="text" (click)="opened.emit()" data-testid="proto-toast">
         <span class="shout">{{ shout() }}</span>
         <span class="name">{{ name() }}</span>
@@ -158,6 +159,8 @@ export class Toast {
   /** How many more wait behind this one. */
   readonly more = input(0);
   readonly place = input<'top' | 'bottom'>('top');
+  /** The level of the series the person stands at: the mascot wears it. */
+  readonly level = input<number | null>(null);
   readonly opened = output<void>();
   readonly closed = output<void>();
 
@@ -170,6 +173,11 @@ export class Toast {
     return this.loeli() || (n.kind === 'level' && !n.up);
   });
   protected readonly cheer = computed(() => !this.sad());
+  /** A new level shows its own mascot. */
+  protected readonly dressed = computed(() => {
+    const n = this.news();
+    return n.kind === 'level' ? n.level : this.level();
+  });
 
   protected readonly tag = computed(() => {
     const n = this.news();

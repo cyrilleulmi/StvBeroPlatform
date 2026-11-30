@@ -9,8 +9,8 @@ import { HIDDEN } from './catalogue-hidden';
 const EVERYDAY: Achievement[] = [
   // --- Antworten -----------------------------------------------------------------------------------------------
   {
-    id: 'week-done', category: 'answers', scope: 'CLUB', kind: 'REPEAT', limit: 'WEEK', rarity: 'COMMON', icon: 'calendar-check', emoji: '✅',
-    name: 'I’M DOING MY PART!', junior: 'Wochenwunder', more: ['Alles im Kasten', 'Höggeli-Woche'],
+    id: 'week-done', category: 'answers', scope: 'CLUB', kind: 'REPEAT', limit: 'WEEK', rarity: 'COMMON', icon: 'biceps-flexed', emoji: '🫡',
+    name: 'I’M DOING MY PART!', alt: [{ name: 'Wochenwunder', icon: 'calendar-check', emoji: '✅' }], junior: 1, more: ['Alles im Kasten', 'Högeli-Woche'],
     how: 'Alle Termine einer Woche vor der Antwortfrist beantwortet.',
     note: 'Eine Woche ohne Termine zählt nicht. Eine Abwesenheit, die vorher eingetragen wurde, gilt als Antwort. Dieselbe Woche lässt auch die Serie wachsen.',
   },
@@ -26,14 +26,14 @@ const EVERYDAY: Achievement[] = [
     how: 'Als erste Person des Teams auf einen Termin geantwortet.',
   },
   {
-    id: 'no-reminder', category: 'answers', scope: 'CLUB', kind: 'REPEAT', limit: 'MONTH', rarity: 'RARE', icon: 'bell-off', emoji: '🔕',
-    name: 'S Läbe im Greff', more: ['Ohne Stupser', 'Selbstläufer'],
+    id: 'no-reminder', category: 'answers', scope: 'CLUB', kind: 'REPEAT', limit: 'MONTH', rarity: 'RARE', icon: 'thumbs-up', emoji: '🤙',
+    name: 'S Läbe im Greff', alt: [{ name: 'Ohne Stupser', icon: 'bell-off', emoji: '🔕' }], junior: 1, more: ['Selbstläufer'],
     how: 'Einen Monat lang nie eine Erinnerung gebraucht.',
     note: 'Die Erinnerung geht 12 Stunden vor der Antwortfrist an alle, die noch offen sind.',
   },
   {
     id: 'planner', category: 'answers', scope: 'CLUB', kind: 'REPEAT', limit: 'MONTH', rarity: 'COMMON', icon: 'luggage', emoji: '🧳',
-    name: 'Bünzli auf Reisen', junior: 'Weitblick', more: ['Ferienplaner', 'Koffer gepackt'],
+    name: 'Bünzli auf Reisen', alt: [{ name: 'Ferienplaner', icon: 'tree-palm', emoji: '🏝️' }], junior: 1, more: ['Weitblick', 'Koffer gepackt'],
     how: 'Eine Abwesenheit mindestens 31 Tage im Voraus eingetragen.',
     note: 'Höchstens einmal pro Monat, damit niemand die Ferien tageweise einträgt.',
   },
@@ -43,7 +43,7 @@ const EVERYDAY: Achievement[] = [
     id: 'month-all', category: 'presence', scope: 'TEAM', kind: 'REPEAT', limit: 'MONTH', rarity: 'COMMON', icon: 'dumbbell', emoji: '💪',
     name: 'Stammgast', more: ['Hallen-Inventar', 'Immer da'],
     how: 'Alle Trainings eines Monats besucht.',
-    note: 'Gilt ab vier Trainings im Monat. Es zählt die Anwesenheitskontrolle, nicht die Antwort. Freiwillige Trainings müssen nicht sein.',
+    note: 'Gilt ab vier Trainings im Monat. Freiwillige Trainings müssen nicht sein.',
   },
   {
     id: 'practices', category: 'presence', scope: 'TEAM', kind: 'STARS', rarity: 'COMMON', icon: 'footprints', emoji: '👟',
@@ -52,13 +52,20 @@ const EVERYDAY: Achievement[] = [
     stars: [10, 25, 50, 100, 250], unit: 'Trainings',
   },
   {
-    id: 'season-90', category: 'presence', scope: 'TEAM', kind: 'STARS', limit: 'SEASON', rarity: 'EPIC', icon: 'mountain', emoji: '⛰️',
-    name: 'Fels in der Brandung', more: ['Dauerkarte'],
-    how: 'In einer Saison an fast allen Trainings dabei: 80 %, 90 % oder 95 %.',
-    note: 'Wird am Ende jeder Saison vergeben. Das Banner zeigt die beste Saison und zählt, wie oft man es geholt hat.',
-    stars: [80, 90, 95], unit: '% der Trainings',
-    starNames: ['Trainings-Profi', 'Trainings-Königin / Trainings-König', 'Kei (anderi) Hobbys'],
-    juniorStarNames: ['Trainings-Profi', 'Trainings-Königin / Trainings-König', 'Trainings-Champion'],
+    id: 'season-80', category: 'presence', scope: 'TEAM', kind: 'REPEAT', limit: 'SEASON', rarity: 'RARE', icon: 'mountain', emoji: '⛰️',
+    name: 'Trainings-Profi', more: ['Fels in der Brandung', 'Dauerkarte'],
+    how: 'In einer Saison an 80 % der Trainings dabei.',
+    note: 'Wird am Ende der Saison vergeben. Von den drei Trainings-Bannern gibt es pro Saison nur das höchste, das man erreicht hat.',
+  },
+  {
+    id: 'season-90', category: 'presence', scope: 'TEAM', kind: 'REPEAT', limit: 'SEASON', rarity: 'EPIC', icon: 'crown', emoji: '👑',
+    name: 'Trainings-Königin / Trainings-König', more: ['Hallen-Adel'],
+    how: 'In einer Saison an 90 % der Trainings dabei.',
+  },
+  {
+    id: 'season-95', category: 'presence', scope: 'TEAM', kind: 'REPEAT', limit: 'SEASON', rarity: 'LEGENDARY', icon: 'infinity', emoji: '♾️',
+    name: 'Kei (anderi) Hobbys', alt: [{ name: 'Trainings-Champion', icon: 'trophy', emoji: '🏆' }], junior: 1, more: ['Wohnt in der Halle'],
+    how: 'In einer Saison an 95 % der Trainings dabei.',
   },
   {
     id: 'pre-training', category: 'presence', scope: 'TEAM', kind: 'STARS', rarity: 'RARE', icon: 'sunrise', emoji: '🌅',
@@ -78,13 +85,13 @@ const EVERYDAY: Achievement[] = [
   },
   {
     id: 'comeback', category: 'presence', scope: 'TEAM', kind: 'REPEAT', limit: 'SEASON', rarity: 'COMMON', icon: 'rotate-ccw', emoji: '👋',
-    name: 'Phönix', more: ['Wieder da!', 'Comeback'],
+    name: 'Phönix', more: ['Wieder da!', 'Zurück im Spiel'],
     how: 'Nach mindestens vier Wochen Pause wieder im Training.',
     note: 'Macht den Wiedereinstieg nach einer Verletzung schöner. Die Sommerpause zählt nicht als Pause.',
   },
   {
     id: 'social', category: 'presence', scope: 'TEAM', kind: 'REPEAT', limit: 'EVENT', rarity: 'COMMON', icon: 'wine', emoji: '🥂',
-    name: 'Apéro-Profi', junior: 'Mittendrin', more: ['Stammtisch', 'Gesellig'],
+    name: 'Apéro-Profi', alt: [{ name: 'Mittendrin', icon: 'ice-cream-cone', emoji: '🍦' }], junior: 1, more: ['Stammtisch', 'Gesellig'],
     how: 'An einem Anlass des Teams dabei gewesen.',
   },
 
@@ -96,8 +103,8 @@ const EVERYDAY: Achievement[] = [
     note: 'Entschuldigte Abwesenheiten (Verletzung, Ferien) zählen nicht dagegen.',
   },
   {
-    id: 'all-answered', category: 'team', scope: 'TEAM', kind: 'REPEAT', limit: 'WEEK', rarity: 'RARE', icon: 'users', emoji: '🙌',
-    name: 'Volle Bank', more: ['Alle an Bord', 'Teamgeist'],
+    id: 'all-answered', category: 'team', scope: 'TEAM', kind: 'REPEAT', limit: 'WEEK', rarity: 'RARE', icon: 'check-check', emoji: '😐',
+    name: 'Minimum erreicht', alt: [{ name: 'Volle Bank', icon: 'users', emoji: '🙌' }], junior: 1, more: ['Alle an Bord', 'Teamgeist'],
     how: 'Eine Woche, in der das ganze Team pünktlich geantwortet hat.',
   },
   {
@@ -106,10 +113,9 @@ const EVERYDAY: Achievement[] = [
     how: 'Ein Spiel ohne Gegentor gewonnen.',
   },
   {
-    id: 'turnaround', category: 'team', scope: 'TEAM', kind: 'REPEAT', limit: 'MATCH', rarity: 'RARE', icon: 'trending-up', emoji: '📈',
-    name: 'Stehaufmännchen', more: ['Nie aufgeben', 'Totgesagte leben länger'],
+    id: 'turnaround', category: 'team', scope: 'TEAM', kind: 'REPEAT', limit: 'MATCH', rarity: 'RARE', icon: 'disc-3', emoji: '💿',
+    name: 'How the turntables', alt: [{ name: 'Comeback', icon: 'trending-up', emoji: '📈' }], junior: 1, more: ['Stehaufmännchen', 'Nie aufgeben'],
     how: 'Ein Spiel nach einem Rückstand noch gewonnen.',
-    defaultOff: true,
   },
   {
     id: 'double', category: 'team', scope: 'TEAM', kind: 'REPEAT', limit: 'MATCH_DAY', rarity: 'RARE', icon: 'sparkles', emoji: '✌️',
@@ -129,8 +135,8 @@ const EVERYDAY: Achievement[] = [
     how: 'Das Team an einen Spieltag gefahren.',
   },
   {
-    id: 'kilometres', category: 'driving', scope: 'TEAM', kind: 'STARS', rarity: 'RARE', icon: 'route', emoji: '🗺️',
-    name: 'Tour de Mc', junior: 'Tour de Suisse', more: ['Auswärtsprofi'],
+    id: 'kilometres', category: 'driving', scope: 'TEAM', kind: 'STARS', rarity: 'RARE', icon: 'hamburger', emoji: '🍔',
+    name: 'Tour de Mc', alt: [{ name: 'Tour de Suisse', icon: 'route', emoji: '🗺️' }], junior: 1, more: ['Auswärtsprofi'],
     how: 'Kilometer für das Team gefahren.',
     note: 'Die Kilometer der Fahrerliste: vom Treffpunkt zur Halle und zurück. In Juniorenteams fährt niemand, dort bleibt das Banner leer.',
     stars: [100, 250, 500, 1000, 2500], unit: 'km',

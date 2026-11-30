@@ -9,10 +9,10 @@
         </button>
       }
     </div>
-    <div class="choice" role="radiogroup" aria-label="Team">
-      @for (a of audiences; track a[0]) {
-        <button type="button" role="radio" class="pick" [attr.aria-checked]="state.audience() === a[0]" (click)="state.setAudience(a[0])" [attr.data-testid]="'proto-audience-' + a[0]">
-          {{ a[1] }}
+    <div class="choice" role="radiogroup" aria-label="Kim spielt bei">
+      @for (t of teams; track t.id) {
+        <button type="button" role="radio" class="pick" [attr.aria-checked]="state.team().id === t.id" (click)="state.setTeam(t)" [attr.data-testid]="'proto-team-' + t.id">
+          {{ t.name }}
         </button>
       }
     </div>
@@ -34,35 +34,41 @@
 <h1>Meine Errungenschaften</h1>
 
 <section class="card board series">
-  <app-proto-mascot [size]="96" [mood]="mood()" (poked)="poke()" />
+  <app-proto-mascot [size]="118" [mood]="mood()" [level]="state.level().level" (poked)="poke()" />
   <div class="level">
     <p class="secondary-text">Deine Serie</p>
     <p class="number">Level <app-flip-number [value]="state.level().level" data-testid="proto-level" /></p>
     <p class="title" data-testid="proto-title">{{ state.level().title }}</p>
   </div>
   <div class="way">
-    <div class="pips" aria-hidden="true">
-      @for (pip of pips; track pip.level) {
-        <i [class.done]="pip.level <= state.level().level" [class.gap]="pip.gap"></i>
+    <ol class="strip" aria-label="Deine Level" #strip>
+      @for (step of ladder; track step.level) {
+        <li [class.now]="step.level === state.level().level" [class.lost]="step.level > state.level().level" [attr.data-testid]="'proto-step-' + step.level">
+          <app-proto-mascot [size]="46" [level]="step.level" [secret]="step.level > state.level().best" [decor]="true" />
+          <span>{{ step.level }}</span>
+        </li>
       }
-    </div>
+    </ol>
     @if (state.level().next; as next) {
       <div class="bar"><span [style.width.%]="state.level().share * 100"></span></div>
       <p data-testid="proto-next">
         <strong>{{ state.level().weeks }} von {{ next.of }} {{ next.of === 1 ? 'Woche' : 'Wochen' }}</strong>
-        bis Level {{ next.level }}: «{{ next.title }}»
+        bis Level {{ next.level }}{{ next.title ? ': «' + next.title + '»' : '. Was dort wartet, ist noch geheim.' }}
       </p>
     } @else {
       <p><strong>Höchstes Level.</strong> Höher geht es nicht.</p>
     }
-    <p class="secondary-text">Jede Woche, in der du alles pünktlich beantwortest, zählt. Einmal vergessen: ein Level zurück.</p>
+    <p class="secondary-text">
+      Jede Woche, in der du alles pünktlich beantwortest, zählt. Einmal vergessen: ein Level zurück. Level, die du noch
+      nie erreicht hast, bleiben geheim.
+    </p>
     <details>
       <summary>Alle {{ top }} Level</summary>
       <ol class="ladder">
         @for (step of ladder; track step.level) {
           <li [class.now]="step.level === state.level().level">
             <span class="n">{{ step.level }}</span>
-            <span>{{ state.title(step.level) }}</span>
+            <span>{{ step.level <= state.level().best ? state.title(step.level) : '???' }}</span>
             <span class="secondary-text">{{ step.weeks === 0 ? 'Start' : step.weeks + ' Wo.' }}</span>
           </li>
         }
@@ -94,7 +100,7 @@
 <app-proto-matchday />
 
 @for (news of showing(); track news) {
-  <app-proto-toast [news]="news" [more]="queue().length - 1" [place]="place()" (opened)="open(news)" (closed)="next()" />
+  <app-proto-toast [news]="news" [more]="queue().length - 1" [place]="place()" [level]="state.level().level" (opened)="open(news)" (closed)="next()" />
 }
 
 @if (picked(); as shown) {

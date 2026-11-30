@@ -22,8 +22,30 @@ export type Limit = 'EVENT' | 'WEEK' | 'MONTH' | 'MATCH' | 'MATCH_DAY' | 'SEASON
 /** The gender of the person (`person.gender`, optional): which form of a name she or he reads. `X`: not entered. */
 export type Gender = 'F' | 'M' | 'X';
 
-/** A junior team gets tamer names and no «Löli». */
+/** A junior team gets tamer looks by default and no «Löli». */
 export type Audience = 'ACTIVE' | 'JUNIOR';
+
+/** How an achievement shows: its name and its picture. A team picks one of the looks of an achievement. */
+export interface Look {
+  /** A name with two forms is written «weiblich / männlich». */
+  name: string;
+  icon: string;
+  emoji: string;
+}
+
+/** A made-up team of the prototype, to try what a team picks. */
+export interface DemoTeam {
+  id: string;
+  name: string;
+  audience: Audience;
+  gender: Gender;
+}
+
+export const TEAMS: DemoTeam[] = [
+  { id: 'herren', name: 'Herren', audience: 'ACTIVE', gender: 'M' },
+  { id: 'damen', name: 'Damen', audience: 'ACTIVE', gender: 'F' },
+  { id: 'junioren', name: 'Junioren U14', audience: 'JUNIOR', gender: 'X' },
+];
 
 export type CategoryId =
   'answers' | 'presence' | 'team' | 'statistics' | 'tokens' | 'driving' | 'start' | 'secret' | 'loeli';
@@ -40,10 +62,12 @@ export interface Category {
 export interface Achievement {
   id: string;
   category: CategoryId;
-  /** The name in active teams. A name with two forms is written «weiblich / männlich». */
+  /** The first look: what active teams get unless they pick another one. */
   name: string;
-  /** The name in junior teams, where the one for actives is cheeky, a brand or pop culture. */
-  junior?: string;
+  /** Further looks, where another name wants another picture. */
+  alt?: Look[];
+  /** Which look junior teams get by default (0: the first), where the first is cheeky, a brand or pop culture. */
+  junior?: number;
   /** Further ideas for the name. */
   more?: string[];
   /** How to get it, as the player reads it. */
@@ -56,9 +80,6 @@ export interface Achievement {
   limit?: Limit;
   /** `STARS`: the thresholds, one star each. */
   stars?: number[];
-  /** Names of the stars, if they have their own. */
-  starNames?: string[];
-  juniorStarNames?: string[];
   /** What the thresholds count: «Trainings», «km» … */
   unit?: string;
   rarity: Rarity;
@@ -72,6 +93,11 @@ export interface Achievement {
   emoji: string;
 }
 
+/** Every look of an achievement, the first one first. */
+export function looks(a: Achievement): Look[] {
+  return [{ name: a.name, icon: a.icon, emoji: a.emoji }, ...(a.alt ?? [])];
+}
+
 /** The form of a name for a person: «Königin / König» gives «Königin», «König», or both without a gender. */
 export function form(text: string, gender: Gender): string {
   const [female, male] = text.split(' / ');
@@ -81,7 +107,7 @@ export function form(text: string, gender: Gender): string {
 
 export const CATEGORIES: Category[] = [
   { id: 'answers', name: 'Antworten', hint: 'Wer pünktlich antwortet, wird belohnt. «Nicht dabei» zählt genauso wie «Dabei».', tag: 'blue', emoji: '✅' },
-  { id: 'presence', name: 'Präsenz', hint: 'Für alle, die in der Halle stehen.', tag: 'green', emoji: '💪' },
+  { id: 'presence', name: 'Präsenz', hint: 'Für alle, die in der Halle stehen. Es zählt die Antwort «Dabei», die beim Beginn des Termins steht.', tag: 'green', emoji: '💪' },
   { id: 'team', name: 'Gemeinsam', hint: 'Das ganze Team holt sie zusammen. Alle bekommen sie.', tag: 'teal', emoji: '🙌' },
   { id: 'statistics', name: 'Auf dem Feld', hint: 'Aus den Spielberichten von swiss unihockey. Ohne Tore im Bericht gibt es sie nicht.', tag: 'orange', emoji: '🏑' },
   { id: 'tokens', name: 'Vom Team', hint: 'Nach dem Spieltag wählt das Team den MVP. Danach verteilen alle bis zu drei Tokens.', tag: 'red', emoji: '💌' },

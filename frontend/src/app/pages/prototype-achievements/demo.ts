@@ -1,12 +1,12 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { Achievement, Audience, CATEGORIES, Category, form, Gender } from './catalogue';
+import { Achievement, CATEGORIES, Category, DemoTeam, form, Gender, Look, looks, TEAMS } from './catalogue';
 import { ACHIEVEMENTS } from './catalogue-list';
 import { deadlineMissed, LEVELS, Series, TOP_LEVEL, weekOnTime } from './series';
 
 /**
  * PROTOTYPE (throwaway): the made-up state of the demo person «Kim» and what the visitor of the prototype chose
- * (who Kim is, own names and titles, switched off achievements) and wrote (comments). The choice is kept in the
- * browser only.
+ * (who Kim is, which look each team picked, own names and titles, switched off achievements) and wrote (comments).
+ * The choice is kept in the browser only.
  */
 
 /** What Kim has: how often (`count`), what was measured for the stars (`value`), and whether a trophy is held now. */
@@ -18,13 +18,15 @@ const DEMO: Record<string, { count?: number; value?: number; held?: boolean; whe
   planner: { count: 2, when: '04.09.2026' },
   'month-all': { count: 3, when: '31.10.2026' },
   practices: { value: 37, when: '05.11.2026' },
-  'season-90': { count: 2, value: 91, when: '30.04.2026' },
+  'season-80': { count: 1, when: '30.04.2025' },
+  'season-90': { count: 2, when: '30.04.2026' },
   'pre-training': { value: 6, when: '12.11.2026' },
   voluntary: { count: 5, when: '12.11.2026' },
   social: { count: 1, when: '26.09.2026' },
   'full-house': { count: 2, when: '28.10.2026' },
   'all-answered': { count: 4, when: '23.11.2026' },
   'clean-sheet': { count: 1, when: '25.10.2026' },
+  turnaround: { count: 1, when: '25.10.2026' },
   'ten-goals': { count: 1, when: '08.11.2026' },
   double: { count: 1, when: '08.11.2026' },
   'top-scorer': { count: 4, held: true, when: '22.11.2026' },
@@ -32,6 +34,7 @@ const DEMO: Record<string, { count?: number; value?: number; held?: boolean; whe
   hattrick: { count: 1, when: '08.11.2026' },
   'first-goal': { count: 1, when: '20.09.2026' },
   'party-started': { count: 2, when: '22.11.2026' },
+  'tenth-goal': { count: 1, when: '08.11.2026' },
   'hot-stick': { value: 3, when: '22.11.2026' },
   mvp: { count: 1, when: '08.11.2026' },
   'token-pass': { count: 3, when: '22.11.2026' },
@@ -45,23 +48,29 @@ const DEMO: Record<string, { count?: number; value?: number; held?: boolean; whe
   'last-one': { count: 1, when: '31.10.2026' },
 };
 
+/**
+ * What the made-up teams picked that is not the default of their kind: the women take the cake, the men keep the
+ * beer. A choice of the team, nothing the app derives from who plays in it.
+ */
+const PICKED: Record<string, Record<string, number>> = { damen: { 'tenth-goal': 1 } };
+
 /** An achievement as the design shows it for the demo person. */
 export interface Shown {
   a: Achievement;
   name: string;
   /** The name with soft hyphens, for narrow fields. */
   label: string;
+  /** The picture of the look the team picked. */
+  icon: string;
+  emoji: string;
   earned: boolean;
   /** A secret one that is not found yet: shown as «???». */
   hidden: boolean;
   /** How often it was earned; a trophy: on how many match days it was held. */
   count: number;
-  /** `STARS`: what was measured, how many stars that gives, and the name of the highest one. */
+  /** `STARS`: what was measured and how many stars that gives. */
   value: number;
   stars: number;
-  starName: string | null;
-  /** The names of all stars, if they have their own. */
-  starNames: string[];
   /** `HOLDER`: Kim has it right now. */
   held: boolean;
   /** «×12» for what counts. */
@@ -82,15 +91,15 @@ export type News =
 /** Long words and where they may break (soft hyphen), since browsers rarely hyphenate German on their own. */
 const SOFT: [string, string][] = [
   ['Hallenkilometer', 'Hallen­kilometer'],
-  ['Stehaufmännchen', 'Stehauf­männchen'],
   ['Senkrechtstarter', 'Senkrecht­starter'],
   ['Schützenkönig', 'Schützen­könig'],
   ['Stimmungskanone', 'Stimmungs­kanone'],
   ['Hallenallergie', 'Hallen­allergie'],
   ['Sammelfieber', 'Sammel­fieber'],
+  ['turntables', 'turn­tables'],
 ];
 
-const STORE = 'stv-prototype-achievements-2';
+const STORE = 'stv-prototype-achievements-3';
 
 /** The key of the comment that belongs to no achievement, and of the one about the series. */
 export const GENERAL = '*';
@@ -98,9 +107,14 @@ export const SERIES = 'serie';
 
 interface Choice {
   gender: Gender;
-  audience: Audience;
-  /** Own names per audience, by the ID of the achievement. */
-  names: Record<Audience, Record<string, string>>;
+  /** The made-up team Kim plays in. */
+  team: string;
+  /**
+   * Which look was picked and which own name was written, by who decides and then by achievement. Who decides: the
+   * team for what is per team, and for what is per club the club, once for active and once for junior teams.
+   */
+  looks: Record<string, Record<string, number>>;
+  names: Record<string, Record<string, string>>;
   /** Own titles of the levels of the series, by level. */
   titles: Record<number, string>;
   off: string[];
@@ -110,8 +124,9 @@ interface Choice {
 function fresh(): Choice {
   return {
     gender: 'F',
-    audience: 'ACTIVE',
-    names: { ACTIVE: {}, JUNIOR: {} },
+    team: 'damen',
+    looks: {},
+    names: {},
     titles: {},
     off: ACHIEVEMENTS.filter((a) => a.defaultOff).map((a) => a.id),
     comments: {},
@@ -126,7 +141,13 @@ function stored(): Choice {
   }
 }
 
-const START: Series = { level: 7, weeks: 3 };
+/** Kim stands at level 7 and was at level 8 once: that title is known, everything above is secret. */
+const START: Series = { level: 7, weeks: 3, best: 8 };
+
+/** Who decides how an achievement looks in a team. */
+function decider(a: Achievement, team: DemoTeam): string {
+  return a.scope === 'TEAM' ? team.id : team.audience;
+}
 
 @Injectable({ providedIn: 'root' })
 export class PrototypeState {
@@ -135,7 +156,8 @@ export class PrototypeState {
   private readonly extra = signal<Record<string, number>>({});
 
   readonly gender = computed(() => this.choice().gender);
-  readonly audience = computed(() => this.choice().audience);
+  readonly team = computed(() => TEAMS.find((t) => t.id === this.choice().team) ?? TEAMS[0]);
+  readonly audience = computed(() => this.team().audience);
   readonly comments = computed(() => this.choice().comments);
   readonly series = signal<Series>(START);
 
@@ -154,11 +176,14 @@ export class PrototypeState {
     }).filter((group) => group.items.length > 0),
   );
 
-  /** The level of the series, its title and the way to the next one. */
+  /** The level of the series, its title and the way to the next one. The next title shows only if it was reached once. */
   readonly level = computed(() => {
-    const { level, weeks } = this.series();
-    const next = level < TOP_LEVEL ? { level: level + 1, title: this.title(level + 1), of: LEVELS[level + 1].step } : null;
-    return { level, weeks, title: this.title(level), next, share: next ? weeks / next.of : 1 };
+    const { level, weeks, best } = this.series();
+    const next =
+      level < TOP_LEVEL
+        ? { level: level + 1, title: level + 1 <= best ? this.title(level + 1) : null, of: LEVELS[level + 1].step }
+        : null;
+    return { level, weeks, best, title: this.title(level), next, share: next ? weeks / next.of : 1 };
   });
 
   /** The title of a level for the demo person: the own one, else the proposed one in her or his form. */
@@ -170,14 +195,24 @@ export class PrototypeState {
     return this.choice().titles[level] ?? '';
   }
 
-  /** The name as an audience reads it, before the form of the person is picked. */
-  nameFor(a: Achievement, audience: Audience): string {
-    const own = this.choice().names[audience][a.id]?.trim();
-    return own || (audience === 'JUNIOR' ? (a.junior ?? a.name) : a.name);
+  /** Which look a team has: what was picked, else what the made-up team picked, else the default of its kind. */
+  lookIndex(a: Achievement, team: DemoTeam): number {
+    const who = decider(a, team);
+    const picked = this.choice().looks[who]?.[a.id] ?? PICKED[who]?.[a.id];
+    return picked ?? (team.audience === 'JUNIOR' ? (a.junior ?? 0) : 0);
   }
 
-  ownName(id: string, audience: Audience): string {
-    return this.choice().names[audience][id] ?? '';
+  look(a: Achievement, team: DemoTeam): Look {
+    return looks(a)[this.lookIndex(a, team)] ?? looks(a)[0];
+  }
+
+  /** The name in a team, before the form of the person is picked: the own one, else the one of its look. */
+  nameIn(a: Achievement, team: DemoTeam): string {
+    return this.ownName(a, team).trim() || this.look(a, team).name;
+  }
+
+  ownName(a: Achievement, team: DemoTeam): string {
+    return this.choice().names[decider(a, team)]?.[a.id] ?? '';
   }
 
   isOff(id: string): boolean {
@@ -192,12 +227,19 @@ export class PrototypeState {
     this.update((c) => ({ ...c, gender }));
   }
 
-  setAudience(audience: Audience): void {
-    this.update((c) => ({ ...c, audience }));
+  /** Another team; a team of women or of men brings its form along. */
+  setTeam(team: DemoTeam): void {
+    this.update((c) => ({ ...c, team: team.id, gender: team.gender === 'X' ? c.gender : team.gender }));
   }
 
-  rename(id: string, audience: Audience, name: string): void {
-    this.update((c) => ({ ...c, names: { ...c.names, [audience]: { ...c.names[audience], [id]: name } } }));
+  pick(a: Achievement, team: DemoTeam, index: number): void {
+    const who = decider(a, team);
+    this.update((c) => ({ ...c, looks: { ...c.looks, [who]: { ...c.looks[who], [a.id]: index } } }));
+  }
+
+  rename(a: Achievement, team: DemoTeam, name: string): void {
+    const who = decider(a, team);
+    this.update((c) => ({ ...c, names: { ...c.names, [who]: { ...c.names[who], [a.id]: name } } }));
   }
 
   retitle(level: number, title: string): void {
@@ -217,8 +259,8 @@ export class PrototypeState {
   earn(id: string): Shown {
     const a = ACHIEVEMENTS.find((x) => x.id === id)!;
     const value = this.value(a);
-    const toNextStar = (a.stars?.find((t) => t > value) ?? value + 1) - value;
-    this.extra.update((e) => ({ ...e, [id]: (e[id] ?? 0) + (a.kind === 'STARS' && !a.limit ? toNextStar : 1) }));
+    const toNext = (a.stars?.find((t) => t > value) ?? value + 1) - value;
+    this.extra.update((e) => ({ ...e, [id]: (e[id] ?? 0) + (a.kind === 'STARS' ? toNext : 1) }));
     return this.shown(a);
   }
 
@@ -236,36 +278,33 @@ export class PrototypeState {
     this.series.set(START);
   }
 
-  /** What the stars measure. Stars that are awarded per season keep their value and count the seasons instead. */
+  /** What the stars measure. The collector counts what Kim has. */
   private value(a: Achievement): number {
     if (a.id === 'collector') return this.collected();
-    return (DEMO[a.id]?.value ?? 0) + (a.limit ? 0 : (this.extra()[a.id] ?? 0));
+    return (DEMO[a.id]?.value ?? 0) + (this.extra()[a.id] ?? 0);
   }
 
   private shown(a: Achievement): Shown {
     const thresholds = a.kind === 'STARS' ? (a.stars ?? []) : [];
     const value = this.value(a);
     const stars = thresholds.filter((t) => value >= t).length;
-    // Stars awarded per season count the seasons; the other stars have no counter besides what they measure
-    const counted = a.kind !== 'STARS' || !!a.limit;
-    const count = counted ? this.count(a.id) : value;
+    const count = a.kind === 'STARS' ? value : this.count(a.id);
     const earned = a.kind === 'STARS' ? stars > 0 : count > 0;
-    const starNames = this.starNames(a);
-    const starName = starNames[stars - 1] ?? null;
-    const name = starName ?? form(this.nameFor(a, this.audience()), this.gender());
+    const look = this.look(a, this.team());
+    const name = form(this.nameIn(a, this.team()), this.gender());
     return {
       a,
       name,
       label: SOFT.reduce((text, [whole, parts]) => text.replace(whole, parts), name),
+      icon: look.icon,
+      emoji: look.emoji,
       earned,
       hidden: !!a.secret && !earned,
       count,
       value,
       stars,
-      starName,
-      starNames,
       held: a.kind === 'HOLDER' && this.held(a.id),
-      badge: earned && counted && count > 1 ? `×${count}` : null,
+      badge: earned && a.kind !== 'STARS' && count > 1 ? `×${count}` : null,
       ...toNextStar(thresholds, stars, value, a.unit ?? ''),
       when: earned ? this.when(a.id) : null,
       category: CATEGORIES.find((c) => c.id === a.category)!,
@@ -282,11 +321,6 @@ export class PrototypeState {
 
   private when(id: string): string | null {
     return this.extra()[id] ? 'heute' : (DEMO[id]?.when ?? null);
-  }
-
-  private starNames(a: Achievement): string[] {
-    const names = this.audience() === 'JUNIOR' ? (a.juniorStarNames ?? a.starNames) : a.starNames;
-    return (names ?? []).map((name) => form(name, this.gender()));
   }
 
   /** How many different achievements Kim has, without the collector itself. */

@@ -25,7 +25,7 @@ import { Glyph } from './parts';
     }
     <span class="cloth">
       <span class="hem"></span>
-      <app-proto-glyph [name]="shown().hidden ? 'circle-question-mark' : shown().a.icon" [size]="big() ? 46 : 26" />
+      <app-proto-glyph [name]="shown().hidden ? 'circle-question-mark' : shown().icon" [size]="big() ? 46 : 26" />
       @if (stars().length) {
         <span class="stars">
           @for (on of stars(); track $index) {

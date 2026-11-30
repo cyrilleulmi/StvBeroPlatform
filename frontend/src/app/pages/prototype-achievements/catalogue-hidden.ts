@@ -8,7 +8,7 @@ export const HIDDEN: Achievement[] = [
   // --- Geheim --------------------------------------------------------------------------------------------------
   {
     id: 'word-kept', category: 'secret', scope: 'CLUB', kind: 'REPEAT', limit: 'SEASON', rarity: 'EPIC', secret: true, icon: 'tv', emoji: '📺',
-    name: 'Mach ich immer so mit die Fernseher!', junior: 'Handschlag', more: ['Wort gehalten', 'Verlass drauf'],
+    name: 'Mach ich immer so mit die Fernseher!', alt: [{ name: 'Handschlag', icon: 'handshake', emoji: '🤝' }], junior: 1, more: ['Wort gehalten', 'Verlass drauf'],
     how: 'Eine ganze Saison ohne kurzfristige Absage.',
     note: 'Kurzfristig heisst: von «Dabei» weg, nachdem die Antwortfrist vorbei ist.',
   },
@@ -20,16 +20,22 @@ export const HIDDEN: Achievement[] = [
   {
     id: 'night-owl', category: 'secret', scope: 'CLUB', kind: 'REPEAT', limit: 'WEEK', rarity: 'RARE', secret: true, icon: 'moon', emoji: '🦉',
     name: 'Nachteule', more: ['Schlaflos in Bero', 'Mondschein-Klick'],
-    how: 'Zwischen 02:00 und 04:00 Uhr auf einen Termin geantwortet.',
+    how: 'Zwischen 01:00 und 03:00 Uhr auf einen Termin geantwortet.',
+    note: '03:00 Uhr selbst gehört schon zum nächsten Banner.',
   },
   {
-    id: 'rooster', category: 'secret', scope: 'CLUB', kind: 'REPEAT', limit: 'WEEK', rarity: 'RARE', secret: true, icon: 'sun', emoji: '🐓',
-    name: 'Hahnenschrei', more: ['Vor dem Wecker', 'Morgenstund'],
-    how: 'Vor 05:30 Uhr geantwortet.',
+    id: 'three-am', category: 'secret', scope: 'CLUB', kind: 'REPEAT', limit: 'WEEK', rarity: 'EPIC', secret: true, icon: 'moon-star', emoji: '🥴',
+    name: 'Okii 3 Uhr Morgens!', more: ['Geisterstunde', 'Noch wach oder schon wach?'],
+    how: 'Zwischen 03:00 und 04:00 Uhr auf einen Termin geantwortet.',
+  },
+  {
+    id: 'rooster', category: 'secret', scope: 'CLUB', kind: 'REPEAT', limit: 'WEEK', rarity: 'RARE', secret: true, icon: 'tractor', emoji: '🚜',
+    name: 'Uuf ond go Buure', alt: [{ name: 'Hahnenschrei', icon: 'sun', emoji: '🐓' }], junior: 1, more: ['Vor dem Wecker', 'Morgenstund'],
+    how: 'Zwischen 04:00 und 05:30 Uhr geantwortet.',
   },
   {
     id: 'repdigit', category: 'secret', scope: 'CLUB', kind: 'REPEAT', limit: 'WEEK', rarity: 'EPIC', secret: true, icon: 'dice-5', emoji: '🎰',
-    name: 'Schnapszahl', junior: 'Elf Uhr elf', more: ['Punktlandung'],
+    name: 'Schnapszahl', alt: [{ name: 'Elf Uhr elf', icon: 'alarm-clock', emoji: '🕚' }], junior: 1, more: ['Punktlandung'],
     how: 'Genau um 11:11 oder 22:22 Uhr geantwortet.',
   },
   {
@@ -95,13 +101,13 @@ export const HIDDEN: Achievement[] = [
   {
     id: 'no-show', category: 'loeli', scope: 'TEAM', kind: 'REPEAT', limit: 'SEASON', rarity: 'LOELI', secret: true, icon: 'ghost', emoji: '👻',
     name: 'Fata Morgana', more: ['Luftnummer', 'Phantom'],
-    how: 'In einer Saison dreimal zugesagt und dann nicht gekommen.',
-    note: 'Es zählt die Anwesenheitskontrolle. Wer sich vor dem Termin noch abmeldet, ist nicht gemeint.',
+    how: 'In einer Saison dreimal kurzfristig abgemeldet.',
+    note: 'Kurzfristig heisst: von «Dabei» weg, nachdem die Antwortfrist vorbei ist. Das trifft auch, wer krank wird; darum erst beim dritten Mal.',
   },
   {
     id: 'reminder-sub', category: 'loeli', scope: 'TEAM', kind: 'REPEAT', limit: 'SEASON', rarity: 'LOELI', secret: true, icon: 'bell-ring', emoji: '🛎️',
     name: 'Stupser-Abo', more: ['Weckdienst bestellt', 'Ohne Wecker nix'],
-    how: 'Zehnmal in Folge erst nach der Erinnerung geantwortet.',
+    how: 'Fünfmal in Folge erst nach der Erinnerung geantwortet.',
   },
   {
     id: 'last-one', category: 'loeli', scope: 'TEAM', kind: 'REPEAT', limit: 'MONTH', rarity: 'LOELI', secret: true, icon: 'turtle', emoji: '🐢',
@@ -111,7 +117,7 @@ export const HIDDEN: Achievement[] = [
   {
     id: 'hall-allergy', category: 'loeli', scope: 'TEAM', kind: 'REPEAT', limit: 'MONTH', rarity: 'LOELI', secret: true, icon: 'bed', emoji: '🛋️',
     name: 'Hallenallergie', more: ['Sofa-Training', 'Seltener Gast'],
-    how: 'In einem Monat bei weniger als einem Viertel der Trainings gewesen.',
+    how: 'In einem Monat bei weniger als einem Viertel der Trainings dabei.',
     note: 'Eingetragene Abwesenheiten (Verletzung, Ferien, Militär) zählen nicht.',
   },
   {
@@ -121,9 +127,17 @@ export const HIDDEN: Achievement[] = [
     note: 'Für das ganze Team: der Spielbericht nennt bei Strafen nur das Team, nicht die Person.',
   },
   {
+    id: 'penalty-holder', category: 'loeli', scope: 'TEAM', kind: 'HOLDER', rarity: 'LOELI', secret: true, icon: 'gavel', emoji: '⚖️',
+    name: 'Strafbank-Stammgast', more: ['Chef de Kühlbox', 'Zwei Minuten Bedenkzeit'],
+    how: 'Die meisten Strafminuten des Teams in der laufenden Saison.',
+    note: 'Wandert nach jedem Spieltag zur Person, die vorne liegt.',
+    needs: 'Strafen pro Person: die freie Schnittstelle von swiss unihockey nennt nur das Team. Entweder der Partner-Zugang (Spielereignisse) oder die Coaches erfassen sie von Hand.',
+  },
+  {
     id: 'open-door', category: 'loeli', scope: 'TEAM', kind: 'REPEAT', limit: 'MATCH', rarity: 'LOELI', secret: true, icon: 'door-open', emoji: '🚪',
     name: 'Tag der offenen Tür', more: ['Stängeli kassiert', 'Scheunentor'],
     how: 'Als Team zehn oder mehr Gegentore in einem Spiel kassiert.',
     note: 'Für das ganze Team.',
+    defaultOff: true,
   },
 ];

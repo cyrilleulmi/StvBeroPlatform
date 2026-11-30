@@ -49,7 +49,7 @@ const TOKENS_EACH = 3;
               [title]="token.a.how"
               (click)="picked.set(token.a.id)"
             >
-              <span aria-hidden="true">{{ token.a.emoji }}</span> {{ token.name }}
+              <span aria-hidden="true">{{ token.emoji }}</span> {{ token.name }}
             </button>
           }
         </div>
@@ -62,7 +62,7 @@ const TOKENS_EACH = 3;
               <span class="mate">{{ mate }}</span>
               @if (tokenOf(mate); as token) {
                 <button type="button" class="given" (click)="take(mate)" [attr.aria-label]="token.name + ' für ' + mate + ' zurücknehmen'">
-                  <span aria-hidden="true">{{ token.a.emoji }}</span> {{ token.name }} <span aria-hidden="true">×</span>
+                  <span aria-hidden="true">{{ token.emoji }}</span> {{ token.name }} <span aria-hidden="true">×</span>
                 </button>
               } @else {
                 <button

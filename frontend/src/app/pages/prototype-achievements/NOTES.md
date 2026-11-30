@@ -25,7 +25,7 @@ achievement with a full-screen celebration.
   the footer says that something was earned.
 - **The series is a ladder of levels of its own**: three levels after one week each, three after two weeks each, three
   after five, ten after ten (19 levels, 124 weeks). A missed deadline costs one level. The titles are job titles that
-  get more and more absurd, from «Höggeli-Setzer» to «Oberster Magier der Terminbeantwortung».
+  get more and more absurd, from «Höggeli-Setzer» to «Oberster Magier der Terminbeantwortung» (changed after round 2, see below).
 - **Everything else can be earned again and again**, most of it at most once per week (or month, match, season).
   Rarity stays. **No points and no ranks** for now.
 - **Stars with a bar in the banner** for what counts towards thresholds («Hallenkilometer», «Frühschicht», «Krasses
@@ -40,15 +40,33 @@ achievement with a full-screen celebration.
 - **The mascot is an octopus.**
 - New achievements, new names and what is switched off: as in `catalogue-*.ts`.
 
-## Round 2: what is here now
+## Round 2 (commit ab51b89)
+
+The design «Hallenwimpel» only, the series as levels, the banner at the edge of the screen, «Löli», names per
+audience and by gender, the octopus, the vote after a match day.
+
+## Answer after round 2 (Cyrille, 30.11.2026)
+
+- **The series is good.** The last level is «Herrscherin über Raum, Zeit und Kalender»; from «Hüterin der heiligen
+  Antwortfrist» on a level takes 20 weeks (18 levels, 174 weeks). «Höggeli» is spelt «Högeli».
+- **A level that was never reached is secret.** Every level has a mascot of its own that fits its title.
+- **Where an achievement has several names, it has several icons as well, and each team picks.** What junior and
+  active teams get are only defaults. Example: cake for the women, beer for the men.
+- **«Fels in der Brandung» becomes three achievements** (80 %, 90 %, 95 %).
+- **Hardly any team keeps the attendance check.** «Fata Morgana» is about cancelling at short notice instead.
+- New: «Okii 3 Uhr Morgens!» (03:00 to 04:00), a challenge trophy for the most penalty minutes. Changed: the hours
+  of «Nachteule» and of «Uuf ond go Buure», «Stupser-Abo» after five times, names as in `catalogue-*.ts`.
+
+## Round 3: what is here now
 
 - `/prototyp/errungenschaften` (test mode only): «Meine Errungenschaften» of the made-up «Kim». The series on the
-  scoreboard with the octopus «Okti», the banners on cords per category, a mock of the vote after a match day and of
-  the MVP in a list. The dashed box at the top is the tool of the prototype: who Kim is (female, male, no gender;
-  active or junior team), whether the banner comes from the top or the bottom, and buttons that let things happen.
-- `/prototyp/errungenschaften/katalog`: the overview for admins. The 19 levels with their titles, 68 achievements in 9
-  categories with how to get them, own names per audience, a switch, and a comment field each. All of it can be copied
-  as text.
+  scoreboard with the mascot of the level and a row of all levels (what was never reached is an outline with a
+  question mark), the banners on cords per category, a mock of the vote after a match day and of the MVP in a list.
+  The dashed box at the top is the tool of the prototype: the form of the person, the team Kim plays in (Herren,
+  Damen, Junioren U14), whether the banner comes from the top or the bottom, and buttons that let things happen.
+- `/prototyp/errungenschaften/katalog`: the overview for admins. The 18 levels with their mascots and titles, 72
+  achievements in 9 categories with how to get them, the looks to pick per team, an own name, a switch, and a comment
+  field each. All of it can be copied as text.
 - Easter egg to try: tap the octopus eight times.
 
 Nothing is stored or calculated in the backend. The colours of the octopus and the confetti are illustrations and
@@ -59,37 +77,40 @@ outside the tokens of `docs/design-principles.md` on purpose; everything else us
 - **«Minus one level» also resets the way to the next level.** Otherwise a miss shortly before a level would cost
   nothing visible. Weeks without events and the summer break pause the series; an absence entered in advance counts
   as an answer.
+- **Who picks a look:** the coaches for what is per team; for what is per club the admins, once for active and once
+  for junior teams. The app derives nothing from who plays in a team: the women's team of the prototype has picked
+  the cake, it is not given to it.
+- **Being there is the answer «Dabei» that stands when the event begins**, for every achievement of «Präsenz», since
+  hardly any team keeps the attendance check. Where a team does keep it, the check counts.
+- **Of the three training banners a season gives only the highest one reached**, not all three at once.
+- **«Fata Morgana» (cancelling at short notice) also hits who falls ill.** It therefore comes only at the third time
+  in a season. Still the «Löli» most likely to hurt.
+- **The trophy for the most penalty minutes cannot be calculated today**: the free interface of swiss unihockey names
+  only the team for a penalty (SUH, `docs/requirements/06-swiss-unihockey.md`). It needs the partner access (match
+  events) or coaches who enter penalties by hand. It is in the catalogue, marked «Braucht Neues».
 - **Every «Löli» is secret, visible to the own team only, and proposed as switched off** until the coaches of an
-  active team switch it on. A badge for ten missed deadlines must not become something to collect on purpose, and it
-  must not expose anyone in front of the club.
-- **«Kühlbox» is a «Löli» of the whole team**, because the match report of swiss unihockey names only the team for a
-  penalty. No «Löli» punishes what a person cannot help (illness, no car): absences that were entered do not count.
+  active team switch it on. «Kühlbox» is a «Löli» of the whole team for the same reason as above.
 - **«MIP MIP» and «No you don't» work in minutes**, because the match report has no seconds. Many matches of the lower
   leagues and of juniors have no goals in the report: there the achievements of the field never fire.
-- **The MIP is not voted on after a match day.** Improvement shows over a season: it goes to whoever got the most
-  «Level-up» tokens in the season.
-- **Tokens: at most one per team mate, none for oneself, and nobody sees who gave it**, so that three friends do not
-  hand all of theirs to each other.
-- **«Blind-Save»** goes to the goalies of the call-up; with two goalies both get it, as the report does not say who
-  stood in the goal.
+- **The MIP is not voted on after a match day**: it goes to whoever got the most «Level-up» tokens in the season.
+- **Tokens: at most one per team mate, none for oneself, and nobody sees who gave it.**
+- **«Blind-Save»** goes to the goalies of the call-up; with two goalies both get it.
 - **«Gratispizza» is per team**, so that the coaches decide themselves whether they promise a pizza. It counts 100
   weeks on time in total, not the level of the series.
-- **«Biiiier» is «Kuuuchen» in junior teams**, «Schnapszahl» is «Elf Uhr elf», «Apéro-Profi» is «Mittendrin».
-- **«Mach ich immer so mit die Ferneher!»** was taken as a typing error and reads «… Fernseher!».
-- **Stars only where asked for**; everything else that had tiers is a plain counter now.
+- **«Minimum Erreicht»** is written «Minimum erreicht».
 
 ## What would have to be built first
 
-- A mark on a team: junior team or not (names, «Löli»). Who plays in a junior team reads the tamer names of the
-  achievements of the club as well.
+- A mark on a team: junior team or not (default looks, «Löli»).
+- The look and the own name of an achievement per team, and per kind of team for what belongs to the club.
 - The vote after a match day (MVP and tokens).
 - Achievements read `person.gender` (PTF-15). Without a gender both forms show («Königin / König»).
+- The highest level a person ever reached, next to the current one.
 
 ## Still open
 
-- Is one level back with the way reset right, or too hard at the levels of ten weeks?
-- The titles of the levels: proposals, to be worked on together.
+- Is one level back with the way reset right, or too hard at the levels of twenty weeks?
 - Banner at the top or at the bottom?
 - Who sees whose banners: only oneself, the team, the club? (Shown: nothing about others, except the MVP mark.)
 - Should a person under 18 in an active team be spared the «Löli» as well (year of birth, PTF-15)?
-- The name of the octopus («Okti»).
+- The mascots of the levels and the name of the octopus («Okti») are proposals.

@@ -262,16 +262,18 @@ textarea.summary {
 
 .levels li {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 8px;
-  padding: 10px 0;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
   border-top: 1.5px solid var(--border);
 }
 
 .level-n {
-  font: 700 24px/1.1 var(--font-display);
+  font: 700 22px/1 var(--font-display);
   color: var(--primary);
   font-variant-numeric: tabular-nums;
+  margin-right: 4px;
 }
 
 .level-body {
@@ -283,18 +285,63 @@ textarea.summary {
   font-weight: 700;
 }
 
-.names {
+/* The looks a team picks from */
+.looks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
 }
 
-.names label {
+.look {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--control-border);
+}
+
+.look[aria-checked='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.look:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.look-art {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--tag);
+}
+
+.look-name {
+  font: 700 15px/1.2 var(--font);
+}
+
+.look[aria-checked='true'] .look-name::before {
+  content: '✓ ';
+  color: var(--primary);
+}
+
+.look-default {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.own {
   display: grid;
   gap: 3px;
 }
 
-.names span {
+.own span {
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;

@@ -36,7 +36,7 @@ import { Pennant } from './pennant';
             @for (step of steps(); track step.at) {
               <li [class.on]="step.on">
                 <span aria-hidden="true">{{ step.stars }}</span>
-                <span>{{ step.at }} {{ shown().a.unit }}{{ step.name ? ' · «' + step.name + '»' : '' }}</span>
+                <span>{{ step.at }} {{ shown().a.unit }}</span>
               </li>
             }
           </ol>
@@ -187,8 +187,7 @@ export class Detail {
       return s.held ? `Du hast ihn gerade. Bei dir war er schon ${days}.` : `Im Moment bei jemand anderem. Bei dir war er ${days}.`;
     }
     if (s.a.kind === 'STARS') {
-      const stars = `${s.stars} von ${s.a.stars?.length} Sternen`;
-      return s.a.limit ? `${stars}, ${s.count}× geholt${when}` : `${stars}${when}`;
+      return `${s.stars} von ${s.a.stars?.length} Sternen${when}`;
     }
     return s.a.kind === 'ONCE' || s.count === 1 ? `Geholt${when.replace(', zuletzt', '')}` : `${s.count}× geholt${when}`;
   });
@@ -204,14 +203,13 @@ export class Detail {
     return a.kind === 'STARS' ? `Bei jeder Schwelle kommt ein Stern dazu${often}.` : `Du kannst es immer wieder holen${often}.`;
   });
 
-  /** The thresholds of the stars and their names. */
+  /** The thresholds of the stars. */
   protected readonly steps = computed(() => {
     const s = this.shown();
     if (s.a.kind !== 'STARS') return [];
     return (s.a.stars ?? []).map((at, i) => ({
       at,
       stars: '★'.repeat(i + 1),
-      name: s.starNames[i] ?? null,
       on: i < s.stars,
     }));
   });

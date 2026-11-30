@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FlipNumber } from '../../core/flip-number';
-import { Audience, AUDIENCE_NAMES, Gender, GENDER_NAMES } from './catalogue';
+import { Gender, GENDER_NAMES, TEAMS } from './catalogue';
 import { CELEBRATIONS, News, PrototypeState, Shown } from './demo';
 import { Detail } from './detail';
 import { Matchday } from './matchday';
-import { Mascot } from './parts';
+import { Mascot } from './mascot';
 import { Pennant } from './pennant';
 import { LEVELS, TOP_LEVEL, weeksTo } from './series';
 import { Toast } from './toast';
@@ -33,7 +33,7 @@ const AFTER_MATCH = ['hattrick', 'party-started', 'tenth-goal'];
 export class AchievementsPrototype {
   protected readonly state = inject(PrototypeState);
   protected readonly genders = Object.entries(GENDER_NAMES) as [Gender, string][];
-  protected readonly audiences = Object.entries(AUDIENCE_NAMES) as [Audience, string][];
+  protected readonly teams = TEAMS;
 
   protected readonly picked = signal<Shown | null>(null);
   protected readonly place = signal<'top' | 'bottom'>('top');
@@ -44,17 +44,25 @@ export class AchievementsPrototype {
   private readonly lost = signal(false);
   protected readonly mood = computed(() => (this.lost() ? 'sad' : this.queue().length ? 'wow' : 'happy'));
 
-  /** A mark per level; the groups of the same length stand together. */
-  protected readonly pips = LEVELS.slice(1).map((level, i) => ({
-    level: i + 1,
-    gap: i > 0 && level.step !== LEVELS[i].step,
-  }));
   protected readonly ladder = LEVELS.map((_, level) => ({ level, weeks: weeksTo(level) }));
   protected readonly top = TOP_LEVEL;
 
+  private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
   private turn = 0;
   private pokes = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    // The row of levels keeps the current one in the middle
+    effect(() => {
+      this.state.level();
+      const strip = this.strip()?.nativeElement;
+      setTimeout(() => {
+        const now = strip?.querySelector<HTMLElement>('.now');
+        if (strip && now) strip.scrollTo({ left: now.offsetLeft - (strip.clientWidth - now.clientWidth) / 2, behavior: 'smooth' });
+      });
+    });
+  }
 
   /** The next of the examples that this person can get. */
   protected celebrate(): void {
