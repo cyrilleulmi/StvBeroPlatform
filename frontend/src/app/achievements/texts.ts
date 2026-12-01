@@ -17,11 +17,14 @@ export const TEXTS = {
   shelf: {
     title: 'Dein Regal',
     titleOf: 'Regal',
-    hint: 'Hier stehen die Wanderpokale des Teams. In Farbe steht, was gerade hier ist.',
+    hint: 'Hier stehen die Wanderpokale des Teams. Im Licht steht, was gerade bei dir ist.',
+    count: (held: number, had: number, all: number) =>
+      `${held} von ${all} ${all === 1 ? 'steht' : 'stehen'} gerade bei dir` + (had > held ? `, ${had} hattest du schon.` : '.'),
+    countOf: (held: number, had: number, all: number) => `${held} von ${all} gerade hier` + (had > held ? `, ${had} schon gehabt.` : '.'),
     empty: 'In diesem Team gibt es keine Wanderpokale. Dekorieren kannst du dein Regal trotzdem.',
     arrange: 'Regal einrichten',
     held: 'Bei dir',
-    had: (count: number) => (count === 1 ? '1× bei dir gewesen' : `${count}× bei dir gewesen`),
+    had: (count: number) => `${count}× gehabt`,
     never: 'Noch nie',
   },
   mascot: {

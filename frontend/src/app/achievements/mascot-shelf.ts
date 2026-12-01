@@ -60,7 +60,10 @@ export const DECOS = {
 const FOOT = [`o #8d4a25 ${rc(11, 51, 26, 13, 2)}`, `f #ffd43b ${rc(18, 55, 12, 4, 1)}`];
 const STEM = `f #f08c00 ${rc(22, 34, 4, 17)}`;
 
-/** What stands on the shelf for each thing that wanders (ERR-64). */
+/**
+ * What stands on the shelf for each thing that wanders (ERR-64). A trophy without a drawing of its own gets the plain
+ * cup (`trophyOf`), so that a new challenge trophy shows on the shelf from the day it is in the catalogue (ERR-72).
+ */
 export const TROPHIES: Partial<Record<AchievementId, Shape[]>> = {
   // «Torfabrik»: a cup with a floorball in it
   TOP_SCORER: shapes(STEM, 'l2.5 #f08c00 M12 15q-7 0-7 6t9 6M36 15q7 0 7 6t-9 6', `o #ffffff ${c(24, 11, 6)}`,
@@ -78,3 +81,12 @@ export const TROPHIES: Partial<Record<AchievementId, Shape[]>> = {
   PENALTY_HOLDER: shapes(`f #868e96 ${rc(22, 34, 4, 17)}`, `o #a8e4ff ${rc(11, 8, 26, 26, 5)}`, 'l2 #ffffff M17 15l6 6M30 13l-9 16 | op=0.8',
     ...FOOT),
 };
+
+/** A plain golden cup with a star: for a trophy that has no drawing of its own yet. */
+export const CUP: Shape[] = shapes(STEM, 'l2.5 #f08c00 M12 13q-7 0-7 6t9 6M36 13q7 0 7 6t-9 6', 'o #ffd43b M12 8h24v12a12 12 0 0 1-24 0z',
+  `f #ffffff ${star(24, 18, 5)}`, 'l1.5 #fff7cf M16 12v8 | op=0.8', ...FOOT);
+
+/** The drawing of a trophy: its own, or the plain cup. */
+export function trophyOf(id: AchievementId): Shape[] {
+  return TROPHIES[id] ?? CUP;
+}

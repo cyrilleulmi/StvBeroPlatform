@@ -118,6 +118,12 @@
       }
     </h2>
     <p class="secondary-text">{{ trophies().length ? t.shelf.hint : t.shelf.empty }}</p>
+    @if (trophies().length) {
+      @let n = shelfCount();
+      <p class="secondary-text" data-testid="shelf-count">
+        {{ foreign() ? t.shelf.countOf(n.held, n.had, n.all) : t.shelf.count(n.held, n.had, n.all) }}
+      </p>
+    }
     <app-achievement-shelf [trophies]="trophies()" [shelf]="shelf()" (picked)="picked.set($event)" />
   </section>
 

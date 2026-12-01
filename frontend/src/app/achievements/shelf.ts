@@ -3,9 +3,9 @@ import type { MascotItemId } from '../api/types';
 import { Shape } from './mascot-art';
 import { Mascot } from './mascot';
 import { BASE_BLADE, BASE_GRIP, boardOf, decoOf, Item, ITEMS, Look, PLACES, Shelf } from './mascot-items';
-import { TROPHIES } from './mascot-shelf';
+import { trophyOf } from './mascot-shelf';
 import { STICK_TOP } from './mascot-stick';
-import { freshText, Shown } from './model';
+import { byState, freshText, Shown } from './model';
 import { TEXTS } from './texts';
 
 /** Something that stands on the shelf: a drawing on a canvas 48 wide and 64 high (mascot-shelf.ts). */
@@ -204,128 +204,148 @@ export class Gadget {
 }
 
 /**
- * The shelf of trophies (ERR-64, ERR-65): the challenge trophies stand on it. A trophy she holds stands there in colour, one
- * she held before as a grey memory of it, one she never had as a faint shadow. At the ends stands what she decorated
- * the shelf with, on the board she picked.
+ * The shelf of trophies (ERR-64, ERR-65, ERR-72): a cabinet with as many boards as its trophies need. The challenge
+ * trophies stand on it, as many beside each other as the width takes; a further board comes by itself. A trophy she
+ * holds stands in the light and in colour, one she held before as a grey memory of it, one she never had as a faint
+ * shadow. What she holds stands first. What she decorated the shelf with stands at its two ends, and the cabinet is
+ * made of the wood she picked. Under every board runs a rail with the name plates.
  */
 @Component({
   selector: 'app-achievement-shelf',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Thing],
   template: `
-    <div class="shelf" [style.--wood]="board().wood" [style.--shade]="board().shade">
-    <ul class="row" [style.grid-template-columns]="columns()">
-      <li class="end" data-testid="shelf-deco-left" [attr.data-item]="shelf().left ?? null">
-        <app-achievement-thing [shapes]="left()" />
-      </li>
-      @for (s of trophies(); track s.key) {
-        <li>
-          <button
-            type="button"
-            (click)="picked.emit(s)"
-            [attr.data-testid]="'achievement-' + s.key"
-            [attr.data-earned]="s.earned"
-            [attr.data-held]="s.held"
-            [attr.data-new]="s.fresh > 0 ? '' : null"
-          >
-            <span class="spot" [class.held]="s.held" [class.had]="s.earned && !s.held" [class.never]="!s.earned">
-              <app-achievement-thing [shapes]="drawing(s)" />
-            </span>
-            @if (s.fresh > 0) {
-              <span class="new">{{ fresh(s) }}</span>
-            }
-            <span class="name">{{ s.hidden ? '???' : s.label }}</span>
-            <span class="state">{{ state(s) }}</span>
-          </button>
+    <div class="cabinet" [style.--wood]="board().wood" [style.--shade]="board().shade">
+      <ul class="boards">
+        <li class="end" data-testid="shelf-deco-left" [attr.data-item]="shelf().left ?? null">
+          <app-achievement-thing [shapes]="left()" />
         </li>
-      }
-      <li class="end" data-testid="shelf-deco-right" [attr.data-item]="shelf().right ?? null">
-        <app-achievement-thing [shapes]="right()" />
-      </li>
-    </ul>
+        @for (s of sorted(); track s.key) {
+          <li>
+            <button
+              type="button"
+              (click)="picked.emit(s)"
+              [attr.data-testid]="'achievement-' + s.key"
+              [attr.data-earned]="s.earned"
+              [attr.data-held]="s.held"
+              [attr.data-new]="s.fresh > 0 ? '' : null"
+            >
+              <span class="spot" [class.held]="s.held" [class.had]="s.earned && !s.held" [class.never]="!s.earned">
+                <app-achievement-thing [shapes]="drawing(s)" />
+              </span>
+              @if (s.fresh > 0) {
+                <span class="new">{{ fresh(s) }}</span>
+              }
+              <span class="plate">
+                <span class="name">{{ s.hidden ? '???' : s.label }}</span>
+                <span class="state">{{ state(s) }}</span>
+              </span>
+            </button>
+          </li>
+        }
+        <li class="end" data-testid="shelf-deco-right" [attr.data-item]="shelf().right ?? null">
+          <app-achievement-thing [shapes]="right()" />
+        </li>
+      </ul>
     </div>
   `,
   styles: `
     :host {
       display: block;
+      /* A compartment: room for what stands (70), the board (12), the rail with the name plates (48) */
+      --room: 70px;
+      --plank: 12px;
+      --rail: 54px;
+      --row: calc(var(--room) + var(--plank) + var(--rail));
     }
-    /* Everything stands 64 px high on a board 10 px thick; the names hang below it */
-    .shelf {
-      position: relative;
+    /* The cabinet: side walls and a top of the wood she picked, a back wall in its lightest shade */
+    .cabinet {
+      border: 7px solid var(--wood);
+      border-top-width: 10px;
+      border-bottom: 9px solid var(--shade);
+      border-radius: 12px 12px 8px 8px;
+      overflow: hidden;
+      background-color: color-mix(in srgb, var(--wood) 14%, var(--surface));
+      box-shadow:
+        inset 0 0 0 1.5px var(--shade),
+        0 3px 8px rgb(0 0 0 / 0.14);
     }
-    .row {
-      position: relative;
+    /* One board per row, from wall to wall: shade under the board above, the board with a light upper edge, the rail */
+    .boards {
       list-style: none;
       margin: 0;
       padding: 0 2px;
-      display: grid;
-      align-items: start;
-      min-height: 84px;
-    }
-    .row::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 64px;
-      height: 10px;
-      border-radius: 3px;
-      background: var(--wood);
-      box-shadow:
-        inset 0 -3px 0 var(--shade),
-        0 3px 5px rgb(0 0 0 / 0.16);
-    }
-    /* The brackets the board rests on */
-    .shelf::before,
-    .shelf::after {
-      content: '';
-      position: absolute;
-      top: 74px;
-      left: 12%;
-      width: 0;
-      height: 0;
-      border-left: 7px solid transparent;
-      border-right: 7px solid transparent;
-      border-top: 10px solid var(--shade);
-    }
-    .shelf::after {
-      left: auto;
-      right: 12%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-evenly;
+      /* One board per row, and behind it the planks of the back wall */
+      background-image:
+        linear-gradient(
+          to bottom,
+          rgb(0 0 0 / 0.13) 0,
+          transparent 16px,
+          transparent var(--room),
+          color-mix(in srgb, var(--wood) 70%, #fff) var(--room),
+          color-mix(in srgb, var(--wood) 70%, #fff) calc(var(--room) + 3px),
+          var(--wood) calc(var(--room) + 3px),
+          var(--wood) calc(var(--room) + var(--plank) - 2px),
+          var(--shade) calc(var(--room) + var(--plank) - 2px),
+          var(--shade) calc(var(--room) + var(--plank)),
+          color-mix(in srgb, var(--wood) 34%, var(--surface)) calc(var(--room) + var(--plank))
+        ),
+        repeating-linear-gradient(to right, transparent 0 33px, color-mix(in srgb, var(--shade) 18%, transparent) 33px 34px);
+      background-size:
+        100% var(--row),
+        auto;
     }
     li {
+      flex: 0 1 98px;
+      height: var(--row);
       display: grid;
       justify-items: center;
+      min-width: 0;
     }
+    /* What decorates the shelf stands on the board like a trophy, in a narrower place */
     .end {
-      height: 64px;
+      flex-basis: 52px;
+      grid-template-rows: var(--room);
       align-items: end;
     }
-    .new {
-      position: absolute;
-      top: -4px;
-      padding: 1px 6px;
-      border-radius: var(--radius-pill);
-      background: var(--coral);
-      color: var(--on-coral);
-      font: 700 11px/1.4 var(--font);
+    .end:not([data-item]) {
+      flex-basis: 0;
     }
     button {
       all: unset;
       position: relative;
       cursor: pointer;
+      box-sizing: border-box;
+      width: 100%;
+      height: var(--row);
       display: grid;
+      grid-template-rows: var(--room) var(--plank) var(--rail);
       justify-items: center;
-      gap: 2px;
-      border-radius: var(--radius-control);
       -webkit-tap-highlight-color: transparent;
     }
     button:focus-visible {
       outline: 3px solid var(--primary);
-      outline-offset: 2px;
+      outline-offset: -3px;
+      border-radius: var(--radius-control);
     }
     .spot {
+      align-self: end;
       height: 64px;
       line-height: 0;
+      position: relative;
+    }
+    /* What is hers right now stands in the light */
+    .held::before {
+      content: '';
+      position: absolute;
+      inset: -6px -22px 0;
+      background: radial-gradient(ellipse at 50% 100%, rgb(255 224 102 / 0.75), transparent 68%);
+    }
+    .held app-achievement-thing {
+      position: relative;
     }
     /* Held before: a grey memory. Never held: a shadow of what could stand here. */
     .had {
@@ -336,26 +356,51 @@ export class Gadget {
       filter: grayscale(1) contrast(0);
       opacity: 0.22;
     }
+    .new {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--coral);
+      color: var(--on-coral);
+      font: 700 11px/1.4 var(--font);
+    }
+    /* The name plate on the rail under the board */
+    .plate {
+      grid-row: 3;
+      align-self: center;
+      display: grid;
+      justify-items: center;
+      gap: 1px;
+      width: calc(100% - 6px);
+      box-sizing: border-box;
+      padding: 3px 4px;
+      border-radius: 5px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shade) 55%, transparent);
+    }
     .name {
-      margin-top: 24px;
-      font: 600 12px/1.2 var(--font);
+      max-width: 100%;
+      font: 700 11.5px/1.2 var(--font);
       text-align: center;
       /* The names carry their own breaking points (soft hyphens) */
       hyphens: manual;
       overflow-wrap: break-word;
-    }
-    @media (min-width: 480px) {
-      .name {
-        font-size: 13px;
-      }
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .state {
-      font: 400 12px/1.2 var(--font);
+      font: 400 11px/1.2 var(--font);
       color: var(--muted);
       text-align: center;
+      white-space: nowrap;
     }
     @media (prefers-reduced-motion: no-preference) {
-      .held {
+      .held app-achievement-thing {
+        display: inline-flex;
         animation: stand 2.8s ease-in-out infinite;
         transform-origin: 50% 100%;
       }
@@ -377,21 +422,18 @@ export class TrophyShelf {
   protected readonly board = computed(() => boardOf(this.shelf()));
   protected readonly left = computed(() => decoOf(this.shelf().left));
   protected readonly right = computed(() => decoOf(this.shelf().right));
-  /** Narrow ends for the decoration, the rest shared by the trophies. */
-  protected readonly columns = computed(() => {
-    const count = this.trophies().length;
-    return count > 0 ? `36px repeat(${count}, minmax(0, 1fr)) 36px` : '1fr 1fr';
-  });
+  /** What she holds first, then what she held before, then what she never had; else as the catalogue has them. */
+  protected readonly sorted = computed(() => byState(this.trophies()));
 
   protected drawing(s: Shown): Shape[] {
-    return TROPHIES[s.a.id] ?? TROPHIES.TOP_SCORER ?? [];
+    return trophyOf(s.a.id);
   }
 
   protected fresh(s: Shown): string {
     return freshText(s.fresh);
   }
 
-  /** «Bei dir», «3× bei dir gewesen», «Noch nie». */
+  /** «Bei dir», «3× gehabt», «Noch nie». */
   protected state(s: Shown): string {
     if (s.held) return this.t.held;
     return s.earned ? this.t.had(s.count) : this.t.never;

@@ -4,8 +4,8 @@ import { INFOS } from './catalogue-list';
 import { c, el, heart, rc, shape, sparkle, star } from './mascot-art';
 import { at, boardOf, decoOf, dress, ITEMS, levelGadgets, levelLook, LEVEL_LOOKS, PLACES, put, Setup, Spot, SPOTS } from './mascot-items';
 import { wornLook } from './mascot-levels';
-import { TROPHIES } from './mascot-shelf';
-import { onShelf, shown } from './model';
+import { CUP, TROPHIES, trophyOf } from './mascot-shelf';
+import { byState, onShelf, shelfCount, shown } from './model';
 import { LEVELS } from './series';
 import { canBeEmpty, groups } from './wardrobe';
 
@@ -236,6 +236,30 @@ describe('The shelf of trophies (ERR-64, ERR-65)', () => {
     expect(decoOf(undefined)).toEqual([]);
     expect(decoOf('PLANT').length).toBeGreaterThan(0);
     expect(decoOf('CAP')).toEqual([]);
+  });
+});
+
+describe('The shelf of trophies (ERR-72)', () => {
+  const trophy = (id: 'TOP_SCORER' | 'PENALTY_HOLDER', earned?: { count: number; holding?: boolean }) =>
+    shown(CATALOGUE.find((x) => x.id === id)!, { look: 0 }, earned ? { achievement: id, fresh: 0, ...earned } : undefined, null);
+
+  it('a trophy without a drawing of its own stands there as the plain cup', () => {
+    expect(trophyOf('TOP_SCORER')).toBe(TROPHIES.TOP_SCORER);
+    // No challenge trophy today, so no drawing: what a new one looks like until it has one
+    expect(TROPHIES.WEEK_DONE).toBeUndefined();
+    expect(trophyOf('WEEK_DONE')).toBe(CUP);
+    expect(CUP.length).toBeGreaterThan(0);
+  });
+
+  it('what she holds stands first, then what she held before, then what she never had', () => {
+    const never = trophy('TOP_SCORER');
+    const had = trophy('PENALTY_HOLDER', { count: 2 });
+    const held = trophy('TOP_SCORER', { count: 1, holding: true });
+    expect(byState([never, had, held])).toEqual([held, had, never]);
+    // Among equals the order of the catalogue stays
+    expect(byState([never, never])).toEqual([never, never]);
+    expect(shelfCount([never, had, held])).toEqual({ held: 1, had: 2, all: 3 });
+    expect(shelfCount([])).toEqual({ held: 0, had: 0, all: 0 });
   });
 });
 

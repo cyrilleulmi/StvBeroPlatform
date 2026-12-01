@@ -219,6 +219,17 @@ export function onShelf(items: readonly Shown[]): Shown[] {
   return items.filter((s) => s.a.trophy && !s.hidden);
 }
 
+/** The trophies as they stand on the shelf: what she holds first, then what she held before, then what she never had. */
+export function byState(trophies: readonly Shown[]): Shown[] {
+  const rank = (s: Shown): number => (s.held ? 0 : s.earned ? 1 : 2);
+  return trophies.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i).map((x) => x.s);
+}
+
+/** How many of the trophies stand with her right now, and how many she has held at all. */
+export function shelfCount(trophies: readonly Shown[]): { held: number; had: number; all: number } {
+  return { held: trophies.filter((s) => s.held).length, had: trophies.filter((s) => s.earned).length, all: trophies.length };
+}
+
 /** The banners by category, in the order of the categories; a category without a banner is left out. */
 export function byCategory(items: readonly Shown[]): { category: Category; items: Shown[]; earned: number }[] {
   return CATEGORIES.map((category) => {

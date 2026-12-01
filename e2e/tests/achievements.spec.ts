@@ -362,6 +362,9 @@ test('ERR-64 ERR-65: the trophies stand on a shelf everybody arranges', { tag: '
   await expect(scorer).toContainText('Noch nie');
   await expect(page.getByTestId('achievement-TOP_SCORER')).toHaveCount(1);
   await expect(shelf.getByTestId('shelf-deco-left')).not.toHaveAttribute('data-item');
+  // ERR-72: a line says how many stand with her, and every trophy has its name plate
+  await expect(page.getByTestId('shelf-count')).toContainText(/0 von \d+ stehen gerade bei dir\./);
+  await expect(shelf.getByTestId('achievement-ASSISTS')).toContainText('Zuckerpass');
   await checkAccessibility(page);
   // A tap says what it is
   await scorer.click();

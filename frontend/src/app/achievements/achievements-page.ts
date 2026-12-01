@@ -19,7 +19,7 @@ import { LoadError } from '../core/load-error';
 import { Detail } from './detail';
 import { Mascot } from './mascot';
 import { wornLook } from './mascot-levels';
-import { byCategory, levelTitle, levelView, onShelf, Shown } from './model';
+import { byCategory, levelTitle, levelView, onShelf, shelfCount, Shown } from './model';
 import { Pennant } from './pennant';
 import { LEVELS, TOP_LEVEL, weeksTo } from './series';
 import { TrophyShelf } from './shelf';
@@ -95,6 +95,7 @@ export class AchievementsPage {
   });
   /** What wanders stands on the shelf (ERR-64); everything else hangs as a banner. */
   protected readonly trophies = computed(() => onShelf(this.banners()));
+  protected readonly shelfCount = computed(() => shelfCount(this.trophies()));
   protected readonly groups = computed(() => byCategory(this.banners().filter((s) => !s.a.trophy)));
   protected readonly level = computed(() => {
     const mine = this.mine();
