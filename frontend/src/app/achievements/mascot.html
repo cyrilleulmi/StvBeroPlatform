@@ -79,6 +79,10 @@
         </g>
         <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: friend.shapes, back: true }" />
       }
+      @if (!secret()) {
+        <!-- What hangs behind it with its design, e.g. a cape -->
+        <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.skin.back ?? [] }" />
+      }
       <g class="flesh" [style.opacity]="secret() ? null : (d.skin.opacity ?? null)">
         @if (!secret()) {
           <!-- The arm that grips the stick -->

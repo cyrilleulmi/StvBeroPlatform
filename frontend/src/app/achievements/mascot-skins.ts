@@ -164,14 +164,16 @@ export const SKINS = {
     ),
   }),
   // --- A title, worn only while it is held (ERR-66) ---------------------------------------------------------------
-  MVP_STAR: colour('MVP-Stern', '#1f1f24', '#ffd43b', '#55555e', '#ffd43b', {
-    // Black and yellow from the outline to the arms, and stars at the sides: it shows under every hat
-    ink: '#ffd43b',
-    eye: '#ffd43b',
+  MVP_STAR: colour('MVP-Stern', '#ffd43b', '#24242b', '#fff3bf', '#ffe066', {
+    // Friendly: yellow with its usual dark eyes, black from the outline to the cape. The black collar under the chin
+    // with its clasp and the stars at the sides sit below the forehead: it shows under every hat.
     fx: 'aura',
-    pattern: shapes(
-      `f #ffd43b ${LOW} | op=0.95`, `f #ffd43b ${star(30.5, 54, 5.6)} | fx=glow`, `f #ffd43b ${star(89.5, 54, 5.6)} | fx=glow`,
-      `f #fff3bf ${sparkle(60, 80, 2.6)}`, `f #ffd43b ${sparkle(38, 34, 2.6)} | fx=glow`, `f #ffd43b ${sparkle(84, 32, 2.2)}`,
+    pattern: shapes(`f #24242b ${LOW} | op=0.92`, `f #24242b ${star(30.5, 54, 5.2)}`, `f #24242b ${star(89.5, 54, 5.2)}`, `f #ffd43b ${star(60, 79.6, 3)}`),
+    // A black cape behind it, down to the floor, with a yellow hem
+    back: shapes(
+      'b2.4 #2f2f38 #17171c M28 54C8 60-8 86-5 111q10-6 20 0 10-6 20 0 12.5-6 25 0 12.5-6 25 0 10-6 20 0 10-6 20 0C128 86 112 60 92 54z',
+      'l1.8 #ffd43b M-2 106.5q8.5-4.5 17 0 10-6 20 0 12.5-6 25 0 12.5-6 25 0 10-6 20 0 8.5-4.5 17 0 | op=0.9',
+      'l1.2 #17171c M15 105C14 90 20 76 28 66M105 105c1-15-5-29-13-39M60 105V86 | op=0.7',
     ),
   }),
 } satisfies Record<string, Art>;

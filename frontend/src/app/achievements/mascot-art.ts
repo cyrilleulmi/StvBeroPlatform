@@ -43,6 +43,8 @@ export interface Skin {
   fx?: 'rainbow' | 'aura' | 'flicker' | 'float';
   /** Drawn on the head. Everything stays inside its outline. */
   pattern?: Shape[];
+  /** Drawn behind the octopus, on its canvas: what belongs to the design and hangs from it, e.g. a cape. */
+  back?: Shape[];
 }
 
 /** What stands behind the octopus, in a round frame of 140 units around 60/48. */
