@@ -32,20 +32,22 @@ public class SeedAchievements {
     private static final int DAMEN_1 = 3;
     private static final int DAMEN_2 = 4;
 
-    /** Proposals for the opponents of «Damen KF 1. Liga» (the first two are Cyrille's, E-206). */
+    /**
+     * The names for the opponents of «Damen KF 1. Liga», as Cyrille set them (E-217). «Schatrine Bellach» has none:
+     * a cup opponent, beaten it is «Schatrine Bellach besiegt».
+     */
     static final Map<String, String> DAMEN_1_OPPONENTS = Map.ofEntries(
-            Map.entry("Red Devils March-Höfe", "Exorzist"),
-            Map.entry("Wild Goose", "Gansabhouet"),
             Map.entry("Chilis Rümlang-Regensdorf", "Entschärft"),
             Map.entry("ESV Eschenbach", "Bachab"),
-            Map.entry("I. M. Davos-Klosters", "Murmeli im Winterschlaf"),
-            Map.entry("Legion Wasserschloss", "Asterix"),
-            Map.entry("Schatrine Bellach", "Ausgebellt"),
+            Map.entry("I. M. Davos-Klosters", "Murmeli ausgestopft"),
+            Map.entry("Legion Wasserschloss", "veni vidi vici"),
+            Map.entry("Red Devils March-Höfe", "Exorzist"),
             Map.entry("UH Appenzell II", "Geheimrezept geknackt"),
-            Map.entry("UHCevi Gossau", "Lagerfeuer gelöscht"),
             Map.entry("UHC Winterthur United", "Disunited"),
+            Map.entry("UHCevi Gossau", "Gos-Down"),
             Map.entry("Unihockey Erfunden", "Frei erfunden"),
-            Map.entry("Vipers InnerSchwyz", "Schlangen beschworen"));
+            Map.entry("Vipers InnerSchwyz", "Entgiftet"),
+            Map.entry("Wild Goose", "Gansabhouet"));
 
     /** Proposals for the opponents of «Damen KF 3. Liga II». */
     static final Map<String, String> DAMEN_2_OPPONENTS = Map.of(
