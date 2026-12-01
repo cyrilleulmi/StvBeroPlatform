@@ -39,6 +39,13 @@
   position: relative;
 }
 
+/* What flies around during an animation: over the octopus, and not moved with it */
+.fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 button.frame {
   cursor: pointer;
 }
@@ -66,9 +73,17 @@ svg {
   stroke-width: 3;
 }
 
-.arm path {
+.edge,
+.skin {
   fill: none;
   stroke-linecap: round;
+}
+
+/* The end of the arm, laid round the stick */
+.tip {
+  fill: var(--skin);
+  stroke: var(--edge);
+  stroke-width: 2.75;
 }
 
 .edge {
@@ -144,8 +159,14 @@ svg {
   transform-origin: 60px 104px;
 }
 
-.arm {
+.arm,
+.hold {
   transform-origin: 60px 66px;
+}
+
+.part {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -158,6 +179,13 @@ svg {
   .arm {
     animation: wave 2.2s ease-in-out infinite alternate;
     animation-delay: calc(var(--i) * -0.42s);
+  }
+  /* The arm at the stick and the stick move as one, and only a little: the blade stays near the floor */
+  .hold {
+    animation: steady 2.6s ease-in-out infinite alternate;
+  }
+  .friend {
+    animation: swim 3.2s ease-in-out infinite;
   }
   .eyes {
     transform-origin: 60px 56px;
@@ -204,9 +232,6 @@ svg {
   :host([data-secret]) .arm,
   :host([data-secret]) .shadow {
     animation: none;
-  }
-  :host([data-tickled]) svg {
-    animation: wiggle 0.45s ease-in-out;
   }
   :host([data-still]) * {
     animation: none !important;
@@ -342,6 +367,21 @@ svg {
 @keyframes hover {
   50% {
     transform: translateY(-4px);
+  }
+}
+
+@keyframes steady {
+  from {
+    transform: rotate(-1.2deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes swim {
+  50% {
+    transform: translate(1px, -3px);
   }
 }
 

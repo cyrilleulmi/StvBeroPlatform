@@ -19,7 +19,7 @@
   <section class="card board stage" [class.shelf-stage]="!spot().place" aria-labelledby="mascot-stage">
     <h2 id="mascot-stage" class="visually-hidden">{{ spot().place ? t.stage : t.shelfStage }}</h2>
     @if (spot().place) {
-      <app-achievement-mascot [size]="168" [look]="preview().look" [decor]="true" data-testid="mascot-preview" />
+      <app-achievement-mascot [size]="168" [look]="preview().look" [replay]="replay()" data-testid="mascot-preview" />
     } @else {
       <app-achievement-shelf [trophies]="trophies()" [shelf]="preview().shelf" data-testid="shelf-preview" />
     }
@@ -84,6 +84,29 @@
     }
   </div>
 
+  @if (handed()) {
+    <!-- The stick is in one hand, the gadget in the other (ERR-69) -->
+    <div class="choice side" role="radiogroup" [attr.aria-label]="t.stickSide">
+      <span class="side-label" aria-hidden="true">{{ t.stickSide }}</span>
+      @for (s of sides; track s) {
+        <button
+          type="button"
+          role="radio"
+          class="pick"
+          [attr.aria-checked]="side() === s"
+          [disabled]="busy()"
+          (click)="hold(s)"
+          [attr.data-testid]="'mascot-stick-' + s"
+        >
+          {{ t.sides[s] }}
+        </button>
+      }
+    </div>
+  }
+  @if (spot().slot === 'ANIMATION') {
+    <p class="secondary-text">{{ t.animationHint }}</p>
+  }
+
   @for (group of groups(); track group.id) {
     <section class="card" [attr.aria-labelledby]="'mascot-' + group.id" [attr.data-testid]="'mascot-group-' + group.id">
       <h2 [id]="'mascot-' + group.id">
@@ -125,7 +148,7 @@
               [attr.data-owned]="tile.owned"
               [attr.data-worn]="tile.worn"
             >
-              <app-achievement-gadget [item]="tile.item" [skin]="skin()" [right]="spot().id === 'right'" [secret]="tile.secret" />
+              <app-achievement-gadget [item]="tile.item" [skin]="skin()" [secret]="tile.secret" />
               <span class="name">{{ tile.secret ? '???' : tile.item.name }}</span>
               @if (tile.note) {
                 <span class="note">{{ tile.note }}</span>

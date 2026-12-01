@@ -56,8 +56,8 @@ import { Pennant } from './pennant';
         <p class="gadget" data-testid="achievement-gadget">
           <app-achievement-mascot [size]="56" [look]="gadgetLook()" [decor]="true" />
           <span>
-            <strong>{{ gadget().name }}</strong><br />
-            <span class="secondary-text">{{ shown().earned ? 'Dieses Gadget für Okti hast du.' : 'Dieses Gadget für Okti gibt es dazu.' }}</span>
+            <strong>{{ gadgetNames() }}</strong><br />
+            <span class="secondary-text">{{ gadgetText() }}</span>
           </span>
         </p>
         @if (shown().a.rarity === 'LOELI') {
@@ -196,11 +196,21 @@ export class Detail {
   protected readonly title = computed(() => (this.shown().hidden ? '???' : this.shown().name));
   protected readonly points = computed(() => pointsText(this.shown().a.points));
   /** The gadget of the mascot this achievement gives (ERR-61), and the mascot wearing it. */
-  protected readonly gadget = computed(() => ITEMS[this.shown().a.item]);
+  protected readonly gadgets = computed(() => this.shown().a.items.map((id) => ITEMS[id]));
+  protected readonly gadgetNames = computed(() => this.gadgets().map((item) => item.name).join(' und '));
+  protected readonly gadgetText = computed(() => {
+    const many = this.gadgets().length > 1;
+    if (this.shown().earned) return many ? 'Das hast du für Okti.' : 'Dieses Gadget für Okti hast du.';
+    return many ? 'Das gibt es für Okti dazu.' : 'Dieses Gadget für Okti gibt es dazu.';
+  });
+  /** The first gadget of every place: of two things for the hand the mascot shows one. */
   protected readonly gadgetLook = computed<Look>(() => {
-    const item = this.gadget();
-    const place = PLACES.find((p) => p.slot === item.slot)!.place;
-    return { [place]: item.id };
+    const look: Look = {};
+    for (const item of this.gadgets()) {
+      const place = PLACES.find((p) => p.slot === item.slot)!.place;
+      look[place] ??= item.id;
+    }
+    return look;
   });
 
   /** What Kim has of it, in a sentence. */

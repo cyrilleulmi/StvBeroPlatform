@@ -1,33 +1,36 @@
 import type { MascotOutfit } from '../api/types';
 
-/** What the mascot wears: at most one gadget per place. The same as the API has it. */
+/**
+ * What the mascot wears: at most one gadget per place, and `stick` for the side of the picture on which it holds
+ * its stick. The same as the API has it.
+ */
 export type Look = MascotOutfit;
 
 /**
  * What the mascot of each level of the series wears (ERR-13): the gadgets that level gives. From the long steps on
- * a level also gives a whole design. Only the names of the gadgets: the drawings are in mascot-items.ts, which the
+ * a level also gives a whole design, parts for the stick and a fishy friend. Only the names of the gadgets: the drawings are in mascot-items.ts, which the
  * app loads when it needs them.
  */
 export const LEVEL_LOOKS: Look[] = [
   { hat: 'SEEDLING' },
-  { hat: 'CHECK_MARK', left: 'PENCIL' },
+  { hat: 'CHECK_MARK', hand: 'PENCIL' },
   { hat: 'HARD_HAT' },
   { glasses: 'ROUND_GLASSES' },
   { hat: 'HEADSET' },
-  { left: 'ALARM_CLOCK' },
-  { left: 'CALENDAR' },
+  { hand: 'ALARM_CLOCK' },
+  { hand: 'CALENDAR' },
   { neck: 'TIE' },
   { glasses: 'SUNGLASSES' },
   { hat: 'TOP_HAT' },
-  { skin: 'GOLD', glasses: 'MONOCLE', neck: 'BOW_TIE' },
-  { skin: 'PINSTRIPE', hat: 'STATION_CAP' },
-  { skin: 'DIPLOMAT', hat: 'BERET' },
-  { skin: 'PEARL', hat: 'HALO' },
-  { skin: 'MYSTIC', hat: 'THIRD_EYE', left: 'CRYSTAL_BALL' },
-  { skin: 'MARBLE', hat: 'WIG', neck: 'CHAIN' },
-  { skin: 'STEEL', hat: 'KNIGHT_HELMET' },
-  { skin: 'HOLOGRAM', hat: 'SPACE_HELMET' },
-  { skin: 'COSMOS', background: 'STARDUST', hat: 'CROWN' },
+  { skin: 'GOLD', glasses: 'MONOCLE', neck: 'BOW_TIE', friend: 'GOLDFISH' },
+  { skin: 'SWISS', hat: 'STATION_CAP', grip: 'SWISS_GRIP', topper: 'SWISS_FLAG' },
+  { skin: 'DIPLOMAT', hat: 'BERET', friend: 'SEAHORSE' },
+  { skin: 'PEARL', hat: 'HALO', friend: 'ANGELFISH' },
+  { skin: 'MYSTIC', hat: 'THIRD_EYE', hand: 'CRYSTAL_BALL', friend: 'JELLYFISH' },
+  { skin: 'MARBLE', hat: 'WIG', neck: 'CHAIN', grip: 'SCEPTRE', topper: 'ORB' },
+  { skin: 'STEEL', hat: 'KNIGHT_HELMET', blade: 'SWORD_BLADE', friend: 'SWORDFISH' },
+  { skin: 'HOLOGRAM', hat: 'SPACE_HELMET', blade: 'LASER_BLADE', grip: 'LASER_GRIP', friend: 'UFO_SQUID' },
+  { skin: 'COSMOS', background: 'STARDUST', hat: 'CROWN', topper: 'COMET', friend: 'SPACE_WHALE', animation: 'SUPERNOVA' },
 ];
 
 /** What the mascot of a level wears; nothing without a level. */

@@ -51,13 +51,14 @@ public class AchievementService {
     MascotService mascot;
 
     public List<AchievementDto.Entry> catalogue() {
-        Map<Achievement, MascotItem> items = new EnumMap<>(Achievement.class);
+        Map<Achievement, List<MascotItem>> items = new EnumMap<>(Achievement.class);
         for (MascotItem item : MascotItem.values()) {
             if (item.source == ItemSource.ACHIEVEMENT) {
-                items.put(item.achievement, item);
+                items.computeIfAbsent(item.achievement, a -> new java.util.ArrayList<>()).add(item);
             }
         }
-        return Arrays.stream(Achievement.values()).map(a -> AchievementDto.Entry.of(a, items.get(a))).toList();
+        return Arrays.stream(Achievement.values())
+                .map(a -> AchievementDto.Entry.of(a, items.getOrDefault(a, List.of()))).toList();
     }
 
     /** Her achievements, brought up to date first. 404 while achievements are switched off. */

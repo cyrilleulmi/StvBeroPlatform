@@ -1,9 +1,12 @@
 import type { MascotItemId, MascotSlot, TrophyShelf } from '../api/types';
-import { Art, Background, Board, Shape, Skin } from './mascot-art';
+import { Art, Background, Board, Move, Shape, Skin } from './mascot-art';
+import { FRIENDS } from './mascot-friends';
 import { HANDS } from './mascot-hands';
 import { levelLook, Look } from './mascot-levels';
+import { BASE_MOVE, MOVES } from './mascot-moves';
 import { BOARDS, DECOS } from './mascot-shelf';
 import { BACKGROUNDS, SKINS } from './mascot-skins';
+import { BLADES, GRIPS, TOPPERS } from './mascot-stick';
 import { GLASSES, HATS, NECKS } from './mascot-wear';
 
 /**
@@ -18,8 +21,14 @@ export interface Item extends Art {
 export { LEVEL_LOOKS, levelLook } from './mascot-levels';
 export type { Look } from './mascot-levels';
 
-/** A place of the mascot. Both hands take what is made for a hand. */
-export type Place = keyof Look;
+/** A place of the mascot that takes a gadget. */
+export type Place = Exclude<keyof Look, 'stick'>;
+
+/** The side of the picture on which the mascot holds its stick (ERR-69). */
+export type Side = NonNullable<Look['stick']>;
+
+/** Where the stick is without a choice. */
+export const BASE_SIDE: Side = 'RIGHT';
 
 /** How the shelf of trophies is arranged: its board and a decoration at each end. The same as the API has it. */
 export type Shelf = TrophyShelf;
@@ -47,8 +56,12 @@ export const PLACES: { place: Place; slot: MascotSlot; name: string }[] = [
   { place: 'hat', slot: 'HAT', name: 'Hut' },
   { place: 'glasses', slot: 'GLASSES', name: 'Gesicht' },
   { place: 'neck', slot: 'NECK', name: 'Hals' },
-  { place: 'left', slot: 'HAND', name: 'Linke Hand' },
-  { place: 'right', slot: 'HAND', name: 'Rechte Hand' },
+  { place: 'hand', slot: 'HAND', name: 'Hand' },
+  { place: 'blade', slot: 'BLADE', name: 'Schaufel' },
+  { place: 'grip', slot: 'GRIP', name: 'Stock' },
+  { place: 'topper', slot: 'TOPPER', name: 'Stockende' },
+  { place: 'friend', slot: 'FRIEND', name: 'Freund' },
+  { place: 'animation', slot: 'ANIMATION', name: 'Animation' },
 ];
 
 /** Every spot of the wardrobe: the places of the mascot, then the shelf (ERR-63, ERR-65). */
@@ -87,6 +100,11 @@ export const ITEMS: Record<MascotItemId, Item> = {
   ...inSlot('GLASSES', GLASSES),
   ...inSlot('NECK', NECKS),
   ...inSlot('HAND', HANDS),
+  ...inSlot('BLADE', BLADES),
+  ...inSlot('GRIP', GRIPS),
+  ...inSlot('TOPPER', TOPPERS),
+  ...inSlot('FRIEND', FRIENDS),
+  ...inSlot('ANIMATION', MOVES),
   ...inSlot('SHELF', BOARDS),
   ...inSlot('DECO', DECOS),
 };
@@ -109,15 +127,41 @@ export function decoOf(id: MascotItemId | undefined): Shape[] {
 /** The colour the mascot has without a choice. */
 export const BASE_SKIN: MascotItemId = 'CORAL';
 
+/** The stick it holds without a choice, and what it does when it is tapped. */
+export const BASE_BLADE: MascotItemId = 'CLASSIC_BLADE';
+export const BASE_GRIP: MascotItemId = 'CLASSIC_GRIP';
+export const BASE_ANIMATION: MascotItemId = 'WIGGLE';
+
+/** What a place holds without a choice; `null` where it can be empty. */
+export function baseOf(slot: MascotSlot): MascotItemId | null {
+  const bases: Partial<Record<MascotSlot, MascotItemId>> = {
+    SKIN: BASE_SKIN,
+    SHELF: BASE_BOARD,
+    BLADE: BASE_BLADE,
+    GRIP: BASE_GRIP,
+    ANIMATION: BASE_ANIMATION,
+  };
+  return bases[slot] ?? null;
+}
+
 /** The names of the gadgets a level gives, e.g. for «Neu für Okti: Zylinder». */
 export function levelGadgets(level: number): string[] {
-  return Object.values(levelLook(level)).map((id) => ITEMS[id].name);
+  return PLACES.flatMap((p) => {
+    const id = levelLook(level)[p.place];
+    return id ? [ITEMS[id].name] : [];
+  });
 }
 
 /** A gadget in a hand: its shapes and how they are moved relative to the hand. */
 export interface Held {
   shapes: Shape[];
   t: string | null;
+}
+
+/** A friend: what swims at the side, and what shows behind the octopus. */
+export interface Friend {
+  shapes: Shape[];
+  back: Shape[];
 }
 
 /** A look, ready to draw. */
@@ -127,8 +171,15 @@ export interface Dressed {
   hat: Shape[];
   glasses: Shape[];
   neck: Shape[];
-  left: Held | null;
-  right: Held | null;
+  /** What the free hand holds. */
+  hand: Held | null;
+  /** The stick is on the right of the picture; the free hand and the friend are on the other side. */
+  stickRight: boolean;
+  grip: Shape[];
+  blade: Shape[];
+  topper: Shape[];
+  friend: Friend | null;
+  move: Move;
 }
 
 function shapesOf(id: MascotItemId | undefined, slot: MascotSlot): Shape[] {
@@ -136,22 +187,39 @@ function shapesOf(id: MascotItemId | undefined, slot: MascotSlot): Shape[] {
   return item?.slot === slot ? (item.shapes ?? []) : [];
 }
 
+/** The drawing of a part that is never missing: what was picked, or what it is without a choice. */
+function partOf(id: MascotItemId | undefined, slot: MascotSlot): Shape[] {
+  const picked = shapesOf(id, slot);
+  return picked.length > 0 ? picked : (ITEMS[baseOf(slot)!].shapes ?? []);
+}
+
 function heldIn(id: MascotItemId | undefined): Held | null {
   const item = id ? ITEMS[id] : undefined;
   return item?.slot === 'HAND' ? { shapes: item.shapes ?? [], t: item.t || null } : null;
+}
+
+function friendOf(id: MascotItemId | undefined): Friend | null {
+  const item = id ? ITEMS[id] : undefined;
+  return item?.slot === 'FRIEND' ? { shapes: item.shapes ?? [], back: item.back ?? [] } : null;
 }
 
 /** Looks up the drawings of a look. A gadget in the wrong place, or one this version does not know, is left out. */
 export function dress(look: Look): Dressed {
   const skin = look.skin ? ITEMS[look.skin] : undefined;
   const background = look.background ? ITEMS[look.background] : undefined;
+  const animation = look.animation ? ITEMS[look.animation] : undefined;
   return {
     skin: skin?.skin ?? ITEMS[BASE_SKIN].skin!,
     background: background?.background ?? null,
     hat: shapesOf(look.hat, 'HAT'),
     glasses: shapesOf(look.glasses, 'GLASSES'),
     neck: shapesOf(look.neck, 'NECK'),
-    left: heldIn(look.left),
-    right: heldIn(look.right),
+    hand: heldIn(look.hand),
+    stickRight: (look.stick ?? BASE_SIDE) === 'RIGHT',
+    grip: partOf(look.grip, 'GRIP'),
+    blade: partOf(look.blade, 'BLADE'),
+    topper: shapesOf(look.topper, 'TOPPER'),
+    friend: friendOf(look.friend),
+    move: animation?.move ?? BASE_MOVE,
   };
 }

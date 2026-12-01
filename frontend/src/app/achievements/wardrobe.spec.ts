@@ -12,11 +12,11 @@ import { canBeEmpty, groups } from './wardrobe';
 const CATALOGUE = achievements(
   INFOS,
   [
-    { achievement: 'DRIVER', points: 10, item: 'TAXI_SIGN', secret: false },
-    { achievement: 'SANTA', points: 25, item: 'SANTA_HAT', secret: true },
-    { achievement: 'MVP', points: 50, item: 'TROPHY', secret: false },
-    { achievement: 'TOP_SCORER', points: 50, item: 'GOLDEN_STICK', secret: false, trophy: true, kind: 'HOLDER' },
-    { achievement: 'PENALTY_HOLDER', points: -20, item: 'HOURGLASS', secret: true, trophy: true, kind: 'HOLDER' },
+    { achievement: 'DRIVER', points: 10, items: ['TAXI_SIGN'], secret: false },
+    { achievement: 'SANTA', points: 25, items: ['SANTA_HAT'], secret: true },
+    { achievement: 'MVP', points: 50, items: ['TROPHY', 'STAR_RAIN'], secret: false },
+    { achievement: 'TOP_SCORER', points: 50, items: ['GOLDEN_BLADE', 'SLAPSHOT'], secret: false, trophy: true, kind: 'HOLDER' },
+    { achievement: 'PENALTY_HOLDER', points: -20, items: ['HOURGLASS'], secret: true, trophy: true, kind: 'HOLDER' },
   ].map(
     (e) =>
       ({
@@ -60,7 +60,14 @@ const WARDROBE: MascotWardrobe = {
     entry('BEANIE', { source: 'SHOP', price: 100 }),
     entry('TAXI_SIGN', { source: 'ACHIEVEMENT', achievement: 'DRIVER' }),
     entry('SANTA_HAT', { source: 'ACHIEVEMENT', achievement: 'SANTA' }),
-    entry('STICK', { source: 'ACHIEVEMENT', achievement: 'READY', owned: true }),
+    entry('PENCIL', { source: 'LEVEL', level: 1, owned: true }),
+    entry('CLASSIC_BLADE', { owned: true }),
+    entry('GOLDEN_BLADE', { source: 'ACHIEVEMENT', achievement: 'TOP_SCORER' }),
+    entry('CLASSIC_GRIP', { owned: true }),
+    entry('FEATHER', { source: 'SHOP', price: 10 }),
+    entry('GUPPY', { source: 'SHOP', price: 300 }),
+    entry('WIGGLE', { owned: true }),
+    entry('HOP', { source: 'SHOP', price: 200, owned: true }),
     entry('OAK', { owned: true }),
     entry('WALNUT', { source: 'SHOP', price: 50 }),
     entry('PLANT', { owned: true }),
@@ -68,15 +75,29 @@ const WARDROBE: MascotWardrobe = {
   ],
 };
 
+/** Whether a gadget has what its place draws: a design, a background, a board, a way to move, or shapes. */
+function hasArt(item: (typeof ITEMS)[MascotItemId]): boolean {
+  if (item.slot === 'SKIN') return item.skin !== undefined;
+  if (item.slot === 'BACKGROUND') return (item.background?.shapes.length ?? 0) > 0;
+  if (item.slot === 'ANIMATION') return (item.move?.ms ?? 0) > 0;
+  if (item.slot === 'SHELF' && !item.board) return false;
+  // A friend swims at the side, or shows behind the octopus, or both
+  return (item.shapes?.length ?? 0) + (item.back?.length ?? 0) > 0;
+}
+
+/** Every shape a gadget draws, wherever. */
+function shapesOf(item: (typeof ITEMS)[MascotItemId]) {
+  const flying = (item.move?.parts ?? []).flatMap((parts) => parts.shapes);
+  return [...(item.shapes ?? []), ...(item.back ?? []), ...flying, ...(item.skin?.pattern ?? []), ...(item.background?.shapes ?? [])];
+}
+
 describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
   it('every gadget has a name and a drawing that fits where it goes', () => {
     for (const item of Object.values(ITEMS)) {
       expect(item.name, item.id).toBeTruthy();
-      if (item.slot === 'SKIN') expect(item.skin, item.id).toBeDefined();
-      else if (item.slot === 'BACKGROUND') expect(item.background?.shapes.length, item.id).toBeGreaterThan(0);
-      else expect(item.shapes?.length, item.id).toBeGreaterThan(0);
-      if (item.slot === 'SHELF') expect(item.board, item.id).toBeDefined();
-      for (const s of [...(item.shapes ?? []), ...(item.skin?.pattern ?? []), ...(item.background?.shapes ?? [])]) {
+      expect(hasArt(item), item.id).toBe(true);
+      const drawn = shapesOf(item);
+      for (const s of drawn) {
         // A path that begins with a move and has a colour: nothing was lost on the way from text to shape
         expect(s.d, item.id).toMatch(/^M-?[\d.]/);
         expect(s.f ?? s.s, item.id).toMatch(/^(#[0-9a-f]{6,8}|var\(--skin\))$/);
@@ -117,15 +138,20 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
     expect(LEVEL_LOOKS).toHaveLength(LEVELS.length);
     LEVEL_LOOKS.forEach((look, level) => {
       expect(Object.keys(look).length, `level ${level}`).toBeGreaterThan(0);
-      for (const [place, id] of Object.entries(look)) {
-        expect(ITEMS[id].slot, id).toBe(PLACES.find((p) => p.place === place)?.slot);
+      for (const { place, slot } of PLACES) {
+        const id = look[place];
+        if (id) expect(ITEMS[id].slot, id).toBe(slot);
       }
       expect(look.skin !== undefined, `level ${level}`).toBe(LEVELS[level].step >= 10);
     });
     expect(levelLook(9)).toEqual({ hat: 'TOP_HAT' });
     expect(levelLook(99)).toBe(LEVEL_LOOKS[18]);
     expect(levelLook(null)).toEqual({});
-    expect(levelGadgets(10)).toEqual(['Vergoldet', 'Monokel', 'Fliege']);
+    expect(levelGadgets(10)).toEqual(['Vergoldet', 'Monokel', 'Fliege', 'Goldfisch']);
+    // ERR-70: the high levels bring a fishy friend, the top also an animation of its own
+    expect(LEVEL_LOOKS.filter((look) => look.friend).length).toBeGreaterThan(5);
+    expect(levelLook(18).animation).toBe('SUPERNOVA');
+    expect(LEVEL_LOOKS.every((look) => look.stick === undefined)).toBe(true);
   });
 
   it('a look is dressed from its drawings; what does not fit is left out', () => {
@@ -133,15 +159,46 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
     expect(plain.skin.skin).toBe('#ff7a59');
     expect(plain.background).toBeNull();
     expect(plain.hat).toEqual([]);
-    expect(plain.left).toBeNull();
-    const dressed = dress({ skin: 'MINT', background: 'OCEAN', hat: 'CAP', left: 'LOLLIPOP', right: 'PENCIL' });
+    expect(plain.hand).toBeNull();
+    const dressed = dress({ skin: 'MINT', background: 'OCEAN', hat: 'CAP', hand: 'PENCIL' });
     expect(dressed.skin.skin).toBe('#63d9b0');
     expect(dressed.background?.fill).toContain('linear-gradient');
     expect(dressed.hat.length).toBeGreaterThan(0);
-    expect(dressed.left?.t).toBeNull();
-    expect(dressed.right?.t).toContain('rotate');
+    expect(dressed.hand?.t).toContain('rotate');
+    expect(dress({ hand: 'LOLLIPOP' }).hand?.t).toBeNull();
     // A hat is no glasses, a hand holds only what is made for it, and the mascot wears nothing of the shelf
-    expect(dress({ glasses: 'CAP', left: 'CAP', hat: 'PLANT' })).toMatchObject({ glasses: [], left: null, hat: [] });
+    expect(dress({ glasses: 'CAP', hand: 'CAP', hat: 'PLANT' })).toMatchObject({ glasses: [], hand: null, hat: [] });
+  });
+
+  it('ERR-69 to ERR-71: it always holds a stick, on one side; a friend and an animation come on top', () => {
+    const plain = dress({});
+    // Without a choice: the plain stick on the right of the picture, no friend, the wiggle
+    expect(plain.stickRight).toBe(true);
+    expect(plain.blade).toEqual(ITEMS.CLASSIC_BLADE.shapes);
+    expect(plain.grip).toEqual(ITEMS.CLASSIC_GRIP.shapes);
+    expect(plain.topper).toEqual([]);
+    expect(plain.friend).toBeNull();
+    expect(plain.move.css).toBe('wiggle');
+    const dressed = dress({ stick: 'LEFT', blade: 'GOLDEN_BLADE', grip: 'CANDY_GRIP', topper: 'FEATHER', friend: 'GUPPY', animation: 'SLAPSHOT' });
+    expect(dressed.stickRight).toBe(false);
+    expect(dressed.blade).toEqual(ITEMS.GOLDEN_BLADE.shapes);
+    expect(dressed.grip).toEqual(ITEMS.CANDY_GRIP.shapes);
+    expect(dressed.topper.length).toBeGreaterThan(0);
+    expect(dressed.friend?.shapes.length).toBeGreaterThan(0);
+    expect(dressed.move).toMatchObject({ css: 'shot', parts: [{ kind: 'shot' }] });
+    // A big friend shows behind the octopus
+    expect(dress({ friend: 'SPACE_WHALE' }).friend?.back.length).toBeGreaterThan(0);
+    // A part in the wrong place is the plain one again
+    expect(dress({ blade: 'CANDY_GRIP', friend: 'CAP', animation: 'CAP' })).toMatchObject({
+      blade: ITEMS.CLASSIC_BLADE.shapes,
+      friend: null,
+      move: { css: 'wiggle' },
+    });
+    // Every animation names a way to move that the stylesheet knows
+    const known = ['wiggle', 'hop', 'pirouette', 'ola', 'swoon', 'hide', 'somersault', 'disco', 'cheer', 'shot', 'shots', 'dash', 'rocket', 'ticktock', 'nova'];
+    for (const item of Object.values(ITEMS)) {
+      if (item.slot === 'ANIMATION') expect(known, item.id).toContain(item.move?.css);
+    }
   });
 
   it('ERR-66: what the mascot wears by itself lies over what she picked', () => {
@@ -151,7 +208,7 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
     expect(wornLook({ hat: 'CAP', skin: 'MINT' }, { skin: 'MVP_STAR' }, 3)).toEqual({ hat: 'CAP', skin: 'MVP_STAR' });
     // Without a look of her own the level decides the rest
     expect(wornLook(null, { skin: 'MVP_STAR' }, 9)).toEqual({ hat: 'TOP_HAT', skin: 'MVP_STAR' });
-    expect(wornLook(null, { skin: 'MVP_STAR' }, 10)).toEqual({ skin: 'MVP_STAR', glasses: 'MONOCLE', neck: 'BOW_TIE' });
+    expect(wornLook(null, { skin: 'MVP_STAR' }, 10)).toEqual({ skin: 'MVP_STAR', glasses: 'MONOCLE', neck: 'BOW_TIE', friend: 'GOLDFISH' });
   });
 });
 
@@ -198,11 +255,20 @@ describe('The wardrobe (ERR-63)', () => {
     expect(locked.tiles[0].how).toBe('Geheim. Das wartet weiter oben in der Serie.');
   });
 
-  it('both hands take what is made for a hand, and the colour without a choice is the coral one', () => {
-    const left = groups(WARDROBE, spot('left'), setup({ right: 'STICK' }), CATALOGUE, null);
-    expect(left.map((g) => g.id)).toEqual(['mine']);
-    expect(left[0].tiles.map((t) => [t.item.id, t.worn])).toEqual([['STICK', false]]);
-    expect(groups(WARDROBE, spot('right'), setup({ right: 'STICK' }), CATALOGUE, null)[0].tiles[0].worn).toBe(true);
+  it('the free hand takes what is made for a hand, and what is never missing shows as picked', () => {
+    const hand = groups(WARDROBE, spot('hand'), setup(), CATALOGUE, null);
+    expect(hand.map((g) => g.id)).toEqual(['mine']);
+    expect(hand[0].tiles.map((t) => [t.item.id, t.worn])).toEqual([['PENCIL', false]]);
+    expect(groups(WARDROBE, spot('hand'), setup({ hand: 'PENCIL' }), CATALOGUE, null)[0].tiles[0].worn).toBe(true);
+    // ERR-69: the plain blade is on the stick until another one is picked
+    const blades = groups(WARDROBE, spot('blade'), setup(), CATALOGUE, null);
+    expect(blades[0].tiles.map((t) => [t.item.id, t.worn])).toEqual([['CLASSIC_BLADE', true]]);
+    expect(blades[1].tiles.map((t) => [t.item.id, t.note])).toEqual([['GOLDEN_BLADE', 'Torfabrik']]);
+    expect(groups(WARDROBE, spot('topper'), setup(), CATALOGUE, null).map((g) => [g.id, g.tiles.length])).toEqual([['mine', 0], ['shop', 1]]);
+    // ERR-70, ERR-71: a friend has to be got, an animation is always there
+    expect(groups(WARDROBE, spot('friend'), setup(), CATALOGUE, null)[1].tiles.map((t) => [t.item.id, t.note])).toEqual([['GUPPY', '300 Punkte']]);
+    const moves = groups(WARDROBE, spot('animation'), setup({ animation: 'HOP' }), CATALOGUE, null);
+    expect(moves[0].tiles.map((t) => [t.item.id, t.worn])).toEqual([['WIGGLE', false], ['HOP', true]]);
     const skins = groups(WARDROBE, spot('skin'), setup(), CATALOGUE, null);
     expect(skins[0].tiles.map((t) => [t.item.id, t.worn])).toEqual([['CORAL', true]]);
     // The design of the MVP is nothing to buy and no secret: it comes with the title and goes with it
@@ -219,12 +285,13 @@ describe('The wardrobe (ERR-63)', () => {
     expect(right[0].tiles.map((t) => [t.item.id, t.worn])).toEqual([['PLANT', false]]);
     expect(groups(WARDROBE, spot('decoLeft'), setup({}, { left: 'PLANT' }), CATALOGUE, null)[0].tiles[0].worn).toBe(true);
     // A colour and a board are only changed, everything else can be taken away
-    expect(SPOTS.filter((s) => !canBeEmpty(s)).map((s) => s.id)).toEqual(['skin', 'board']);
+    expect(SPOTS.filter((s) => !canBeEmpty(s)).map((s) => s.id)).toEqual(['skin', 'blade', 'grip', 'animation', 'board']);
   });
 
   it('a gadget is put at a spot or taken away, on the mascot or on the shelf', () => {
     const start = setup({ hat: 'CAP' }, { left: 'PLANT' });
-    expect(put(start, spot('left'), 'STICK')).toEqual({ look: { hat: 'CAP', left: 'STICK' }, shelf: { left: 'PLANT' } });
+    expect(put(start, spot('hand'), 'PENCIL')).toEqual({ look: { hat: 'CAP', hand: 'PENCIL' }, shelf: { left: 'PLANT' } });
+    expect(put(setup({ stick: 'LEFT' }), spot('friend'), 'GUPPY').look).toEqual({ stick: 'LEFT', friend: 'GUPPY' });
     expect(put(start, spot('decoRight'), 'CACTUS')).toEqual({ look: { hat: 'CAP' }, shelf: { left: 'PLANT', right: 'CACTUS' } });
     expect(JSON.stringify(put(start, spot('hat'), null).look)).toBe('{}');
     expect(JSON.stringify(put(start, spot('decoLeft'), null).shelf)).toBe('{}');

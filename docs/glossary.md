@@ -120,11 +120,14 @@ If a term is missing, add it here in the same style before using it.
 | Abstimmung (nach dem Spieltag) | vote | MVP and tokens after a match day (ERR-40) |
 | Token | token | what team mates hand each other in the vote (ERR-42) |
 | Maskottchen, Okti | mascot | the octopus; everybody dresses her own (ERR-60) |
-| Gadget | gadget, mascot item | something the mascot wears or holds, or its colour, design or background (ERR-61) |
+| Gadget | gadget, mascot item | something the mascot wears or holds, its colour, design or background, a part of its stick, its friend or its animation (ERR-61) |
+| Stock, Schaufel, Stockende | stick, blade, upper end (topper) | the floorball stick the mascot always holds, and its parts that are picked one by one; «Stock» as a place is the shaft with its grip tape (ERR-69) |
+| Freund | friend | a fishy friend that swims at the side of the mascot (ERR-70) |
+| Animation | animation, move | what the mascot does when it is tapped (ERR-71) |
 | Design | design | a gadget of the place «Farbe» that is more than a colour; the long steps of the series give them |
 | Shop | shop | where gadgets are bought with points (ERR-62) |
 | Regal | shelf (of trophies) | where the challenge trophies stand (ERR-64); everybody arranges her own with a board and decorations (ERR-65) |
-| MVP-Stern | design of the MVP | the design the mascot wears by itself while the person is the MVP (ERR-66); a gadget of the source `TITLE` |
+| MVP-Stern | design of the MVP | the black and yellow design the mascot wears by itself while the person is the MVP (ERR-66); a gadget of the source `TITLE` |
 | «Neu» | new, fresh | an award the person has not looked at yet: bubble on the tile, mark on the banner (ERR-54) |
 | «Okti einkleiden» | wardrobe | the page where the mascot is dressed (ERR-63); the look it wears is its outfit |
 | Zusagequote | attending rate | share of «dabei» of the events that count (STA-03) |

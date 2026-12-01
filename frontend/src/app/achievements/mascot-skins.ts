@@ -1,10 +1,15 @@
-import { Art, Background, c, el, heart, Shape, shape, shapes, Skin, sparkle, star } from './mascot-art';
+import { Art, Background, c, el, heart, rc, Shape, shape, shapes, Skin, sparkle, star } from './mascot-art';
 
 /** The colours and designs of the octopus, and what stands behind it (ERR-61). */
 
 /** A light band over the forehead and a shade under the chin: what makes a skin look like metal. */
 const HIGH = 'M27 46C30 26 44 14 60 14s30 12 33 32C80 34 40 34 27 46z';
 const LOW = 'M25 66c8 13 22 16 35 16s27-3 35-16c-10 9-22 11-35 11s-25-2-35-11z';
+
+/** A cross with arms of the same length. */
+function cross(cx: number, cy: number, length: number, width: number): string {
+  return rc(cx - width / 2, cy - length / 2, width, length, 0.4) + rc(cx - length / 2, cy - width / 2, length, width, 0.4);
+}
 
 function colour(name: string, skin: string, edge: string, shine: string, spot: string, more: Partial<Skin> = {}): Art {
   return { name, skin: { skin, edge, shine, spot, ...more } };
@@ -18,11 +23,39 @@ export const SKINS = {
   LEMON: colour('Zitrone', '#ffd84d', '#b98a00', '#fff0a8', '#ffe680'),
   BUBBLEGUM: colour('Kaugummi', '#ff8ec7', '#c2408a', '#ffc4e2', '#ffabd5'),
   SLATE: colour('Schiefer', '#8d99a8', '#4a5563', '#c3cbd6', '#a6b0bd'),
+  CAMO: colour('Tarnfarbe', '#7a9a5b', '#3d5229', '#a9c48a', '#7a9a5b', {
+    pattern: shapes(
+      'f #55703c M28 44q6-8 14-4 4 6-2 10-8 4-12-6zM70 18q10-4 16 4 0 8-8 8-10-2-8-12zM48 74q8-6 16-2 2 6-6 8-8 0-10-6z',
+      'f #a9c48a M54 24q6-4 10 2-2 6-8 4-4-2-2-6zM80 52q8-2 12 4-2 8-10 6-4-4-2-10zM30 64q6-2 8 4-2 6-8 4-2-4 0-8z | op=0.8',
+      'f #3d5229 M40 26q4-2 6 2-2 4-6 2zM84 70q4-2 6 2-2 4-6 2z',
+    ),
+  }),
+  WATERMELON: colour('Wassermelone', '#ff6b81', '#2f9e44', '#ffb3c0', '#ff6b81', {
+    pattern: shapes(
+      `f #3b1a12 ${el(40, 36, 1.6, 2.6)}${el(56, 26, 1.6, 2.6)}${el(74, 30, 1.6, 2.6)}${el(86, 46, 1.6, 2.6)}${el(30, 52, 1.6, 2.6)}${el(46, 78, 1.6, 2.6)}${el(76, 78, 1.6, 2.6)}`,
+      `l2.6 #d8f5a2 ${LOW.replace(/z$/, '')} | op=0.9`,
+    ),
+  }),
   DOTTY: colour('Konfetti-Tupfen', '#fff3e0', '#c98a5a', '#ffffff', '#fff3e0', {
     pattern: shapes(
       `f #ff6b6b ${c(38, 36, 4)}`, `f #4dabf7 ${c(60, 23, 4.5)}`, `f #69db7c ${c(81, 37, 4)}`, `f #b197fc ${c(29, 51, 3)}`,
       `f #ff922b ${c(91, 52, 3)}`, `f #ffd43b ${c(74, 21, 3)}`, `f #ff8fab ${c(60, 42, 3)}`, `f #4dabf7 ${c(46, 78, 3)}`,
       `f #ff6b6b ${c(76, 78, 3)}`,
+    ),
+  }),
+  NEON: colour('Neon', '#16161d', '#39ff88', '#3a3a48', '#16161d', {
+    ink: '#39ff88',
+    eye: '#39ff88',
+    pattern: shapes('l1.8 #ff3df0 M31 38q29-20 58 0 | fx=glow', 'l1.8 #3dd5ff M27 68q33 15 66 0 | fx=glow',
+      `f #ff3df0 ${sparkle(84, 26, 3.4)} | fx=glow`, `f #3dd5ff ${sparkle(34, 28, 2.6)} | fx=glow`),
+  }),
+  LAVA: colour('Lava', '#2b1a17', '#120907', '#5a3a30', '#2b1a17', {
+    ink: '#ffb347',
+    eye: '#ffd43b',
+    pattern: shapes(
+      'l3.4 #ff6b00 M30 38l8 8-4 9 9 7M88 34l-9 9 5 8-8 9M52 16l5 9-4 7M70 78l-6-6 4-6M36 74l6-4 | op=0.9 | fx=glow',
+      'l1.2 #ffd43b M30 38l8 8-4 9 9 7M88 34l-9 9 5 8-8 9M52 16l5 9-4 7M70 78l-6-6 4-6M36 74l6-4',
+      `f #ff922b ${c(74, 24, 2.4)} | fx=glow`, `f #ff922b ${c(28, 58, 1.8)} | fx=glow`,
     ),
   }),
   SUNBURN: colour('Krebsrot', '#ff5a4d', '#a31d15', '#ffb0a8', '#ff7b70', {
@@ -65,10 +98,9 @@ export const SKINS = {
   GOLD: colour('Vergoldet', '#f5c030', '#8a5a00', '#fff7cf', '#ffe27a', {
     pattern: shapes(`f #fff7cf ${HIGH} | op=0.7 | fx=glow`, `f #b17a00 ${LOW} | op=0.4`, `f #ffffff ${sparkle(83, 27, 4.5)} | fx=glow`),
   }),
-  PINSTRIPE: colour('Nadelstreifen', '#26355e', '#111a35', '#51639a', '#26355e', {
-    ink: '#e8ecff',
-    eye: '#ffe9a8',
-    pattern: shapes('l1.2 #8fa2e0 M34 36V74M42 23V80M51 15.5V82.5M60 13.5V83M69 15.5V82.5M78 23V80M86 36V74 | op=0.7'),
+  SWISS: colour('Schweizerkreuz', '#e03131', '#8f1414', '#ff8787', '#e03131', {
+    // One cross on the forehead, and two where no hat hides them
+    pattern: shapes(`f #ffffff ${cross(60, 30, 14, 4.4)}`, `f #ffffff ${cross(41, 77.4, 6.6, 2.1)}${cross(79, 77.4, 6.6, 2.1)}`),
   }),
   DIPLOMAT: colour('Weltkugel', '#3b9be0', '#1b5e9b', '#b8ddff', '#3b9be0', {
     pattern: shapes(
@@ -78,47 +110,68 @@ export const SKINS = {
   }),
   PEARL: colour('Perlmutt', '#f3efff', '#a79fd0', '#ffffff', '#e6dcff', {
     fx: 'aura',
-    pattern: shapes(`f #ffffff ${HIGH} | op=0.85`, `f #c9b8ff ${LOW} | op=0.4`),
+    pattern: shapes(
+      `f #ffffff ${HIGH} | op=0.85`, `f #c9b8ff ${LOW} | op=0.4`, 'l3 #ffc9de M30 45q30-22 60 0 | op=0.45',
+      'l3 #a5d8ff M27 54q33-24 66 0 | op=0.4', 'l3 #b2f2bb M26 64q34-24 68 0 | op=0.35',
+      `f #ffffff ${sparkle(84, 30, 4)} | fx=glow`, `f #ffffff ${sparkle(30, 62, 2.6)} | fx=glow`, `f #ffffff ${sparkle(88, 70, 2.2)}`,
+    ),
   }),
   MYSTIC: colour('Zaubernebel', '#7b2cbf', '#240046', '#e0aaff', '#9d4edd', {
     ink: '#f3e8ff',
     eye: '#ffe9a8',
     pattern: shapes(
-      `f #e0aaff ${HIGH} | op=0.3`, `f #3c096c ${LOW} | op=0.55`, `f #ffe9a8 ${sparkle(35, 41, 3.5)} | fx=glow`,
-      `f #ffe9a8 ${sparkle(85, 35, 3)} | fx=glow`, `f #ffe9a8 ${sparkle(80, 74, 2.5)}`, `f #ffe9a8 ${sparkle(30, 62, 2.5)}`,
+      `f #e0aaff ${HIGH} | op=0.3`, `f #3c096c ${LOW} | op=0.55`, 'l2.4 #e0aaff M30 40q8-10 18-6t16-4 18-2 | op=0.45',
+      'l2 #c77dff M28 66q10 8 20 4t22 4 20-6 | op=0.5', 'f #ffe9a8 M88 60a6 6 0 1 0 5 9.4 5 5 0 0 1-5-9.4z | fx=glow',
+      `l1.1 #ffe9a8 ${c(60, 27, 7.4)} | op=0.8`, `l1.1 #ffe9a8 ${star(60, 27, 7, 5, 0.38)} | fx=glow`,
+      `f #ffe9a8 ${sparkle(33, 44, 3.5)} | fx=glow`, `f #ffe9a8 ${sparkle(80, 76, 2.5)}`, `f #ffe9a8 ${sparkle(30, 64, 2.5)}`,
     ),
   }),
   MARBLE: colour('Marmor', '#eceff1', '#90a4ae', '#ffffff', '#eceff1', {
-    pattern: shapes('l1.3 #90a4ae M30 40q10 4 14 14t12 14M70 16q-2 10 6 16t10 14M40 80q8-6 18-4M86 60q-6 4-6 12 | op=0.7'),
+    // Cracks mended with gold
+    pattern: shapes(
+      'l1.3 #90a4ae M30 40q10 4 14 14t12 14M70 16q-2 10 6 16t10 14M40 80q8-6 18-4M86 60q-6 4-6 12 | op=0.7',
+      'l1.7 #e6a700 M26 54q10 0 14 8M94 46q-10 4-11 13M52 14q5 8-1 15M66 82q-2-6 4-9 | fx=glow',
+      `f #ffffff ${sparkle(82, 26, 3)} | fx=glow`,
+    ),
   }),
   STEEL: colour('Ritterstahl', '#adb5bd', '#495057', '#ffffff', '#ced4da', {
     pattern: shapes(
-      `f #ffffff ${HIGH} | op=0.55 | fx=glow`, `f #495057 ${LOW} | op=0.35`, `f #6c757d ${c(29, 56, 1.8)}`,
-      `f #6c757d ${c(91, 56, 1.8)}`, `f #6c757d ${c(60, 17, 1.8)}`,
+      `f #ffffff ${HIGH} | op=0.55 | fx=glow`, `f #495057 ${LOW} | op=0.35`, 'l1.4 #6c757d M24.5 64q35.5 12 71 0M60 13.5v15 | op=0.8',
+      'l1.2 #6c757d M36 26q-8 8-10 20M84 26q8 8 10 20 | op=0.6',
+      `f #6c757d ${c(29, 56, 1.8)}${c(91, 56, 1.8)}${c(60, 17, 1.8)}${c(40, 74, 1.5)}${c(80, 74, 1.5)}${c(60, 79, 1.5)}`,
+      `f #ffffff ${sparkle(82, 28, 3.6)} | fx=glow`,
     ),
   }),
   HOLOGRAM: colour('Hologramm', '#5ee7f2', '#1098ad', '#c5f6fa', '#5ee7f2', {
     opacity: 0.72,
     fx: 'flicker',
-    pattern: shapes('l1.5 #ffffff M36 24H84M28 34H92M24.5 44H95.5M23 54H97M23.5 64H96.5M30 74H90 | op=0.45'),
+    pattern: shapes(
+      'l1.5 #ffffff M36 24H84M28 34H92M24.5 44H95.5M23 54H97M23.5 64H96.5M30 74H90 | op=0.45',
+      'l1 #c5f6fa M44 18V82M60 13V84M76 18V82 | op=0.3',
+      `f #ffffff ${rc(24, 47, 11, 2.4)} | op=0.6 | fx=glow`, `f #ff6bd6 ${rc(83, 37, 10, 2)} | op=0.6`,
+      `f #fff3bf ${rc(66, 71, 13, 2)} | op=0.5 | fx=glow`, `f #ff6bd6 ${rc(30, 68, 7, 1.6)} | op=0.5 | fx=glow`,
+    ),
   }),
   COSMOS: colour('Sternenhimmel', '#5f3dc4', '#1b1040', '#b197fc', '#5f3dc4', {
     ink: '#efe9ff',
     eye: '#fff3bf',
     pattern: shapes(
-      `f #150a3d ${LOW} | op=0.55`, `f #fff3bf ${sparkle(37, 31, 4)} | fx=glow`, `f #ffffff ${c(53, 20, 1.3)}`,
-      `f #ffffff ${c(81, 28, 1.6)}`, `f #fff3bf ${sparkle(87, 48, 3)} | fx=glow`, `f #ffffff ${c(30, 52, 1.3)}`,
-      `f #ffffff ${c(72, 77, 1.4)}`, `f #fff3bf ${sparkle(40, 75, 2.6)}`, `f #ffffff ${c(67, 18, 1)}`,
+      `f #150a3d ${LOW} | op=0.55`, `f #e599f7 ${el(38, 66, 10, 5.5)} | op=0.28`, `f #74c0fc ${el(82, 68, 9, 5)} | op=0.28`,
+      `f #ffa94d ${c(81, 29, 5.2)}`, `l1.5 #ffe8cc ${el(81, 29, 9, 2.5)} | t=rotate(-20 81 29)`,
+      'l1.6 #ffffff M27 27l13 6 | op=0.8', `f #fff3bf ${sparkle(41.5, 33.6, 3.6)} | fx=glow`,
+      `f #ffffff ${c(53, 20, 1.3)}`, `f #fff3bf ${sparkle(88, 50, 3)} | fx=glow`, `f #ffffff ${c(30, 52, 1.3)}`,
+      `f #ffffff ${c(72, 77, 1.4)}`, `f #fff3bf ${sparkle(40, 76, 2.6)} | fx=glow`, `f #ffffff ${c(66, 17, 1)}`, `f #ffffff ${c(92, 62, 1.1)}`,
     ),
   }),
   // --- A title, worn only while it is held (ERR-66) ---------------------------------------------------------------
-  MVP_STAR: colour('MVP-Stern', '#1c7ed6', '#0b4a8a', '#74c0fc', '#1c7ed6', {
-    ink: '#ffffff',
-    eye: '#fff3bf',
+  MVP_STAR: colour('MVP-Stern', '#1f1f24', '#ffd43b', '#55555e', '#ffd43b', {
+    // Black and yellow from the outline to the arms, and stars at the sides: it shows under every hat
+    ink: '#ffd43b',
+    eye: '#ffd43b',
     fx: 'aura',
     pattern: shapes(
-      `o #ffd43b ${star(60, 31, 11)}`, `f #fff7cf ${star(60, 31, 5)} | fx=glow`, `f #ffd43b ${sparkle(33, 44, 3.5)} | fx=glow`,
-      `f #ffd43b ${sparkle(87, 42, 3)}`, `f #ffd43b ${sparkle(80, 74, 2.5)} | fx=glow`,
+      `f #ffd43b ${LOW} | op=0.95`, `f #ffd43b ${star(30.5, 54, 5.6)} | fx=glow`, `f #ffd43b ${star(89.5, 54, 5.6)} | fx=glow`,
+      `f #fff3bf ${sparkle(60, 80, 2.6)}`, `f #ffd43b ${sparkle(38, 34, 2.6)} | fx=glow`, `f #ffd43b ${sparkle(84, 32, 2.2)}`,
     ),
   }),
 } satisfies Record<string, Art>;
@@ -199,6 +252,17 @@ export const BACKGROUNDS = {
   DISCO: behind('Disco', 'radial-gradient(circle at 50% 20%, #5f3dc4, #1a1033 70%)',
     `f #ff6b6b ${c(8, 20, 7)} | op=0.75 | fx=glow`, `f #ffd43b ${c(110, 10, 6)} | fx=glow`, `f #69db7c ${c(118, 70, 8)} | op=0.65 | fx=glow`,
     `f #4dabf7 ${c(2, 78, 6)} | fx=glow`, `f #ff8fab ${c(30, -8, 5)}`, `f #b197fc ${c(92, 104, 6)} | op=0.7`, `f #ffffff ${c(26, 106, 3)} | op=0.6`),
+  AURORA: behind('Nordlicht', 'linear-gradient(#0b1026, #1b2a4a 70%, #24385c)',
+    'l10 #69db7c M-16 22q32-28 62-6t84-12 | op=0.5 | fx=glow', 'l7 #3bc9db M-16 38q38-24 72-4t74-10 | op=0.45 | fx=glow',
+    'l5 #b197fc M-16 6q32-16 64-2t80-14 | op=0.5', `f #ffffff ${c(8, -10, 1.2)}${c(40, -16, 1)}${c(96, -12, 1.3)}${c(120, 30, 1)}${c(-4, 52, 1.1)}`,
+    'f #0b1026 M-12 120V94l22-18 18 14 20-22 26 24 18-12 26 16v26z', 'f #ffffff M36 82l12-12 7 8-5-1-4 5-4-3z | op=0.5'),
+  DEEP_SEA: behind('Tiefsee', 'linear-gradient(#0b3b5c, #06243a 55%, #020d18)',
+    'f #74c0fc M22-24L-10 122h28z | op=0.12', 'f #74c0fc M84-24l-12 146h32z | op=0.1',
+    'f #1c5a80 M8 30q6-5 12 0-6 5-12 0zM20 30l4-3v6zM96 8q5-4 10 0-5 4-10 0zM106 8l3.4-2.6v5.2z',
+    'l4 #2b8a3e M4 122q-7-14 2-26t-2-22 | fx=sway | at=4px 122px', 'l4 #2f9e44 M118 122q7-12-2-22t4-20 | fx=sway | at=118px 122px',
+    `l1.2 #a5d8ff ${c(104, 30, 3)}${c(110, 18, 2)}${c(12, 62, 2.4)}`,
+    `f #63e6be ${c(-2, 6, 1.6)} | fx=glow`, `f #63e6be ${c(118, 66, 1.8)} | fx=glow`, `f #ffe066 ${c(30, -8, 1.4)} | fx=glow`,
+    `f #63e6be ${c(92, 104, 1.5)} | fx=glow`, `f #ffe066 ${c(18, 100, 1.3)} | fx=glow`),
   BEACH: behind('Strand', 'linear-gradient(#a5d8ff 0 50%, #4dabf7 50% 66%, #ffe8a1 66%)',
     `f #ffd43b ${c(106, 4, 13)}`, 'l2 #ffffff M-10 80q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 | op=0.8',
     'l5 #a0522d M6 88Q12 54 4 24',

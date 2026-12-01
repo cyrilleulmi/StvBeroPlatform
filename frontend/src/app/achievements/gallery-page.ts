@@ -28,7 +28,7 @@ interface Tile {
 }
 
 const FILTERS: Filter[] = ['ALL', 'FREE', 'LEVEL', 'ACHIEVEMENT', 'SHOP'];
-const KINDS: MascotSlot[] = ['SKIN', 'BACKGROUND', 'HAT', 'GLASSES', 'NECK', 'HAND', 'SHELF', 'DECO'];
+const KINDS: MascotSlot[] = ['SKIN', 'BACKGROUND', 'HAT', 'GLASSES', 'NECK', 'HAND', 'BLADE', 'GRIP', 'TOPPER', 'FRIEND', 'ANIMATION', 'SHELF', 'DECO'];
 
 /**
  * `/errungenschaften/gadgets` (ERR-68): everything the mascot can look like, on one page. The mascot of every level
@@ -90,11 +90,14 @@ const KINDS: MascotSlot[] = ['SKIN', 'BACKGROUND', 'HAT', 'GLASSES', 'NECK', 'HA
               {{ s.name }}
               <span class="secondary-text">{{ s.tiles.length }}</span>
             </h2>
+            @if (s.id === 'ANIMATION') {
+              <p class="secondary-text">{{ t.animationHint }}</p>
+            }
             <ul class="tiles" [class.wide]="s.id === 'LEVELS'">
               @for (tile of s.tiles; track tile.key) {
                 <li [attr.data-testid]="tile.key">
                   @if (tile.item; as item) {
-                    <app-achievement-gadget [item]="item" [size]="88" />
+                    <app-achievement-gadget [item]="item" [size]="88" [playable]="item.slot === 'ANIMATION'" />
                   } @else {
                     <app-achievement-mascot [size]="104" [level]="tile.level ?? 0" [decor]="true" [still]="true" />
                   }

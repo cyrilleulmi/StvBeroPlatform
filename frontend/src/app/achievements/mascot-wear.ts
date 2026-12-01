@@ -87,6 +87,10 @@ export const HATS = {
     `f #212529 ${c(58, 9, 1.3)}`, `f #212529 ${c(62, 9, 1.3)}`),
   UNICORN_HORN: worn('Einhorn-Horn', `f #b197fc ${c(47, 17, 4.5)}`, `f #74c0fc ${c(73, 17, 4.5)}`, 'o #fff3bf M52 16L60-22 68 16z',
     'l2 #ffa8d9 M55 6l9-3M56.5-2l7-2.5M58-10l4-1.5'),
+  // A bowl with somebody in it
+  FISHBOWL: worn('Goldfischglas', `b2.2 #d0ebff66 #4dabf7 ${c(60, -3, 18.5)}`, 'f #74c0fc M42.4 1a18.5 18.5 0 0 0 35.2 0q-8.8-3.4-17.6 0t-17.6 0z | op=0.55',
+    'f #ff922b M66 5l5-3.6v7.2z', `f #ff922b ${el(60.6, 5, 5.6, 3.4)}`, `f #3b1a12 ${c(57.4, 4.2, 0.9)}`,
+    `l1 #ffffff ${c(52, -3, 1.4)}`, `l1 #ffffff ${c(54.6, -9, 1)}`, `o #dee2e6 ${rc(49, -23.5, 22, 4.4, 2.2)}`, 'l1.8 #ffffff M46.6-11q1.6-6 6.4-8.6 | op=0.9'),
 } satisfies Record<string, Art>;
 
 const LENS = '#ffffff47';
@@ -101,8 +105,10 @@ export const GLASSES = {
     'l2.5 #f08c00 M57 55h6'),
   RACING_GOGGLES: worn('Rennbrille', 'l5 #343a40 M24 54q36-10 72 0', `b3.5 #74c0fc73 #343a40 ${el(46, 56, 12, 10)}`,
     `b3.5 #74c0fc73 #343a40 ${el(74, 56, 12, 10)}`, 'l2 #ffffff M40 51q3-2 6-2M68 51q3-2 6-2 | op=0.8'),
-  BLINDFOLD: worn('Augenbinde', 'o #343a40 M95 52l12-6v8zM95 57l12 8v-9z', 'o #343a40 M24 49q36-9 72 0v13q-36-9-72 0z'),
-  LASER_VISOR: worn('Laser-Visier', 'o #212529 M26 50q34-8 68 0v10q-34-8-68 0z', 'l3 #ff2e2e M30 54.5q30-7 60 0 | fx=glow'),
+  BLINDFOLD: worn('Augenbinde', 'o #343a40 M96 53l12-6v8zM96 58l12 8v-9z', 'o #343a40 M23 46.5q37-3 74 0l1 20q-38-3-76 0z',
+    'l1 #868e96 M27 51q33-2.6 66 0 | op=0.6'),
+  LASER_VISOR: worn('Laser-Visier', 'o #212529 M23 46.5q37-3 74 0l1 19q-38-3-76 0z', 'l1.2 #ffffff M29 50.6q31-2.6 62 0 | op=0.3',
+    'l3.4 #ff2e2e M28 57q32-2.6 64 0 | fx=glow', 'l1.2 #ffc9c9 M30 57q30-2.4 60 0 | op=0.8'),
   EYE_BAGS: worn('Augenringe', 'f var(--skin) M38 47h16v8q-8-3-16 0zM66 47h16v8q-8-3-16 0z',
     'l2.5 #7a4b8a M39 67q7 4 14 0M67 67q7 4 14 0', 'l1.5 #7a4b8a M41 70.5q5 2.5 10 0M69 70.5q5 2.5 10 0 | op=0.6'),
   EYE_PATCH: worn('Augenklappe', 'l2.5 #212529 M26 44L94 60', 'o #212529 M64 48h20v10a10 9 0 0 1-20 0z'),
@@ -128,8 +134,8 @@ export const NECKS = {
     'l1.5 #4dabf7 M31 98h11M31 102h11'),
   BRONZE_MEDAL: worn('Bronzemedaille', 'l4 #1c7ed6 M46 80L60 94 74 80', `o #cd7f32 ${c(60, 98, 7.5)}`, `f #f4c38b ${star(60, 98, 4)}`),
   LIFE_RING: worn('Rettungsring', 'l12 #3b1a12 M24 82q36 20 72 0', 'l9 #ffffff M24 82q36 20 72 0', 'l9 #e03131 M24 82q36 20 72 0 | dash=12 26'),
-  SASH: worn('Abzeichen-Schärpe', 'o #e64980 M26 79l8-5 60 22-6 6z', `f #ffd43b ${c(44, 82.5, 3)}`, `f #ffffff ${star(61, 89, 3.4)}`,
-    `f #74c0fc ${c(78, 95.5, 2.6)}`),
+  SASH: worn('Abzeichen-Schärpe', 'o #e64980 M25 70Q44 88 88 89l-2 9Q38 97 22 77z', `f #ffd43b ${c(36.5, 83.3, 3)}`,
+    `f #ffffff ${star(51.4, 89, 3.4)}`, `f #74c0fc ${c(69.7, 92.4, 2.6)}`),
   HEART_PENDANT: worn('Fairplay-Herz', 'l1.8 #adb5bd M44 80q16 12 32 0', `o #2f9e44 ${heart(60, 93, 6.5)}`),
   STOPWATCH: worn('Stoppuhr', 'l2 #343a40 M44 80q16 10 32 0', `f #343a40 ${rc(58, 86, 4, 4, 1)}`, `o #f8f9fa ${c(60, 97, 8)}`,
     'l1.8 #e03131 M60 97v-5', 'l1.5 #3b1a12 M60 97l3 2'),

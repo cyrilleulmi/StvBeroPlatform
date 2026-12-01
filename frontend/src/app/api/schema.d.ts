@@ -5649,8 +5649,8 @@ export interface components {
             computed: boolean;
             /** @description The points every award of it gives; below zero for a «Löli» (ERR-36) */
             points: number;
-            /** @description The gadget of the mascot it gives (ERR-61) */
-            item: components["schemas"]["MascotItemId"];
+            /** @description The gadgets of the mascot it gives, at least one (ERR-61); the rare ones also a friend or an animation */
+            items: components["schemas"]["MascotItemId"][];
             /** @description It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64) */
             trophy: boolean;
         };
@@ -5665,19 +5665,25 @@ export interface components {
             items: components["schemas"]["MascotItemEntry"][];
         };
         /**
-         * @description Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66). Names and drawings are texts and pictures of the frontend
+         * @description Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71). Names and drawings are texts and pictures of the frontend
          * @enum {string}
          */
-        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "DOTTY" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "PINSTRIPE" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "BARN_DOOR" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "HEADPHONES" | "TAXI_SIGN" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL" | "BRONZE_MEDAL" | "LIFE_RING" | "SASH" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE" | "DRINK" | "STICK" | "GOLDEN_STICK" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "HOBBY_HORSE" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "HOURGLASS" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "GLASS_BOARD" | "GOLD_BOARD" | "PLANT" | "CACTUS" | "FLOWER_POT" | "BOOKS" | "RUBBER_DUCK" | "TEAM_PHOTO" | "MATCH_BALL" | "LAVA_LAMP" | "BONSAI" | "SNOW_GLOBE" | "GNOME";
-        /** @description What the mascot wears: at most one gadget per place; a hand holds a gadget of the slot HAND (ERR-60) */
+        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "CAMO" | "WATERMELON" | "DOTTY" | "NEON" | "LAVA" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "SWISS" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "AURORA" | "DEEP_SEA" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "BARN_DOOR" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "HEADPHONES" | "TAXI_SIGN" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "FISHBOWL" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL" | "BRONZE_MEDAL" | "LIFE_RING" | "SASH" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE" | "DRINK" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "CAN" | "HOBBY_HORSE" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "HOURGLASS" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "CLASSIC_BLADE" | "BLACK_BLADE" | "RED_BLADE" | "BLUE_BLADE" | "PINK_BLADE" | "NEON_BLADE" | "ICE_BLADE" | "FLAME_BLADE" | "RAINBOW_BLADE" | "GOLDEN_BLADE" | "SWORD_BLADE" | "LASER_BLADE" | "CLASSIC_GRIP" | "WHITE_GRIP" | "RED_GRIP" | "BLUE_GRIP" | "GREEN_GRIP" | "PINK_GRIP" | "WOOD_GRIP" | "CARBON_GRIP" | "CANDY_GRIP" | "GOLD_GRIP" | "FRESH_GRIP" | "SWISS_GRIP" | "SCEPTRE" | "LASER_GRIP" | "RIBBON" | "FEATHER" | "PENNANT" | "BELL" | "STAR_TOPPER" | "PROPELLER" | "TORCH" | "DISCO_BALL" | "SWISS_FLAG" | "ORB" | "COMET" | "GOLDFISH" | "SEAHORSE" | "ANGELFISH" | "JELLYFISH" | "SWORDFISH" | "UFO_SQUID" | "SPACE_WHALE" | "HERMIT_CRAB" | "ARCHERFISH" | "PILOT_FISH" | "PUFFERFISH" | "BLIND_FISH" | "ANGLERFISH" | "CATSHARK" | "PIZZA_RAY" | "GUPPY" | "CLOWNFISH" | "CRAB" | "TURTLE" | "SHARK" | "KOI" | "NARWHAL" | "WIGGLE" | "HOP" | "PIROUETTE" | "OLA" | "BUBBLES" | "LOVE" | "INK_CLOUD" | "SOMERSAULT" | "DISCO_FEVER" | "GOAL_FIREWORK" | "SLAPSHOT" | "HAT_TRICK" | "DASH" | "STAR_RAIN" | "ROCKET" | "TICK_TOCK" | "CONFETTI" | "SUPERNOVA" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "GLASS_BOARD" | "GOLD_BOARD" | "PLANT" | "CACTUS" | "FLOWER_POT" | "BOOKS" | "RUBBER_DUCK" | "TEAM_PHOTO" | "MATCH_BALL" | "LAVA_LAMP" | "BONSAI" | "SNOW_GLOBE" | "GNOME";
+        /** @description What the mascot wears: at most one gadget per place, each of the slot of the same name. It always holds a stick: `stick` says on which side of the picture (RIGHT without a choice), the other hand holds `hand`. Without `blade`, `grip` or `animation` it has the plain ones (ERR-60, ERR-69 to ERR-71) */
         MascotOutfit: {
             skin?: components["schemas"]["MascotItemId"];
             background?: components["schemas"]["MascotItemId"];
             hat?: components["schemas"]["MascotItemId"];
             glasses?: components["schemas"]["MascotItemId"];
             neck?: components["schemas"]["MascotItemId"];
-            left?: components["schemas"]["MascotItemId"];
-            right?: components["schemas"]["MascotItemId"];
+            hand?: components["schemas"]["MascotItemId"];
+            /** @description The side of the stick; RIGHT without a choice */
+            stick?: components["schemas"]["MascotStickSide"];
+            blade?: components["schemas"]["MascotItemId"];
+            grip?: components["schemas"]["MascotItemId"];
+            topper?: components["schemas"]["MascotItemId"];
+            friend?: components["schemas"]["MascotItemId"];
+            animation?: components["schemas"]["MascotItemId"];
         };
         /** @description How the shelf of trophies is arranged: its board (slot SHELF) and a decoration at each end (slot DECO); without a board it is the plain one (ERR-65) */
         TrophyShelf: {
@@ -5818,6 +5824,11 @@ export interface components {
             price?: number;
             owned: boolean;
         };
+        /**
+         * @description The side of the picture on which the mascot holds its stick; the other hand is free for a gadget (ERR-69)
+         * @enum {string}
+         */
+        MascotStickSide: "LEFT" | "RIGHT";
         /** @description The series of answering on time (ERR-10 to ERR-13) */
         AnswerSeries: {
             level: number;
@@ -5886,10 +5897,10 @@ export interface components {
             token: components["schemas"]["Token"];
         };
         /**
-         * @description Where a gadget goes. On the mascot: HAND fits the left and the right hand, GLASSES is whatever sits in the face (ERR-60). On the shelf of trophies: SHELF is its board, DECO fits both ends (ERR-65)
+         * @description Where a gadget goes. On the mascot: HAND is the hand without the stick, GLASSES is whatever sits in the face (ERR-60). BLADE, GRIP (the shaft with its grip tape) and TOPPER (what sits on the upper end) are the parts of the stick it always holds (ERR-69). FRIEND is a fishy friend at its side (ERR-70), ANIMATION what it does when it is tapped (ERR-71). On the shelf of trophies: SHELF is its board, DECO fits both ends (ERR-65)
          * @enum {string}
          */
-        MascotSlot: "SKIN" | "BACKGROUND" | "HAT" | "GLASSES" | "NECK" | "HAND" | "SHELF" | "DECO";
+        MascotSlot: "SKIN" | "BACKGROUND" | "HAT" | "GLASSES" | "NECK" | "HAND" | "BLADE" | "GRIP" | "TOPPER" | "FRIEND" | "ANIMATION" | "SHELF" | "DECO";
         /**
          * @description FREE: everybody has it. LEVEL: for a level of the series, once reached. ACHIEVEMENT: for an achievement, once earned. SHOP: bought with points. TITLE: the design of a title, worn by itself while the person holds it (ERR-61, ERR-62, ERR-66)
          * @enum {string}

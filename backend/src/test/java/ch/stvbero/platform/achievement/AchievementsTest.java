@@ -522,7 +522,10 @@ class AchievementsTest {
         JsonPath catalogue = get(login("anna"), "/api/achievements/catalogue").statusCode(200).extract().jsonPath();
         assertThat(catalogue.getInt("find { it.achievement == 'WEEK_DONE' }.points"), equalTo(10));
         assertThat(catalogue.getInt("find { it.achievement == 'NO_SHOW' }.points"), equalTo(-20));
-        assertThat(catalogue.getString("find { it.achievement == 'DRIVER' }.item"), equalTo("TAXI_SIGN"));
+        assertThat(catalogue.getList("find { it.achievement == 'DRIVER' }.items"), contains("TAXI_SIGN"));
+        // A rare one also gives an animation; the tenth goal pays two gadgets
+        assertThat(catalogue.getList("find { it.achievement == 'MVP' }.items"), contains("TROPHY", "STAR_RAIN"));
+        assertThat(catalogue.getList("find { it.achievement == 'TENTH_GOAL' }.items"), contains("CAKE", "CAN"));
         assertThat(mine("anna").getInt("points"), equalTo(expectedPoints(mine("anna"))));
 
         leaIsMvp();
@@ -563,16 +566,31 @@ class AchievementsTest {
         assertThat(item(wardrobe, "TROOPER_HELMET").get("owned"), equalTo(true));
         assertThat(item(wardrobe, "TROOPER_HELMET").get("achievement"), equalTo("WEEK_DONE"));
         assertThat(item(wardrobe, "TAXI_SIGN").get("owned"), equalTo(false));
-        assertThat(item(wardrobe, "CAP").get("price"), equalTo(100));
+        assertThat(item(wardrobe, "CAP").get("price"), equalTo(15));
         assertThat(item(wardrobe, "CAP").get("owned"), equalTo(false));
+        // ERR-69, ERR-71: a whole stick and an animation from the start
+        assertThat(item(wardrobe, "CLASSIC_BLADE").get("owned"), equalTo(true));
+        assertThat(item(wardrobe, "CLASSIC_GRIP").get("slot"), equalTo("GRIP"));
+        assertThat(item(wardrobe, "WIGGLE").get("owned"), equalTo(true));
+        assertThat(item(wardrobe, "GUPPY").get("slot"), equalTo("FRIEND"));
+        assertThat(item(wardrobe, "GUPPY").get("owned"), equalTo(false));
 
-        put(anna, outfit, "{\"hat\":\"TROOPER_HELMET\",\"left\":\"PENCIL\",\"right\":\"PENCIL\"}").statusCode(200)
-                .body("outfit.hat", equalTo("TROOPER_HELMET")).body("outfit.left", equalTo("PENCIL"))
-                .body("outfit.right", equalTo("PENCIL")).body("outfit.skin", nullValue());
+        put(anna, outfit, "{\"hat\":\"TROOPER_HELMET\",\"hand\":\"PENCIL\",\"stick\":\"LEFT\",\"blade\":\"CLASSIC_BLADE\","
+                + "\"animation\":\"WIGGLE\"}").statusCode(200)
+                .body("outfit.hat", equalTo("TROOPER_HELMET")).body("outfit.hand", equalTo("PENCIL"))
+                .body("outfit.stick", equalTo("LEFT")).body("outfit.blade", equalTo("CLASSIC_BLADE"))
+                .body("outfit.animation", equalTo("WIGGLE")).body("outfit.skin", nullValue());
         assertThat(mine("anna").getString("outfit.hat"), equalTo("TROOPER_HELMET"));
+        assertThat(mine("anna").getString("outfit.stick"), equalTo("LEFT"));
+        // Everybody sees on which side she holds the stick
+        assertThat(get(login("lea"), "/api/achievements/mascots").statusCode(200).extract().jsonPath()
+                .getString("find { it.personId == '" + ANNA + "' }.outfit.stick"), equalTo("LEFT"));
+        put(anna, outfit, "{\"friend\":\"GUPPY\"}").statusCode(409).body("rule", equalTo("ERR-60"));
+        put(anna, outfit, "{\"blade\":\"CLASSIC_GRIP\"}").statusCode(400);
+        put(anna, outfit, "{\"stick\":\"UP\"}").statusCode(400);
         // What is left out is taken off
         put(anna, outfit, "{\"skin\":\"CORAL\"}").statusCode(200).body("outfit.hat", nullValue())
-                .body("outfit.skin", equalTo("CORAL"));
+                .body("outfit.skin", equalTo("CORAL")).body("outfit.stick", equalTo("RIGHT"));
         put(anna, outfit, "{\"hat\":\"TOP_HAT\"}").statusCode(409).body("rule", equalTo("ERR-60"));
         put(anna, outfit, "{\"hat\":\"CAP\"}").statusCode(409);
         put(anna, outfit, "{\"hat\":\"PENCIL\"}").statusCode(400);
@@ -596,18 +614,18 @@ class AchievementsTest {
         get(lea, "/api/achievements/mascot").statusCode(200).body("points", equalTo(points)).body("spent", equalTo(0))
                 .body("balance", equalTo(points));
 
-        JsonPath bought = post(lea, items + "CAP", "").statusCode(200).body("spent", equalTo(100))
-                .body("balance", equalTo(points - 100)).body("points", equalTo(points)).extract().jsonPath();
+        JsonPath bought = post(lea, items + "CAP", "").statusCode(200).body("spent", equalTo(15))
+                .body("balance", equalTo(points - 15)).body("points", equalTo(points)).extract().jsonPath();
         assertThat(item(bought, "CAP").get("owned"), equalTo(true));
         // Buying it again costs nothing
-        post(lea, items + "CAP", "").statusCode(200).body("spent", equalTo(100));
-        post(lea, items + "MINT", "").statusCode(200).body("spent", equalTo(160));
+        post(lea, items + "CAP", "").statusCode(200).body("spent", equalTo(15));
+        post(lea, items + "MINT", "").statusCode(200).body("spent", equalTo(25));
         put(lea, "/api/achievements/mascot/outfit", "{\"hat\":\"CAP\",\"skin\":\"MINT\"}").statusCode(200)
                 .body("outfit.hat", equalTo("CAP"));
         // The points do not shrink by buying; what can be spent does
         assertThat(mine("lea").getInt("points"), equalTo(points));
 
-        post(lea, items + "UNICORN_HORN", "").statusCode(409).body("rule", equalTo("ERR-62"));
+        post(lea, items + "NARWHAL", "").statusCode(409).body("rule", equalTo("ERR-62"));
         post(lea, items + "TOP_HAT", "").statusCode(422).body("rule", equalTo("ERR-62"));
         post(lea, items + "NOTHING", "").statusCode(404);
 
@@ -617,7 +635,7 @@ class AchievementsTest {
         put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/achievements/MVP", setting(false, 0, null))
                 .statusCode(200);
         JsonPath after = get(lea, "/api/achievements/mascot").statusCode(200).extract().jsonPath();
-        assertThat(after.getInt("balance"), equalTo(points - 150 - 160));
+        assertThat(after.getInt("balance"), equalTo(points - 150 - 25));
         assertThat(item(after, "CAP").get("owned"), equalTo(true));
     }
 
@@ -671,7 +689,7 @@ class AchievementsTest {
         assertThat(item(wardrobe, "PLANT").get("owned"), equalTo(true));
         assertThat(item(wardrobe, "PLANT").get("slot"), equalTo("DECO"));
         assertThat(item(wardrobe, "OAK").get("slot"), equalTo("SHELF"));
-        assertThat(item(wardrobe, "CACTUS").get("price"), equalTo(40));
+        assertThat(item(wardrobe, "CACTUS").get("price"), equalTo(10));
 
         put(anna, shelf, "{\"board\":\"OAK\",\"left\":\"PLANT\",\"right\":\"PLANT\"}").statusCode(200)
                 .body("shelf.board", equalTo("OAK")).body("shelf.left", equalTo("PLANT")).body("shelf.right", equalTo("PLANT"));
@@ -781,7 +799,7 @@ class AchievementsTest {
         assertThat(anna.get("outfit"), nullValue());
         assertThat(anna.get("forced"), nullValue());
         Map<String, Object> lea = mascots.getMap("find { it.personId == '" + LEA + "' }");
-        assertThat(lea.get("outfit"), equalTo(Map.of("hat", "SEEDLING", "skin", "CORAL")));
+        assertThat(lea.get("outfit"), equalTo(Map.of("hat", "SEEDLING", "skin", "CORAL", "stick", "RIGHT")));
         // Coaches have one too; who is in no team of the season has none in the lists
         assertThat(mascots.getList("personId"), hasItem("20000000-0000-4000-8000-000000000004"));
         assertThat(mascots.getList("personId"), not(hasItem("20000000-0000-4000-8000-000000000001")));

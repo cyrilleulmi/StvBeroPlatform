@@ -1,6 +1,6 @@
 import type { MascotItemEntry, MascotWardrobe } from '../api/types';
 import { Achievement, form, Gender } from './catalogue';
-import { at, BASE_BOARD, BASE_SKIN, Item, ITEMS, Setup, Spot } from './mascot-items';
+import { at, baseOf, Item, ITEMS, Setup, Spot } from './mascot-items';
 import { TEXTS } from './texts';
 
 /** A gadget as the wardrobe shows it for one spot of the mascot or of the shelf (ERR-63, ERR-65). */
@@ -24,13 +24,14 @@ export interface Group {
   tiles: Tile[];
 }
 
-/** What a spot holds without a choice: the coral colour, the oak board, else nothing. */
+/**
+ * What a spot holds without a choice: the coral colour, the oak board, the plain stick, the wiggle; else nothing.
+ */
 function base(spot: Spot): string | null {
-  if (spot.slot === 'SKIN') return BASE_SKIN;
-  return spot.slot === 'SHELF' ? BASE_BOARD : null;
+  return baseOf(spot.slot);
 }
 
-/** Whether a spot can be empty: a colour and a board are only ever changed. */
+/** Whether a spot can be empty: a colour, a board, the parts of the stick and the animation are only ever changed. */
 export function canBeEmpty(spot: Spot): boolean {
   return base(spot) === null;
 }

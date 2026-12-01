@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class MascotService {
 
-    private static final String OUTFIT = "skin, background, hat, glasses, neck, left_hand, right_hand";
+    private static final String OUTFIT = "skin, background, hat, glasses, neck, hand, blade, grip, topper, friend, animation";
     private static final String SHELF = "shelf_board, deco_left, deco_right";
 
     @Inject
@@ -64,7 +64,9 @@ public class MascotService {
         checkOn();
         lock(user.personId());
         MascotRules.checkOutfit(outfit, has(user));
-        store("automatic = false, " + assignments(OUTFIT), MascotRules.worn(outfit).values(), user.personId());
+        StickSide side = outfit.stick() == null ? StickSide.RIGHT : outfit.stick();
+        store("automatic = false, stick_side = '" + side.name() + "', " + assignments(OUTFIT),
+                MascotRules.worn(outfit).values(), user.personId());
         return read(user);
     }
 
@@ -106,13 +108,17 @@ public class MascotService {
 
     /** What the mascot of the person wears, or {@code null} while it wears what belongs to her level. */
     MascotDto.Outfit outfit(UUID person) {
-        List<Object[]> rows = awards.rows("select automatic, " + OUTFIT + " from mascot where person_id = ?1", person);
-        if (rows.isEmpty() || Boolean.TRUE.equals(rows.get(0)[0])) {
-            return null;
-        }
-        Object[] row = rows.get(0);
-        return new MascotDto.Outfit(item(row[1]), item(row[2]), item(row[3]), item(row[4]), item(row[5]), item(row[6]),
-                item(row[7]));
+        List<Object[]> rows = awards.rows("select automatic, stick_side, " + OUTFIT + " from mascot where person_id = ?1",
+                person);
+        return rows.isEmpty() || Boolean.TRUE.equals(rows.get(0)[0]) ? null : outfit(rows.get(0), 1);
+    }
+
+    /** An outfit from a row: the side of the stick at {@code from}, then the columns of {@link #OUTFIT}. */
+    private static MascotDto.Outfit outfit(Object[] row, int from) {
+        StickSide side = "LEFT".equals(row[from]) ? StickSide.LEFT : StickSide.RIGHT;
+        return new MascotDto.Outfit(item(row[from + 1]), item(row[from + 2]), item(row[from + 3]), item(row[from + 4]),
+                item(row[from + 5]), item(row[from + 6]), side, item(row[from + 7]), item(row[from + 8]),
+                item(row[from + 9]), item(row[from + 10]), item(row[from + 11]));
     }
 
     /** How the shelf of the person is arranged; nothing chosen without a row. */
@@ -143,15 +149,14 @@ public class MascotService {
         MascotDto.Outfit star = MascotRules.forced(EnumSet.of(Achievement.MVP));
         List<MascotDto.PersonMascot> mascots = new ArrayList<>();
         for (Object[] row : awards.rows("""
-                select p.id, coalesce(s.level, 0), coalesce(m.automatic, true), m.skin, m.background, m.hat, m.glasses,
-                       m.neck, m.left_hand, m.right_hand
+                select p.id, coalesce(s.level, 0), coalesce(m.automatic, true), m.stick_side, m.skin, m.background,
+                       m.hat, m.glasses, m.neck, m.hand, m.blade, m.grip, m.topper, m.friend, m.animation
                 from person p left join answer_series s on s.person_id = p.id left join mascot m on m.person_id = p.id
                 where exists (select 1 from team_membership tm join season se on se.id = tm.season_id
                               where tm.person_id = p.id and se.is_current)
                 order by p.id""")) {
             UUID person = (UUID) row[0];
-            MascotDto.Outfit outfit = Boolean.TRUE.equals(row[2]) ? null : new MascotDto.Outfit(item(row[3]),
-                    item(row[4]), item(row[5]), item(row[6]), item(row[7]), item(row[8]), item(row[9]));
+            MascotDto.Outfit outfit = Boolean.TRUE.equals(row[2]) ? null : outfit(row, 3);
             mascots.add(new MascotDto.PersonMascot(person, ((Number) row[1]).intValue(), outfit,
                     mvps.contains(person) ? star : null));
         }

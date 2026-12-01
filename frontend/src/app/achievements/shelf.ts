@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { MascotItemId } from '../api/types';
 import { Shape } from './mascot-art';
 import { Mascot } from './mascot';
-import { boardOf, decoOf, Item, Look, PLACES, Shelf } from './mascot-items';
+import { BASE_BLADE, BASE_GRIP, boardOf, decoOf, Item, ITEMS, Look, PLACES, Shelf } from './mascot-items';
 import { TROPHIES } from './mascot-shelf';
+import { STICK_TOP } from './mascot-stick';
 import { freshText, Shown } from './model';
 import { TEXTS } from './texts';
 
@@ -58,14 +59,53 @@ export class Thing {
   readonly size = input(64);
 }
 
-/** The picture of a gadget: the mascot wearing it, or the thing itself if it belongs on the shelf. */
+/** A cut of the canvas of the octopus with some drawings in it: a part of the stick or a friend, large. */
+interface Picture {
+  box: string;
+  layers: { shapes: Shape[]; t?: string }[];
+}
+
+/**
+ * The picture of a gadget: the mascot wearing it; a part of the stick or a friend by itself, so that it shows
+ * large; or the thing itself if it belongs on the shelf.
+ */
 @Component({
   selector: 'app-achievement-gadget',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Mascot, Thing],
+  host: { '[class.move]': 'item().slot === "ANIMATION" && !secret()' },
   template: `
     @if (look(); as worn) {
-      <app-achievement-mascot [size]="size()" [look]="worn" [secret]="secret()" [decor]="true" [still]="true" />
+      <app-achievement-mascot [size]="size()" [look]="worn" [secret]="secret()" [decor]="!playable()" [still]="true" />
+    } @else if (picture(); as p) {
+      <svg
+        class="picture"
+        [class.secret]="secret()"
+        [attr.viewBox]="p.box"
+        [attr.width]="size()"
+        [attr.height]="size()"
+        aria-hidden="true"
+        focusable="false"
+      >
+        @for (layer of p.layers; track $index) {
+          <g [attr.transform]="layer.t ?? null">
+            @for (s of layer.shapes; track $index) {
+              <path
+                [attr.d]="s.d"
+                [style.fill]="s.f ?? 'none'"
+                [style.stroke]="s.s ?? null"
+                [attr.stroke-width]="s.w ?? null"
+                [attr.opacity]="s.op ?? null"
+                [attr.stroke-dasharray]="s.dash ?? null"
+                [attr.transform]="s.t ?? null"
+                [class.o]="s.o"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            }
+          </g>
+        }
+      </svg>
     } @else {
       <span class="stand" [style.height.px]="size()" [class.secret]="secret()">
         <app-achievement-thing [shapes]="item().shapes ?? []" [size]="size() * 0.86" />
@@ -75,15 +115,47 @@ export class Thing {
   styles: `
     :host {
       display: inline-flex;
+      position: relative;
       line-height: 0;
     }
     .stand {
       display: grid;
       place-items: center;
     }
+    .picture {
+      overflow: hidden;
+    }
+    .o {
+      stroke: #3b1a12;
+      stroke-width: 2.2;
+    }
     .secret {
       filter: grayscale(1) contrast(0);
       opacity: 0.3;
+    }
+    /* An animation is something to play */
+    :host(.move)::after {
+      content: '';
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 2px var(--surface);
+      pointer-events: none;
+    }
+    :host(.move)::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      right: 8px;
+      bottom: 8px;
+      border-style: solid;
+      border-width: 5px 0 5px 8px;
+      border-color: transparent transparent transparent var(--on-primary, #fff);
+      pointer-events: none;
     }
   `,
 })
@@ -91,19 +163,44 @@ export class Gadget {
   readonly item = input.required<Item>();
   /** The colour of the mascot that wears it. */
   readonly skin = input<MascotItemId | undefined>(undefined);
-  /** Whether it shows in the right hand of the mascot. */
-  readonly right = input(false);
   readonly secret = input(false);
   readonly size = input(72);
+  /** A tap on the mascot shows its animation: where the gadget is not inside a button already. */
+  readonly playable = input(false);
 
-  /** The mascot with this gadget; `null` for what stands on the shelf. */
+  /** The mascot with this gadget; `null` for what shows by itself. */
   protected readonly look = computed<Look | null>(() => {
     const item = this.item();
-    if (item.slot === 'SHELF' || item.slot === 'DECO') return null;
     if (item.slot === 'SKIN') return { skin: item.id };
-    const place = item.slot === 'HAND' && this.right() ? 'right' : PLACES.find((p) => p.slot === item.slot)!.place;
+    if (this.alone(item)) return null;
+    const place = PLACES.find((p) => p.slot === item.slot)!.place;
     return { skin: this.skin(), [place]: item.id };
   });
+
+  /** A part of the stick or a friend by itself; `null` for what stands on the shelf. */
+  protected readonly picture = computed<Picture | null>(() => {
+    const item = this.item();
+    const shapes = item.shapes ?? [];
+    const grip = ITEMS[BASE_GRIP].shapes ?? [];
+    switch (item.slot) {
+      case 'BLADE':
+        return { box: '-2 72 52 44', layers: [{ shapes: grip }, { shapes }] };
+      case 'GRIP':
+        return { box: '-28 14 100 100', layers: [{ shapes }, { shapes: ITEMS[BASE_BLADE].shapes ?? [] }] };
+      case 'TOPPER':
+        return { box: '-20 -12 48 48', layers: [{ shapes: grip }, { shapes, t: `translate(${STICK_TOP.x} ${STICK_TOP.y})` }] };
+      case 'FRIEND':
+        return { box: '88 66 50 50', layers: [{ shapes }] };
+      default:
+        return null;
+    }
+  });
+
+  /** Shown without the mascot: what stands on the shelf, the parts of the stick, and a friend that fits a picture. */
+  private alone(item: Item): boolean {
+    if (item.slot === 'FRIEND') return (item.back ?? []).length === 0;
+    return ['SHELF', 'DECO', 'BLADE', 'GRIP', 'TOPPER'].includes(item.slot);
+  }
 }
 
 /**

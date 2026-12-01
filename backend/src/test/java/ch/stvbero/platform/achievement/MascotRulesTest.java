@@ -23,8 +23,15 @@ class MascotRulesTest {
 
     private static final Has NOTHING = has(0, Set.of(), Set.of());
 
+    private static final Set<MascotSlot> EXTRAS = Set.of(MascotSlot.FRIEND, MascotSlot.ANIMATION);
+
     private static Has has(int best, Set<Achievement> earned, Set<MascotItem> bought) {
         return new Has(best, earned, bought, Set.of());
+    }
+
+    /** An outfit with a design, a hat and something in the free hand. */
+    private static Outfit outfit(MascotItem skin, MascotItem hat, MascotItem hand) {
+        return new Outfit(skin, null, hat, null, null, hand, null, null, null, null, null, null);
     }
 
     @Test
@@ -46,12 +53,58 @@ class MascotRulesTest {
     }
 
     @Test
-    void err61EveryAchievementGivesExactlyOneGadget() {
+    void err61EveryAchievementGivesAGadgetAndTheRareOnesAFriendOrAnAnimationToo() {
         for (Achievement achievement : Achievement.values()) {
-            assertThat(achievement.name(), Arrays.stream(MascotItem.values())
-                    .filter(item -> item.source == ItemSource.ACHIEVEMENT && item.achievement == achievement).toList(),
-                    hasSize(1));
+            List<MascotItem> items = Arrays.stream(MascotItem.values())
+                    .filter(item -> item.source == ItemSource.ACHIEVEMENT && item.achievement == achievement).toList();
+            List<MascotItem> gadgets = items.stream().filter(item -> !EXTRAS.contains(item.slot)).toList();
+            // One gadget each; the tenth goal pays the cake and the can
+            assertThat(achievement.name(), gadgets, hasSize(achievement == Achievement.TENTH_GOAL ? 2 : 1));
+            List<MascotItem> extras = items.stream().filter(item -> EXTRAS.contains(item.slot)).toList();
+            assertThat(achievement.name(), extras.size() <= 1, equalTo(true));
+            if (!extras.isEmpty()) {
+                // A friend or an animation is a reward for what is hard to get
+                assertThat(achievement.name(), achievement.rarity == Rarity.EPIC || achievement.rarity == Rarity.LEGENDARY,
+                        equalTo(true));
+            }
         }
+    }
+
+    @Test
+    void err69To71TheStickTheFriendsAndTheAnimations() {
+        // Everybody has a whole stick and an animation from the start; a friend has to be got
+        assertThat(MascotItem.CLASSIC_BLADE.source, equalTo(ItemSource.FREE));
+        assertThat(MascotItem.CLASSIC_GRIP.source, equalTo(ItemSource.FREE));
+        assertThat(MascotItem.WIGGLE.source, equalTo(ItemSource.FREE));
+        for (MascotItem item : MascotItem.values()) {
+            if (item.slot == MascotSlot.FRIEND) {
+                assertThat(item.name(), item.source != ItemSource.FREE, equalTo(true));
+            }
+            // In the shop friends and animations are dear
+            if (EXTRAS.contains(item.slot) && item.source == ItemSource.SHOP) {
+                assertThat(item.name(), item.price, greaterThan(150));
+            }
+        }
+        Has has = has(18, Set.of(Achievement.READY), Set.of(MascotItem.GUPPY));
+        assertDoesNotThrow(() -> MascotRules.checkOutfit(new Outfit(null, null, null, null, null, MascotItem.PENCIL,
+                StickSide.LEFT, MascotItem.CLASSIC_BLADE, MascotItem.FRESH_GRIP, MascotItem.COMET, MascotItem.GUPPY,
+                MascotItem.SUPERNOVA), has));
+        // Every part of the stick has its place
+        DomainError wrongPlace = assertThrows(DomainError.class, () -> MascotRules.checkOutfit(new Outfit(null, null,
+                null, null, null, null, null, MascotItem.CLASSIC_GRIP, null, null, null, null), has));
+        assertThat(wrongPlace.status(), equalTo(400));
+        DomainError notHers = assertThrows(DomainError.class, () -> MascotRules.checkOutfit(new Outfit(null, null,
+                null, null, null, null, null, null, null, null, MascotItem.NARWHAL, null), has));
+        assertThat(notHers.rule(), equalTo("ERR-60"));
+    }
+
+    @Test
+    void err62BanalThingsAreCheapAndSpecialOnesDear() {
+        List<Integer> prices = Arrays.stream(MascotItem.values()).filter(item -> item.source == ItemSource.SHOP)
+                .map(item -> item.price).sorted().toList();
+        assertThat(prices.get(0), equalTo(5));
+        assertThat(prices.get(prices.size() / 4) <= 20, equalTo(true));
+        assertThat(prices.get(prices.size() - 1), greaterThan(2000));
     }
 
     @Test
@@ -94,26 +147,23 @@ class MascotRulesTest {
     @Test
     void err60TheMascotWearsOnlyWhatThePersonHasWhereItBelongs() {
         Has has = has(1, Set.of(Achievement.READY), Set.of(MascotItem.MINT));
-        // A hand holds what is made for hands, left or right, also the same thing twice
-        assertDoesNotThrow(() -> MascotRules.checkOutfit(new Outfit(MascotItem.MINT, null, MascotItem.SEEDLING, null,
-                null, MascotItem.STICK, MascotItem.PENCIL), has));
-        assertDoesNotThrow(() -> MascotRules.checkOutfit(new Outfit(null, null, null, null, null, MascotItem.STICK,
-                MascotItem.STICK), has));
-        assertDoesNotThrow(() -> MascotRules.checkOutfit(new Outfit(null, null, null, null, null, null, null), has));
+        // The free hand holds what is made for hands
+        assertDoesNotThrow(() -> MascotRules.checkOutfit(outfit(MascotItem.MINT, MascotItem.SEEDLING, MascotItem.PENCIL), has));
+        assertDoesNotThrow(() -> MascotRules.checkOutfit(outfit(null, null, null), has));
 
         DomainError wrongPlace = assertThrows(DomainError.class, () -> MascotRules.checkOutfit(
-                new Outfit(null, null, MascotItem.STICK, null, null, null, null), has));
+                outfit(null, MascotItem.PENCIL, null), has));
         assertThat(wrongPlace.status(), equalTo(400));
         DomainError notHers = assertThrows(DomainError.class, () -> MascotRules.checkOutfit(
-                new Outfit(null, null, MascotItem.TOP_HAT, null, null, null, null), has));
+                outfit(null, MascotItem.TOP_HAT, null), has));
         assertThat(notHers.status(), equalTo(409));
         assertThat(notHers.rule(), equalTo("ERR-60"));
     }
 
     @Test
     void err62OnlyTheShopSellsAndOnlyForEnoughPoints() {
-        assertDoesNotThrow(() -> MascotRules.checkPurchase(MascotItem.CAP, 100));
-        DomainError poor = assertThrows(DomainError.class, () -> MascotRules.checkPurchase(MascotItem.CAP, 99));
+        assertDoesNotThrow(() -> MascotRules.checkPurchase(MascotItem.CAP, 15));
+        DomainError poor = assertThrows(DomainError.class, () -> MascotRules.checkPurchase(MascotItem.CAP, 14));
         assertThat(poor.status(), equalTo(409));
         assertThat(poor.rule(), equalTo("ERR-62"));
         assertThat(assertThrows(DomainError.class, () -> MascotRules.checkPurchase(MascotItem.CAP, -20)).status(),
@@ -136,13 +186,13 @@ class MascotRulesTest {
         assertThat(MascotRules.owned(MascotItem.TROPHY, before), equalTo(true));
 
         assertThat(MascotRules.forced(Set.of(Achievement.MVP)),
-                equalTo(new Outfit(MascotItem.MVP_STAR, null, null, null, null, null, null)));
+                equalTo(outfit(MascotItem.MVP_STAR, null, null)));
         assertThat(MascotRules.forced(Set.of()), equalTo(null));
         assertThat(MascotRules.forced(Set.of(Achievement.TOP_SCORER)), equalTo(null));
 
         // The mascot wears it by itself: it is never picked, not even by the MVP
         DomainError picked = assertThrows(DomainError.class, () -> MascotRules.checkOutfit(
-                new Outfit(MascotItem.MVP_STAR, null, null, null, null, null, null), mvp));
+                outfit(MascotItem.MVP_STAR, null, null), mvp));
         assertThat(picked.status(), equalTo(409));
         assertThat(picked.rule(), equalTo("ERR-66"));
     }
@@ -180,6 +230,6 @@ class MascotRulesTest {
         assertThat(notHers.status(), equalTo(409));
         // A decoration is nothing the mascot wears
         assertThat(assertThrows(DomainError.class, () -> MascotRules.checkOutfit(
-                new Outfit(null, null, MascotItem.PLANT, null, null, null, null), has)).status(), equalTo(400));
+                outfit(null, MascotItem.PLANT, null), has)).status(), equalTo(400));
     }
 }

@@ -32,13 +32,14 @@ public final class AchievementDto {
                         boolean computed,
                         @Schema(description = "The points every award of it gives; below zero for a «Löli» (ERR-36)")
                         int points,
-                        @Schema(description = "The gadget of the mascot it gives (ERR-61)") MascotItem item,
+                        @Schema(description = "The gadgets of the mascot it gives, at least one (ERR-61); the rare "
+                                + "ones also a friend or an animation") List<MascotItem> items,
                         @Schema(description = "It wanders and stands on the shelf of trophies while it is held: the "
                                 + "challenge trophies and the MVP (ERR-64)") boolean trophy) {
 
-        static Entry of(Achievement a, MascotItem item) {
+        static Entry of(Achievement a, List<MascotItem> items) {
             return new Entry(a, a.scope, a.kind, a.rarity, a.looks, a.stars(), a.secret(), a.enabledByDefault(),
-                    a.computed(), a.points(), item, a.trophy());
+                    a.computed(), a.points(), items, a.trophy());
         }
     }
 

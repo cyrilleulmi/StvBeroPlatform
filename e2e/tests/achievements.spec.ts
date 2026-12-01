@@ -70,13 +70,17 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gadgets-all').click();
   await expect(page).toHaveURL('/errungenschaften/gadgets');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
-  // The mascots of the 19 levels and the 164 gadgets, each with how it is got, nothing secret
-  await expect(page.getByTestId('gallery-count')).toHaveText('183 Bilder');
+  // The mascots of the 19 levels and the 247 gadgets, each with how it is got, nothing secret
+  await expect(page.getByTestId('gallery-count')).toHaveText('266 Bilder');
   await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
   await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
   await expect(page.getByTestId('gadget-TAXI_SIGN')).toContainText('Für «');
   await expect(page.getByTestId('gadget-PLANT')).toContainText('Für alle');
+  // ERR-69 to ERR-71: the parts of the stick, the fishy friends and the animations have sections of their own
+  await expect(page.getByTestId('gadget-CLASSIC_BLADE')).toContainText('Für alle');
+  await expect(page.getByTestId('gadget-SPACE_WHALE')).toContainText('Serie: Level 18');
+  await expect(page.getByTestId('gallery-ANIMATION').getByRole('button', { name: 'Okti, das Maskottchen' })).toHaveCount(18);
 
   // A jump puts the focus on the heading of the section
   await page.getByTestId('gallery-jump-HAT').click();
@@ -89,7 +93,7 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await expect(page.getByTestId('gadget-CACTUS')).toContainText(/^Kaktus\s*Shop: \d+ Punkte$/);
   // Checked with what the series gives, the mascots of the levels among it: with everything shown the check takes too long
   await page.getByTestId('gallery-from-LEVEL').click();
-  await expect(page.getByTestId('gallery-count')).toHaveText('52 Bilder');
+  await expect(page.getByTestId('gallery-count')).toHaveText('68 Bilder');
   await checkAccessibility(page);
 
   // Not for players: the secret levels stay secret
@@ -180,7 +184,7 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await page.getByTestId('settings-junior').uncheck();
   await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
   // ERR-53: every gadget of the mascot with what gives it
-  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 164');
+  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 247');
   await expect(page.getByTestId('gadgets-all')).toHaveText('Alle Designs und Gadgets ansehen');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();
@@ -256,8 +260,8 @@ test('ERR-60 ERR-63: everybody dresses her mascot in the gadgets she has', { tag
   await expect(page.getByTestId('mascot-info')).toContainText('Okti trägt, was zu deinem Level gehört.');
   // A level she never reached keeps its gadget secret; the shop wants points she does not have
   await expect(page.getByTestId('mascot-item-TOP_HAT')).toContainText('???');
-  await page.getByTestId('mascot-item-CAP').click();
-  await expect(page.getByTestId('mascot-missing')).toHaveText(/^Kostet 100 Punkte\. Dir fehlen noch \d+ Punkte\.$/);
+  await page.getByTestId('mascot-item-COWBOY_HAT').click();
+  await expect(page.getByTestId('mascot-missing')).toHaveText(/^Kostet 90 Punkte\. Dir fehlen noch \d+ Punkte\.$/);
   await expect(page.getByTestId('mascot-buy')).toHaveCount(0);
   await checkAccessibility(page);
 
@@ -267,6 +271,26 @@ test('ERR-60 ERR-63: everybody dresses her mascot in the gadgets she has', { tag
   // It is saved at once
   await page.reload();
   await expect(seedling).toHaveAttribute('data-worn', 'false');
+
+  // ERR-69: Okti always holds a stick; its parts are only ever changed, and she picks the side
+  await page.getByTestId('mascot-place-blade').click();
+  await expect(page.getByTestId('mascot-item-CLASSIC_BLADE')).toHaveAttribute('data-worn', 'true');
+  await expect(page.getByTestId('mascot-item-none')).toHaveCount(0);
+  const left = page.getByTestId('mascot-stick-LEFT');
+  await expect(left).toHaveAttribute('aria-checked', 'false');
+  await left.click();
+  await expect(left).toHaveAttribute('aria-checked', 'true');
+  // ERR-70, ERR-71: a friend has to be got and is dear; an animation is there from the start
+  await page.getByTestId('mascot-place-friend').click();
+  await page.getByTestId('mascot-item-GUPPY').click();
+  await expect(page.getByTestId('mascot-missing')).toHaveText(/^Kostet 300 Punkte\. Dir fehlen noch \d+ Punkte\.$/);
+  await page.getByTestId('mascot-place-animation').click();
+  await expect(page.getByTestId('mascot-item-WIGGLE')).toHaveAttribute('data-worn', 'true');
+  await page.reload();
+  await page.getByTestId('mascot-place-hand').click();
+  await expect(left).toHaveAttribute('aria-checked', 'true');
+
+  await page.getByTestId('mascot-place-hat').click();
   await page.getByTestId('mascot-reset').click();
   await expect(seedling).toHaveAttribute('data-worn', 'true');
 });
@@ -290,19 +314,28 @@ test('ERR-36 ERR-62: achievements give points, and the shop sells gadgets for th
   const balance = page.getByTestId('mascot-balance');
   await expect(balance).toHaveText('220');
   const cap = page.getByTestId('mascot-item-CAP');
-  await expect(cap).toContainText('100 Punkte');
+  await expect(cap).toContainText('15 Punkte');
   await cap.click();
   await expect(page.getByTestId('mascot-info')).toContainText('Dächlikappe');
   await page.getByTestId('mascot-buy').click();
   // Bought and put on
   await expect(cap).toHaveAttribute('data-worn', 'true');
-  await expect(balance).toHaveText('120');
-  await expect(page.getByTestId('mascot-points')).toHaveText('220 gesammelt, 100 ausgegeben');
+  await expect(balance).toHaveText('205');
+  await expect(page.getByTestId('mascot-points')).toHaveText('220 gesammelt, 15 ausgegeben');
   await expect(page.getByTestId('mascot-group-mine').getByTestId('mascot-item-CAP')).toBeVisible();
-  // Both hands hold what she has: the trophy of the MVP on the right
-  await page.getByTestId('mascot-place-right').click();
+  // The free hand holds what she has: the trophy of the MVP
+  await page.getByTestId('mascot-place-hand').click();
   await page.getByTestId('mascot-item-TROPHY').click();
   await expect(page.getByTestId('mascot-item-TROPHY')).toHaveAttribute('data-worn', 'true');
+  // ERR-71: the MVP also gave her an animation; another one costs most of what she has left
+  await page.getByTestId('mascot-place-animation').click();
+  await expect(page.getByTestId('mascot-group-mine').getByTestId('mascot-item-STAR_RAIN')).toBeVisible();
+  const hop = page.getByTestId('mascot-item-HOP');
+  await expect(hop).toContainText('200 Punkte');
+  await hop.click();
+  await page.getByTestId('mascot-buy').click();
+  await expect(hop).toHaveAttribute('data-worn', 'true');
+  await expect(balance).toHaveText('5');
   // ERR-66: while she is the MVP the mascot wears the star by itself; her colour waits
   await page.getByTestId('mascot-place-skin').click();
   await expect(page.getByTestId('mascot-forced')).toContainText('Du bist MVP: Okti trägt den MVP-Stern');

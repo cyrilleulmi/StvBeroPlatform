@@ -4,7 +4,7 @@ import type { MascotItemId } from '../api/types';
 import { errorStatus, errorText } from '../core/error-text';
 import { LoadError } from '../core/load-error';
 import { Mascot } from './mascot';
-import { levelLook, put, Setup, Spot, SPOTS } from './mascot-items';
+import { BASE_SIDE, levelLook, put, Setup, Side, Spot, SPOTS } from './mascot-items';
 import { onShelf } from './model';
 import { Gadget, TrophyShelf } from './shelf';
 import { AchievementsStore } from './store';
@@ -28,6 +28,7 @@ export class WardrobePage {
   protected readonly store = inject(AchievementsStore);
   protected readonly t = TEXTS.mascot;
   protected readonly spots = SPOTS;
+  protected readonly sides: Side[] = ['LEFT', 'RIGHT'];
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -41,6 +42,8 @@ export class WardrobePage {
   protected readonly spot = signal<Spot>(SPOTS.find((s) => s.id === 'hat')!);
   /** A gadget she does not have and looks at: it is tried on. */
   protected readonly focus = signal<MascotItemId | null>(null);
+  /** Counted up to make the mascot of the stage show its animation. */
+  protected readonly replay = signal(0);
 
   protected readonly automatic = computed(() => this.store.outfit() === null);
   /** What she picked: her own look, or what belongs to her level, and her shelf. */
@@ -85,6 +88,10 @@ export class WardrobePage {
     return spot.place ? !look[spot.place] : spot.shelf ? !shelf[spot.shelf] : true;
   });
   protected readonly skin = computed(() => this.current().look.skin);
+  /** The side of the picture on which the mascot holds its stick (ERR-69). */
+  protected readonly side = computed<Side>(() => this.current().look.stick ?? BASE_SIDE);
+  /** The spot has to do with the hands: there the side of the stick is picked too. */
+  protected readonly handed = computed(() => ['HAND', 'BLADE', 'GRIP', 'TOPPER', 'FRIEND'].includes(this.spot().slot));
 
   constructor() {
     effect(() => {
@@ -121,12 +128,27 @@ export class WardrobePage {
   protected pick(tile: Tile): Promise<void> {
     if (!tile.owned) {
       this.focus.set(this.focus() === tile.item.id ? null : tile.item.id);
+      this.show();
       return Promise.resolve();
     }
     this.focus.set(null);
-    // A colour and a board are never taken away, only changed
-    if (tile.worn && !this.canBeEmpty()) return Promise.resolve();
-    return this.save(tile.worn ? null : tile.item.id);
+    // A colour, a board, a part of the stick and the animation are never taken away, only changed
+    if (tile.worn && !this.canBeEmpty()) {
+      this.show();
+      return Promise.resolve();
+    }
+    return this.save(tile.worn ? null : tile.item.id).then(() => this.show());
+  }
+
+  /** Okti holds the stick on this side of the picture; the free hand and the friend change sides with it. */
+  protected hold(side: Side): Promise<void> {
+    if (side === this.side()) return Promise.resolve();
+    return this.run(() => this.store.wear({ ...this.picked().look, stick: side }));
+  }
+
+  /** An animation that is picked or tried on is shown at once. */
+  private show(): void {
+    if (this.spot().slot === 'ANIMATION') this.replay.update((n) => n + 1);
   }
 
   protected takeAway(): Promise<void> {

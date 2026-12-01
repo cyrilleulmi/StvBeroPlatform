@@ -1,19 +1,13 @@
 import { Art, c, el, held, rc, sparkle, star } from './mascot-art';
 
 /**
- * What the octopus holds in a hand (ERR-61). A drawing is made around the hand at 0/0 and reaches upwards; the
- * right hand shows it mirrored. Most are drawn around their own middle and lifted above the hand (`UP`).
+ * What the octopus holds in its free hand (ERR-61); the other one holds the stick (mascot-stick.ts). A drawing is
+ * made around the hand at 0/0 and reaches upwards, for the hand on the left; on the right it shows mirrored, so what
+ * points somewhere points away from the octopus on both sides. Most are drawn around their own middle and lifted
+ * above the hand (`UP`).
  */
 const UP = 'translate(0 -14)';
 const NONE = '';
-/** Everything in a hand is drawn a fifth larger than the octopus; a stick that stands on the floor is not. */
-const TO_FLOOR = 'scale(0.833)';
-
-/** A floorball stick: held at the grip, the blade on the floor. */
-function stick(name: string, shaft: string, grip: string, blade: string, ...more: string[]): Art {
-  return held(name, TO_FLOOR, `l3.6 ${shaft} M3-34L-5 76`, `l4.4 ${grip} M3-34L1.6-14`, `o ${blade} M-7 73q-2 9-19 11l-1-5.5q11-2 14-8z`, ...more);
-}
-
 export const HANDS = {
   // --- The levels of the series -------------------------------------------------------------------------------
   PENCIL: held('Bleistift', 'translate(-2 -2) rotate(-18)', `o #ffd43b ${rc(-4.5, -30, 9, 26)}`, 'o #f3d9b1 M-4.5-30L0-40l4.5 10z',
@@ -37,9 +31,8 @@ export const HANDS = {
     'f #a0522d M-8 4h16l-1 7h-14z', `o #495057 ${rc(-10.5, -6, 21, 4, 2)}`),
   DRINK: held('Sirup mit Röhrli', UP, 'l2.5 #e03131 M3 10L8-16', 'f #ff922b M-7 0h14l-1.8 13H-5.2z',
     'b2 #ffffff66 #3b1a12 M-8-8h16l-2.5 22h-11z', `o #ffd43b ${c(-8, -8, 4.5)}`),
-  STICK: stick('Unihockeystock', '#212529', '#e03131', '#ff922b'),
-  GOLDEN_STICK: stick('Goldener Stock', '#e6a700', '#fff3bf', '#ffd43b', `f #ffffff ${sparkle(-17, 68, 5)} | fx=glow`,
-    `f #fff3bf ${sparkle(8, -38, 4)} | fx=glow`),
+
+
   LOLLIPOP: held('Schleckstängel', NONE, 'l2.5 #ced4da M0 6V-12', `o #ff8fab ${c(0, -21, 10)}`,
     'l2 #ffffff M0-21a3 3 0 1 1 3 3 6 6 0 1 1-6-6 9 9 0 0 1 9-6'),
   BALL: held('Unihockeyball', UP, `o #ffffff ${c(0, 0, 10)}`, `f #adb5bd ${c(-4, -3, 2)}`, `f #adb5bd ${c(3, -5, 2)}`,
@@ -48,6 +41,9 @@ export const HANDS = {
     `f #ffffff ${rc(-6, -23, 12, 4, 1)}`),
   CAKE: held('Kuchenstück', UP, 'o #f3d9b1 M-11-4L11 2v12h-22z', 'l2 #c98a5a M-11 7h22', 'o #ff8fab M-11-4L11 2v4q-4 3-7 0t-7 0-8 0z',
     `o #e03131 ${c(-4, -6, 3)}`),
+  // The other half of the same achievement: a can without a label
+  CAN: held('Dose', UP, `o #f59f00 ${rc(-6.5, -11, 13, 21, 2.6)}`, `f #ffffff ${rc(-6.5, -5, 13, 7)} | op=0.85`,
+    `o #dee2e6 ${el(0, -11, 6.5, 2.3)}`, 'l1.2 #868e96 M-1.6-11.4h3.6', 'l1.2 #ffffff M-4.2-8v15 | op=0.5'),
   HOBBY_HORSE: held('Steckenpferd', NONE, 'l3 #a0522d M0 8V-12', 'o #c98a5a M2-34l3-6 2 7z',
     'o #c98a5a M-4-12c-8-2-12-10-10-16l-4-1 6-6c6-4 16-2 18 8l-4 15z', 'l3 #3b1a12 M8-27q5 6 2 14', `f #3b1a12 ${c(-3, -24, 1.6)}`,
     'l1.5 #e03131 M-12-22q6 4 14 0'),
@@ -56,7 +52,7 @@ export const HANDS = {
   WRENCH: held('Schraubenschlüssel', 'rotate(18)', 'o #adb5bd M-3 4v-19a8.5 8.5 0 0 1-2-13l5 5 5-5a8.5 8.5 0 0 1-2 13V4z'),
   GOALIE_GLOVE: held('Goaliehandschuh', 'translate(0 -10)', 'o #4dabf7 M-9 6v-22a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8l4-4a3 3 0 0 1 4.5 4L7 4v2z',
     'l1.5 #1c7ed6 M-4-20v10M1-20v10', `o #1c7ed6 ${rc(-10, 4, 18, 6, 2)}`),
-  MEGAPHONE: held('Megafon', 'translate(-2 -6)', 'l3 #3b1a12 M-8-9v9', 'o #e03131 M-12-18l18-8v24l-18-8z', `o #ffffff ${rc(5, -28, 5, 28, 2)}`,
+  MEGAPHONE: held('Megafon', 'translate(-8 -6) scale(-1 1)', 'l3 #3b1a12 M-8-9v9', 'o #e03131 M-12-18l18-8v24l-18-8z', `o #ffffff ${rc(5, -28, 5, 28, 2)}`,
     'l2 #ffd43b M14-22q5 8 0 16M19-26q8 12 0 24'),
   DICE: held('Würfel', 'translate(0 -14) rotate(12)', `o #ffffff ${rc(-10, -10, 20, 20, 4)}`, `f #e03131 ${c(-5, -5, 1.9)}`,
     `f #e03131 ${c(5, 5, 1.9)}`, `f #e03131 ${c(0, 0, 1.9)}`, `f #e03131 ${c(5, -5, 1.9)}`, `f #e03131 ${c(-5, 5, 1.9)}`),

@@ -39,11 +39,14 @@ export const TEXTS = {
     earned: (points: number, spent: number) => `${points} gesammelt, ${spent} ausgegeben`,
     pointsHint: 'Punkte gibt es für Errungenschaften. Ein Löli kostet welche.',
     place: 'Was willst du ändern?',
+    stickSide: 'Okti hält den Stock',
+    sides: { LEFT: 'Links', RIGHT: 'Rechts' },
+    animationHint: 'Die Animation zeigt Okti, wenn man es antippt. Tippe eine an, um sie zu sehen.',
     groups: { mine: 'Deine Gadgets', shop: 'Im Shop', locked: 'Zum Freispielen' },
     shopHint: 'Tippe ein Gadget an, um es anzuprobieren. Gekauft ist gekauft: es bleibt bei dir.',
     lockedHint: 'Diese Gadgets gibt es für die Serie und für Errungenschaften.',
     nothing: 'Nichts',
-    automatic: 'Okti trägt, was zu deinem Level gehört. Tippe ein Gadget an, um das zu ändern.',
+    automatic: 'Okti trägt, was zu deinem Level gehört. Tippe ein Gadget an, um das zu ändern. Einen Stock hat Okti immer.',
     own: 'So hast du Okti eingekleidet. Tippe ein Gadget an, um es an- oder auszuziehen.',
     reset: 'Wieder wie mein Level',
     tryOn: 'Anprobe',
@@ -77,7 +80,7 @@ export const TEXTS = {
     title: (count: number) => `Gadgets für Okti: ${count}`,
     hint:
       'Alle können ihr Maskottchen einkleiden und ihr Regal für die Wanderpokale einrichten. Jedes Level der Serie und ' +
-      'jede Errungenschaft gibt ein eigenes Gadget, weitere gibt es im Shop für Punkte. Die Übersicht zeigt alle auf ' +
+      'jede Errungenschaft gibt ein eigenes Gadget, die seltenen auch einen fischigen Freund oder eine Animation. Weitere gibt es im Shop für Punkte: Einfaches kostet wenig, Besonderes viel. Die Übersicht zeigt alle auf ' +
       'einer Seite, auch die geheimen.',
     all: 'Alle Designs und Gadgets ansehen',
     free: 'Für alle',
@@ -104,6 +107,7 @@ export const TEXTS = {
     shown: (count: number) => `${count} ${count === 1 ? 'Bild' : 'Bilder'}`,
     jump: 'Springen zu',
     levels: 'Maskottchen der Level',
+    animationHint: 'Tippe Okti an, um die Animation zu sehen.',
     level: (level: number) => (level === 0 ? 'Start' : `Level ${level}`),
     kinds: {
       SKIN: 'Farben und Designs',
@@ -111,7 +115,12 @@ export const TEXTS = {
       HAT: 'Hüte',
       GLASSES: 'Gesicht',
       NECK: 'Hals',
-      HAND: 'Hände',
+      HAND: 'Hand',
+      BLADE: 'Schaufeln',
+      GRIP: 'Stöcke mit Griffband',
+      TOPPER: 'Stockenden',
+      FRIEND: 'Fischige Freunde',
+      ANIMATION: 'Animationen',
       SHELF: 'Regale',
       DECO: 'Regal-Deko',
     },

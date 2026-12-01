@@ -29,6 +29,15 @@ h2 {
   gap: 8px;
 }
 
+.side {
+  align-items: center;
+}
+
+.side-label {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
 /* --- The stage: the mascot as it will look, the points, and what is looked at ---------------------------- */
 .stage {
   grid-template-columns: auto minmax(0, 1fr);

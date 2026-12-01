@@ -58,6 +58,21 @@ export interface Board {
   shade: string;
 }
 
+/** What flies around while the octopus moves, by the way it flies (mascot-moves.ts). */
+export interface Particles {
+  kind: 'rise' | 'fall' | 'burst' | 'shot' | 'cloud' | 'flash';
+  shapes: Shape[];
+}
+
+/** What the octopus does when it is tapped. */
+export interface Move {
+  /** The name of its animation in mascot.css. */
+  css: string;
+  /** How long all of it takes, in milliseconds. */
+  ms: number;
+  parts: Particles[];
+}
+
 /** The drawing of a gadget; which of the parts it has depends on where it is worn. */
 export interface Art {
   /** German, as the player reads it. */
@@ -72,6 +87,10 @@ export interface Art {
   t?: string;
   skin?: Skin;
   background?: Background;
+  /** Friends only: what shows behind the octopus, on its whole canvas. */
+  back?: Shape[];
+  /** Animations only. */
+  move?: Move;
 }
 
 export const INK = '#3b1a12';

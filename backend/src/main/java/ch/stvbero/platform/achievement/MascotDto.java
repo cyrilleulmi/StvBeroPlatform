@@ -26,11 +26,22 @@ public final class MascotDto {
         }
     }
 
-    /** What the mascot wears: at most one gadget per place; a hand holds a gadget of the slot HAND. */
+    /**
+     * What the mascot wears: at most one gadget per place, each of the slot of the same name. It always holds a
+     * stick (ERR-69): {@code stick} says on which side of the picture, the other hand holds {@code hand}.
+     */
     @Schema(name = "MascotOutfit")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Outfit(MascotItem skin, MascotItem background, MascotItem hat, MascotItem glasses, MascotItem neck,
-                         MascotItem left, MascotItem right) {
+                         MascotItem hand,
+                         @Schema(description = "The side of the stick; RIGHT without a choice") StickSide stick,
+                         MascotItem blade, MascotItem grip, MascotItem topper, MascotItem friend,
+                         MascotItem animation) {
+
+        /** Only a design, nothing else. */
+        static Outfit ofSkin(MascotItem skin) {
+            return new Outfit(skin, null, null, null, null, null, null, null, null, null, null, null);
+        }
     }
 
     /** How the shelf of trophies is arranged: its board (slot SHELF) and a decoration at each end (slot DECO). */

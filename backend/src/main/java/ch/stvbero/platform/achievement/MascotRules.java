@@ -65,10 +65,10 @@ public final class MascotRules {
     static MascotDto.Outfit forced(Set<Achievement> titles) {
         MascotItem skin = Arrays.stream(MascotItem.values()).filter(item -> item.source == ItemSource.TITLE
                 && item.slot == MascotSlot.SKIN && titles.contains(item.achievement)).findFirst().orElse(null);
-        return skin == null ? null : new MascotDto.Outfit(skin, null, null, null, null, null, null);
+        return skin == null ? null : MascotDto.Outfit.ofSkin(skin);
     }
 
-    /** The gadgets of an outfit by where they are worn; both hands hold things of {@link MascotSlot#HAND}. */
+    /** The gadgets of an outfit by where they are worn: every place takes the things of the slot of its name. */
     static Map<String, MascotItem> worn(MascotDto.Outfit outfit) {
         Map<String, MascotItem> worn = new LinkedHashMap<>();
         worn.put("skin", outfit.skin());
@@ -76,8 +76,12 @@ public final class MascotRules {
         worn.put("hat", outfit.hat());
         worn.put("glasses", outfit.glasses());
         worn.put("neck", outfit.neck());
-        worn.put("left", outfit.left());
-        worn.put("right", outfit.right());
+        worn.put("hand", outfit.hand());
+        worn.put("blade", outfit.blade());
+        worn.put("grip", outfit.grip());
+        worn.put("topper", outfit.topper());
+        worn.put("friend", outfit.friend());
+        worn.put("animation", outfit.animation());
         return worn;
     }
 
@@ -90,17 +94,13 @@ public final class MascotRules {
         return placed;
     }
 
-    private static MascotSlot slot(String field) {
-        return "left".equals(field) || "right".equals(field) ? MascotSlot.HAND
-                : MascotSlot.valueOf(field.toUpperCase(java.util.Locale.ROOT));
-    }
-
     /**
      * The mascot wears only what the person has, each thing where it belongs (ERR-60). The design of a title is
      * never picked: the mascot wears it by itself while she holds the title (ERR-66).
      */
     static void checkOutfit(MascotDto.Outfit outfit, Has has) {
-        worn(outfit).forEach((field, item) -> check(field, item, slot(field), has));
+        worn(outfit).forEach((field, item) -> check(field, item,
+                MascotSlot.valueOf(field.toUpperCase(java.util.Locale.ROOT)), has));
     }
 
     /** The shelf holds only what the person has: a board, and a decoration at each end (ERR-65). */

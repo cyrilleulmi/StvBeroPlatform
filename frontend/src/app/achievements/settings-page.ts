@@ -172,9 +172,9 @@ export class SettingsPage {
     return pointsText(a.points);
   }
 
-  /** The name of the gadget of the mascot it gives (ERR-61). */
+  /** The names of the gadgets of the mascot it gives (ERR-61). */
   protected gadget(a: Achievement): string {
-    return ITEMS[a.item].name;
+    return a.items.map((id) => ITEMS[id].name).join(', ');
   }
 
   protected canEdit(): boolean {

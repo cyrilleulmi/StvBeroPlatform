@@ -5,33 +5,43 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import static ch.stvbero.platform.achievement.ItemSource.LEVEL;
 import static ch.stvbero.platform.achievement.ItemSource.SHOP;
 import static ch.stvbero.platform.achievement.ItemSource.TITLE;
+import static ch.stvbero.platform.achievement.MascotSlot.ANIMATION;
 import static ch.stvbero.platform.achievement.MascotSlot.BACKGROUND;
+import static ch.stvbero.platform.achievement.MascotSlot.BLADE;
 import static ch.stvbero.platform.achievement.MascotSlot.DECO;
+import static ch.stvbero.platform.achievement.MascotSlot.FRIEND;
 import static ch.stvbero.platform.achievement.MascotSlot.GLASSES;
+import static ch.stvbero.platform.achievement.MascotSlot.GRIP;
 import static ch.stvbero.platform.achievement.MascotSlot.HAND;
 import static ch.stvbero.platform.achievement.MascotSlot.HAT;
 import static ch.stvbero.platform.achievement.MascotSlot.NECK;
 import static ch.stvbero.platform.achievement.MascotSlot.SHELF;
 import static ch.stvbero.platform.achievement.MascotSlot.SKIN;
+import static ch.stvbero.platform.achievement.MascotSlot.TOPPER;
 
 /**
- * Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66) with where it goes and
- * how it is got: free, for a level of the series, for an achievement (every achievement gives exactly one), from
- * the shop for points, or as the design of a title while it is held. Names and drawings are texts and pictures of
- * the user interface and live in the frontend.
+ * Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71) with
+ * where it goes and how it is got: free, for a level of the series, for an achievement (every achievement gives at
+ * least one; the rare ones also a friend or an animation where one fits), from the shop for points, or as the design
+ * of a title while it is held. In the shop banal things cost little and special ones get expensive quickly. Names
+ * and drawings are texts and pictures of the user interface and live in the frontend.
  */
 @Schema(name = "MascotItemId")
 public enum MascotItem {
 
     // --- Colours and designs -----------------------------------------------------------------------------------
     CORAL(SKIN),
-    MINT(SKIN, SHOP, 60),
-    SKY(SKIN, SHOP, 60),
-    LILAC(SKIN, SHOP, 60),
-    LEMON(SKIN, SHOP, 60),
-    BUBBLEGUM(SKIN, SHOP, 60),
-    SLATE(SKIN, SHOP, 60),
+    MINT(SKIN, SHOP, 10),
+    SKY(SKIN, SHOP, 10),
+    LILAC(SKIN, SHOP, 10),
+    LEMON(SKIN, SHOP, 10),
+    BUBBLEGUM(SKIN, SHOP, 10),
+    SLATE(SKIN, SHOP, 10),
+    CAMO(SKIN, SHOP, 40),
+    WATERMELON(SKIN, SHOP, 90),
     DOTTY(SKIN, SHOP, 150),
+    NEON(SKIN, SHOP, 500),
+    LAVA(SKIN, SHOP, 900),
     SUNBURN(SKIN, Achievement.HOLIDAY_RETURN),
     WHITE_VEST(SKIN, Achievement.CLEAN_SHEET),
     TIGER(SKIN, Achievement.TOKEN_FIGHT),
@@ -42,7 +52,7 @@ public enum MascotItem {
     FROZEN(SKIN, Achievement.PENALTY_BOX),
     // The long steps of the series give whole designs (ERR-61)
     GOLD(SKIN, LEVEL, 10),
-    PINSTRIPE(SKIN, LEVEL, 11),
+    SWISS(SKIN, LEVEL, 11),
     DIPLOMAT(SKIN, LEVEL, 12),
     PEARL(SKIN, LEVEL, 13),
     MYSTIC(SKIN, LEVEL, 14),
@@ -54,12 +64,14 @@ public enum MascotItem {
     MVP_STAR(SKIN, TITLE, Achievement.MVP),
 
     // --- Backgrounds -------------------------------------------------------------------------------------------
-    SUNSET(BACKGROUND, SHOP, 100),
-    OCEAN(BACKGROUND, SHOP, 100),
-    MEADOW(BACKGROUND, SHOP, 100),
-    HEARTS(BACKGROUND, SHOP, 120),
-    HALL(BACKGROUND, SHOP, 150),
-    DISCO(BACKGROUND, SHOP, 250),
+    SUNSET(BACKGROUND, SHOP, 20),
+    OCEAN(BACKGROUND, SHOP, 20),
+    MEADOW(BACKGROUND, SHOP, 20),
+    HEARTS(BACKGROUND, SHOP, 40),
+    HALL(BACKGROUND, SHOP, 120),
+    DISCO(BACKGROUND, SHOP, 400),
+    AURORA(BACKGROUND, SHOP, 700),
+    DEEP_SEA(BACKGROUND, SHOP, 1000),
     BEACH(BACKGROUND, Achievement.PLANNER),
     SPOTLIGHT(BACKGROUND, Achievement.MATCH_DAYS),
     GRANDSTAND(BACKGROUND, Achievement.FULL_HOUSE),
@@ -106,13 +118,14 @@ public enum MascotItem {
     JESTER_HAT(HAT, Achievement.CARNIVAL),
     MINI_OKTI(HAT, Achievement.MASCOT),
     NIGHTCAP(HAT, Achievement.REMINDER_SUB),
-    FLOWER(HAT, SHOP, 80),
-    CAP(HAT, SHOP, 100),
-    BEANIE(HAT, SHOP, 100),
-    CHEF_HAT(HAT, SHOP, 150),
-    COWBOY_HAT(HAT, SHOP, 150),
+    FLOWER(HAT, SHOP, 10),
+    CAP(HAT, SHOP, 15),
+    BEANIE(HAT, SHOP, 15),
+    CHEF_HAT(HAT, SHOP, 60),
+    COWBOY_HAT(HAT, SHOP, 90),
     PIRATE_HAT(HAT, SHOP, 200),
-    UNICORN_HORN(HAT, SHOP, 300),
+    UNICORN_HORN(HAT, SHOP, 600),
+    FISHBOWL(HAT, SHOP, 1200),
 
     // --- Glasses and faces -------------------------------------------------------------------------------------
     ROUND_GLASSES(GLASSES, LEVEL, 3),
@@ -125,11 +138,11 @@ public enum MascotItem {
     EYE_BAGS(GLASSES, Achievement.THREE_AM),
     EYE_PATCH(GLASSES, Achievement.BEATEN),
     SLEEP_MASK(GLASSES, Achievement.HALL_ALLERGY),
-    NERD_GLASSES(GLASSES, SHOP, 100),
-    CLOWN_NOSE(GLASSES, SHOP, 100),
-    MOUSTACHE(GLASSES, SHOP, 120),
-    HEART_GLASSES(GLASSES, SHOP, 120),
-    SKI_GOGGLES(GLASSES, SHOP, 150),
+    NERD_GLASSES(GLASSES, SHOP, 15),
+    CLOWN_NOSE(GLASSES, SHOP, 10),
+    MOUSTACHE(GLASSES, SHOP, 25),
+    HEART_GLASSES(GLASSES, SHOP, 50),
+    SKI_GOGGLES(GLASSES, SHOP, 120),
 
     // --- Round the neck ----------------------------------------------------------------------------------------
     TIE(NECK, LEVEL, 7),
@@ -142,9 +155,9 @@ public enum MascotItem {
     HEART_PENDANT(NECK, Achievement.TOKEN_FAIR),
     STOPWATCH(NECK, Achievement.BUZZER),
     DIAMOND(NECK, Achievement.HARD_CORE),
-    SCARF(NECK, SHOP, 100),
-    WHISTLE(NECK, SHOP, 100),
-    LEI(NECK, SHOP, 150),
+    SCARF(NECK, SHOP, 15),
+    WHISTLE(NECK, SHOP, 25),
+    LEI(NECK, SHOP, 70),
 
     // --- In a hand ---------------------------------------------------------------------------------------------
     PENCIL(HAND, LEVEL, 1),
@@ -157,12 +170,12 @@ public enum MascotItem {
     HALL_KEY(HAND, Achievement.SEASON_95),
     COFFEE(HAND, Achievement.PRE_TRAINING),
     DRINK(HAND, Achievement.SOCIAL),
-    STICK(HAND, Achievement.READY),
-    GOLDEN_STICK(HAND, Achievement.TOP_SCORER),
     LOLLIPOP(HAND, Achievement.ASSISTS),
     BALL(HAND, Achievement.FIRST_GOAL),
     STOP_SIGN(HAND, Achievement.NO_YOU_DONT),
     CAKE(HAND, Achievement.TENTH_GOAL),
+    /** The second gadget of the same achievement: a can without a label. */
+    CAN(HAND, Achievement.TENTH_GOAL),
     HOBBY_HORSE(HAND, Achievement.HOT_STICK),
     TROPHY(HAND, Achievement.MVP),
     WRENCH(HAND, Achievement.TOKEN_ENGINE),
@@ -174,33 +187,120 @@ public enum MascotItem {
     SIGNAL(HAND, Achievement.GERMAN_RAIL),
     RED_LANTERN(HAND, Achievement.LAST_ONE),
     HOURGLASS(HAND, Achievement.PENALTY_HOLDER),
-    WATER_BOTTLE(HAND, SHOP, 80),
-    BALLOON(HAND, SHOP, 100),
-    ICE_CREAM(HAND, SHOP, 100),
-    BOUQUET(HAND, SHOP, 100),
-    CHEESE(HAND, SHOP, 100),
-    POMPOM(HAND, SHOP, 120),
-    UMBRELLA(HAND, SHOP, 120),
+    WATER_BOTTLE(HAND, SHOP, 5),
+    BALLOON(HAND, SHOP, 20),
+    ICE_CREAM(HAND, SHOP, 25),
+    BOUQUET(HAND, SHOP, 40),
+    CHEESE(HAND, SHOP, 15),
+    POMPOM(HAND, SHOP, 60),
+    UMBRELLA(HAND, SHOP, 80),
     FOAM_FINGER(HAND, SHOP, 150),
-    MAGIC_WAND(HAND, SHOP, 250),
+    MAGIC_WAND(HAND, SHOP, 500),
+
+    // --- The stick: Okti always holds one. Its blade ... -----------------------------------------------------------
+    CLASSIC_BLADE(BLADE),
+    BLACK_BLADE(BLADE, SHOP, 5),
+    RED_BLADE(BLADE, SHOP, 5),
+    BLUE_BLADE(BLADE, SHOP, 5),
+    PINK_BLADE(BLADE, SHOP, 10),
+    NEON_BLADE(BLADE, SHOP, 30),
+    ICE_BLADE(BLADE, SHOP, 200),
+    FLAME_BLADE(BLADE, SHOP, 400),
+    RAINBOW_BLADE(BLADE, SHOP, 700),
+    GOLDEN_BLADE(BLADE, Achievement.TOP_SCORER),
+    SWORD_BLADE(BLADE, LEVEL, 16),
+    LASER_BLADE(BLADE, LEVEL, 17),
+
+    // --- ... its shaft with the grip tape ... --------------------------------------------------------------------
+    CLASSIC_GRIP(GRIP),
+    WHITE_GRIP(GRIP, SHOP, 5),
+    RED_GRIP(GRIP, SHOP, 5),
+    BLUE_GRIP(GRIP, SHOP, 5),
+    GREEN_GRIP(GRIP, SHOP, 5),
+    PINK_GRIP(GRIP, SHOP, 10),
+    WOOD_GRIP(GRIP, SHOP, 40),
+    CARBON_GRIP(GRIP, SHOP, 150),
+    CANDY_GRIP(GRIP, SHOP, 300),
+    GOLD_GRIP(GRIP, SHOP, 1000),
+    FRESH_GRIP(GRIP, Achievement.READY),
+    SWISS_GRIP(GRIP, LEVEL, 11),
+    SCEPTRE(GRIP, LEVEL, 15),
+    LASER_GRIP(GRIP, LEVEL, 17),
+
+    // --- ... and what sits on its upper end ----------------------------------------------------------------------
+    RIBBON(TOPPER, SHOP, 5),
+    FEATHER(TOPPER, SHOP, 10),
+    PENNANT(TOPPER, SHOP, 20),
+    BELL(TOPPER, SHOP, 40),
+    STAR_TOPPER(TOPPER, SHOP, 150),
+    PROPELLER(TOPPER, SHOP, 300),
+    TORCH(TOPPER, SHOP, 500),
+    DISCO_BALL(TOPPER, SHOP, 800),
+    SWISS_FLAG(TOPPER, LEVEL, 11),
+    ORB(TOPPER, LEVEL, 15),
+    COMET(TOPPER, LEVEL, 18),
+
+    // --- A fishy friend at its side: the high levels bring one, rare achievements too, the shop sells them dearly --
+    GOLDFISH(FRIEND, LEVEL, 10),
+    SEAHORSE(FRIEND, LEVEL, 12),
+    ANGELFISH(FRIEND, LEVEL, 13),
+    JELLYFISH(FRIEND, LEVEL, 14),
+    SWORDFISH(FRIEND, LEVEL, 16),
+    UFO_SQUID(FRIEND, LEVEL, 17),
+    SPACE_WHALE(FRIEND, LEVEL, 18),
+    HERMIT_CRAB(FRIEND, Achievement.SEASON_95),
+    ARCHERFISH(FRIEND, Achievement.GOAL_RECORD),
+    PILOT_FISH(FRIEND, Achievement.ASSISTS),
+    PUFFERFISH(FRIEND, Achievement.NO_YOU_DONT),
+    BLIND_FISH(FRIEND, Achievement.BLIND_SAVE),
+    ANGLERFISH(FRIEND, Achievement.THREE_AM),
+    CATSHARK(FRIEND, Achievement.FRIDAY_13),
+    PIZZA_RAY(FRIEND, Achievement.HUNDRED),
+    GUPPY(FRIEND, SHOP, 300),
+    CLOWNFISH(FRIEND, SHOP, 450),
+    CRAB(FRIEND, SHOP, 600),
+    TURTLE(FRIEND, SHOP, 900),
+    SHARK(FRIEND, SHOP, 1400),
+    KOI(FRIEND, SHOP, 1800),
+    NARWHAL(FRIEND, SHOP, 2500),
+
+    // --- What it does when it is tapped ---------------------------------------------------------------------------
+    WIGGLE(ANIMATION),
+    HOP(ANIMATION, SHOP, 200),
+    PIROUETTE(ANIMATION, SHOP, 350),
+    OLA(ANIMATION, SHOP, 500),
+    BUBBLES(ANIMATION, SHOP, 700),
+    LOVE(ANIMATION, SHOP, 900),
+    INK_CLOUD(ANIMATION, SHOP, 1200),
+    SOMERSAULT(ANIMATION, SHOP, 1500),
+    DISCO_FEVER(ANIMATION, SHOP, 2000),
+    GOAL_FIREWORK(ANIMATION, Achievement.TEN_GOALS),
+    SLAPSHOT(ANIMATION, Achievement.TOP_SCORER),
+    HAT_TRICK(ANIMATION, Achievement.HATTRICK),
+    DASH(ANIMATION, Achievement.MEEP),
+    STAR_RAIN(ANIMATION, Achievement.MVP),
+    ROCKET(ANIMATION, Achievement.MIP),
+    TICK_TOCK(ANIMATION, Achievement.CLOCKWORK),
+    CONFETTI(ANIMATION, Achievement.CARNIVAL),
+    SUPERNOVA(ANIMATION, LEVEL, 18),
 
     // --- The shelf of trophies: its board and what decorates it -----------------------------------------------
     OAK(SHELF),
-    WALNUT(SHELF, SHOP, 50),
-    WHITE_BOARD(SHELF, SHOP, 50),
-    ROSE_BOARD(SHELF, SHOP, 50),
-    GLASS_BOARD(SHELF, SHOP, 100),
-    GOLD_BOARD(SHELF, SHOP, 200),
+    WALNUT(SHELF, SHOP, 20),
+    WHITE_BOARD(SHELF, SHOP, 20),
+    ROSE_BOARD(SHELF, SHOP, 20),
+    GLASS_BOARD(SHELF, SHOP, 200),
+    GOLD_BOARD(SHELF, SHOP, 800),
     PLANT(DECO),
-    CACTUS(DECO, SHOP, 40),
-    FLOWER_POT(DECO, SHOP, 40),
-    BOOKS(DECO, SHOP, 60),
-    RUBBER_DUCK(DECO, SHOP, 60),
-    TEAM_PHOTO(DECO, SHOP, 80),
-    MATCH_BALL(DECO, SHOP, 80),
-    LAVA_LAMP(DECO, SHOP, 100),
-    BONSAI(DECO, SHOP, 120),
-    SNOW_GLOBE(DECO, SHOP, 120),
+    CACTUS(DECO, SHOP, 10),
+    FLOWER_POT(DECO, SHOP, 10),
+    BOOKS(DECO, SHOP, 20),
+    RUBBER_DUCK(DECO, SHOP, 30),
+    TEAM_PHOTO(DECO, SHOP, 50),
+    MATCH_BALL(DECO, SHOP, 70),
+    LAVA_LAMP(DECO, SHOP, 250),
+    BONSAI(DECO, SHOP, 350),
+    SNOW_GLOBE(DECO, SHOP, 500),
     GNOME(DECO, SHOP, 150);
 
     public final MascotSlot slot;

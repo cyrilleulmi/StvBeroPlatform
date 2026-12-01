@@ -78,8 +78,8 @@ export interface Achievement extends Info {
   enabledByDefault: boolean;
   /** What every award of it gives; below zero for a «Löli» (ERR-36). */
   points: number;
-  /** The gadget of the mascot it gives (ERR-61). */
-  item: MascotItemId;
+  /** The gadgets of the mascot it gives, at least one (ERR-61); a rare one also a friend or an animation. */
+  items: MascotItemId[];
   /** It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64). */
   trophy: boolean;
 }
@@ -102,8 +102,8 @@ export function achievements(infos: readonly Info[], entries: AchievementCatalog
   return infos.flatMap((info) => {
     const entry = byId.get(info.id);
     if (!entry) return [];
-    const { scope, kind, rarity, stars, secret, computed, enabledByDefault, points, item, trophy } = entry;
-    return [{ ...info, scope, kind, rarity, stars, secret, computed, enabledByDefault, points, item, trophy }];
+    const { scope, kind, rarity, stars, secret, computed, enabledByDefault, points, items, trophy } = entry;
+    return [{ ...info, scope, kind, rarity, stars, secret, computed, enabledByDefault, points, items, trophy }];
   });
 }
 
