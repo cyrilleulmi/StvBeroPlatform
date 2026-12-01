@@ -83,6 +83,16 @@ Extension points that exist:
 
 Not modules of their own, on purpose: there is one Maven module, one Angular application and one repository. Contract, backend, frontend and tests of a feature change in one pull request and ship as one container; separate builds or repositories would add versioning between them and no speed. The boundaries are enforced by tests instead. When a module must be deployed on its own, or the backend build passes five minutes, this is decided again.
 
+### Extending the achievements
+
+The module `achievement` is made to grow (ERR-72): what is added in one place shows everywhere else by itself.
+
+- **A new achievement.** Backend: a constant of `Achievement` (who switches it, how often it is earned, its rarity, its stars) and the rule that earns it in the `…Rules` class it belongs to, with a unit test; `Evaluation` gives what the rules return. Without a rule it is in the catalogue as «Wird noch nicht vergeben» and a coach can give it by hand (ERR-23, ERR-73). Contract: the enum `AchievementId` in `openapi.yaml`, then `npm run api-types`. Frontend: its texts in `achievements/catalogue-list.ts`. Requirements: the catalogue in [19-achievements.md](requirements/19-achievements.md).
+- **A new gadget.** Backend: a constant of `MascotItem` with its place and what gives it (a level, an achievement, a price). Contract: the enum `MascotItemId`. Frontend: its drawing in the file of its place (`mascot-skins.ts`, `mascot-wear.ts`, `mascot-hands.ts`, `mascot-stick.ts`, `mascot-friends.ts`, `mascot-moves.ts`, `mascot-shelf.ts`). `wardrobe.spec.ts` fails while a gadget of the contract has no drawing; the wardrobe, the shop and the overview of all gadgets list it by themselves.
+- **A new challenge trophy.** An achievement of the kind `HOLDER` and its leaders in `FieldRules.leaders`. It stands on the shelf from that day as a plain cup; a drawing of its own goes into `TROPHIES` in `mascot-shelf.ts`.
+- **A new way to move.** A name in `Fx` (`mascot-art.ts`) and its rule in `mascot-fx.css`, which the octopus and the shelf share; the list in `wardrobe.spec.ts` knows it.
+- **A new place on the octopus** is the one change that goes through everything: `MascotSlot`, a column of `mascot` (migration), `MascotDto.Outfit`, `MascotRules.worn`, `PLACES` in `mascot-items.ts` and the template of the mascot.
+
 ## Tests
 
 Every behaviour is tested at the lowest level that can show it. Lower levels answer in milliseconds and say exactly what broke; the E2E tests are for what only a browser can show.
