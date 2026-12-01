@@ -108,6 +108,17 @@ If a term is missing, add it here in the same style before using it.
 | Präsenz (erfasst) | attendance record | who recorded and when, plus one status per player (PRS-04) |
 | anwesend / abwesend / entschuldigt | present / absent / excused | values `PRESENT`, `ABSENT`, `EXCUSED` (PRS-03) |
 | Statistik | statistics | per player of a team, per period (STA) |
+| Errungenschaft | achievement | something a person earns (ERR); belongs to a team or the club |
+| Serie | series (of answering on time), answer series | the ladder of levels (ERR-10); not the series of events |
+| Level | level | step of the answer series, 0 to 18 |
+| Banner, Wimpel | banner, pennant | how an achievement shows; also the banner at the edge that tells of a new one (toast) |
+| Fassung | look | name and icon of an achievement that a team picks (ERR-03) |
+| Löli | «Löli» | teasing achievement, rarity `LOELI` (ERR-04) |
+| Wanderpokal | challenge trophy | kind `HOLDER`: held by whoever leads (ERR-22) |
+| Juniorenteam | junior team | mark on a team (`junior`); the other kind is an active team; the two are the `Audience` |
+| Abstimmung (nach dem Spieltag) | vote | MVP and tokens after a match day (ERR-40) |
+| Token | token | what team mates hand each other in the vote (ERR-42) |
+| Maskottchen, Okti | mascot | the octopus of the answer series |
 | Zusagequote | attending rate | share of «dabei» of the events that count (STA-03) |
 | Präsenzquote | attendance rate | share of «anwesend» of the recorded values (STA-04) |
 | Teamschnitt | team average | mean per player (STA-05) |

@@ -1,0 +1,207 @@
+import type {
+  AchievementEarned,
+  AchievementNews,
+  AchievementSetting,
+  AnswerSeries,
+  OpponentTitle,
+} from '../api/types';
+import { Achievement, CATEGORIES, Category, form, Gender, looks, Scope } from './catalogue';
+import { LEVELS, TOP_LEVEL } from './series';
+
+/** An achievement as the banners show it for a person. */
+export interface Shown {
+  a: Achievement;
+  /** Unique among what a person sees: the achievement, and the opponent for a beaten one. */
+  key: string;
+  name: string;
+  /** The name with soft hyphens, for narrow fields. */
+  label: string;
+  /** The picture of the look that applies. */
+  icon: string;
+  emoji: string;
+  earned: boolean;
+  /** A secret one that is not found yet: shown as «???». */
+  hidden: boolean;
+  /** How often it was earned; a trophy: how often she got it. */
+  count: number;
+  /** `STARS`: what was counted and how many stars that gives. */
+  value: number;
+  stars: number;
+  /** `HOLDER`: she holds it right now. */
+  held: boolean;
+  /** «×12» for what counts. */
+  badge: string | null;
+  /** On the way to the next star. */
+  next: { have: number; at: number; unit: string } | null;
+  /** 0 to 1 on the way to `next`. */
+  share: number;
+  /** «23.11.2026», the last time it was earned. */
+  when: string | null;
+  category: Category;
+}
+
+/** What the banner at the edge of the screen announces. */
+export type News =
+  | { kind: 'achievement'; id: string; shown: Shown }
+  | { kind: 'level'; id: string; up: boolean; level: number; title: string };
+
+/** Long words and where they may break (soft hyphen), since browsers rarely hyphenate German on their own. */
+const SOFT: [string, string][] = [
+  ['Hallenkilometer', 'Hallen­kilometer'],
+  ['Senkrechtstarter', 'Senkrecht­starter'],
+  ['Schützenkönig', 'Schützen­könig'],
+  ['Stimmungskanone', 'Stimmungs­kanone'],
+  ['Hallenallergie', 'Hallen­allergie'],
+  ['Sammelfieber', 'Sammel­fieber'],
+  ['Lebenszeichen', 'Lebens­zeichen'],
+  ['turntables', 'turn­tables'],
+];
+
+/** «2026-11-23T06:00:00+01:00» as «23.11.2026». */
+function day(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}.${m}.${y}`;
+}
+
+/** The name of the banner for a beaten opponent: the own one of the team, else «<Gegner> besiegt». */
+export function beatenName(opponent: string, titles: readonly OpponentTitle[]): string {
+  return titles.find((t) => t.opponent === opponent)?.title?.trim() || `${opponent} besiegt`;
+}
+
+/** The next star and how far the way to it is walked; without a next one the way is done. */
+function toNextStar(thresholds: number[], stars: number, value: number, unit: string): Pick<Shown, 'next' | 'share'> {
+  const at = thresholds[stars];
+  if (at === undefined) return { next: null, share: 1 };
+  const from = stars > 0 ? thresholds[stars - 1] : 0;
+  return { next: { have: value, at, unit }, share: Math.max(0, Math.min(1, (value - from) / (at - from))) };
+}
+
+/**
+ * An achievement as a person sees it: with the look and the name that apply (`setting`), what she has of it
+ * (`earned`), in her form of the name.
+ */
+export function shown(
+  a: Achievement,
+  setting: Pick<AchievementSetting, 'look' | 'name'> | undefined,
+  earned: Partial<AchievementEarned> | undefined,
+  gender: Gender,
+  titles: readonly OpponentTitle[] = [],
+): Shown {
+  const look = looks(a)[setting?.look ?? 0] ?? looks(a)[0];
+  const subject = earned?.subject;
+  const name = subject ? beatenName(subject, titles) : ownName(look.name, setting, gender);
+  const { stars, value, count, has } = counted(a, earned);
+  return {
+    a,
+    key: subject ? `${a.id}:${subject}` : a.id,
+    name,
+    label: SOFT.reduce((text, [whole, parts]) => text.replace(whole, parts), name),
+    icon: look.icon,
+    emoji: look.emoji,
+    earned: has,
+    hidden: a.secret && !has,
+    count,
+    value,
+    stars,
+    held: a.kind === 'HOLDER' && earned?.holding === true,
+    badge: badge(a, count),
+    ...toNextStar(a.kind === 'STARS' ? a.stars : [], stars, value, a.unit ?? ''),
+    when: has ? day(earned?.lastEarnedAt) : null,
+    category: CATEGORIES.find((c) => c.id === a.category)!,
+  };
+}
+
+/** «×12» for what was earned more than once; the stars say it themselves. */
+function badge(a: Achievement, count: number): string | null {
+  return a.kind !== 'STARS' && count > 1 ? `×${count}` : null;
+}
+
+/** The own name of the team or the club, else the name of the look, in the form of the person. */
+function ownName(lookName: string, setting: Pick<AchievementSetting, 'name'> | undefined, gender: Gender): string {
+  return form(setting?.name?.trim() || lookName, gender);
+}
+
+/** What a person has of an achievement in numbers: for stars the API counts the stars and gives the value beside. */
+function counted(a: Achievement, earned: Partial<AchievementEarned> | undefined) {
+  const value = earned?.value ?? 0;
+  if (a.kind === 'STARS') {
+    const stars = earned?.count ?? 0;
+    return { stars, value, count: value, has: stars > 0 };
+  }
+  const count = earned?.count ?? 0;
+  return { stars: 0, value, count, has: count > 0 };
+}
+
+/**
+ * The banners of a team or of the club: every achievement of this scope that is switched on, in the order of the
+ * catalogue. A beaten opponent is a banner of its own; before the first win one «???» stands for all of them.
+ */
+export function board(
+  catalogue: readonly Achievement[],
+  scope: Scope,
+  settings: readonly AchievementSetting[],
+  earned: readonly AchievementEarned[],
+  gender: Gender,
+  titles: readonly OpponentTitle[] = [],
+): Shown[] {
+  return catalogue
+    .filter((a) => a.scope === scope)
+    .flatMap((a) => {
+      const setting = settings.find((s) => s.achievement === a.id);
+      if (!setting?.enabled) return [];
+      const mine = earned.filter((e) => e.achievement === a.id);
+      if (a.id === 'BEATEN' && mine.length > 0) {
+        return mine.map((e) => shown(a, setting, e, gender, titles));
+      }
+      return [shown(a, setting, mine[0], gender)];
+    });
+}
+
+/** The banners by category, in the order of the categories; a category without a banner is left out. */
+export function byCategory(items: readonly Shown[]): { category: Category; items: Shown[]; earned: number }[] {
+  return CATEGORIES.map((category) => {
+    const list = items.filter((s) => s.a.category === category.id);
+    return { category, items: list, earned: list.filter((s) => s.earned).length };
+  }).filter((group) => group.items.length > 0);
+}
+
+/** The title of a level in the form of the person. */
+export function levelTitle(level: number, gender: Gender): string {
+  return form(LEVELS[Math.max(0, Math.min(TOP_LEVEL, level))].title, gender);
+}
+
+/** The level of the series with its title and the way to the next one; the next title shows only if it was reached once. */
+export function levelView(series: AnswerSeries, gender: Gender) {
+  const { level, weeks, best } = series;
+  const of = series.weeksToNext ?? null;
+  const next =
+    of !== null && level < TOP_LEVEL
+      ? { level: level + 1, title: level + 1 <= best ? levelTitle(level + 1, gender) : null, of }
+      : null;
+  return { level, weeks, best, title: levelTitle(level, gender), next, share: next ? Math.min(1, weeks / next.of) : 1 };
+}
+
+/** What to announce for a news item of the backend, or `null` for one the frontend has no texts for. */
+export function toNews(
+  item: AchievementNews,
+  catalogue: readonly Achievement[],
+  gender: Gender,
+  titles: readonly OpponentTitle[] = [],
+): News | null {
+  if (item.kind === 'LEVEL_UP' || item.kind === 'LEVEL_DOWN') {
+    const level = item.level ?? 0;
+    return { kind: 'level', id: item.id, up: item.kind === 'LEVEL_UP', level, title: levelTitle(level, gender) };
+  }
+  const a = catalogue.find((c) => c.id === item.achievement);
+  if (!a) return null;
+  const stars = item.kind === 'STAR' ? (item.level ?? 1) : 0;
+  const earned: Partial<AchievementEarned> = {
+    subject: item.subject,
+    count: a.kind === 'STARS' ? stars : 1,
+    value: a.kind === 'STARS' ? (a.stars[stars - 1] ?? 0) : undefined,
+    holding: item.kind === 'TROPHY',
+    lastEarnedAt: item.earnedAt,
+  };
+  return { kind: 'achievement', id: item.id, shown: shown(a, { look: item.look ?? 0, name: item.name }, earned, gender, titles) };
+}

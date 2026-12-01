@@ -1,0 +1,234 @@
+<header class="head">
+  <a class="back" routerLink="..">{{ t.back }}</a>
+  <h1>{{ t.title }}</h1>
+  <p class="secondary-text">{{ t.intro }}</p>
+</header>
+
+@if (error(); as message) {
+  <app-load-error [message]="message" (retry)="load()" />
+}
+@if (forbidden()) {
+  <app-load-error [message]="t.onlyCoaches" [retryable]="false" />
+}
+
+@if (settings(); as all) {
+  <section class="card" aria-labelledby="settings-club">
+    <h2 id="settings-club">{{ t.club }}</h2>
+    <label class="switch">
+      <input type="checkbox" [checked]="all.enabled" [disabled]="!admin()" (change)="enable($event)" data-testid="achievements-enabled" />
+      <span>{{ all.enabled ? t.enabled : t.disabled }}</span>
+    </label>
+    <p class="secondary-text">{{ admin() ? t.enabledHint : t.onlyAdmins }}</p>
+  </section>
+
+  <section class="card" aria-labelledby="settings-kinds">
+    <h2 id="settings-kinds">{{ t.kinds }}</h2>
+    <dl class="kinds">
+      @for (k of kinds; track k) {
+        <div>
+          <dt>{{ kindNames[k] }}</dt>
+          <dd>{{ kindHints[k] }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="secondary-text">{{ t.scopeHint }}</p>
+    <p class="secondary-text">{{ t.presenceHint }}</p>
+    <p class="secondary-text">{{ t.loeliHint }}</p>
+    <p class="secondary-text">{{ t.formsHint }}</p>
+  </section>
+
+  <section class="card" aria-labelledby="settings-series">
+    <h2 id="settings-series">{{ t.series(levels.length - 1) }}</h2>
+    <p class="secondary-text">{{ t.seriesHint }}</p>
+    <details>
+      <summary>{{ t.seriesAll }}</summary>
+      <ol class="levels">
+        @for (level of levels; track level.n) {
+          <li>
+            <app-achievement-mascot [size]="64" [level]="level.n" [decor]="true" />
+            <div class="level-body">
+              <p class="level-title"><span class="level-n">{{ level.n }}</span> {{ level.title }}</p>
+              <p class="secondary-text">{{ level.n === 0 ? t.start : t.afterWeeks(level.weeks) }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    </details>
+  </section>
+
+  <div class="choice filter" role="radiogroup" [attr.aria-label]="t.target">
+    @for (team of all.teams; track team.team.id) {
+      <button
+        type="button"
+        role="radio"
+        class="pick"
+        [attr.aria-checked]="isTeam(team.team.id)"
+        (click)="target.set({ kind: 'team', id: team.team.id })"
+        [attr.data-testid]="'settings-team-' + team.team.id"
+      >
+        {{ team.team.name }}
+      </button>
+    }
+    @for (audience of audiences; track audience) {
+      <button
+        type="button"
+        role="radio"
+        class="pick"
+        [attr.aria-checked]="isClub(audience)"
+        (click)="target.set({ kind: 'club', audience })"
+        [attr.data-testid]="'settings-club-' + audience"
+      >
+        {{ t.clubTarget[audience] }}
+      </button>
+    }
+  </div>
+
+  @if (failed(); as message) {
+    <p class="message-error" role="alert" data-testid="settings-error">{{ message }}</p>
+  }
+  @if (!canEdit()) {
+    <p class="secondary-text">{{ t.onlyAdminsClub }}</p>
+  }
+
+  @if (team(); as tm) {
+    <section class="card" aria-labelledby="settings-team">
+      <h2 id="settings-team">{{ tm.team.name }}</h2>
+      <label class="switch">
+        <input type="checkbox" [checked]="tm.junior" (change)="junior($event)" data-testid="settings-junior" />
+        <span>{{ t.junior }}</span>
+      </label>
+      <p class="secondary-text">{{ t.juniorHint }}</p>
+
+      <h3>{{ t.opponents }}</h3>
+      <p class="secondary-text">{{ t.opponentsHint }}</p>
+      @if (tm.opponents.length === 0) {
+        <p class="secondary-text">{{ t.noOpponents }}</p>
+      } @else {
+        <ul class="opponents">
+          @for (o of tm.opponents; track o.opponent) {
+            <li>
+              <label class="own">
+                <span>{{ o.opponent }}</span>
+                <input
+                  type="text"
+                  maxlength="60"
+                  [attr.aria-label]="t.opponentTitle(o.opponent)"
+                  [placeholder]="t.opponentPlaceholder(o.opponent)"
+                  [value]="o.title ?? ''"
+                  (change)="retitle(o, $event)"
+                  [attr.data-testid]="'settings-opponent-' + $index"
+                />
+              </label>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  @for (group of groups(); track group.category.id) {
+    <section class="group" [attr.data-tag]="group.category.tag" [attr.aria-labelledby]="'settings-' + group.category.id">
+      <h2 [id]="'settings-' + group.category.id">
+        {{ group.category.name }}
+        <span class="secondary-text">{{ group.items.length }}</span>
+      </h2>
+      <p class="secondary-text">{{ group.category.hint }}</p>
+      <ul class="items">
+        @for (item of group.items; track item.a.id) {
+          <li class="card item" [class.off]="!item.setting.enabled" [attr.data-testid]="'settings-item-' + item.a.id">
+            <div class="art" aria-hidden="true">
+              <span class="art-emoji">{{ item.look.emoji }}</span>
+              <span class="art-glyph"><app-achievement-glyph [name]="item.look.icon" [size]="22" /></span>
+            </div>
+            <div class="body">
+              <h3>{{ item.setting.name || item.look.name }}</h3>
+              <p class="chips">
+                <span class="chip">{{ kindNames[item.a.kind] }}{{ item.a.limit ? ', ' + limitNames[item.a.limit] : '' }}</span>
+                <span class="chip" [class.loeli]="item.a.rarity === 'LOELI'">{{ rarityNames[item.a.rarity] }}</span>
+                @if (item.a.secret) {
+                  <span class="chip secret">{{ t.secret }}</span>
+                }
+                @if (!item.a.computed) {
+                  <span class="chip needs">{{ t.notComputed }}</span>
+                }
+              </p>
+              <p class="how">{{ item.a.how }}</p>
+              @if (item.a.stars.length) {
+                <p class="secondary-text">
+                  <strong>{{ t.stars }}</strong> {{ stars(item.a) }}
+                </p>
+              }
+              @if (item.a.note) {
+                <p class="secondary-text">{{ item.a.note }}</p>
+              }
+              @if (!item.a.computed) {
+                <p class="secondary-text">{{ t.notComputedHint }}</p>
+              }
+              @if (looksOf(item.a).length > 1) {
+                <div class="looks" role="radiogroup" [attr.aria-label]="t.looks(who())">
+                  @for (look of looksOf(item.a); track look.name; let i = $index) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="look"
+                      [attr.aria-checked]="item.setting.look === i"
+                      [disabled]="!canEdit()"
+                      (click)="pick(item.setting, i)"
+                      [attr.data-testid]="'settings-look-' + item.a.id + '-' + i"
+                    >
+                      <span class="look-art" aria-hidden="true">
+                        <span>{{ look.emoji }}</span>
+                        <app-achievement-glyph [name]="look.icon" [size]="20" />
+                      </span>
+                      <span class="look-name">{{ look.name }}</span>
+                      <span class="look-default">{{ lookLabel(item.a, i) }}</span>
+                    </button>
+                  }
+                </div>
+              }
+              @if (item.a.id !== 'BEATEN') {
+                <label class="own">
+                  <span>{{ t.ownName(who()) }}</span>
+                  <input
+                    type="text"
+                    maxlength="60"
+                    [placeholder]="item.look.name"
+                    [value]="item.setting.name ?? ''"
+                    [disabled]="!canEdit()"
+                    (change)="rename(item.setting, $event)"
+                    [attr.data-testid]="'settings-name-' + item.a.id"
+                  />
+                </label>
+              }
+              @if (item.a.more?.length) {
+                <p class="secondary-text">
+                  <strong>{{ t.more }}</strong> {{ item.a.more?.join(' · ') }}
+                </p>
+              }
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  [checked]="item.setting.enabled"
+                  [disabled]="!canEdit()"
+                  (change)="toggle(item.setting)"
+                  [attr.data-testid]="'settings-enabled-' + item.a.id"
+                />
+                <span>{{ item.setting.enabled ? t.on : t.off }}</span>
+                @if (saved() === item.a.id) {
+                  <span class="saved" role="status">{{ t.saved }}</span>
+                }
+              </label>
+              @if (testMode) {
+                <app-achievement-feedback [id]="item.a.id" />
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (testMode) {
+    <app-achievement-feedback [summary]="true" />
+  }
+}

@@ -61,6 +61,9 @@ public class DataSets {
     SeedPreTrainings preTrainings;
 
     @Inject
+    SeedAchievements achievements;
+
+    @Inject
     Simulation simulation;
 
     @Inject
@@ -96,6 +99,7 @@ public class DataSets {
                 retryOnDeadlock(club::reset);
                 pins.club();
                 preTrainings.club();
+                achievements.club();
             }
             suSimulator.reset();
             deliverySimulator.reset();

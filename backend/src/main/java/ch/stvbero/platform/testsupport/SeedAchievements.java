@@ -1,0 +1,125 @@
+package ch.stvbero.platform.testsupport;
+
+import ch.stvbero.platform.achievement.Achievement;
+import ch.stvbero.platform.achievement.SeriesRules;
+import ch.stvbero.platform.core.clock.BackendClock;
+import io.quarkus.arc.properties.IfBuildProperty;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
+import jakarta.transaction.Transactional;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Achievements in the club data set (ERR): switched on since the start of the season, so that what happened in it
+ * counts; the junior teams marked; the women's teams with the cake instead of the beer and with names for the
+ * opponents they beat; the first men's team with every «Löli» switched on; and a made-up series for everybody,
+ * so that the levels and their mascots can be seen. The test data set has achievements switched off, like a club
+ * that has not decided yet (ERR-01).
+ */
+@ApplicationScoped
+@IfBuildProperty(name = "stv.test-support", stringValue = "true")
+public class SeedAchievements {
+
+    private static final int HERREN_1 = 1;
+    private static final int DAMEN_1 = 3;
+    private static final int DAMEN_2 = 4;
+
+    /** Proposals for the opponents of «Damen KF 1. Liga» (the first two are Cyrille's, E-206). */
+    static final Map<String, String> DAMEN_1_OPPONENTS = Map.ofEntries(
+            Map.entry("Red Devils March-Höfe", "Exorzist"),
+            Map.entry("Wild Goose", "Gansabhouet"),
+            Map.entry("Chilis Rümlang-Regensdorf", "Entschärft"),
+            Map.entry("ESV Eschenbach", "Bachab"),
+            Map.entry("I. M. Davos-Klosters", "Murmeli im Winterschlaf"),
+            Map.entry("Legion Wasserschloss", "Asterix"),
+            Map.entry("Schatrine Bellach", "Ausgebellt"),
+            Map.entry("UH Appenzell II", "Geheimrezept geknackt"),
+            Map.entry("UHCevi Gossau", "Lagerfeuer gelöscht"),
+            Map.entry("UHC Winterthur United", "Disunited"),
+            Map.entry("Unihockey Erfunden", "Frei erfunden"),
+            Map.entry("Vipers InnerSchwyz", "Schlangen beschworen"));
+
+    /** Proposals for the opponents of «Damen KF 3. Liga II». */
+    static final Map<String, String> DAMEN_2_OPPONENTS = Map.of(
+            "Black Creek Schwarzenbach", "Bach trockengelegt",
+            "ESV Eschenbach", "Bachab",
+            "HC Weggis-Küssnacht", "Gute Nacht, Küssnacht",
+            "UHC JW Sursee 86 II", "Oldtimer abgeschleppt",
+            "UHC Pinguin Schötz", "Aufs Glatteis geführt",
+            "UH Eagles Sementina", "Flügel gestutzt",
+            "Unihockey Limmattal", "Talfahrt",
+            "Unihockey Ruswil", "Rus us de Halle");
+
+    @Inject
+    EntityManager em;
+
+    @Inject
+    BackendClock clock;
+
+    @Transactional
+    public void club() {
+        LocalDate today = clock.now().atZone(BackendClock.ZONE).toLocalDate();
+        sql("insert into achievement_club (only_row, enabled, started_on) values (true, true, ?)", ClubSeed.SEASON_START);
+        for (ClubSeed.ClubTeam team : ClubSeed.TEAMS) {
+            if (!team.adults()) {
+                sql("update team set junior = true where id = ?", Seed.teamId(team.nr()));
+            }
+        }
+        // The women take the cake, the men keep the beer: a choice of the teams, nothing the app derives
+        for (int team : List.of(DAMEN_1, DAMEN_2)) {
+            setting(team, Achievement.TENTH_GOAL, true, 1);
+        }
+        DAMEN_1_OPPONENTS.forEach((opponent, title) -> opponent(DAMEN_1, opponent, title));
+        DAMEN_2_OPPONENTS.forEach((opponent, title) -> opponent(DAMEN_2, opponent, title));
+        for (Achievement achievement : Achievement.values()) {
+            if (achievement.loeli() && achievement.computed()) {
+                setting(HERREN_1, achievement, true, 0);
+            }
+        }
+        series(today);
+    }
+
+    /** A series for everybody, always the same for the same person: levels 0 to 10, some of them lost again. */
+    private void series(LocalDate today) {
+        LocalDate thisWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        @SuppressWarnings("unchecked")
+        List<UUID> persons = em.createNativeQuery("select id from person order by id").getResultList();
+        for (UUID person : persons) {
+            int roll = Math.floorMod(person.hashCode() * 31 + 7, 1000);
+            int level = roll % 11;
+            int best = Math.min(SeriesRules.TOP, level + roll % 3);
+            int weeks = roll % SeriesRules.weeksToNext(level);
+            int total = weeks + roll % 5;
+            for (int reached = 0; reached < best; reached++) {
+                total += SeriesRules.weeksToNext(reached);
+            }
+            sql("insert into answer_series (person_id, level, weeks, best, total, counted_to) values (?, ?, ?, ?, ?, ?)",
+                    person, level, weeks, best, total, thisWeek);
+        }
+    }
+
+    private void setting(int team, Achievement achievement, boolean enabled, int look) {
+        sql("insert into achievement_setting (id, team_id, achievement, enabled, look) values (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), Seed.teamId(team), achievement.name(), enabled, look);
+    }
+
+    private void opponent(int team, String opponent, String title) {
+        sql("insert into opponent_title (team_id, opponent, title) values (?, ?, ?)", Seed.teamId(team), opponent, title);
+    }
+
+    private void sql(String statement, Object... parameters) {
+        Query query = em.createNativeQuery(statement);
+        for (int i = 0; i < parameters.length; i++) {
+            query.setParameter(i + 1, parameters[i]);
+        }
+        query.executeUpdate();
+    }
+}

@@ -1,0 +1,118 @@
+<div class="head">
+  <h1>{{ t.page.title }}</h1>
+  @if (auth.canManage() && !off()) {
+    <a class="button button-secondary button-small" routerLink="einstellungen" data-testid="achievements-settings-link">{{
+      t.page.settings
+    }}</a>
+  }
+</div>
+
+@if (error(); as message) {
+  <app-load-error [message]="message" (retry)="load()" />
+}
+
+@if (off()) {
+  <section class="card" data-testid="achievements-off">
+    <p>{{ t.page.off }}</p>
+    @if (auth.me()?.admin) {
+      <p><a class="button button-primary button-small" routerLink="einstellungen">{{ t.page.settings }}</a></p>
+    }
+  </section>
+} @else if (loading() && !store.mine()) {
+  <p class="empty" aria-busy="true">{{ t.loading }}</p>
+}
+
+@if (!off() && level(); as lv) {
+  <section class="card board series" aria-labelledby="series-title" data-testid="achievements-series">
+    <app-achievement-mascot [size]="118" [mood]="mood()" [level]="lv.level" (poked)="poke()" />
+    <div class="level">
+      <h2 id="series-title" class="secondary-text">{{ t.series.title }}</h2>
+      <p class="number">{{ t.series.level }} <app-flip-number [value]="lv.level" data-testid="achievements-level" /></p>
+      <p class="title" data-testid="achievements-level-title">{{ lv.title }}</p>
+    </div>
+    <div class="way">
+      <!-- Scrolls sideways: reachable with the keyboard -->
+      <div class="strip" role="region" tabindex="0" [attr.aria-label]="t.series.levels" #strip>
+        <ol>
+        @for (step of ladder; track step.level) {
+          <li [class.now]="step.level === lv.level" [class.lost]="step.level > lv.level" [attr.data-testid]="'achievements-step-' + step.level">
+            <app-achievement-mascot [size]="46" [level]="step.level" [secret]="step.level > lv.best" [decor]="true" />
+            <span>{{ step.level }}</span>
+          </li>
+        }
+        </ol>
+      </div>
+      @if (lv.next; as next) {
+        <div class="bar"><span [style.width.%]="lv.share * 100"></span></div>
+        <p data-testid="achievements-next">
+          <strong>{{ t.series.weeks(lv.weeks, next.of) }}</strong>
+          {{ next.title ? t.series.toLevel(next.level, next.title) : t.series.toSecretLevel(next.level) }}
+        </p>
+      } @else {
+        <p><strong>{{ t.series.top }}</strong></p>
+      }
+      <p class="secondary-text">{{ t.series.hint }}</p>
+      <details>
+        <summary>{{ t.series.all(top) }}</summary>
+        <ol class="ladder">
+          @for (step of ladder; track step.level) {
+            <li [class.now]="step.level === lv.level">
+              <span class="n">{{ step.level }}</span>
+              <span>{{ step.level <= lv.best ? title(step.level) : '???' }}</span>
+              <span class="secondary-text">{{ step.weeks === 0 ? t.series.start : t.series.afterWeeks(step.weeks) }}</span>
+            </li>
+          }
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  @if (teams().length > 1) {
+    <div class="choice" role="radiogroup" [attr.aria-label]="t.page.team">
+      @for (team of teams(); track team.team.id) {
+        <button
+          type="button"
+          role="radio"
+          class="pick"
+          [attr.aria-checked]="teamId() === team.team.id"
+          (click)="pick(team.team.id)"
+          [attr.data-testid]="'achievements-team-' + team.team.id"
+        >
+          {{ team.team.name }}
+        </button>
+      }
+    </div>
+  }
+
+  @for (group of groups(); track group.category.id) {
+    <section class="card" [attr.data-tag]="group.category.tag" [attr.aria-labelledby]="'category-' + group.category.id">
+      <h2 [id]="'category-' + group.category.id">
+        {{ group.category.name }}
+        <span class="secondary-text">{{ t.page.earnedOf(group.earned, group.items.length) }}</span>
+      </h2>
+      <p class="secondary-text">{{ group.category.hint }}</p>
+      <ul class="cord">
+        @for (s of group.items; track s.key; let i = $index) {
+          <li [style.--i]="i">
+            <button
+              type="button"
+              (click)="picked.set(s)"
+              [attr.data-testid]="'achievement-' + s.key"
+              [attr.data-earned]="s.earned"
+            >
+              <app-achievement-pennant [shown]="s" />
+              <span class="name" [class.open]="!s.earned">{{ s.hidden ? '???' : s.label }}</span>
+              @if (s.hidden) {
+                <span class="visually-hidden">{{ t.page.secret }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+@if (picked(); as shown) {
+  <app-achievement-detail [shown]="shown" (closed)="picked.set(null)" />
+}

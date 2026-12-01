@@ -394,6 +394,31 @@ stateDiagram-v2
 | Only admins manage people, teams, memberships and seasons (403). Only its members and admins see a team (403). | RR-04, RR-07 |
 | The admin permission cannot be taken away from the last person who has it (409, rule RR-04). | RR-04 |
 
+## Achievements
+
+The rules: [19-achievements.md](requirements/19-achievements.md) (ERR).
+
+**The club** has achievements switched off or on (ERR-01). Off: no tile, `/errungenschaften` says so, no banner, no vote, nothing awarded. On: things count from the day they were first switched on.
+
+**The answer series** of a person (ERR-11, ERR-12), week by week:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Level0
+    Level0 --> Level1: a week on time
+    Level1 --> Level0: a deadline missed
+    Level1 --> Level2: a week on time
+    Level2 --> Level1: a deadline missed
+    Level2 --> Higher: enough weeks on time in a row
+    Higher --> Level2: a deadline missed (one level, the way begins again)
+```
+
+A week without a deadline changes nothing. The highest level ever reached stays known; what lies above it is secret (ERR-13).
+
+**An achievement** for a person is open or earned (and counts on); a secret one shows as «???» until it is earned (ERR-52). A challenge trophy is «held now» or «held before» (ERR-22).
+
+**The vote** of a match day (ERR-40): `NOT_YET` until the match day ends, `OPEN` for 72 hours (a vote can be changed), then `CLOSED`: the MVP and the tokens are awarded and the MVP is marked in the lists of the team until its next match day is over (ERR-44).
+
 ## Lines
 
 | Rule | Reference |

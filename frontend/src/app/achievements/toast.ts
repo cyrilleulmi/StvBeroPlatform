@@ -1,0 +1,201 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { News } from './model';
+import { Mascot } from './mascot';
+import { Confetti } from './parts';
+
+/**
+ * how the app says that something was earned: a banner at the upper or lower edge of the
+ * screen. It covers nothing that is needed, the page below stays usable, and it leaves on its own. A tap opens the
+ * achievement. Several at once queue up («+2 weitere»).
+ */
+@Component({
+  selector: 'app-achievement-toast',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Mascot, Confetti],
+  host: { role: 'status', '[attr.data-place]': 'place()', '[attr.data-tag]': 'tag()' },
+  template: `
+    <div class="ribbon">
+      @if (cheer()) {
+        <app-achievement-confetti [count]="22" [reach]="0.42" />
+      }
+      <app-achievement-mascot [size]="52" [mood]="sad() ? 'sad' : 'wow'" [level]="dressed()" [decor]="true" />
+      <button type="button" class="text" (click)="opened.emit()" data-testid="achievement-toast">
+        <span class="shout">{{ shout() }}</span>
+        <span class="name">{{ name() }}</span>
+        @if (more() > 0) {
+          <span class="more">+{{ more() }} weitere</span>
+        }
+      </button>
+      <button type="button" class="close" (click)="closed.emit()" aria-label="Schliessen">×</button>
+      <i class="timer"></i>
+    </div>
+  `,
+  styles: `
+    :host {
+      position: fixed;
+      z-index: 55;
+      left: 50%;
+      width: min(440px, calc(100vw - 20px));
+      translate: -50% 0;
+      top: calc(env(safe-area-inset-top) + 8px);
+      --tag: var(--primary);
+      pointer-events: none;
+    }
+    :host([data-place='bottom']) {
+      top: auto;
+      bottom: calc(72px + env(safe-area-inset-bottom) + 8px);
+    }
+    @media (min-width: 1024px) {
+      :host([data-place='bottom']) {
+        bottom: 16px;
+      }
+    }
+    :host([data-tag='blue']) { --tag: var(--tag-blue); }
+    :host([data-tag='green']) { --tag: var(--tag-green); }
+    :host([data-tag='teal']) { --tag: var(--tag-teal); }
+    :host([data-tag='orange']) { --tag: var(--tag-orange); }
+    :host([data-tag='red']) { --tag: var(--tag-red); }
+    :host([data-tag='violet']) { --tag: var(--tag-violet); }
+    :host([data-tag='pink']) { --tag: var(--tag-pink); }
+    :host([data-tag='yellow']) { --tag: var(--tag-yellow); }
+    :host([data-tag='grey']) { --tag: var(--tag-grey); }
+
+    .ribbon {
+      position: relative;
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 20px 10px 22px;
+      /* A banner with a notch at both ends */
+      clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+      background: var(--tag);
+      color: var(--surface);
+      transform-origin: 50% 0;
+      filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.25));
+    }
+    :host([data-place='bottom']) .ribbon {
+      transform-origin: 50% 100%;
+    }
+    app-achievement-mascot {
+      --shadow: 0;
+      position: relative;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--surface) 86%, transparent);
+    }
+    .text {
+      all: unset;
+      cursor: pointer;
+      position: relative;
+      display: grid;
+      gap: 1px;
+      min-height: 44px;
+      align-content: center;
+    }
+    .text:focus-visible,
+    .close:focus-visible {
+      outline: 3px solid var(--surface);
+      outline-offset: 1px;
+    }
+    .shout {
+      font: 600 13px/1.2 var(--font);
+      opacity: 0.88;
+    }
+    .name {
+      font: 700 19px/1.1 var(--font-display);
+      font-stretch: var(--display-stretch);
+      text-wrap: balance;
+    }
+    .more {
+      justify-self: start;
+      margin-top: 2px;
+      padding: 0 7px;
+      border-radius: var(--radius-chip);
+      background: color-mix(in srgb, var(--surface) 24%, transparent);
+      font: 600 12px/1.5 var(--font);
+    }
+    .close {
+      all: unset;
+      cursor: pointer;
+      width: 40px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      font: 400 26px/1 var(--font);
+    }
+    .timer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: color-mix(in srgb, var(--surface) 60%, transparent);
+      transform-origin: 0 50%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ribbon {
+        animation: unroll 620ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+      }
+      .timer {
+        animation: drain var(--stay, 6s) linear both;
+      }
+    }
+    @keyframes unroll {
+      from {
+        transform: scaleY(0) rotate(-2deg);
+        opacity: 0;
+      }
+    }
+    @keyframes drain {
+      to {
+        transform: scaleX(0);
+      }
+    }
+  `,
+})
+export class Toast {
+  readonly news = input.required<News>();
+  /** How many more wait behind this one. */
+  readonly more = input(0);
+  readonly place = input<'top' | 'bottom'>('top');
+  /** The level of the series the person stands at: the mascot wears it. */
+  readonly level = input<number | null>(null);
+  readonly opened = output<void>();
+  readonly closed = output<void>();
+
+  protected readonly loeli = computed(() => {
+    const n = this.news();
+    return n.kind === 'achievement' && n.shown.a.rarity === 'LOELI';
+  });
+  protected readonly sad = computed(() => {
+    const n = this.news();
+    return this.loeli() || (n.kind === 'level' && !n.up);
+  });
+  protected readonly cheer = computed(() => !this.sad());
+  /** A new level shows its own mascot. */
+  protected readonly dressed = computed(() => {
+    const n = this.news();
+    return n.kind === 'level' ? n.level : this.level();
+  });
+
+  protected readonly tag = computed(() => {
+    const n = this.news();
+    if (n.kind === 'achievement') return n.shown.category.tag;
+    return n.up ? null : 'grey';
+  });
+
+  protected readonly shout = computed(() => {
+    const n = this.news();
+    if (n.kind === 'level') return n.up ? `Serie: Level ${n.level} erreicht` : `Frist verpasst: zurück auf Level ${n.level}`;
+    if (this.loeli()) return 'Ou, ein Löli!';
+    if (n.shown.a.secret) return 'Geheimes Banner gefunden';
+    if (n.shown.a.kind === 'HOLDER') return 'Der Wanderpokal ist bei dir';
+    return n.shown.a.kind === 'STARS' ? 'Neuer Stern' : 'Neue Errungenschaft';
+  });
+
+  protected readonly name = computed(() => {
+    const n = this.news();
+    return n.kind === 'level' ? n.title : n.shown.name + (n.shown.badge ? ' ' + n.shown.badge : '');
+  });
+}

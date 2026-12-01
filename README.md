@@ -86,6 +86,7 @@ In addition: coaches respond as well, but do not appear as players. And a person
 | 16 | [Event variants](docs/requirements/16-event-variants.md) | VAR |
 | 17 | [Calendar view](docs/requirements/17-calendar-view.md) | KAL |
 | 18 | [Absences](docs/requirements/18-absences.md) | ABS |
+| 19 | [Achievements](docs/requirements/19-achievements.md) | ERR |
 
 The prefixes are the original German abbreviations and stay unchanged, so that old commits, PRs and issues remain traceable.
 

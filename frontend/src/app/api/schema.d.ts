@@ -2791,6 +2791,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/achievements/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every achievement with what decides about it (ERR-20); names and icons are texts of the frontend */
+        get: operations["getAchievementCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/mascot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The person tapped the octopus eight times: the easter egg (ERR-32) */
+        post: operations["tapAchievementMascot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The series and the achievements of the logged-in person, brought up to date (ERR-07, ERR-50) */
+        get: operations["getMyAchievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/mvps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The MVP of the last match day of each team the person sees, to mark her in its lists (ERR-44) */
+        get: operations["listTeamMvps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the logged-in person earned and has not seen yet, oldest first (ERR-51) */
+        get: operations["getAchievementNews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/news/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The person has seen these news (ERR-51) */
+        post: operations["markAchievementNewsSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What every team and the club set for the achievements (ERR-02 to ERR-04, coach or admin) */
+        get: operations["getAchievementSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/settings/club/{audience}/achievements/{achievement}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch an achievement of the club on or off for a kind of team, pick its look, give it an own name (ERR-02, ERR-03, admin) */
+        put: operations["setClubAchievement"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/settings/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch achievements on or off for the club (ERR-01, admin) */
+        put: operations["setAchievementsEnabled"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/settings/teams/{teamId}/achievements/{achievement}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch an achievement of a team on or off, pick its look, give it an own name (ERR-02, ERR-03, coach or admin) */
+        put: operations["setTeamAchievement"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/settings/teams/{teamId}/junior": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a team as a junior team or not (ERR-04, coach or admin) */
+        put: operations["setTeamJunior"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/settings/teams/{teamId}/opponents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Name the achievement for beating an opponent; without a title it is «<Gegner> besiegt» (ERR-35, coach or admin) */
+        put: operations["setOpponentTitle"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The vote of a match day: whether it is open, who can be voted for, the own vote, the MVP once it is closed (ERR-40, ERR-43) */
+        get: operations["getMatchDayVote"];
+        /** Vote or change the vote while it is open: one MVP, up to three tokens (ERR-41, ERR-42) */
+        put: operations["setMatchDayVote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5305,6 +5527,223 @@ export interface components {
             /** Format: date-time */
             sentAt?: string | null;
         };
+        /** @description What decides about an achievement (ERR-20) */
+        AchievementCatalogueEntry: {
+            achievement: components["schemas"]["AchievementId"];
+            scope: components["schemas"]["AchievementScope"];
+            kind: components["schemas"]["AchievementKind"];
+            rarity: components["schemas"]["Rarity"];
+            /** @description How many looks (name and icon) can be picked; the first is the default of active teams, the last the one of junior teams */
+            looks: number;
+            /** @description What it takes for each star, ascending; empty unless the kind is STARS */
+            stars: number[];
+            /** @description Shown only once it is earned */
+            secret: boolean;
+            /** @description Switched on unless a team or the club says otherwise */
+            enabledByDefault: boolean;
+            /** @description false: in the catalogue, but the platform cannot award it yet (ERR-23) */
+            computed: boolean;
+        };
+        /** @description The series and the achievements of the logged-in person (ERR-50) */
+        MyAchievements: {
+            series: components["schemas"]["AnswerSeries"];
+            /** @description Which looks and switches of the club apply to her */
+            audience: components["schemas"]["Audience"];
+            club: components["schemas"]["AchievementBoard"];
+            teams: components["schemas"]["TeamAchievements"][];
+        };
+        /** @description The MVP of the last match day of a team, to mark her in its lists (ERR-44) */
+        TeamMvp: {
+            /** Format: uuid */
+            teamId: string;
+            /** Format: uuid */
+            eventId: string;
+            person: components["schemas"]["PersonSummary"];
+        };
+        /** @description The news of the person; `enabled: false` while the club has achievements switched off (ERR-01) */
+        AchievementNewsList: {
+            /** @description false: the club has switched achievements off (ERR-01) */
+            enabled: boolean;
+            news: components["schemas"]["AchievementNews"][];
+        };
+        AchievementSeenInput: {
+            ids: string[];
+        };
+        /** @description Everything coaches and admins can set (ERR-01 to ERR-04, ERR-35) */
+        AchievementSettings: {
+            /** @description Whether the club uses achievements (ERR-01) */
+            enabled: boolean;
+            teams: components["schemas"]["TeamAchievementSettings"][];
+            club: components["schemas"]["ClubAchievementSettings"][];
+        };
+        /**
+         * @description The kind of a team: decides the default looks and whether a «Löli» exists (ERR-03, ERR-04)
+         * @enum {string}
+         */
+        Audience: "ACTIVE" | "JUNIOR";
+        /**
+         * @description Every achievement there is (ERR-20). Names, icons and descriptions are texts of the frontend
+         * @enum {string}
+         */
+        AchievementId: "WEEK_DONE" | "LIGHTNING" | "FIRST" | "NO_REMINDER" | "PLANNER" | "MONTH_ALL" | "PRACTICES" | "SEASON_80" | "SEASON_90" | "SEASON_95" | "PRE_TRAINING" | "VOLUNTARY" | "MATCH_DAYS" | "COMEBACK" | "HOLIDAY_RETURN" | "SOCIAL" | "FULL_HOUSE" | "ALL_ANSWERED" | "CLEAN_SHEET" | "TURNAROUND" | "DOUBLE" | "TEN_GOALS" | "DRIVER" | "KILOMETRES" | "RESCUE" | "READY" | "COLLECTOR" | "TOP_SCORER" | "GOAL_RECORD" | "ASSISTS" | "HATTRICK" | "FIRST_GOAL" | "PARTY_STARTED" | "MEEP" | "NO_YOU_DONT" | "TENTH_GOAL" | "HOT_STICK" | "BLIND_SAVE" | "MVP" | "MIP" | "TOKEN_ENGINE" | "TOKEN_LEVEL_UP" | "TOKEN_PASS" | "TOKEN_WALL" | "TOKEN_ARMS" | "TOKEN_MOOD" | "TOKEN_FIGHT" | "TOKEN_TRICK" | "TOKEN_FAIR" | "WORD_KEPT" | "CLOCKWORK" | "NIGHT_OWL" | "THREE_AM" | "ROOSTER" | "REPDIGIT" | "BUZZER" | "YES_NO" | "RAINBOW" | "FRIDAY_13" | "SANTA" | "CARNIVAL" | "NEW_YEAR" | "HARD_CORE" | "MASCOT" | "HUNDRED" | "BEATEN" | "GERMAN_RAIL" | "NO_SHOW" | "REMINDER_SUB" | "LAST_ONE" | "HALL_ALLERGY" | "GHOST_RETURN" | "PENALTY_BOX" | "PENALTY_HOLDER" | "OPEN_DOOR";
+        AchievementSettingInput: {
+            enabled: boolean;
+            look: number;
+            name?: string;
+        };
+        /** @description What applies to an achievement in a team, or in the club for a kind of team (ERR-02, ERR-03) */
+        AchievementSetting: {
+            achievement: components["schemas"]["AchievementId"];
+            enabled: boolean;
+            /** @description Index of the look that was picked */
+            look: number;
+            /** @description Own name instead of the one of the look; two forms as «weiblich / männlich» */
+            name?: string;
+        };
+        AchievementsEnabledInput: {
+            enabled: boolean;
+        };
+        JuniorInput: {
+            junior: boolean;
+        };
+        OpponentTitleInput: {
+            opponent: string;
+            title?: string;
+        };
+        /** @description The vote after a match day (ERR-40 to ERR-45). `candidates`: the players who were there, without the person herself. `mvps`: once it is closed */
+        MatchDayVote: {
+            state: components["schemas"]["VoteState"];
+            /** Format: date-time */
+            closesAt: string;
+            mayVote: boolean;
+            candidates: components["schemas"]["PersonSummary"][];
+            mine?: components["schemas"]["VoteMine"];
+            voters: number;
+            mvps?: components["schemas"]["PersonSummary"][];
+        };
+        VoteInput: {
+            /**
+             * Format: uuid
+             * @description The MVP, or nobody
+             */
+            mvp?: string;
+            tokens: components["schemas"]["TokenGiven"][];
+        };
+        /**
+         * @description TEAM: earned in a team, its coaches decide. CLUB: earned once for the club, the admins decide per kind of team (ERR-02)
+         * @enum {string}
+         */
+        AchievementScope: "TEAM" | "CLUB";
+        /**
+         * @description ONCE: once and for all. REPEAT: again and again, at most once per period. STARS: a count with thresholds. HOLDER: a challenge trophy (ERR-20 to ERR-22)
+         * @enum {string}
+         */
+        AchievementKind: "ONCE" | "REPEAT" | "STARS" | "HOLDER";
+        /**
+         * @description LOELI marks the teasing achievements: active teams only, off until the coaches switch them on (ERR-04)
+         * @enum {string}
+         */
+        Rarity: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | "LOELI";
+        /** @description The series of answering on time (ERR-10 to ERR-13) */
+        AnswerSeries: {
+            level: number;
+            /** @description On-time weeks since the level was reached */
+            weeks: number;
+            /** @description Weeks the next level takes; missing at the top */
+            weeksToNext?: number;
+            /** @description Highest level ever reached; what lies above is secret */
+            best: number;
+            /** @description On-time weeks in total */
+            total: number;
+        };
+        /** @description The achievements of the club as a person sees them */
+        AchievementBoard: {
+            settings: components["schemas"]["AchievementSetting"][];
+            earned: components["schemas"]["AchievementEarned"][];
+        };
+        /** @description The achievements of a team as a member sees them, with the names for beaten opponents (ERR-35) */
+        TeamAchievements: {
+            team: components["schemas"]["AchievementTeam"];
+            junior: boolean;
+            settings: components["schemas"]["AchievementSetting"][];
+            earned: components["schemas"]["AchievementEarned"][];
+            opponents: components["schemas"]["OpponentTitle"][];
+        };
+        /** @description Something new to tell the person, until she has seen it (ERR-51) */
+        AchievementNews: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["AchievementNewsKind"];
+            achievement?: components["schemas"]["AchievementId"];
+            /** Format: uuid */
+            teamId?: string;
+            subject?: string;
+            /** @description The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN) */
+            level?: number;
+            /** @description Look and own name that apply (ACHIEVEMENT, STAR, TROPHY) */
+            look?: number;
+            name?: string;
+            /** Format: date-time */
+            earnedAt: string;
+        };
+        TeamAchievementSettings: {
+            team: components["schemas"]["AchievementTeam"];
+            junior: boolean;
+            settings: components["schemas"]["AchievementSetting"][];
+            opponents: components["schemas"]["OpponentTitle"][];
+        };
+        ClubAchievementSettings: {
+            audience: components["schemas"]["Audience"];
+            settings: components["schemas"]["AchievementSetting"][];
+        };
+        /**
+         * @description NOT_YET: the match day is not over. OPEN: for 72 hours after it. CLOSED: afterwards (ERR-40)
+         * @enum {string}
+         */
+        VoteState: "NOT_YET" | "OPEN" | "CLOSED";
+        VoteMine: {
+            /** Format: uuid */
+            mvp?: string;
+            tokens: components["schemas"]["TokenGiven"][];
+        };
+        TokenGiven: {
+            /** Format: uuid */
+            personId: string;
+            token: components["schemas"]["Token"];
+        };
+        /** @description What a person has of an achievement. `count`: how often earned, for STARS the number of stars. `value`: what counts towards the stars. `holding`, `held`: challenge trophies only */
+        AchievementEarned: {
+            achievement: components["schemas"]["AchievementId"];
+            /** @description The beaten opponent (BEATEN only) */
+            subject?: string;
+            count: number;
+            value?: number;
+            holding?: boolean;
+            held?: number;
+            /** Format: date-time */
+            lastEarnedAt?: string;
+        };
+        AchievementTeam: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /** @description The name of the achievement for beating an opponent; without a title it is «<Gegner> besiegt» (ERR-35) */
+        OpponentTitle: {
+            opponent: string;
+            /** @description Own name; without one the achievement is «<Gegner> besiegt» */
+            title?: string;
+        };
+        /**
+         * @description ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series (ERR-51)
+         * @enum {string}
+         */
+        AchievementNewsKind: "ACHIEVEMENT" | "STAR" | "TROPHY" | "LEVEL_UP" | "LEVEL_DOWN";
+        /**
+         * @description What team mates hand each other after a match day (ERR-42)
+         * @enum {string}
+         */
+        Token: "ENGINE" | "LEVEL_UP" | "PASS" | "WALL" | "ARMS" | "MOOD" | "FIGHT" | "TRICK" | "FAIR";
     };
     responses: {
         /** @description Not logged in */
@@ -9462,6 +9901,359 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+        };
+    };
+    getAchievementCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementCatalogueEntry"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    tapAchievementMascot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Noted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getMyAchievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAchievements"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listTeamMvps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMvp"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getAchievementNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementNewsList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    markAchievementNewsSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementSeenInput"];
+            };
+        };
+        responses: {
+            /** @description Marked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getAchievementSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setClubAchievement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audience: components["schemas"]["Audience"];
+                achievement: components["schemas"]["AchievementId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementSettingInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementSetting"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["RuleViolation"];
+        };
+    };
+    setAchievementsEnabled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementsEnabledInput"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setTeamAchievement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                achievement: components["schemas"]["AchievementId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementSettingInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementSetting"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
+        };
+    };
+    setTeamJunior: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JuniorInput"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setOpponentTitle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpponentTitleInput"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getMatchDayVote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDayVote"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setMatchDayVote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoteInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDayVote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
         };
     };
 }

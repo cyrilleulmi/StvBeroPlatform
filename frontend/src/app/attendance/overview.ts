@@ -25,6 +25,7 @@ import { RESPONSE_ICON, ResponseService, responseKey } from './response';
 import { ChoiceKey, choiceInput, chosenKey, onBehalfChoices } from './response-choice';
 import { Warnings } from './warnings';
 import { showModal } from '../core/dialog';
+import { MvpMarks } from '../achievements/mvp';
 
 interface Target {
   person: PersonSummary;
@@ -120,7 +121,7 @@ interface Target {
                   >
                     <ng-container
                       [ngTemplateOutlet]="personTpl"
-                      [ngTemplateOutletContext]="{ $implicit: e, extra: null }"
+                      [ngTemplateOutletContext]="{ $implicit: e, extra: null, mvp: mvps.is(e.person.id, block.team.id) }"
                     />
                     @if (canRespondForPlayer(block.team.id, e.person.id)) {
                       <button
@@ -186,7 +187,7 @@ interface Target {
         </p>
       </ng-template>
 
-      <ng-template #personTpl let-e let-extra="extra">
+      <ng-template #personTpl let-e let-extra="extra" let-mvp="mvp">
         <span class="symbol" [attr.data-kind]="key(e.response.status)" aria-hidden="true">
           <app-icon [name]="icon[status(e.response)]" [size]="16" />
         </span>
@@ -195,6 +196,10 @@ interface Target {
             {{ name(e.person) }}
             @if (extra) {
               <span class="secondary-text">{{ extra }}</span>
+            }
+            @if (mvp) {
+              <!-- The MVP of the last match day of the team (ERR-44) -->
+              <span class="chip" data-kind="mvp" data-testid="overview-mvp">{{ texts.achievements.mvp }}</span>
             }
           </span>
           <span class="status-text" [attr.data-kind]="key(e.response.status)">{{
@@ -319,6 +324,11 @@ interface Target {
   styleUrls: ['./response.css', './overview.css'],
 })
 export class OverviewSection {
+  protected readonly mvps = inject(MvpMarks);
+
+  constructor() {
+    this.mvps.refresh();
+  }
   private readonly changes = inject(ChangeDetectorRef);
   private readonly responses = inject(ResponseService);
   protected readonly t = TEXTS.overview;

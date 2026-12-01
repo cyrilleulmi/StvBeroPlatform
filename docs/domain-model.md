@@ -44,6 +44,11 @@ The terms of the app and how they relate. This is a domain model, not a database
 | **Push device** | A browser on a device where the person allowed push (push subscription). A person can have several (F-19). |
 | **Delivery** | One e-mail or one push of a notification, with state and attempts. Recorded with the change and sent after it; failed ones are retried (F-19). |
 | **Tile** | Self-contained feature module of the platform, appears on the dashboard. |
+| **Achievement** | Something a person earns (ERR): once, again and again (at most once per period), as stars over thresholds, or as a challenge trophy for whoever leads. Belongs to a team or to the club; each switches it on or off, picks its look and can name it. |
+| **Award** | The fact that a person earned an achievement for a period (a week, a month, an event, a match). Never twice for the same period. |
+| **Answer series** | Per person: the level (0 to 18) reached by weeks in which every response deadline was met, the highest level ever reached and the weeks on time in total (ERR-10 to ERR-14). |
+| **Junior team** | Mark on a team: tamer default looks, never a «Löli» (ERR-04). |
+| **Vote** | After a match day, per person who was there: one MVP and up to three tokens for team mates (ERR-40 to ERR-45). |
 
 ## Relationships
 
@@ -84,6 +89,12 @@ erDiagram
     NOTIFICATION ||--o{ DELIVERY : "sent as e-mail or push"
     PERSON ||--o{ PUSH_DEVICE : "allows push on"
     PUSH_DEVICE ||--o{ DELIVERY : receives
+    PERSON ||--o{ AWARD : earns
+    TEAM |o--o{ AWARD : "in (team achievements)"
+    PERSON ||--o| ANSWER_SERIES : has
+    TEAM ||--o{ ACHIEVEMENT_SETTING : "sets (on, look, name)"
+    EVENT ||--o{ VOTE : "has (match day only)"
+    PERSON ||--o{ VOTE : gives
 ```
 
 `GROUP` stands for a line or the goalie group of a team.

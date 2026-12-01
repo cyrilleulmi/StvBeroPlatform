@@ -1965,9 +1965,15 @@ export const TEXTS = {
     server: 'Die App bekommt im Moment keine Antwort vom Server. Bitte versuche es gleich nochmals.',
   },
   /** Browser titles of the routes (F15); the loaded event, team or person replaces the name (F14) */
+  achievements: {
+    /** Mark of the MVP of the last match day in the lists of a team (ERR-44). */
+    mvp: 'MVP',
+  },
   pageTitles: {
     of: (page: string) => `${page} · STV Bero`,
     absences: 'Abwesenheiten',
+    achievements: 'Errungenschaften',
+    achievementSettings: 'Errungenschaften einstellen',
     administration: 'Verwaltung',
     allTeams: 'Alle Teams',
     attendanceCheck: 'Präsenz erfassen',

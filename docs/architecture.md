@@ -14,6 +14,7 @@ A module is a part of the platform with a name, an owner in the code (one backen
 | `swissunihockey` | Match days, matches and league tables from swiss unihockey | `swissunihockey` | `swissunihockey` |
 | `driver` | Tile «Fahrerliste»: driver list, driver plan, routes, timeline | `driver` | `drivers` |
 | `statistics` | Attendance statistics | `statistics` | `statistics` |
+| `achievement` | Achievements: the series of answering on time, awards, settings per team and club, the vote after a match day | `achievement` | `achievements` |
 | `testsupport` | Seed and test endpoints, only in dev, test and preview | `testsupport` | – |
 | `app` | Composition in the frontend: pages that combine several modules (start, profile, teams, administration, assistants), routes | – | `pages`, `app.*.ts` |
 
@@ -33,11 +34,14 @@ flowchart BT
   driver --> notification
   statistics[statistics] --> attendance
   testsupport[testsupport] -.-> driver
+  achievement[achievement] --> attendance
+  achievement --> swissunihockey
+  testsupport -.-> achievement
   testsupport -.-> swissunihockey
   testsupport -.-> statistics
 ```
 
-Frontend. The pages of `app` compose the modules; the modules never import pages. The page of an event embeds the sections of the driver list, so here `attendance` uses `driver`.
+Frontend. The pages of `app` compose the modules; the modules never import pages. The page of an event embeds the sections of the driver list, so here `attendance` uses `driver`. It also embeds the vote after a match day and marks the MVP, so `attendance` uses `achievement` too; the root component (`app.ts`) shows the banner that tells of a new achievement. In the backend `achievement` reads the tables of the driver list (cars, routes) for the kilometres without using the module `driver`.
 
 ```mermaid
 flowchart BT
@@ -49,6 +53,9 @@ flowchart BT
   attendance --> core
   statistics[statistics] --> attendance
   app[pages · routes] -.-> attendance
+  achievement[achievements] --> core
+  attendance --> achievement
+  app -.-> achievement
   app -.-> statistics
   app -.-> swissunihockey
   app -.-> notification
@@ -72,6 +79,7 @@ Extension points that exist:
 | `notification.EventLookup` | `attendance.event.NotifiedEvents` | Title and start of an event for the subject of e-mails and pushes (BEN-10) |
 | `attendance.event.Standings.Source` | `swissunihockey.league.LeagueStandings` | Ranks of the league table on a match day (AUF-34) and the opponents the team analysis can open (SUH-17) |
 | `attendance.event.MatchDayTravel` | `driver.DriverTravel` | «Ich reise individuell an» with a response (ANM-13), automatic departure (TML-09) |
+| `attendance.event.ResponseListener` | `achievement.AnswerMoments` | The secrets of the moment a person answers herself (ERR-31) |
 
 Not modules of their own, on purpose: there is one Maven module, one Angular application and one repository. Contract, backend, frontend and tests of a feature change in one pull request and ship as one container; separate builds or repositories would add versioning between them and no speed. The boundaries are enforced by tests instead. When a module must be deployed on its own, or the backend build passes five minutes, this is decided again.
 

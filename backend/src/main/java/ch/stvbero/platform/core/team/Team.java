@@ -50,6 +50,12 @@ public class Team extends PanacheEntityBase {
     @Column(name = "meeting_point_location")
     public String meetingPointLocation;
 
+    /**
+     * A junior team (ERR-04): its achievements get the tamer looks by default and it never has a «Löli». Set on the
+     * settings of the achievements.
+     */
+    public boolean junior;
+
     @OneToMany(mappedBy = "team", cascade = CascadeType.PERSIST)
     public List<TeamSeason> seasons = new ArrayList<>();
 

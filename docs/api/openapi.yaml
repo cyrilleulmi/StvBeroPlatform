@@ -51,6 +51,8 @@ tags:
     description: Own absences; practices in this time are declined (ABS)
   - name: Calendar
     description: Calendar subscription with an iCalendar feed (CAL)
+  - name: Achievements
+    description: Achievements, the series of answering on time and the vote after a match day (ERR)
   - name: Test
     description: Only in the profiles dev and test. See docs/testability.md.
 
@@ -3421,6 +3423,253 @@ paths:
       responses:
         '204': { description: Set }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/achievements/catalogue:
+    get:
+      tags: [Achievements]
+      operationId: getAchievementCatalogue
+      summary: Every achievement with what decides about it (ERR-20); names and icons are texts of the frontend
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AchievementCatalogueEntry' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/mascot:
+    post:
+      tags: [Achievements]
+      operationId: tapAchievementMascot
+      summary: 'The person tapped the octopus eight times: the easter egg (ERR-32)'
+      responses:
+        '204': { description: Noted }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/me:
+    get:
+      tags: [Achievements]
+      operationId: getMyAchievements
+      summary: The series and the achievements of the logged-in person, brought up to date (ERR-07, ERR-50)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAchievements' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/mvps:
+    get:
+      tags: [Achievements]
+      operationId: listTeamMvps
+      summary: The MVP of the last match day of each team the person sees, to mark her in its lists (ERR-44)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamMvp' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/news:
+    get:
+      tags: [Achievements]
+      operationId: getAchievementNews
+      summary: What the logged-in person earned and has not seen yet, oldest first (ERR-51)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementNewsList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/news/seen:
+    post:
+      tags: [Achievements]
+      operationId: markAchievementNewsSeen
+      summary: The person has seen these news (ERR-51)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementSeenInput' }
+      responses:
+        '204': { description: Marked }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/settings:
+    get:
+      tags: [Achievements]
+      operationId: getAchievementSettings
+      summary: What every team and the club set for the achievements (ERR-02 to ERR-04, coach or admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementSettings' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/achievements/settings/club/{audience}/achievements/{achievement}:
+    put:
+      tags: [Achievements]
+      operationId: setClubAchievement
+      summary: Switch an achievement of the club on or off for a kind of team, pick its look, give it an own name (ERR-02, ERR-03, admin)
+      parameters:
+        - name: audience
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Audience' }
+        - name: achievement
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/AchievementId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementSettingInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementSetting' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/settings/enabled:
+    put:
+      tags: [Achievements]
+      operationId: setAchievementsEnabled
+      summary: Switch achievements on or off for the club (ERR-01, admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementsEnabledInput' }
+      responses:
+        '204': { description: Set }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/achievements/settings/teams/{teamId}/achievements/{achievement}:
+    put:
+      tags: [Achievements]
+      operationId: setTeamAchievement
+      summary: Switch an achievement of a team on or off, pick its look, give it an own name (ERR-02, ERR-03, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: achievement
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/AchievementId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementSettingInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementSetting' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/settings/teams/{teamId}/junior:
+    put:
+      tags: [Achievements]
+      operationId: setTeamJunior
+      summary: Mark a team as a junior team or not (ERR-04, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JuniorInput' }
+      responses:
+        '204': { description: Set }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/settings/teams/{teamId}/opponents:
+    put:
+      tags: [Achievements]
+      operationId: setOpponentTitle
+      summary: 'Name the achievement for beating an opponent; without a title it is «<Gegner> besiegt» (ERR-35, coach or admin)'
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OpponentTitleInput' }
+      responses:
+        '204': { description: Set }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/events/{eventId}/vote:
+    get:
+      tags: [Achievements]
+      operationId: getMatchDayVote
+      summary: 'The vote of a match day: whether it is open, who can be voted for, the own vote, the MVP once it is closed (ERR-40, ERR-43)'
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchDayVote' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Achievements]
+      operationId: setMatchDayVote
+      summary: 'Vote or change the vote while it is open: one MVP, up to three tokens (ERR-41, ERR-42)'
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VoteInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchDayVote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
 
 components:
   securitySchemes:
@@ -6342,3 +6591,278 @@ components:
         nextAttemptAt: { type: [string, 'null'], format: date-time }
         lastError: { type: [string, 'null'] }
         sentAt: { type: [string, 'null'], format: date-time }
+    AchievementCatalogueEntry:
+      type: object
+      description: What decides about an achievement (ERR-20)
+      required: [achievement, scope, kind, rarity, looks, stars, secret, enabledByDefault, computed]
+      properties:
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        scope: { $ref: '#/components/schemas/AchievementScope' }
+        kind: { $ref: '#/components/schemas/AchievementKind' }
+        rarity: { $ref: '#/components/schemas/Rarity' }
+        looks:
+          type: integer
+          description: How many looks (name and icon) can be picked; the first is the default of active teams, the last the one of junior teams
+        stars:
+          type: array
+          items: { type: integer }
+          description: What it takes for each star, ascending; empty unless the kind is STARS
+        secret:
+          type: boolean
+          description: Shown only once it is earned
+        enabledByDefault:
+          type: boolean
+          description: Switched on unless a team or the club says otherwise
+        computed:
+          type: boolean
+          description: 'false: in the catalogue, but the platform cannot award it yet (ERR-23)'
+    MyAchievements:
+      type: object
+      description: The series and the achievements of the logged-in person (ERR-50)
+      required: [series, audience, club, teams]
+      properties:
+        series: { $ref: '#/components/schemas/AnswerSeries' }
+        audience:
+          $ref: '#/components/schemas/Audience'
+          description: Which looks and switches of the club apply to her
+        club: { $ref: '#/components/schemas/AchievementBoard' }
+        teams: { type: array, items: { $ref: '#/components/schemas/TeamAchievements' } }
+    TeamMvp:
+      type: object
+      description: The MVP of the last match day of a team, to mark her in its lists (ERR-44)
+      required: [teamId, eventId, person]
+      properties:
+        teamId: { type: string, format: uuid }
+        eventId: { type: string, format: uuid }
+        person: { $ref: '#/components/schemas/PersonSummary' }
+    AchievementNewsList:
+      type: object
+      description: 'The news of the person; `enabled: false` while the club has achievements switched off (ERR-01)'
+      required: [enabled, news]
+      properties:
+        enabled:
+          type: boolean
+          description: 'false: the club has switched achievements off (ERR-01)'
+        news: { type: array, items: { $ref: '#/components/schemas/AchievementNews' } }
+    AchievementSeenInput:
+      type: object
+      required: [ids]
+      properties:
+        ids: { type: array, items: { type: string }, maxItems: 200 }
+    AchievementSettings:
+      type: object
+      description: Everything coaches and admins can set (ERR-01 to ERR-04, ERR-35)
+      required: [enabled, teams, club]
+      properties:
+        enabled:
+          type: boolean
+          description: Whether the club uses achievements (ERR-01)
+        teams: { type: array, items: { $ref: '#/components/schemas/TeamAchievementSettings' } }
+        club: { type: array, items: { $ref: '#/components/schemas/ClubAchievementSettings' } }
+    Audience:
+      type: string
+      enum: [ACTIVE, JUNIOR]
+      description: 'The kind of a team: decides the default looks and whether a «Löli» exists (ERR-03, ERR-04)'
+    AchievementId:
+      type: string
+      enum:
+        [WEEK_DONE, LIGHTNING, FIRST, NO_REMINDER, PLANNER, MONTH_ALL, PRACTICES, SEASON_80, SEASON_90,
+         SEASON_95, PRE_TRAINING, VOLUNTARY, MATCH_DAYS, COMEBACK, HOLIDAY_RETURN, SOCIAL, FULL_HOUSE,
+         ALL_ANSWERED, CLEAN_SHEET, TURNAROUND, DOUBLE, TEN_GOALS, DRIVER, KILOMETRES, RESCUE, READY,
+         COLLECTOR, TOP_SCORER, GOAL_RECORD, ASSISTS, HATTRICK, FIRST_GOAL, PARTY_STARTED, MEEP, NO_YOU_DONT,
+         TENTH_GOAL, HOT_STICK, BLIND_SAVE, MVP, MIP, TOKEN_ENGINE, TOKEN_LEVEL_UP, TOKEN_PASS, TOKEN_WALL,
+         TOKEN_ARMS, TOKEN_MOOD, TOKEN_FIGHT, TOKEN_TRICK, TOKEN_FAIR, WORD_KEPT, CLOCKWORK, NIGHT_OWL,
+         THREE_AM, ROOSTER, REPDIGIT, BUZZER, YES_NO, RAINBOW, FRIDAY_13, SANTA, CARNIVAL, NEW_YEAR, HARD_CORE,
+         MASCOT, HUNDRED, BEATEN, GERMAN_RAIL, NO_SHOW, REMINDER_SUB, LAST_ONE, HALL_ALLERGY, GHOST_RETURN,
+         PENALTY_BOX, PENALTY_HOLDER, OPEN_DOOR]
+      description: Every achievement there is (ERR-20). Names, icons and descriptions are texts of the frontend
+    AchievementSettingInput:
+      type: object
+      required: [enabled, look]
+      properties:
+        enabled: { type: boolean }
+        look: { type: integer, minimum: 0 }
+        name: { type: string, maxLength: 60 }
+    AchievementSetting:
+      type: object
+      description: What applies to an achievement in a team, or in the club for a kind of team (ERR-02, ERR-03)
+      required: [achievement, enabled, look]
+      properties:
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        enabled: { type: boolean }
+        look:
+          type: integer
+          description: Index of the look that was picked
+        name:
+          type: string
+          description: 'Own name instead of the one of the look; two forms as «weiblich / männlich»'
+    AchievementsEnabledInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+    JuniorInput:
+      type: object
+      required: [junior]
+      properties:
+        junior: { type: boolean }
+    OpponentTitleInput:
+      type: object
+      required: [opponent]
+      properties:
+        opponent: { type: string, maxLength: 120 }
+        title: { type: string, maxLength: 60 }
+    MatchDayVote:
+      type: object
+      description: 'The vote after a match day (ERR-40 to ERR-45). `candidates`: the players who were there, without the person herself. `mvps`: once it is closed'
+      required: [state, closesAt, mayVote, candidates, voters]
+      properties:
+        state: { $ref: '#/components/schemas/VoteState' }
+        closesAt: { type: string, format: date-time }
+        mayVote: { type: boolean }
+        candidates: { type: array, items: { $ref: '#/components/schemas/PersonSummary' } }
+        mine: { $ref: '#/components/schemas/VoteMine' }
+        voters: { type: integer }
+        mvps: { type: array, items: { $ref: '#/components/schemas/PersonSummary' } }
+    VoteInput:
+      type: object
+      required: [tokens]
+      properties:
+        mvp:
+          type: string
+          format: uuid
+          description: The MVP, or nobody
+        tokens: { type: array, items: { $ref: '#/components/schemas/TokenGiven' }, maxItems: 3 }
+    AchievementScope:
+      type: string
+      enum: [TEAM, CLUB]
+      description: 'TEAM: earned in a team, its coaches decide. CLUB: earned once for the club, the admins decide per kind of team (ERR-02)'
+    AchievementKind:
+      type: string
+      enum: [ONCE, REPEAT, STARS, HOLDER]
+      description: 'ONCE: once and for all. REPEAT: again and again, at most once per period. STARS: a count with thresholds. HOLDER: a challenge trophy (ERR-20 to ERR-22)'
+    Rarity:
+      type: string
+      enum: [COMMON, RARE, EPIC, LEGENDARY, LOELI]
+      description: 'LOELI marks the teasing achievements: active teams only, off until the coaches switch them on (ERR-04)'
+    AnswerSeries:
+      type: object
+      description: The series of answering on time (ERR-10 to ERR-13)
+      required: [level, weeks, best, total]
+      properties:
+        level: { type: integer }
+        weeks:
+          type: integer
+          description: On-time weeks since the level was reached
+        weeksToNext:
+          type: integer
+          description: Weeks the next level takes; missing at the top
+        best:
+          type: integer
+          description: Highest level ever reached; what lies above is secret
+        total:
+          type: integer
+          description: On-time weeks in total
+    AchievementBoard:
+      type: object
+      description: The achievements of the club as a person sees them
+      required: [settings, earned]
+      properties:
+        settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
+        earned: { type: array, items: { $ref: '#/components/schemas/AchievementEarned' } }
+    TeamAchievements:
+      type: object
+      description: The achievements of a team as a member sees them, with the names for beaten opponents (ERR-35)
+      required: [team, junior, settings, earned, opponents]
+      properties:
+        team: { $ref: '#/components/schemas/AchievementTeam' }
+        junior: { type: boolean }
+        settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
+        earned: { type: array, items: { $ref: '#/components/schemas/AchievementEarned' } }
+        opponents: { type: array, items: { $ref: '#/components/schemas/OpponentTitle' } }
+    AchievementNews:
+      type: object
+      description: Something new to tell the person, until she has seen it (ERR-51)
+      required: [id, kind, earnedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/AchievementNewsKind' }
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        teamId: { type: string, format: uuid }
+        subject: { type: string }
+        level:
+          type: integer
+          description: The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN)
+        look:
+          type: integer
+          description: Look and own name that apply (ACHIEVEMENT, STAR, TROPHY)
+        name: { type: string }
+        earnedAt: { type: string, format: date-time }
+    TeamAchievementSettings:
+      type: object
+      required: [team, junior, settings, opponents]
+      properties:
+        team: { $ref: '#/components/schemas/AchievementTeam' }
+        junior: { type: boolean }
+        settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
+        opponents: { type: array, items: { $ref: '#/components/schemas/OpponentTitle' } }
+    ClubAchievementSettings:
+      type: object
+      required: [audience, settings]
+      properties:
+        audience: { $ref: '#/components/schemas/Audience' }
+        settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
+    VoteState:
+      type: string
+      enum: [NOT_YET, OPEN, CLOSED]
+      description: 'NOT_YET: the match day is not over. OPEN: for 72 hours after it. CLOSED: afterwards (ERR-40)'
+    VoteMine:
+      type: object
+      required: [tokens]
+      properties:
+        mvp: { type: string, format: uuid }
+        tokens: { type: array, items: { $ref: '#/components/schemas/TokenGiven' } }
+    TokenGiven:
+      type: object
+      required: [personId, token]
+      properties:
+        personId: { type: string, format: uuid }
+        token: { $ref: '#/components/schemas/Token' }
+    AchievementEarned:
+      type: object
+      description: 'What a person has of an achievement. `count`: how often earned, for STARS the number of stars. `value`: what counts towards the stars. `holding`, `held`: challenge trophies only'
+      required: [achievement, count]
+      properties:
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        subject:
+          type: string
+          description: The beaten opponent (BEATEN only)
+        count: { type: integer }
+        value: { type: integer }
+        holding: { type: boolean }
+        held: { type: integer }
+        lastEarnedAt: { type: string, format: date-time }
+    AchievementTeam:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    OpponentTitle:
+      type: object
+      description: 'The name of the achievement for beating an opponent; without a title it is «<Gegner> besiegt» (ERR-35)'
+      required: [opponent]
+      properties:
+        opponent: { type: string }
+        title:
+          type: string
+          description: 'Own name; without one the achievement is «<Gegner> besiegt»'
+    AchievementNewsKind:
+      type: string
+      enum: [ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN]
+      description: 'ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series (ERR-51)'
+    Token:
+      type: string
+      enum:
+        [ENGINE, LEVEL_UP, PASS, WALL, ARMS, MOOD, FIGHT, TRICK, FAIR]
+      description: What team mates hand each other after a match day (ERR-42)
