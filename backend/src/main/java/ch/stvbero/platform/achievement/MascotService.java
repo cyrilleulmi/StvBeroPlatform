@@ -63,7 +63,7 @@ public class MascotService {
     public MascotDto.Wardrobe wear(CurrentUser user, MascotDto.Outfit outfit) {
         checkOn();
         lock(user.personId());
-        MascotRules.checkOutfit(outfit, has(user));
+        MascotRules.checkOutfit(outfit, has(user.personId()));
         StickSide side = outfit.stick() == null ? StickSide.RIGHT : outfit.stick();
         store("automatic = false, stick_side = '" + side.name() + "', " + assignments(OUTFIT),
                 MascotRules.worn(outfit).values(), user.personId());
@@ -85,7 +85,7 @@ public class MascotService {
     public MascotDto.Wardrobe arrange(CurrentUser user, MascotDto.Shelf shelf) {
         checkOn();
         lock(user.personId());
-        MascotRules.checkShelf(shelf, has(user));
+        MascotRules.checkShelf(shelf, has(user.personId()));
         store(assignments(SHELF), MascotRules.placed(shelf).values(), user.personId());
         return read(user);
     }
@@ -97,13 +97,34 @@ public class MascotService {
         UUID person = user.personId();
         // One purchase of a person at a time: two at once must not spend the same points
         lock(person);
-        if (!has(user).bought().contains(item)) {
+        if (!has(user.personId()).bought().contains(item)) {
             MascotRules.checkPurchase(item, points(person) - spent(person));
             em.createNativeQuery("insert into mascot_purchase (person_id, item, price, bought_at) values (?1, ?2, ?3, ?4)")
                     .setParameter(1, person).setParameter(2, item.name()).setParameter(3, item.price)
                     .setParameter(4, clock.now()).executeUpdate();
         }
         return read(user);
+    }
+
+    /**
+     * Takes off what the person no longer has (ERR-74): once an award is taken back, its gadget leaves her mascot
+     * and her shelf, for her and for everybody who sees them. A level and what she bought are never lost.
+     */
+    void takeOffWhatIsGone(UUID person) {
+        String[] columns = (OUTFIT + ", " + SHELF).split(", ");
+        List<Object[]> rows = awards.rows("select " + OUTFIT + ", " + SHELF + " from mascot where person_id = ?1 for update",
+                person);
+        if (rows.isEmpty()) {
+            return;
+        }
+        Has has = has(person);
+        for (int i = 0; i < columns.length; i++) {
+            MascotItem item = item(rows.get(0)[i]);
+            if (item != null && !MascotRules.owned(item, has)) {
+                em.createNativeQuery("update mascot set " + columns[i] + " = null where person_id = ?1")
+                        .setParameter(1, person).executeUpdate();
+            }
+        }
     }
 
     /** What the mascot of the person wears, or {@code null} while it wears what belongs to her level. */
@@ -187,7 +208,7 @@ public class MascotService {
 
     private MascotDto.Wardrobe read(CurrentUser user) {
         UUID person = user.personId();
-        Has has = has(user);
+        Has has = has(user.personId());
         int points = points(person);
         int spent = spent(person);
         return new MascotDto.Wardrobe(points, spent, points - spent, outfit(person), MascotRules.forced(has.titles()),
@@ -195,8 +216,7 @@ public class MascotService {
                 .map(item -> MascotDto.Item.of(item, MascotRules.owned(item, has))).toList());
     }
 
-    private Has has(CurrentUser user) {
-        UUID person = user.personId();
+    private Has has(UUID person) {
         Set<Achievement> earned = EnumSet.noneOf(Achievement.class);
         // What a coach took back gives no gadget (ERR-74)
         for (Object name : awards.column("select distinct achievement from achievement_award where person_id = ?1"

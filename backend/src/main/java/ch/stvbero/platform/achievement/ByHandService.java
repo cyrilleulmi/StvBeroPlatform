@@ -136,14 +136,15 @@ public class ByHandService {
 
     /**
      * Takes an award back (ERR-74), given by hand or by the rules. It stays stored, so that the rules do not give it
-     * again for the same period, but it counts for nothing any more: no banner, no points, no gadget.
+     * again for the same period, but it counts for nothing any more: no banner, no points, no gadget. A gadget of it
+     * that her mascot wears or that stands on her shelf is taken off.
      */
     @Transactional
     public void revoke(CurrentUser user, UUID awardId) {
         user.checkAllTeams();
         checkOn();
-        List<Object> rows = awards.column("select achievement from achievement_award where id = ?1", awardId);
-        Achievement achievement = rows.isEmpty() ? null : AchievementSettings.known((String) rows.get(0));
+        List<Object[]> rows = awards.rows("select achievement, person_id from achievement_award where id = ?1", awardId);
+        Achievement achievement = rows.isEmpty() ? null : AchievementSettings.known((String) rows.get(0)[0]);
         if (achievement == null) {
             throw DomainError.notFound("Diese Errungenschaft gibt es nicht.");
         }
@@ -154,6 +155,8 @@ public class ByHandService {
         em.createNativeQuery("update achievement_award set revoked_at = ?1, revoked_by = ?2 where id = ?3"
                         + " and revoked_at is null")
                 .setParameter(1, clock.now()).setParameter(2, user.personId()).setParameter(3, awardId).executeUpdate();
+        // Its gadget goes with it: what she wears of it is taken off
+        mascot.takeOffWhatIsGone((UUID) rows.get(0)[1]);
     }
 
     /**

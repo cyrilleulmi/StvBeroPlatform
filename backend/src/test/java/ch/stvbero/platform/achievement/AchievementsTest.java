@@ -329,6 +329,22 @@ class AchievementsTest {
     }
 
     @Test
+    void err25LetsgooIsForWhoSwitchedOnPushSubscribedTheCalendarAndAnswered() {
+        on();
+        // Lea has push on her phone (seed), Anna a calendar address: neither is ready with one of them alone
+        respond("lea", E01, "ATTENDING");
+        respond("anna", E01, "ATTENDING");
+        assertThat(earned(mine("lea"), null, "READY"), nullValue());
+        assertThat(earned(mine("anna"), null, "READY"), nullValue());
+        // Lea subscribes the calendar too
+        post(login("lea"), "/api/me/calendar/renew", "").statusCode(200);
+        assertThat(earned(mine("lea"), null, "READY").get("count"), equalTo(1));
+        // It gives her the fresh grip tape for the stick (ERR-61)
+        get(login("lea"), "/api/achievements/mascot").statusCode(200)
+                .body("items.find { it.item == 'FRESH_GRIP' }.owned", equalTo(true));
+    }
+
+    @Test
     void err32TheOctopusTappedEightTimes() {
         on();
         String anna = login("anna");

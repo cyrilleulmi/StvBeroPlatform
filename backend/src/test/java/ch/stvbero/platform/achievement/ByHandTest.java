@@ -211,6 +211,28 @@ class ByHandTest {
     }
 
     @Test
+    void err74AGadgetOfWhatIsTakenBackIsTakenOff() {
+        on();
+        String petra = login("petra");
+        String anna = login("anna");
+        // «Taxi Bero» by hand gives the taxi sign; Anna puts it on
+        String award = post(petra, TEAM, give(ANNA, "DRIVER", null)).statusCode(200).extract().jsonPath()
+                .getString("recent.find { it.achievement == 'DRIVER' }.id");
+        given().cookie("stv_session", anna).contentType(ContentType.JSON).body("{\"hat\":\"TAXI_SIGN\",\"skin\":\"CORAL\"}")
+                .put("/api/achievements/mascot/outfit").then().statusCode(200).body("outfit.hat", equalTo("TAXI_SIGN"));
+        get(anna, "/api/achievements/mascots").statusCode(200)
+                .body("find { it.personId == '" + ANNA + "' }.outfit.hat", equalTo("TAXI_SIGN"));
+
+        delete(petra, BY_HAND + "/awards/" + award).statusCode(204);
+        // The sign is gone, for her and for everybody who sees her mascot; what she has otherwise stays on
+        get(anna, "/api/achievements/mascot").statusCode(200).body("outfit.hat", nullValue())
+                .body("outfit.skin", equalTo("CORAL")).body("items.find { it.item == 'TAXI_SIGN' }.owned", equalTo(false));
+        get(anna, "/api/achievements/mascots").statusCode(200)
+                .body("find { it.personId == '" + ANNA + "' }.outfit.hat", nullValue())
+                .body("find { it.personId == '" + ANNA + "' }.outfit.skin", equalTo("CORAL"));
+    }
+
+    @Test
     void err74OnlyWhatIsNotCountedCanBeTakenBack() {
         assertThat(ByHandService.revocable(Achievement.TOKEN_FIGHT), equalTo(true));
         assertThat(ByHandService.revocable(Achievement.NO_SHOW), equalTo(true));
