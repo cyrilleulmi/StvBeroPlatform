@@ -62,6 +62,17 @@
   </section>
 
   @if (all.enabled) {
+    <!-- What coaches do by hand has a page of its own (ERR-76) -->
+    <section class="card" aria-labelledby="settings-by-hand" data-testid="settings-by-hand">
+      <h2 id="settings-by-hand">{{ byHandTexts.title }}</h2>
+      <p class="secondary-text">{{ byHandTexts.hint }}</p>
+      <p>
+        <a class="button button-secondary button-small" routerLink="/errungenschaften/von-hand" data-testid="by-hand-link">{{
+          byHandTexts.link
+        }}</a>
+      </p>
+    </section>
+
     <!-- Every design and gadget has a page of its own (ERR-68) -->
     <section class="card" aria-labelledby="settings-gadgets" data-testid="settings-gadgets">
       <h2 id="settings-gadgets">{{ gadgetTexts.title(gadgetCount) }}</h2>

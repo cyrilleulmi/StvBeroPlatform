@@ -3423,6 +3423,83 @@ paths:
       responses:
         '204': { description: Set }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/achievements/by-hand/awards/{awardId}:
+    delete:
+      tags: [Achievements]
+      operationId: revokeAward
+      summary: Take an award back, given by hand or by the rules (ERR-74, coach or admin)
+      parameters:
+        - name: awardId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Taken back }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/achievements/by-hand/persons/{personId}/excuse:
+    post:
+      tags: [Achievements]
+      operationId: excuseMissedWeek
+      summary: Excuse the last week with a missed deadline of a person (ERR-75, coach or admin)
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Excused }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/achievements/by-hand/teams/{teamId}:
+    get:
+      tags: [Achievements]
+      operationId: listTeamMemberAwards
+      summary: The members of a team with their level, points and newest awards (ERR-73, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamMemberAwards' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Achievements]
+      operationId: giveAchievement
+      summary: Give an achievement to a member of the team by hand (ERR-73, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GiveAwardInput' }
+      responses:
+        '200':
+          description: Given; the member with what she has now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamMemberAwards' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
   /api/achievements/catalogue:
     get:
       tags: [Achievements]
@@ -6713,6 +6790,26 @@ components:
         nextAttemptAt: { type: [string, 'null'], format: date-time }
         lastError: { type: [string, 'null'] }
         sentAt: { type: [string, 'null'], format: date-time }
+    TeamMemberAwards:
+      type: object
+      description: A member of a team with her level of the series, her points, how many awards she has in this team and for the club, the newest of them, and the missed week that can be excused (ERR-73 to ERR-75)
+      required: [person, level, points, awards, recent]
+      properties:
+        person: { $ref: '#/components/schemas/PersonSummary' }
+        level: { type: integer }
+        points: { type: integer }
+        awards: { type: integer }
+        lastEarnedAt: { type: string, format: date-time }
+        recent: { type: array, items: { $ref: '#/components/schemas/GivenAward' } }
+        miss: { $ref: '#/components/schemas/SeriesMiss' }
+    GiveAwardInput:
+      type: object
+      description: An achievement to give to a member of the team by hand, with an optional note (ERR-73)
+      required: [personId, achievement]
+      properties:
+        personId: { type: string, format: uuid }
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        note: { type: string, maxLength: 200 }
     AchievementCatalogueEntry:
       type: object
       description: What decides about an achievement (ERR-20)
@@ -6958,6 +7055,37 @@ components:
           format: uuid
           description: The MVP, or nobody
         tokens: { type: array, items: { $ref: '#/components/schemas/TokenGiven' }, maxItems: 3 }
+    GivenAward:
+      type: object
+      description: 'An award a member has, as coaches and admins see it: given by the rules or by hand (ERR-73, ERR-74)'
+      required: [id, achievement, earnedAt, byHand, revocable]
+      properties:
+        id: { type: string, format: uuid }
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        teamId:
+          type: string
+          format: uuid
+          description: The team it was earned in; missing for what belongs to the club
+        subject: { type: string }
+        earnedAt: { type: string, format: date-time }
+        byHand:
+          type: boolean
+          description: A coach or admin gave it by hand
+        note:
+          type: string
+          description: What the coach wrote when giving it
+        revocable:
+          type: boolean
+          description: 'It can be taken back: not a star and not a challenge trophy'
+    SeriesMiss:
+      type: object
+      description: The last week with a missed deadline that changed the series of a person and is not excused (ERR-75)
+      required: [week, levelBefore]
+      properties:
+        week: { type: string, format: date }
+        levelBefore:
+          type: integer
+          description: The level she had before that week
     AchievementScope:
       type: string
       enum: [TEAM, CLUB]

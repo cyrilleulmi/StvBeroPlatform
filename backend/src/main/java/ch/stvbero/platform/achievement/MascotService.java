@@ -198,7 +198,9 @@ public class MascotService {
     private Has has(CurrentUser user) {
         UUID person = user.personId();
         Set<Achievement> earned = EnumSet.noneOf(Achievement.class);
-        for (Object name : awards.column("select distinct achievement from achievement_award where person_id = ?1", person)) {
+        // What a coach took back gives no gadget (ERR-74)
+        for (Object name : awards.column("select distinct achievement from achievement_award where person_id = ?1"
+                + " and revoked_at is null", person)) {
             Achievement achievement = AchievementSettings.known((String) name);
             if (achievement != null) {
                 earned.add(achievement);

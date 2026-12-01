@@ -19,7 +19,7 @@ import java.util.UUID;
 
 /**
  * The awards as they are stored: gives what the rules found (never twice for the same period, never what is
- * switched off), keeps the counts behind the stars and the holders of the challenge trophies, and reads what a
+ * switched off, never again what a coach took back, ERR-74), keeps the counts behind the stars and the holders of the challenge trophies, and reads what a
  * person has (ERR-20 to ERR-22).
  */
 @ApplicationScoped
@@ -185,7 +185,8 @@ public class Awards {
     int different(UUID person) {
         return ((Number) em.createNativeQuery("""
                         select count(distinct achievement) from achievement_award
-                        where person_id = ?1 and achievement not in ('SERIES_UP', 'SERIES_DOWN', 'SERIES_BACK', 'COLLECTOR')""")
+                        where person_id = ?1 and revoked_at is null
+                        and achievement not in ('SERIES_UP', 'SERIES_DOWN', 'SERIES_BACK', 'COLLECTOR')""")
                 .setParameter(1, person).getSingleResult()).intValue();
     }
 
@@ -199,7 +200,8 @@ public class Awards {
         for (Object[] row : rows("""
                 select team_id, achievement, subject, count(*), max(level), max(earned_at),
                        count(*) filter (where viewed_at is null) from achievement_award
-                where person_id = ?1 group by team_id, achievement, subject order by achievement, subject""", person)) {
+                where person_id = ?1 and revoked_at is null
+                group by team_id, achievement, subject order by achievement, subject""", person)) {
             Achievement achievement = AchievementSettings.known((String) row[1]);
             if (achievement != null) {
                 sums.put(new Key((UUID) row[0], achievement, (String) row[2]), new Sum(((Number) row[3]).intValue(),
@@ -249,7 +251,7 @@ public class Awards {
     List<Object[]> fresh(UUID person) {
         return rows("""
                 select team_id, achievement, count(*) from achievement_award
-                where person_id = ?1 and viewed_at is null group by team_id, achievement""", person);
+                where person_id = ?1 and viewed_at is null and revoked_at is null group by team_id, achievement""", person);
     }
 
     /** The person has looked at everything she has (ERR-54). */
@@ -262,7 +264,7 @@ public class Awards {
     List<Object[]> unseen(UUID person) {
         return rows("""
                 select id, team_id, achievement, period, subject, level, earned_at from achievement_award
-                where person_id = ?1 and seen_at is null order by earned_at, id limit 30""", person);
+                where person_id = ?1 and seen_at is null and revoked_at is null order by earned_at, id limit 30""", person);
     }
 
     void seen(UUID person, List<UUID> ids, Instant now) {

@@ -1,6 +1,6 @@
 # API
 
-The contract is in [openapi.yaml](openapi.yaml) (OpenAPI 3.1, 169 operations). It describes the target state for the core.
+The contract is in [openapi.yaml](openapi.yaml) (OpenAPI 3.1, 173 operations). It describes the target state for the core.
 
 ## Way of working: contract first
 

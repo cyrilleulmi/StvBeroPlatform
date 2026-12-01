@@ -92,6 +92,40 @@ export const TEXTS = {
     forTitle: (name: string) => `Solange man «${name}» ist`,
     shop: (price: number) => `Shop: ${price} Punkte`,
   },
+  byHand: {
+    title: 'Belohnen und korrigieren',
+    link: 'Belohnen und korrigieren',
+    hint:
+      'Gib einer Spielerin von Hand eine Errungenschaft, zum Beispiel «Kampfsau», nimm eine zurück oder entschuldige ' +
+      'eine verpasste Woche. So kommt niemand zu kurz.',
+    back: 'Zu «Errungenschaften einstellen»',
+    intro:
+      'Hier vergibst du Errungenschaften von Hand: ein Abzeichen wie «Kampfsau» zu jeder Zeit, oder einen Löli, wenn ' +
+      'jemand trotz Zusage nicht gekommen ist. Du kannst auch etwas zurücknehmen und eine verpasste Woche ' +
+      'entschuldigen, wenn es einen guten Grund gab. Vergeben lässt sich, was für das Team eingeschaltet ist.',
+    onlyCoaches: 'Diese Seite ist für Coaches und Admins.',
+    team: 'Team',
+    sort: 'Sortieren',
+    sorts: { name: 'Nach Name', points: 'Wenigste Punkte zuerst' },
+    level: (level: number) => `Level ${level}`,
+    points: (points: number) => `${points} ${points === 1 ? 'Punkt' : 'Punkte'}`,
+    awards: (count: number) => `${count} ${count === 1 ? 'Errungenschaft' : 'Errungenschaften'}`,
+    last: (day: string) => `Zuletzt etwas bekommen am ${day}.`,
+    nothingYet: 'Hat noch nichts bekommen.',
+    give: 'Errungenschaft geben',
+    choose: 'Bitte wählen',
+    note: 'Notiz (freiwillig)',
+    giveButton: 'Geben',
+    given: 'Gegeben',
+    missed: (day: string, before: number, now: number) =>
+      `In der Woche vom ${day} eine Antwortfrist verpasst: Level ${before} vorher, Level ${now} jetzt.`,
+    excuse: 'Woche entschuldigen',
+    recent: (count: number) => `Zuletzt bekommen (${count})`,
+    byHand: 'von Hand',
+    revoke: 'Zurücknehmen',
+    revokeSure: 'Wirklich zurücknehmen?',
+    counted: 'wird gezählt',
+  },
   gallery: {
     title: 'Alle Designs und Gadgets',
     back: 'Zu «Errungenschaften einstellen»',

@@ -2791,6 +2791,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/achievements/by-hand/awards/{awardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take an award back, given by hand or by the rules (ERR-74, coach or admin) */
+        delete: operations["revokeAward"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/by-hand/persons/{personId}/excuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Excuse the last week with a missed deadline of a person (ERR-75, coach or admin) */
+        post: operations["excuseMissedWeek"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/by-hand/teams/{teamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The members of a team with their level, points and newest awards (ERR-73, coach or admin) */
+        get: operations["listTeamMemberAwards"];
+        put?: never;
+        /** Give an achievement to a member of the team by hand (ERR-73, coach or admin) */
+        post: operations["giveAchievement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/achievements/catalogue": {
         parameters: {
             query?: never;
@@ -5631,6 +5683,24 @@ export interface components {
             /** Format: date-time */
             sentAt?: string | null;
         };
+        /** @description A member of a team with her level of the series, her points, how many awards she has in this team and for the club, the newest of them, and the missed week that can be excused (ERR-73 to ERR-75) */
+        TeamMemberAwards: {
+            person: components["schemas"]["PersonSummary"];
+            level: number;
+            points: number;
+            awards: number;
+            /** Format: date-time */
+            lastEarnedAt?: string;
+            recent: components["schemas"]["GivenAward"][];
+            miss?: components["schemas"]["SeriesMiss"];
+        };
+        /** @description An achievement to give to a member of the team by hand, with an optional note (ERR-73) */
+        GiveAwardInput: {
+            /** Format: uuid */
+            personId: string;
+            achievement: components["schemas"]["AchievementId"];
+            note?: string;
+        };
         /** @description What decides about an achievement (ERR-20) */
         AchievementCatalogueEntry: {
             achievement: components["schemas"]["AchievementId"];
@@ -5795,6 +5865,33 @@ export interface components {
              */
             mvp?: string;
             tokens: components["schemas"]["TokenGiven"][];
+        };
+        /** @description An award a member has, as coaches and admins see it: given by the rules or by hand (ERR-73, ERR-74) */
+        GivenAward: {
+            /** Format: uuid */
+            id: string;
+            achievement: components["schemas"]["AchievementId"];
+            /**
+             * Format: uuid
+             * @description The team it was earned in; missing for what belongs to the club
+             */
+            teamId?: string;
+            subject?: string;
+            /** Format: date-time */
+            earnedAt: string;
+            /** @description A coach or admin gave it by hand */
+            byHand: boolean;
+            /** @description What the coach wrote when giving it */
+            note?: string;
+            /** @description It can be taken back: not a star and not a challenge trophy */
+            revocable: boolean;
+        };
+        /** @description The last week with a missed deadline that changed the series of a person and is not excused (ERR-75) */
+        SeriesMiss: {
+            /** Format: date */
+            week: string;
+            /** @description The level she had before that week */
+            levelBefore: number;
         };
         /**
          * @description TEAM: earned in a team, its coaches decide. CLUB: earned once for the club, the admins decide per kind of team (ERR-02)
@@ -10097,6 +10194,111 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+        };
+    };
+    revokeAward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                awardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taken back */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    excuseMissedWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excused */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listTeamMemberAwards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberAwards"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    giveAchievement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveAwardInput"];
+            };
+        };
+        responses: {
+            /** @description Given; the member with what she has now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberAwards"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
         };
     };
     getAchievementCatalogue: {

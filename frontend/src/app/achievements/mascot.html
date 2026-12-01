@@ -20,6 +20,25 @@
   }
 </ng-template>
 
+<!--
+  A friend swims round the octopus (ERR-70): along the same way in front of it and behind it. It is drawn twice, once
+  behind the body and once in front, and each copy shows for its half of the round.
+-->
+<ng-template #swimmer let-shapes let-back="back">
+  <svg:g [attr.transform]="dressed().stickRight ? mirror : null" [attr.data-part]="back ? null : 'friend'">
+    <svg:g class="orbit" [class.behind]="back">
+      <!-- Drawn larger than measured, so that it shows beside the octopus -->
+      <svg:g transform="translate(116 95) scale(1.3) translate(-116 -95)">
+        <svg:g class="turn">
+          <svg:g class="friend">
+            <ng-container *ngTemplateOutlet="draw; context: { $implicit: shapes }" />
+          </svg:g>
+        </svg:g>
+      </svg:g>
+    </svg:g>
+  </svg:g>
+</ng-template>
+
 <ng-template #art>
   @let d = dressed();
   @let stickSide = d.stickRight ? mirror : null;
@@ -50,6 +69,7 @@
         <g [attr.transform]="friendSide">
           <ng-container *ngTemplateOutlet="draw; context: { $implicit: friend.back }" />
         </g>
+        <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: friend.shapes, back: true }" />
       }
       <g class="flesh" [style.opacity]="secret() ? null : (d.skin.opacity ?? null)">
         @if (!secret()) {
@@ -134,14 +154,7 @@
           </g>
         }
         @if (d.friend; as friend) {
-          <g [attr.transform]="friendSide" data-part="friend">
-            <!-- Drawn larger than measured, around its lower outer corner, so that it shows beside the octopus -->
-            <g transform="translate(124 108) scale(1.3) translate(-124 -108)">
-              <g class="friend">
-                <ng-container *ngTemplateOutlet="draw; context: { $implicit: friend.shapes }" />
-              </g>
-            </g>
-          </g>
+          <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: friend.shapes, back: false }" />
         }
       }
     </g>

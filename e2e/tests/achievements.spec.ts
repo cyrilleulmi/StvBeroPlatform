@@ -7,6 +7,7 @@ import { checkAccessibility, expect, login, reset, test } from './helpers';
  */
 
 const TEAM_1 = '10000000-0000-4000-8000-000000000001';
+const ANNA = '20000000-0000-4000-8000-000000000005';
 const LEA = '20000000-0000-4000-8000-000000000006';
 const SARA = '20000000-0000-4000-8000-000000000008';
 /** Practice Tue 17.11. (Team 1 + 2) and match day Sun 22.11. 09:30–13:00 (Team 1). */
@@ -441,4 +442,58 @@ test('ERR-55 ERR-67: everybody sees the mascots, coaches also the achievements o
   await checkAccessibility(page);
   await page.getByTestId('achievements-own-link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meine Errungenschaften');
+});
+
+test('ERR-73 to ERR-76: a coach gives an achievement by hand, takes it back and excuses a missed week', { tag: '@desktop' }, async ({ page, request }) => {
+  await switchOn(page);
+  // Anna answers on time for a week and reaches level 1, then a week with a missed deadline costs it
+  await login(page, 'anna');
+  const answered = await page.request.put(`/api/events/${E01}/responses/me`, { data: { status: 'ATTENDING' } });
+  expect(answered.status()).toBe(200);
+  await setClock(request, '2026-11-23T06:00:00+01:00');
+  expect((await (await page.request.get('/api/achievements/me')).json()).series.level).toBe(1);
+  await setClock(request, '2026-11-30T06:00:00+01:00');
+  expect((await (await page.request.get('/api/achievements/me')).json()).series.level).toBe(0);
+
+  await login(page, 'petra');
+  await page.goto('/errungenschaften/einstellungen');
+  await page.getByTestId('by-hand-link').click();
+  await expect(page).toHaveURL('/errungenschaften/von-hand');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Belohnen und korrigieren');
+  const anna = page.getByTestId(`byhand-member-${ANNA}`);
+  await expect(anna).toBeVisible();
+
+  // ERR-73: a token at any time, with a note
+  await page.getByTestId(`byhand-achievement-${ANNA}`).selectOption('TOKEN_FIGHT');
+  await page.getByTestId(`byhand-note-${ANNA}`).fill('Hat bis zum Schluss gekämpft');
+  await page.getByTestId(`byhand-give-${ANNA}`).click();
+  await expect(anna.getByRole('status')).toHaveText('Gegeben');
+  await page.getByTestId(`byhand-recent-${ANNA}`).click();
+  const token = anna.getByRole('listitem').filter({ hasText: 'Kampfsau' });
+  await expect(token).toContainText('von Hand');
+  await expect(token).toContainText('«Hat bis zum Schluss gekämpft»');
+  // What is counted is not for giving by hand
+  await expect(page.getByTestId(`byhand-achievement-${ANNA}`).getByRole('option', { name: /Hallenkilometer/ })).toHaveCount(0);
+
+  // ERR-75: the missed week is excused, the level is back
+  await expect(anna).toContainText('eine Antwortfrist verpasst: Level 1 vorher, Level 0 jetzt.');
+  await page.getByTestId(`byhand-excuse-${ANNA}`).click();
+  await expect(page.getByTestId(`byhand-excuse-${ANNA}`)).toHaveCount(0);
+  await expect(anna).toContainText('Level 1');
+  await checkAccessibility(page);
+
+  // ERR-74: taking back asks once
+  await token.getByRole('button', { name: 'Zurücknehmen' }).click();
+  await token.getByRole('button', { name: 'Wirklich zurücknehmen?' }).click();
+  await expect(anna.getByRole('listitem').filter({ hasText: 'Kampfsau' })).toHaveCount(0);
+
+  // Who has the fewest points comes first
+  await page.getByTestId('byhand-sort-points').click();
+  await expect(page.getByTestId('byhand-sort-points')).toHaveAttribute('aria-checked', 'true');
+
+  // Anna has her level back; the page itself is not for players
+  await login(page, 'anna');
+  expect((await (await page.request.get('/api/achievements/me')).json()).series.level).toBe(1);
+  await page.goto('/errungenschaften/von-hand');
+  await expect(page.getByRole('alert')).toHaveText('Diese Seite ist für Coaches und Admins.');
 });

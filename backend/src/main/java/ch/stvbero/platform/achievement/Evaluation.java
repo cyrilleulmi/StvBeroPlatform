@@ -201,6 +201,13 @@ public class Evaluation {
             if (change != null) {
                 awards.seriesChanged(person, change, next.level(), Periods.week(week.getKey()), now);
             }
+            if (week.getValue() == SeriesRules.Week.MISSED && !next.equals(state)) {
+                // What it was before, for a coach who excuses the week (ERR-75)
+                em.createNativeQuery("insert into answer_series_miss (person_id, week, level, weeks, total)"
+                                + " values (?1, ?2, ?3, ?4, ?5) on conflict do nothing")
+                        .setParameter(1, person).setParameter(2, week.getKey()).setParameter(3, state.level())
+                        .setParameter(4, state.weeks()).setParameter(5, state.total()).executeUpdate();
+            }
             state = next;
         }
         em.createNativeQuery("update answer_series set level = ?1, weeks = ?2, best = ?3, total = ?4, counted_to = ?5"
