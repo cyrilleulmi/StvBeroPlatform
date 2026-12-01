@@ -25,7 +25,6 @@ import { pointsText } from './model';
 import { Glyph } from './parts';
 import { LEVELS, weeksTo } from './series';
 import { Feedback } from './settings-feedback';
-import { Gadgets } from './settings-gadgets';
 import { AchievementsStore } from './store';
 import { TEXTS } from './texts';
 
@@ -41,7 +40,7 @@ type Target = { kind: 'team'; id: string } | { kind: 'club'; audience: Audience 
 @Component({
   selector: 'app-achievement-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Glyph, Mascot, LoadError, Feedback, Gadgets],
+  imports: [RouterLink, Glyph, Mascot, LoadError, Feedback],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.css',
 })
@@ -50,6 +49,8 @@ export class SettingsPage {
   private readonly store = inject(AchievementsStore);
   protected readonly auth = inject(AuthService);
   protected readonly t = TEXTS.settings;
+  protected readonly gadgetTexts = TEXTS.gadgets;
+  protected readonly gadgetCount = Object.keys(ITEMS).length;
   protected readonly testMode = environment.testMode;
   protected readonly kindNames = KIND_NAMES;
   protected readonly kindHints = KIND_HINTS;

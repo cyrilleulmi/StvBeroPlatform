@@ -61,7 +61,18 @@
     </details>
   </section>
 
-  <app-achievement-gadgets />
+  @if (all.enabled) {
+    <!-- Every design and gadget has a page of its own (ERR-68) -->
+    <section class="card" aria-labelledby="settings-gadgets" data-testid="settings-gadgets">
+      <h2 id="settings-gadgets">{{ gadgetTexts.title(gadgetCount) }}</h2>
+      <p class="secondary-text">{{ gadgetTexts.hint }}</p>
+      <p>
+        <a class="button button-secondary button-small" routerLink="/errungenschaften/gadgets" data-testid="gadgets-all">{{
+          gadgetTexts.all
+        }}</a>
+      </p>
+    </section>
+  }
 
   <div class="choice filter" role="radiogroup" [attr.aria-label]="t.target">
     @for (team of all.teams; track team.team.id) {

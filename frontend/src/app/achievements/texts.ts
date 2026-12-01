@@ -77,17 +77,44 @@ export const TEXTS = {
     title: (count: number) => `Gadgets für Okti: ${count}`,
     hint:
       'Alle können ihr Maskottchen einkleiden und ihr Regal für die Wanderpokale einrichten. Jedes Level der Serie und ' +
-      'jede Errungenschaft gibt ein eigenes Gadget, weitere gibt es im Shop für Punkte. Hier siehst du alle, auch die ' +
-      'geheimen.',
-    all: 'Alle Gadgets ansehen',
-    place: 'Gadgets für',
-    hand: 'Hand',
-    deco: 'Regal-Deko',
+      'jede Errungenschaft gibt ein eigenes Gadget, weitere gibt es im Shop für Punkte. Die Übersicht zeigt alle auf ' +
+      'einer Seite, auch die geheimen.',
+    all: 'Alle Designs und Gadgets ansehen',
     free: 'Für alle',
     level: (level: number) => `Serie: Level ${level}`,
     achievement: (name: string) => `Für «${name}»`,
     forTitle: (name: string) => `Solange man «${name}» ist`,
     shop: (price: number) => `Shop: ${price} Punkte`,
+  },
+  gallery: {
+    title: 'Alle Designs und Gadgets',
+    back: 'Zu «Errungenschaften einstellen»',
+    intro:
+      'So kann Okti aussehen: das Maskottchen von jedem Level der Serie und jedes Gadget, mit dem Weg, wie man es ' +
+      'bekommt. Hier ist nichts geheim.',
+    onlyCoaches: 'Diese Übersicht ist für Coaches und Admins.',
+    from: 'Zeigen',
+    fromNames: {
+      ALL: 'Alle',
+      FREE: 'Für alle',
+      LEVEL: 'Serie',
+      ACHIEVEMENT: 'Errungenschaften',
+      SHOP: 'Shop',
+    },
+    shown: (count: number) => `${count} ${count === 1 ? 'Bild' : 'Bilder'}`,
+    jump: 'Springen zu',
+    levels: 'Maskottchen der Level',
+    level: (level: number) => (level === 0 ? 'Start' : `Level ${level}`),
+    kinds: {
+      SKIN: 'Farben und Designs',
+      BACKGROUND: 'Hintergründe',
+      HAT: 'Hüte',
+      GLASSES: 'Gesicht',
+      NECK: 'Hals',
+      HAND: 'Hände',
+      SHELF: 'Regale',
+      DECO: 'Regal-Deko',
+    },
   },
   vote: {
     title: 'Nach dem Spieltag',

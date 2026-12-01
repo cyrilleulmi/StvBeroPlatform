@@ -57,12 +57,46 @@ test('ERR-53: the settings with everything there is are accessible', { tag: '@de
   await expect(page.getByTestId('settings-item-WEEK_DONE')).toBeVisible();
   await expect(page.getByTestId('settings-item-NO_SHOW')).toHaveCount(0);
   await checkAccessibility(page);
-  // The levels with their mascots and the gadgets are drawn once they are opened. Their pieces are checked where
-  // players meet them (the row of levels, the wardrobe): with all of them open at once the check takes too long.
+  // The levels with their mascots are drawn once they are opened. Their pieces are checked where players meet them
+  // (the row of levels, the wardrobe): with all of them open at once the check takes too long.
   await page.getByTestId('settings-levels').click();
   await expect(page.getByText('Herrscherin über Raum, Zeit und Kalender / Herrscher über Raum, Zeit und Kalender')).toBeVisible();
+});
+
+test('ERR-68: coaches and admins see every design and gadget on one page', { tag: '@desktop' }, async ({ page }) => {
+  await switchOn(page);
+  await login(page, 'petra');
+  await page.goto('/errungenschaften/einstellungen');
   await page.getByTestId('gadgets-all').click();
+  await expect(page).toHaveURL('/errungenschaften/gadgets');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
+  // The mascots of the 19 levels and the 164 gadgets, each with how it is got, nothing secret
+  await expect(page.getByTestId('gallery-count')).toHaveText('183 Bilder');
+  await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
+  await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
+  await expect(page.getByTestId('gadget-TAXI_SIGN')).toContainText('Für «');
+  await expect(page.getByTestId('gadget-PLANT')).toContainText('Für alle');
+
+  // A jump puts the focus on the heading of the section
+  await page.getByTestId('gallery-jump-HAT').click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Hüte' })).toBeFocused();
+
+  // Only what the shop sells: no level, no gadget of an achievement
+  await page.getByTestId('gallery-from-SHOP').click();
+  await expect(page.getByTestId('gallery-LEVELS')).toHaveCount(0);
+  await expect(page.getByTestId('gadget-CROWN')).toHaveCount(0);
+  await expect(page.getByTestId('gadget-CACTUS')).toContainText(/^Kaktus\s*Shop: \d+ Punkte$/);
+  // Checked with what the series gives, the mascots of the levels among it: with everything shown the check takes too long
+  await page.getByTestId('gallery-from-LEVEL').click();
+  await expect(page.getByTestId('gallery-count')).toHaveText('52 Bilder');
+  await checkAccessibility(page);
+
+  // Not for players: the secret levels stay secret
+  await login(page, 'anna');
+  await page.goto('/errungenschaften/gadgets');
+  await expect(page.getByRole('alert')).toHaveText('Diese Übersicht ist für Coaches und Admins.');
+  await expect(page.getByTestId('gallery-count')).toHaveCount(0);
 });
 
 test('ERR-50: everybody finds her series and her banners behind the tile', { tag: '@desktop' }, async ({ page }) => {
@@ -147,8 +181,7 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
   // ERR-53: every gadget of the mascot with what gives it
   await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 164');
-  await page.getByTestId('gadgets-all').click();
-  await expect(page.getByTestId('gadget-TOP_HAT')).toContainText('Serie: Level 9');
+  await expect(page.getByTestId('gadgets-all')).toHaveText('Alle Designs und Gadgets ansehen');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();
   await expect(page.getByTestId('settings-enabled-WEEK_DONE')).toBeDisabled();
