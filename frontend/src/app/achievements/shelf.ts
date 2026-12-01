@@ -8,27 +8,55 @@ import { STICK_TOP } from './mascot-stick';
 import { byState, freshText, Shown } from './model';
 import { TEXTS } from './texts';
 
-/** Something that stands on the shelf: a drawing on a canvas 48 wide and 64 high (mascot-shelf.ts). */
+/** A cut of a canvas with drawings in it, one layer over the other. */
+export interface Picture {
+  /** The cut, as a `viewBox`. */
+  box: string;
+  layers: { shapes: Shape[]; t?: string }[];
+}
+
+/** The canvas of what stands on the shelf: 48 wide and 64 high (mascot-shelf.ts). */
+const STANDING = '0 0 48 64';
+
+/** The picture of something that stands on the shelf. */
+export function standing(shapes: Shape[]): Picture {
+  return { box: STANDING, layers: [{ shapes }] };
+}
+
+/**
+ * A picture by itself: something that stands on the shelf, or a cut of the canvas of the octopus (a part of the
+ * stick, a friend). It moves as its shapes say (mascot-fx.css) unless it stands still.
+ */
 @Component({
   selector: 'app-achievement-thing',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-still]': 'still() ? "" : null' },
   template: `
-    <svg viewBox="0 0 48 64" aria-hidden="true" focusable="false" [attr.width]="size() * 0.75" [attr.height]="size()">
-      @for (s of shapes(); track $index) {
-        <path
-          [attr.d]="s.d"
-          [style.fill]="s.f ?? 'none'"
-          [style.stroke]="s.s ?? null"
-          [attr.stroke-width]="s.w ?? null"
-          [attr.opacity]="s.op ?? null"
-          [class.o]="s.o"
-          [class.glow]="s.fx === 'glow'"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
+    <svg [attr.viewBox]="picture().box" aria-hidden="true" focusable="false" [attr.width]="width()" [attr.height]="size()" [class.cut]="cut()">
+      @for (layer of picture().layers; track $index) {
+        <g [attr.transform]="layer.t ?? null">
+          @for (s of layer.shapes; track $index) {
+            <path
+              [attr.d]="s.d"
+              [style.fill]="s.f ?? 'none'"
+              [style.stroke]="s.s ?? null"
+              [attr.stroke-width]="s.w ?? null"
+              [attr.opacity]="s.op ?? null"
+              [attr.stroke-dasharray]="s.dash ?? null"
+              [attr.transform]="s.t ?? null"
+              [style.transform-origin]="s.at ?? null"
+              [style.--wait]="s.wait === undefined ? null : s.wait + 's'"
+              [class.o]="s.o"
+              [attr.data-fx]="s.fx ?? null"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          }
+        </g>
       }
     </svg>
   `,
+  styleUrl: './mascot-fx.css',
   styles: `
     :host {
       display: inline-flex;
@@ -37,32 +65,27 @@ import { TEXTS } from './texts';
     svg {
       overflow: visible;
     }
+    /* A cut of a larger canvas ends at its edge */
+    .cut {
+      overflow: hidden;
+    }
     .o {
       stroke: #3b1a12;
-      stroke-width: 2;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .glow {
-        animation: glow 1.8s ease-in-out infinite alternate;
-      }
-    }
-    @keyframes glow {
-      from {
-        opacity: 0.55;
-      }
+      stroke-width: 2.1;
     }
   `,
 })
 export class Thing {
-  readonly shapes = input.required<Shape[]>();
-  /** Its height in pixels. */
+  readonly picture = input.required<Picture>();
+  /** Its height in pixels; the width follows from the cut. */
   readonly size = input(64);
-}
-
-/** A cut of the canvas of the octopus with some drawings in it: a part of the stick or a friend, large. */
-interface Picture {
-  box: string;
-  layers: { shapes: Shape[]; t?: string }[];
+  /** Does not move: a memory of something, or many on one page. */
+  readonly still = input(false);
+  protected readonly cut = computed(() => this.picture().box !== STANDING);
+  protected readonly width = computed(() => {
+    const [, , width, height] = this.picture().box.split(' ').map(Number);
+    return (this.size() * width) / height;
+  });
 }
 
 /**
@@ -78,37 +101,10 @@ interface Picture {
     @if (look(); as worn) {
       <app-achievement-mascot [size]="size()" [look]="worn" [secret]="secret()" [decor]="!playable()" [still]="true" />
     } @else if (picture(); as p) {
-      <svg
-        class="picture"
-        [class.secret]="secret()"
-        [attr.viewBox]="p.box"
-        [attr.width]="size()"
-        [attr.height]="size()"
-        aria-hidden="true"
-        focusable="false"
-      >
-        @for (layer of p.layers; track $index) {
-          <g [attr.transform]="layer.t ?? null">
-            @for (s of layer.shapes; track $index) {
-              <path
-                [attr.d]="s.d"
-                [style.fill]="s.f ?? 'none'"
-                [style.stroke]="s.s ?? null"
-                [attr.stroke-width]="s.w ?? null"
-                [attr.opacity]="s.op ?? null"
-                [attr.stroke-dasharray]="s.dash ?? null"
-                [attr.transform]="s.t ?? null"
-                [class.o]="s.o"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            }
-          </g>
-        }
-      </svg>
+      <app-achievement-thing [class.secret]="secret()" [picture]="p" [size]="size()" [still]="secret()" />
     } @else {
       <span class="stand" [style.height.px]="size()" [class.secret]="secret()">
-        <app-achievement-thing [shapes]="item().shapes ?? []" [size]="size() * 0.86" />
+        <app-achievement-thing [picture]="stood()" [size]="size() * 0.86" [still]="secret()" />
       </span>
     }
   `,
@@ -121,13 +117,6 @@ interface Picture {
     .stand {
       display: grid;
       place-items: center;
-    }
-    .picture {
-      overflow: hidden;
-    }
-    .o {
-      stroke: #3b1a12;
-      stroke-width: 2.2;
     }
     .secret {
       filter: grayscale(1) contrast(0);
@@ -198,6 +187,9 @@ export class Gadget {
     }
   });
 
+  /** What stands on the shelf, as a picture. */
+  protected readonly stood = computed(() => standing(this.item().shapes ?? []));
+
   /** Shown without the mascot: what stands on the shelf, the parts of the stick, and a friend that fits a picture. */
   private alone(item: Item): boolean {
     if (item.slot === 'FRIEND') return (item.back ?? []).length === 0;
@@ -217,10 +209,10 @@ export class Gadget {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Thing],
   template: `
-    <div class="cabinet" [style.--wood]="board().wood" [style.--shade]="board().shade">
+    <div class="cabinet" [style.--wood]="board().wood" [style.--shade]="board().shade" [attr.data-shine]="board().shine ? '' : null">
       <ul class="boards">
         <li class="end" data-testid="shelf-deco-left" [attr.data-item]="shelf().left ?? null">
-          <app-achievement-thing [shapes]="left()" />
+          <app-achievement-thing [picture]="left()" />
         </li>
         @for (s of sorted(); track s.key) {
           <li>
@@ -233,7 +225,7 @@ export class Gadget {
               [attr.data-new]="s.fresh > 0 ? '' : null"
             >
               <span class="spot" [class.held]="s.held" [class.had]="s.earned && !s.held" [class.never]="!s.earned">
-                <app-achievement-thing [shapes]="drawing(s)" />
+                <app-achievement-thing [picture]="drawing(s)" [still]="!s.held" />
               </span>
               @if (s.fresh > 0) {
                 <span class="new">{{ fresh(s) }}</span>
@@ -246,7 +238,7 @@ export class Gadget {
           </li>
         }
         <li class="end" data-testid="shelf-deco-right" [attr.data-item]="shelf().right ?? null">
-          <app-achievement-thing [shapes]="right()" />
+          <app-achievement-thing [picture]="right()" />
         </li>
       </ul>
     </div>
@@ -262,6 +254,7 @@ export class Gadget {
     }
     /* The cabinet: side walls and a top of the wood she picked, a back wall in its lightest shade */
     .cabinet {
+      position: relative;
       border: 7px solid var(--wood);
       border-top-width: 10px;
       border-bottom: 9px solid var(--shade);
@@ -406,10 +399,29 @@ export class Gadget {
         animation: stand 2.8s ease-in-out infinite;
         transform-origin: 50% 100%;
       }
+      /* Glass and gold: now and then a light wanders over the cabinet */
+      .cabinet[data-shine]::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.24) 50%, transparent 58%) no-repeat;
+        background-size: 300% 100%;
+        animation: shine 7s ease-in-out infinite;
+      }
     }
     @keyframes stand {
       50% {
         transform: scale(1.05);
+      }
+    }
+    @keyframes shine {
+      0%,
+      55% {
+        background-position: 150% 0;
+      }
+      100% {
+        background-position: -50% 0;
       }
     }
   `,
@@ -422,13 +434,13 @@ export class TrophyShelf {
   private readonly t = TEXTS.shelf;
 
   protected readonly board = computed(() => boardOf(this.shelf()));
-  protected readonly left = computed(() => decoOf(this.shelf().left));
-  protected readonly right = computed(() => decoOf(this.shelf().right));
+  protected readonly left = computed(() => standing(decoOf(this.shelf().left)));
+  protected readonly right = computed(() => standing(decoOf(this.shelf().right)));
   /** What she holds first, then what she held before, then what she never had; else as the catalogue has them. */
   protected readonly sorted = computed(() => byState(this.trophies()));
 
-  protected drawing(s: Shown): Shape[] {
-    return trophyOf(s.a.id);
+  protected drawing(s: Shown): Picture {
+    return standing(trophyOf(s.a.id));
   }
 
   protected fresh(s: Shown): string {

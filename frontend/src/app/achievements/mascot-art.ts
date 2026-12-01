@@ -8,9 +8,17 @@
  * - `f #ffd43b M…` filled, no outline
  * - `l3 #212529 M…` a line of this width
  * - `b3 #ffffff55 #212529 M…` filled with the first colour, with a line of the second (a lens)
- * - options: `op=0.6` opacity, `dash=1 4`, `t=rotate(-18)`, `fx=glow|spin|sway` (it moves), `at=60px 0px` (the point
- *   it turns around)
+ * - options: `op=0.6` opacity, `dash=1 4`, `t=rotate(-18)`, `fx=…` (it moves, see `Fx`), `at=60px 0px` (the point it
+ *   turns around), `wait=-0.8` (seconds its movement starts later, or with a minus: is already on its way)
  */
+/**
+ * How a shape moves by itself (mascot-fx.css): `glow` its light pulses, `spin` it turns fast and `turn` slowly,
+ * `sway` it swings widely and `nod` a little, `bob` it hops, `float` it rises far and sinks again, `rise` it goes
+ * up and fades (steam, bubbles), `fall` it comes down and fades (snow, a drop). A shape with a `t` of its own can
+ * only glow: a movement would replace its transform.
+ */
+export type Fx = 'glow' | 'spin' | 'turn' | 'sway' | 'nod' | 'bob' | 'float' | 'rise' | 'fall';
+
 export interface Shape {
   d: string;
   /** Fill; none without. */
@@ -23,8 +31,10 @@ export interface Shape {
   op?: number;
   dash?: string;
   t?: string;
-  fx?: 'glow' | 'spin' | 'sway';
+  fx?: Fx;
   at?: string;
+  /** Seconds by which its movement is shifted. */
+  wait?: number;
 }
 
 /** A colour or a whole design of the octopus. */
@@ -59,6 +69,8 @@ export interface Board {
   wood: string;
   /** Its lower edge and the brackets. */
   shade: string;
+  /** A light wanders over the cabinet: glass, gold. */
+  shine?: boolean;
 }
 
 /** What flies around while the octopus moves, by the way it flies (mascot-moves.ts). */
@@ -157,7 +169,8 @@ export function shape(text: string): Shape {
     else if (key === 'dash') result.dash = value;
     else if (key === 't') result.t = value;
     else if (key === 'at') result.at = value;
-    else if (key === 'fx') result.fx = value as Shape['fx'];
+    else if (key === 'fx') result.fx = value as Fx;
+    else if (key === 'wait') result.wait = Number(value);
   }
   return result;
 }

@@ -55,7 +55,7 @@ const DELAYS: Record<Particles['kind'], (i: number) => number> = {
     '[attr.data-still]': 'still() && !tickled() ? "" : null',
   },
   templateUrl: './mascot.html',
-  styleUrls: ['./mascot.css', './mascot-moves.css'],
+  styleUrls: ['./mascot.css', './mascot-moves.css', './mascot-fx.css'],
 })
 export class Mascot {
   readonly mood = input<Mood>('happy');

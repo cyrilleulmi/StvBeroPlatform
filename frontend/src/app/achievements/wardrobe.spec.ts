@@ -1,7 +1,7 @@
 import type { AchievementCatalogueEntry, MascotItemEntry, MascotItemId, MascotWardrobe } from '../api/types';
 import { achievements } from './catalogue';
 import { INFOS } from './catalogue-list';
-import { c, el, heart, rc, shape, sparkle, star } from './mascot-art';
+import { c, el, heart, rc, Shape, shape, sparkle, star } from './mascot-art';
 import { at, boardOf, decoOf, dress, ITEMS, levelGadgets, levelLook, LEVEL_LOOKS, PLACES, put, Setup, Spot, SPOTS } from './mascot-items';
 import { wornLook } from './mascot-levels';
 import { CUP, TROPHIES, trophyOf } from './mascot-shelf';
@@ -89,7 +89,7 @@ function hasArt(item: (typeof ITEMS)[MascotItemId]): boolean {
 /** Every shape a gadget draws, wherever. */
 function shapesOf(item: (typeof ITEMS)[MascotItemId]) {
   const flying = (item.move?.parts ?? []).flatMap((parts) => parts.shapes);
-  return [...(item.shapes ?? []), ...(item.back ?? []), ...flying, ...(item.skin?.pattern ?? []), ...(item.background?.shapes ?? [])];
+  return [...(item.shapes ?? []), ...(item.back ?? []), ...flying, ...(item.skin?.pattern ?? []), ...(item.skin?.back ?? []), ...(item.background?.shapes ?? [])];
 }
 
 describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
@@ -107,6 +107,35 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
     }
     const names = Object.values(ITEMS).map((item) => item.name);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('a shape moves in a way the stylesheet knows, around a point if it turns, and never against its own transform', () => {
+    // What mascot-fx.css has a rule for
+    const known = ['glow', 'spin', 'turn', 'sway', 'nod', 'bob', 'float', 'rise', 'fall'];
+    const turning = ['spin', 'turn', 'sway', 'nod'];
+    const drawings: [string, Shape[]][] = [
+      ...Object.values(ITEMS).map((item): [string, Shape[]] => [item.id, shapesOf(item)]),
+      ...Object.entries(TROPHIES).map(([id, shapes]): [string, Shape[]] => [`trophy ${id}`, shapes]),
+      ['cup', CUP],
+    ];
+    let moving = 0;
+    for (const [id, shapes] of drawings) {
+      for (const s of shapes) {
+        if (s.fx === undefined) continue;
+        moving++;
+        expect(known, id).toContain(s.fx);
+        // Without a point to turn around it would turn around the corner of the canvas
+        if (turning.includes(s.fx)) expect(s.at, id).toMatch(/^-?[\d.]+px -?[\d.]+px$/);
+        // A movement replaces the transform a shape has of its own: such a shape may only glow
+        if (s.t !== undefined) expect(s.fx, id).toBe('glow');
+      }
+    }
+    expect(moving).toBeGreaterThan(150);
+    // What stands on the shelf moves too (ERR-65): most decorations and every trophy
+    const decos = Object.values(ITEMS).filter((item) => item.slot === 'DECO');
+    expect(decos.filter((item) => shapesOf(item).some((s) => s.fx)).length).toBeGreaterThanOrEqual(decos.length - 1);
+    expect(Object.values(TROPHIES).every((shapes) => shapes.some((s) => s.fx))).toBe(true);
+    expect(CUP.some((s) => s.fx)).toBe(true);
   });
 
   it('a shape is read from one line of text', () => {
@@ -127,6 +156,7 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
       fx: 'spin',
       at: '60px 0px',
     });
+    expect(shape('f #ffffff M1 2h3z | fx=fall | wait=-0.55')).toEqual({ d: 'M1 2h3z', f: '#ffffff', fx: 'fall', wait: -0.55 });
     expect(c(10, 10, 4)).toBe(el(10, 10, 4, 4));
     expect(rc(0, 0, 4, 2)).toBe('M0 0h4v2h-4z');
     expect(rc(0, 0, 10, 6, 2)).toContain('a2 2 0 0 1');

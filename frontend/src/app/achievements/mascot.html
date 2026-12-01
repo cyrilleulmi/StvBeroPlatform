@@ -10,10 +10,9 @@
       [attr.stroke-dasharray]="s.dash ?? null"
       [attr.transform]="s.t ?? null"
       [style.transform-origin]="s.at ?? null"
+      [style.--wait]="s.wait === undefined ? null : s.wait + 's'"
       [class.o]="s.o"
-      [class.glow]="s.fx === 'glow'"
-      [class.spin]="s.fx === 'spin'"
-      [class.sway]="s.fx === 'sway'"
+      [attr.data-fx]="s.fx ?? null"
       stroke-linecap="round"
       stroke-linejoin="round"
     />

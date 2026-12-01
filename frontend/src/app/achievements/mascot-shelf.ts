@@ -3,22 +3,37 @@ import { Art, Board, c, el, rc, Shape, shapes, sparkle, star } from './mascot-ar
 
 /**
  * The shelf of trophies (ERR-64, ERR-65): its boards, what decorates it, and the trophies that stand on it. Every
- * drawing is on a canvas 48 wide and 64 high and stands on the lower edge.
+ * drawing is on a canvas 48 wide and 64 high and stands on the lower edge. Most of them move a little (`fx`): a
+ * plant nods, snow falls in the globe, a trophy that is held glints.
  */
 
-function board(name: string, wood: string, shade: string): Art {
-  // The picture of a board: a piece of it on its brackets
-  const picture = shapes(`f ${shade} M9 44l5 12h3V44zM39 44l-5 12h-3V44z`, `o ${wood} ${rc(3, 36, 42, 9, 2.5)}`);
-  return { name, board: { wood, shade } satisfies Board, shapes: picture };
+/** Shapes that move as one: the same way around the same point. */
+function together(fx: string, at: string, ...lines: string[]): string[] {
+  return lines.map((line) => `${line} | fx=${fx} | at=${at}`);
 }
 
+/** The picture of a board: a piece of it on its brackets, with what makes this wood this wood. */
+function board(name: string, wood: string, shade: string, more: { shine?: boolean; lines?: string[] } = {}): Art {
+  const picture = shapes(`f ${shade} M8 41l6 15h4V41zM40 41l-6 15h-4V41z`, `o ${wood} ${rc(2, 30, 44, 11, 3)}`, ...(more.lines ?? []));
+  return { name, board: { wood, shade, shine: more.shine } satisfies Board, shapes: picture };
+}
+
+/** The grain of a wood: a few lines along the board. */
+const grain = (colour: string): string => `l1 ${colour} M7 34h13M25 34.5h8M12 37.5h17M34 37h7 | op=0.55`;
+
 export const BOARDS = {
-  OAK: board('Eiche', '#d9a05b', '#a8703a'),
-  WALNUT: board('Nussbaum', '#7a4a2a', '#4f2e18'),
-  WHITE_BOARD: board('Weiss lackiert', '#f8f9fa', '#ced4da'),
-  ROSE_BOARD: board('Rosa', '#ffc9de', '#f783ac'),
-  GLASS_BOARD: board('Glas', '#d0ebffcc', '#74c0fc'),
-  GOLD_BOARD: board('Goldbrett', '#ffd43b', '#f08c00'),
+  OAK: board('Eiche', '#d9a05b', '#a8703a', { lines: [grain('#a8703a')] }),
+  WALNUT: board('Nussbaum', '#7a4a2a', '#4f2e18', { lines: [grain('#4f2e18')] }),
+  WHITE_BOARD: board('Weiss lackiert', '#f8f9fa', '#ced4da', { lines: ['l1.4 #ffffff M7 33.5h20 | op=0.9'] }),
+  ROSE_BOARD: board('Rosa', '#ffc9de', '#f783ac', { lines: ['l1.4 #ffffff M7 33.5h16 | op=0.8', `f #f783ac ${c(36, 35.5, 1.6)}${c(41, 35.5, 1.6)}`] }),
+  GLASS_BOARD: board('Glas', '#d0ebffcc', '#74c0fc', {
+    shine: true,
+    lines: ['l1.6 #ffffff M7 33.5h12M23 33.5h4 | op=0.95 | fx=glow', `f #74c0fc ${sparkle(40, 24, 3.4)} | fx=glow | wait=-0.9`],
+  }),
+  GOLD_BOARD: board('Goldbrett', '#ffd43b', '#f08c00', {
+    shine: true,
+    lines: ['l1.4 #fff7cf M7 33.5h18 | op=0.9', `f #fcc419 ${sparkle(39, 23, 4)} | fx=glow`, `f #fcc419 ${sparkle(9, 24, 2.8)} | fx=glow | wait=-0.9`],
+  }),
 } satisfies Record<string, Art>;
 
 function deco(name: string, ...lines: string[]): Art {
@@ -28,32 +43,48 @@ function deco(name: string, ...lines: string[]): Art {
 /** A flower pot seen from the side. */
 const pot = (colour: string, rim: string): string[] => [`o ${colour} M14 46h20l-3 18H17z`, `o ${rim} ${rc(12, 41, 24, 6, 2)}`];
 
+/** Snow in the globe: flakes that fall one after the other. */
+const SNOW = [[14, 28], [20, 24], [29, 23], [34, 29], [17, 35], [31, 34]].map(
+  ([x, y], i) => `f #ffffff ${c(x, y, 1.4)} | fx=fall | wait=${-(i * 0.55).toFixed(2)}`,
+);
+
 export const DECOS = {
-  PLANT: deco('Zimmerpflanze', 'o #2f9e44 M24 42C14 36 9 24 13 13c9 6 12 17 11 29z', 'o #51cf66 M24 42c10-6 15-18 11-29-9 6-12 17-11 29z',
-    'o #37b24d M24 42C20 30 21 15 24 6c5 11 4 25 0 36z', ...pot('#c0563a', '#a8452b')),
+  PLANT: deco('Zimmerpflanze', 'o #2f9e44 M24 42C14 36 9 24 13 13c9 6 12 17 11 29z | fx=nod | at=24px 42px',
+    'o #51cf66 M24 42c10-6 15-18 11-29-9 6-12 17-11 29z | fx=nod | at=24px 42px | wait=-1.4',
+    'o #37b24d M24 42C20 30 21 15 24 6c5 11 4 25 0 36z | fx=nod | at=24px 42px | wait=-0.7', ...pot('#c0563a', '#a8452b')),
   CACTUS: deco('Kaktus', 'l5 #2f9e44 M18 33h-6v-9M30 29h6v-10', 'o #40c057 M18 42V17a6 6 0 0 1 12 0v25z',
-    'l1.2 #d8f5a2 M22 20v18M26 20v18 | op=0.8', `o #ff8fab ${c(24, 10, 3.6)}`, ...pot('#ffd43b', '#f08c00')),
-  FLOWER_POT: deco('Blumentopf', 'l2.5 #2f9e44 M24 42V22M24 42q-6-8-8-16M24 42q6-8 9-14', `o #ff6b6b ${c(24, 17, 6)}`,
-    `f #ffd43b ${c(24, 17, 2.2)}`, `o #ffd43b ${c(15, 23, 5)}`, `f #ff922b ${c(15, 23, 1.8)}`, `o #b197fc ${c(34, 25, 5)}`,
-    `f #ffffff ${c(34, 25, 1.8)}`, ...pot('#74c0fc', '#1c7ed6')),
+    'l1.2 #d8f5a2 M22 20v18M26 20v18 | op=0.8', ...together('nod', '24px 16px', `o #ff8fab ${c(24, 10, 3.6)}`, `f #ffd43b ${c(24, 10, 1.3)}`),
+    ...pot('#ffd43b', '#f08c00')),
+  FLOWER_POT: deco('Blumentopf', ...together('nod', '24px 42px', 'l2.5 #2f9e44 M24 42V22M24 42q-6-8-8-16M24 42q6-8 9-14',
+    `o #ff6b6b ${c(24, 17, 6)}`, `f #ffd43b ${c(24, 17, 2.2)}`, `o #ffd43b ${c(15, 23, 5)}`, `f #ff922b ${c(15, 23, 1.8)}`,
+    `o #b197fc ${c(34, 25, 5)}`, `f #ffffff ${c(34, 25, 1.8)}`), ...pot('#74c0fc', '#1c7ed6')),
   BOOKS: deco('Bücherstapel', `o #1c7ed6 ${rc(7, 53, 34, 11, 1.5)}`, `o #e03131 ${rc(10, 42, 29, 11, 1.5)}`,
-    `o #2f9e44 ${rc(8, 31, 31, 11, 1.5)}`, 'l1.5 #ffffff M12 58.5h10M15 47.5h8M13 36.5h9 | op=0.8', `o #ffd43b ${rc(27, 22, 9, 9, 1.5)}`),
-  RUBBER_DUCK: deco('Gummiente', `o #ffd43b ${el(21, 52, 16, 11.5)}`, `o #ffd43b ${c(31, 35, 9.5)}`, 'o #ff922b M39 34l8 3-8 4z',
-    `f #3b1a12 ${c(33, 33, 1.7)}`, 'l2 #f08c00 M12 50q6 6 13 1'),
+    `o #2f9e44 ${rc(8, 31, 31, 11, 1.5)}`, 'l1.5 #ffffff M12 58.5h10M15 47.5h8M13 36.5h9 | op=0.8', `o #ffd43b ${rc(27, 22, 9, 9, 1.5)}`,
+    // A bookmark hangs out of the red one
+    'f #ffd43b M33 53h4.4v8.4l-2.2-2.2-2.2 2.2z | fx=nod | at=35px 53px'),
+  RUBBER_DUCK: deco('Gummiente', ...together('nod', '24px 64px', `o #ffd43b ${el(21, 52, 16, 11.5)}`, `o #ffd43b ${c(31, 35, 9.5)}`,
+    'o #ff922b M39 34l8 3-8 4z', `f #3b1a12 ${c(33, 33, 1.7)}`, `f #ffffff ${c(33.6, 32.4, 0.6)}`, 'l2 #f08c00 M12 50q6 6 13 1')),
   TEAM_PHOTO: deco('Teamfoto', `o #a0522d ${rc(6, 28, 36, 36, 2.5)}`, `f #a5d8ff ${rc(10, 32, 28, 28)}`,
     `f #ff7a59 ${c(17, 45, 4)}`, `f #63d9b0 ${c(24, 42, 4)}`, `f #b79cff ${c(31, 45, 4)}`,
-    'f #495057 M11 60q6-12 12 0zM18 60q6-13 12 0zM25 60q6-12 12 0z'),
-  MATCH_BALL: deco('Matchball', 'o #343a40 M14 57h20l3 7H11z', `o #ffffff ${c(24, 42, 15)}`, `f #adb5bd ${c(18, 37, 2.6)}`,
-    `f #adb5bd ${c(27, 34, 2.6)}`, `f #adb5bd ${c(31, 43, 2.6)}`, `f #adb5bd ${c(22, 46, 2.6)}`, `f #adb5bd ${c(15, 45, 1.8)}`),
-  LAVA_LAMP: deco('Lavalampe', 'o #b197fc M17 54L20 17h8l3 37z', `f #ff6b9d ${c(24, 44, 4.5)} | fx=glow`, `f #ff6b9d ${c(23, 32, 3)} | fx=glow`,
-    `f #ff6b9d ${c(25, 23, 2)}`, 'o #495057 M19 17l2-9h6l2 9z', 'o #495057 M15 54h18l3 10H12z'),
-  BONSAI: deco('Bonsai', 'l5 #8d4a25 M24 54q-3-10 4-17', `o #2f9e44 ${el(17, 31, 11, 7)}`, `o #37b24d ${el(32, 24, 10, 7)}`,
-    `o #2f9e44 ${el(27, 39, 8, 5)}`, 'o #5c7cfa M9 54h30l-3 10H12z'),
+    'f #495057 M11 60q6-12 12 0zM18 60q6-13 12 0zM25 60q6-12 12 0z',
+    // The light on the glass
+    'l1.6 #ffffff M12 38l7-4M12 43.5l12-7 | op=0.75 | fx=glow'),
+  MATCH_BALL: deco('Matchball', 'o #343a40 M14 57h20l3 7H11z', `o #ffffff ${c(24, 42, 15)}`,
+    // The ball turns: its openings wander round
+    ...together('turn', '24px 42px', `f #adb5bd ${c(18, 37, 2.6)}`, `f #adb5bd ${c(27, 34, 2.6)}`, `f #adb5bd ${c(31, 43, 2.6)}`,
+      `f #adb5bd ${c(22, 46, 2.6)}`, `f #adb5bd ${c(15, 45, 1.8)}`),
+    'l1.6 #ffffff M14 34q3-6 9-7 | op=0.9'),
+  LAVA_LAMP: deco('Lavalampe', 'o #b197fc M17 54L20 17h8l3 37z',
+    // The lava: two drops that rise and sink, one that stays up
+    `f #ff6b9d ${c(24, 47, 4.5)} | fx=float`, `f #ff6b9d ${c(23.5, 34, 3)} | fx=float | wait=-2.6`, `f #ff6b9d ${c(24.5, 22, 2)} | fx=glow`,
+    'l1.4 #ffffff M21.4 22l-1.4 22 | op=0.45', 'o #495057 M19 17l2-9h6l2 9z', 'o #495057 M15 54h18l3 10H12z'),
+  BONSAI: deco('Bonsai', ...together('nod', '24px 54px', 'l5 #8d4a25 M24 54q-3-10 4-17', `o #2f9e44 ${el(17, 31, 11, 7)}`,
+    `o #37b24d ${el(32, 24, 10, 7)}`, `o #2f9e44 ${el(27, 39, 8, 5)}`), 'o #5c7cfa M9 54h30l-3 10H12z'),
   SNOW_GLOBE: deco('Schneekugel', `b2.5 #d0ebff99 #74c0fc ${c(24, 37, 17)}`, 'f #2f9e44 M24 25l8 16H16z', `f #a0522d ${rc(22.5, 41, 3, 5)}`,
-    `f #ffffff ${c(14, 33, 1.5)}`, `f #ffffff ${c(33, 29, 1.5)}`, `f #ffffff ${c(35, 42, 1.5)}`, `f #ffffff ${c(17, 45, 1.5)}`,
-    'l2.5 #ffffff M12 30q3-8 10-10 | op=0.8', 'o #a0522d M11 54h26l3 10H8z'),
-  GNOME: deco('Gartenzwerg', 'o #1c7ed6 M13 48h22l2 16H11z', `o #ffd9b3 ${c(24, 36, 8.5)}`, 'o #ffffff M15 38q9 24 18 0-9 6-18 0z',
-    `f #ff8fab ${c(24, 38, 2.6)}`, 'o #e03131 M24 5l11 27H13z'),
+    'f #ffffff M11 50q13-5 26 0-13 5-26 0z | op=0.9', ...SNOW, 'l2.5 #ffffff M12 30q3-8 10-10 | op=0.8', 'o #a0522d M11 54h26l3 10H8z'),
+  GNOME: deco('Gartenzwerg', ...together('nod', '24px 64px', 'o #1c7ed6 M13 48h22l2 16H11z', `o #ffd9b3 ${c(24, 36, 8.5)}`,
+    `f #3b1a12 ${c(21, 34.5, 1.1)}${c(27, 34.5, 1.1)}`, 'o #ffffff M15 38q9 24 18 0-9 6-18 0z', `f #ff8fab ${c(24, 38, 2.6)}`,
+    'o #e03131 M24 5l11 27H13z')),
 } satisfies Record<string, Art>;
 
 /** The foot every trophy stands on. */
@@ -63,28 +94,30 @@ const STEM = `f #f08c00 ${rc(22, 34, 4, 17)}`;
 /**
  * What stands on the shelf for each thing that wanders (ERR-64). A trophy without a drawing of its own gets the plain
  * cup (`trophyOf`), so that a new challenge trophy shows on the shelf from the day it is in the catalogue (ERR-72).
+ * A trophy moves only while it is held (shelf.ts): a memory of one stands still.
  */
 export const TROPHIES: Partial<Record<AchievementId, Shape[]>> = {
-  // «Torfabrik»: a cup with a floorball in it
-  TOP_SCORER: shapes(STEM, 'l2.5 #f08c00 M12 15q-7 0-7 6t9 6M36 15q7 0 7 6t-9 6', `o #ffffff ${c(24, 11, 6)}`,
-    `f #adb5bd ${c(22, 9, 1.3)}`, `f #adb5bd ${c(26.5, 10, 1.3)}`, 'o #ffd43b M12 12h24v10a12 12 0 0 1-24 0z', ...FOOT),
-  // «Schützenkönigin / Schützenkönig»: a target with the arrow in the middle
+  // «Torfabrik»: a cup with a floorball that hops in it
+  TOP_SCORER: shapes(STEM, 'l2.5 #f08c00 M12 15q-7 0-7 6t9 6M36 15q7 0 7 6t-9 6', `o #ffffff ${c(24, 11, 6)} | fx=bob`,
+    `f #adb5bd ${c(22, 9, 1.3)} | fx=bob`, `f #adb5bd ${c(26.5, 10, 1.3)} | fx=bob`, 'o #ffd43b M12 12h24v10a12 12 0 0 1-24 0z',
+    'l1.5 #fff7cf M16 15v6 | op=0.8', `f #ffffff ${sparkle(40, 7, 3.2)} | fx=glow`, ...FOOT),
+  // «Schützenkönigin / Schützenkönig»: a target with the arrow in the middle, still quivering
   GOAL_RECORD: shapes(STEM, `o #ffffff ${c(24, 22, 15)}`, `l4 #e03131 ${c(24, 22, 9.5)}`, `f #e03131 ${c(24, 22, 3.5)}`,
-    'l2.5 #3b1a12 M24 22L40 6', 'l2 #2f9e44 M40 6l-1 6M40 6l-6 1', ...FOOT),
+    ...together('nod', '24px 22px', 'l2.5 #3b1a12 M24 22L40 6', 'l2 #2f9e44 M40 6l-1 6M40 6l-6 1'), ...FOOT),
   // «Zuckerpass»: a sweet
-  ASSISTS: shapes(STEM, 'o #ff8fab M14 22L4 13v18zM34 22l10-9v18z', `o #ff8fab ${el(24, 22, 12, 10)}`,
-    'l2.2 #ffffff M18 22q6-7 12 0M18 26q6-7 12 0', ...FOOT),
+  ASSISTS: shapes(STEM, ...together('nod', '24px 22px', 'o #ff8fab M14 22L4 13v18zM34 22l10-9v18z', `o #ff8fab ${el(24, 22, 12, 10)}`,
+    'l2.2 #ffffff M18 22q6-7 12 0M18 26q6-7 12 0'), `f #ffffff ${sparkle(41, 8, 3)} | fx=glow`, ...FOOT),
   // The MVP: a star
   MVP: shapes(STEM, `o #ffd43b ${star(24, 21, 17)}`, `f #fff7cf ${star(24, 21, 7)} | fx=glow`, `f #ffffff ${sparkle(40, 8, 4)} | fx=glow`,
-    ...FOOT),
-  // «Strafbank-Stammgast»: a block of ice
-  PENALTY_HOLDER: shapes(`f #868e96 ${rc(22, 34, 4, 17)}`, `o #a8e4ff ${rc(11, 8, 26, 26, 5)}`, 'l2 #ffffff M17 15l6 6M30 13l-9 16 | op=0.8',
-    ...FOOT),
+    `f #ffffff ${sparkle(8, 31, 2.8)} | fx=glow | wait=-0.9`, ...FOOT),
+  // «Strafbank-Stammgast»: a block of ice that drips
+  PENALTY_HOLDER: shapes(`f #868e96 ${rc(22, 34, 4, 17)}`, 'f #a8e4ff M30 35q2.2 3.2 0 4.4q-2.2-1.2 0-4.4z | fx=fall',
+    `o #a8e4ff ${rc(11, 8, 26, 26, 5)}`, 'l2 #ffffff M17 15l6 6M30 13l-9 16 | op=0.8', ...FOOT),
 };
 
 /** A plain golden cup with a star: for a trophy that has no drawing of its own yet. */
 export const CUP: Shape[] = shapes(STEM, 'l2.5 #f08c00 M12 13q-7 0-7 6t9 6M36 13q7 0 7 6t-9 6', 'o #ffd43b M12 8h24v12a12 12 0 0 1-24 0z',
-  `f #ffffff ${star(24, 18, 5)}`, 'l1.5 #fff7cf M16 12v8 | op=0.8', ...FOOT);
+  `f #ffffff ${star(24, 18, 5)}`, 'l1.5 #fff7cf M16 12v8 | op=0.8', `f #ffffff ${sparkle(40, 5, 3.2)} | fx=glow`, ...FOOT);
 
 /** The drawing of a trophy: its own, or the plain cup. */
 export function trophyOf(id: AchievementId): Shape[] {

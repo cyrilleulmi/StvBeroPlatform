@@ -6,13 +6,13 @@ import { Art, c, el, heart, rc, sparkle, star, worn } from './mascot-art';
 function droop(name: string, body: string, band: string, ball: string, ...more: string[]): Art {
   return worn(name,
     `o ${body} M30 28C34 4 60-8 78 2c8 5 13 14 15 26-6-8-12-12-18-12-10 0-30 6-45 12z`,
-    `o ${band} M26 27q34-14 62-6l2 8q-30-8-62 6z`, `o ${ball} ${c(94, 30, 6)}`, ...more);
+    `o ${band} M26 27q34-14 62-6l2 8q-30-8-62 6z`, `o ${ball} ${c(94, 30, 6)} | fx=sway | at=90px 20px`, ...more);
 }
 
 export const HATS = {
   // --- The levels of the series -------------------------------------------------------------------------------
-  SEEDLING: worn('Keimling', 'l3.5 #2f9e44 M60 14c-1-6 0-10 2-15', 'o #69db7c M62-1c-6-9-15-8-18-2 6 6 13 6 18 2z',
-    'o #8ce99a M62-1c4-10 13-11 18-5-5 7-12 8-18 5z'),
+  SEEDLING: worn('Keimling', 'l3.5 #2f9e44 M60 14c-1-6 0-10 2-15', 'o #69db7c M62-1c-6-9-15-8-18-2 6 6 13 6 18 2z | fx=nod | at=62px -1px',
+    'o #8ce99a M62-1c4-10 13-11 18-5-5 7-12 8-18 5z | fx=nod | at=62px -1px | wait=-1.6'),
   CHECK_MARK: worn('Högeli', 'l5 #2f9e44 M51 30l6 6 11-12'),
   HARD_HAT: worn('Bauhelm', 'o #ffd43b M29 31C29 3 91 3 91 31z', 'l4 #f08c00 M60 10v19', `o #fcc419 ${rc(24, 29, 72, 8, 4)}`),
   HEADSET: worn('Headset', 'l5 #343a40 M25 54C22 4 98 4 95 54', `f #343a40 ${rc(17, 46, 11, 20, 5.5)}`,
@@ -28,21 +28,21 @@ export const HATS = {
   WIG: worn('Perücke', `o #f1f3f5 ${c(22, 48, 8)}`, `o #f1f3f5 ${c(20, 62, 8)}`, `o #f1f3f5 ${c(24, 75, 7.5)}`,
     `o #f1f3f5 ${c(98, 48, 8)}`, `o #f1f3f5 ${c(100, 62, 8)}`, `o #f1f3f5 ${c(96, 75, 7.5)}`,
     'o #f1f3f5 M24 44C18 0 102 0 96 44c-6-18-18-26-36-26S30 26 24 44z'),
-  KNIGHT_HELMET: worn('Ritterhelm', 'o #e03131 M61 6C56-14 80-22 88-8 79-11 71-5 68 7z', 'o #ced4da M27 41C27 1 93 1 93 41z',
+  KNIGHT_HELMET: worn('Ritterhelm', 'o #e03131 M61 6C56-14 80-22 88-8 79-11 71-5 68 7z | fx=nod | at=64px 7px', 'o #ced4da M27 41C27 1 93 1 93 41z',
     'l2.5 #868e96 M33 34h54', `o #ced4da ${rc(56.5, 36, 7, 19, 2.5)}`),
   SPACE_HELMET: worn('Raumhelm', 'l3 #adb5bd M60 2v-13', `f #e03131 ${c(60, -13, 4.5)} | fx=glow`,
     `b4.5 #a5d8ff38 #dee2e6 ${c(60, 48, 46)}`, 'l4.5 #ffffff M28 26q9-15 24-19 | op=0.85', `o #dee2e6 ${rc(32, 86, 56, 9, 4.5)}`),
-  CROWN: worn('Krone', 'o #fcc419 M35 24L30-4l16 13L60-11 74 9 90-4 85 24z', `f #e03131 ${c(60, 14, 4)}`,
-    `f #4dabf7 ${c(44, 16, 3)}`, `f #4dabf7 ${c(76, 16, 3)}`),
+  CROWN: worn('Krone', 'o #fcc419 M35 24L30-4l16 13L60-11 74 9 90-4 85 24z', `f #e03131 ${c(60, 14, 4)} | fx=glow`,
+    `f #4dabf7 ${c(44, 16, 3)} | fx=glow | wait=-0.6`, `f #4dabf7 ${c(76, 16, 3)} | fx=glow | wait=-1.2`),
 
   // --- For achievements ------------------------------------------------------------------------------------------
   TROOPER_HELMET: worn('Helm der Pflicht', 'o #5c7f3b M27 33C27 2 93 2 93 33z', `o #4a6830 ${rc(24, 30, 72, 7, 3.5)}`,
     'l2 #8fb26a M40 16q8-7 18-8 | op=0.8'),
   TIARA: worn('Diadem', 'l4 #ffd43b M34 29q26-12 52 0', 'o #ffe066 M44 25l4-13 6 8 6-15 6 15 6-8 4 13q-16-5-32 0z',
-    `f #ff6b9d ${c(60, 16, 2.6)}`, `f #4dabf7 ${c(49, 20, 1.8)}`, `f #4dabf7 ${c(71, 20, 1.8)}`),
+    `f #ff6b9d ${c(60, 16, 2.6)} | fx=glow`, `f #4dabf7 ${c(49, 20, 1.8)}`, `f #4dabf7 ${c(71, 20, 1.8)}`),
   SWEATBAND: worn('Stirnband', 'o #ff6b6b M27 34q33-12 66 0v9q-33-12-66 0z', 'l2.5 #ffffff M28 38.5q32-11.5 64 0'),
   FLAME: worn('Feuerschopf', 'o #ff922b M46 18c-8-10 0-18-2-28 10 6 11 13 13 18 2-9-1-16 6-25 9 11 12 22 6 35z | fx=glow',
-    'f #ffe066 M55 17c-3-6 1-10 2-15 5 5 6 10 4 15z'),
+    'f #ffe066 M55 17c-3-6 1-10 2-15 5 5 6 10 4 15z | fx=glow | wait=-0.9'),
   HEADPHONES: worn('Kopfhörer', 'l5.5 #212529 M24 52C22 4 98 4 96 52', `o #ff6b6b ${rc(13, 44, 14, 24, 7)}`,
     `o #ff6b6b ${rc(93, 44, 14, 24, 7)}`),
   TAXI_SIGN: worn('Taxi-Schild', 'l3 #3b1a12 M48 12v5M72 12v5', `o #ffd43b ${rc(40, -4, 40, 17, 4)}`,
@@ -50,7 +50,7 @@ export const HATS = {
   ARCHER_HAT: worn('Schützenhut', 'o #e03131 M70 12C74-6 88-14 96-12 92 0 84 10 72 14z', 'l1.5 #a51111 M72 13L92-9',
     'o #2f9e44 M26 30C34 6 66 0 96 22 80 22 54 26 26 30z', 'o #237a35 M20 32q30-9 54-8l24-3q-32 16-78 11z'),
   WIZARD_HAT: worn('Zauberhut', 'o #5f3dc4 M33 25L60-20q6-4 10 3l-5-1 21 43z', `o #4c2fa8 ${el(60, 25, 36, 7)}`,
-    `f #ffd43b ${sparkle(57, 6, 5)} | fx=glow`, `f #ffd43b ${sparkle(69, 15, 3)}`),
+    `f #ffd43b ${sparkle(57, 6, 5)} | fx=glow`, `f #ffd43b ${sparkle(69, 15, 3)} | fx=glow | wait=-0.9`),
   PARTY_HAT: worn('Partyhut', 'o #ff6b9d M42 20L62-22 80 20z', `f #ffe066 ${c(58, 8, 2.6)}`, `f #4dabf7 ${c(68, 13, 2.6)}`,
     `f #ffffff ${c(62, -3, 2.2)}`, 'l3.5 #ffffff M42 20q19 6 38 0', `o #ffe066 ${c(62, -23, 5)}`),
   PROPELLER_CAP: worn('Propellermütze', 'o #4dabf7 M30 30C30 4 90 4 90 30z', 'f #ffd43b M45 30C45 16 52 10.5 60 10.5V30z',
@@ -62,18 +62,22 @@ export const HATS = {
   FOX_EARS: worn('Fuchsohren', 'o #f08c00 M30 27L25-3 51 13z', 'f #fff3e0 M33 20L31 5 44 13.5z', 'o #f08c00 M90 27L95-3 69 13z',
     'f #fff3e0 M87 20L89 5 76 13.5z'),
   ANTENNA: worn('Fernsehantenne', 'l2.5 #868e96 M56 8L40-18M64 8L80-18', `o #495057 ${rc(51, 6, 18, 8, 3)}`,
-    `f #e03131 ${c(40, -18, 2.8)}`, `f #e03131 ${c(80, -18, 2.8)}`),
+    `f #e03131 ${c(40, -18, 2.8)} | fx=glow`, `f #e03131 ${c(80, -18, 2.8)} | fx=glow | wait=-0.9`),
   ROOSTER_COMB: worn('Hahnenkamm', 'o #e03131 M46 17c-7-8-1-17 6-13 0-9 11-11 13-2 4-7 15-3 11 6 6 0 7 9 0 11z'),
   SANTA_HAT: droop('Chlausmütze', '#e03131', '#ffffff', '#ffffff'),
   JESTER_HAT: worn('Narrenkappe', 'o #845ef7 M30 28L16 2l22 12L60-12V28z', 'o #ffd43b M90 28l14-26-22 12L60-12V28z',
-    'l4 #e03131 M30 28q30-9 60 0', `o #ffd43b ${c(16, 2, 3.5)}`, `o #e03131 ${c(60, -12, 3.5)}`, `o #845ef7 ${c(104, 2, 3.5)}`),
+    'l4 #e03131 M30 28q30-9 60 0', `o #ffd43b ${c(16, 2, 3.5)} | fx=bob`, `o #e03131 ${c(60, -12, 3.5)} | fx=bob | wait=-0.5`, `o #845ef7 ${c(104, 2, 3.5)} | fx=bob | wait=-1`),
   MINI_OKTI: worn('Mini-Okti', 'l4.5 #e64980 M50 9q-4 6-9 5M56 11q-1 7-5 9M64 11q1 7 5 9M70 9q4 6 9 5',
-    `o #ff8fab ${el(60, 2, 13, 11)}`, `f #3b1a12 ${c(56, 1, 1.8)}`, `f #3b1a12 ${c(64, 1, 1.8)}`, 'l1.4 #3b1a12 M57 6q3 2.5 6 0'),
-  NIGHTCAP: droop('Schlafmütze', '#5c7cfa', '#dbe4ff', '#ffe066', `f #ffe066 ${sparkle(58, 11, 3.5)}`, `f #ffe066 ${sparkle(74, 9, 2.5)}`),
+    // It hops on the head
+    `o #ff8fab ${el(60, 2, 13, 11)} | fx=bob`, `f #3b1a12 ${c(56, 1, 1.8)} | fx=bob`, `f #3b1a12 ${c(64, 1, 1.8)} | fx=bob`,
+    'l1.4 #3b1a12 M57 6q3 2.5 6 0 | fx=bob'),
+  NIGHTCAP: droop('Schlafmütze', '#5c7cfa', '#dbe4ff', '#ffe066', `f #ffe066 ${sparkle(58, 11, 3.5)} | fx=glow`, `f #ffe066 ${sparkle(74, 9, 2.5)} | fx=glow | wait=-0.9`),
 
   // --- From the shop ---------------------------------------------------------------------------------------------
-  FLOWER: worn('Blüemli', 'l3 #2f9e44 M60 13V2', 'f #69db7c M60 10q6-5 10 0-5 4-10 0z', `o #ff8fab ${c(60, -11, 4.5)}`,
-    `o #ff8fab ${c(66.5, -6, 4.5)}`, `o #ff8fab ${c(64, 1.5, 4.5)}`, `o #ff8fab ${c(56, 1.5, 4.5)}`, `o #ff8fab ${c(53.5, -6, 4.5)}`,
+  FLOWER: worn('Blüemli', 'l3 #2f9e44 M60 13V2', 'f #69db7c M60 10q6-5 10 0-5 4-10 0z', // Its petals turn slowly
+    `o #ff8fab ${c(60, -11, 4.5)} | fx=turn | at=60px -4px`, `o #ff8fab ${c(66.5, -6, 4.5)} | fx=turn | at=60px -4px`,
+    `o #ff8fab ${c(64, 1.5, 4.5)} | fx=turn | at=60px -4px`, `o #ff8fab ${c(56, 1.5, 4.5)} | fx=turn | at=60px -4px`,
+    `o #ff8fab ${c(53.5, -6, 4.5)} | fx=turn | at=60px -4px`,
     `o #ffd43b ${c(60, -4, 3.6)}`),
   CAP: worn('Dächlikappe', 'o #1864ab M27 29c-10 1-17 5-19 11 14-3 27-4 35-4z', 'o #1c7ed6 M30 30C30 4 90 4 90 30z',
     'l1.5 #1864ab M60 10v19', `f #1864ab ${c(60, 9, 2.6)}`),
@@ -86,11 +90,12 @@ export const HATS = {
     'l2 #ffffff M51 3l18 14M69 3L51 17', `f #ffffff ${c(60, 9, 5.5)}`, `f #ffffff ${rc(57, 13, 6, 4, 1)}`,
     `f #212529 ${c(58, 9, 1.3)}`, `f #212529 ${c(62, 9, 1.3)}`),
   UNICORN_HORN: worn('Einhorn-Horn', `f #b197fc ${c(47, 17, 4.5)}`, `f #74c0fc ${c(73, 17, 4.5)}`, 'o #fff3bf M52 16L60-22 68 16z',
-    'l2 #ffa8d9 M55 6l9-3M56.5-2l7-2.5M58-10l4-1.5'),
+    'l2 #ffa8d9 M55 6l9-3M56.5-2l7-2.5M58-10l4-1.5 | fx=glow'),
   // A bowl with somebody in it
   FISHBOWL: worn('Goldfischglas', `b2.2 #d0ebff66 #4dabf7 ${c(60, -3, 18.5)}`, 'f #74c0fc M42.4 1a18.5 18.5 0 0 0 35.2 0q-8.8-3.4-17.6 0t-17.6 0z | op=0.55',
-    'f #ff922b M66 5l5-3.6v7.2z', `f #ff922b ${el(60.6, 5, 5.6, 3.4)}`, `f #3b1a12 ${c(57.4, 4.2, 0.9)}`,
-    `l1 #ffffff ${c(52, -3, 1.4)}`, `l1 #ffffff ${c(54.6, -9, 1)}`, `o #dee2e6 ${rc(49, -23.5, 22, 4.4, 2.2)}`, 'l1.8 #ffffff M46.6-11q1.6-6 6.4-8.6 | op=0.9'),
+    // The fish hovers, its bubbles rise
+    'f #ff922b M66 5l5-3.6v7.2z | fx=bob', `f #ff922b ${el(60.6, 5, 5.6, 3.4)} | fx=bob`, `f #3b1a12 ${c(57.4, 4.2, 0.9)} | fx=bob`,
+    `l1 #ffffff ${c(52, -1, 1.4)} | fx=rise`, `l1 #ffffff ${c(54.6, -5, 1)} | fx=rise | wait=-1.4`, `o #dee2e6 ${rc(49, -23.5, 22, 4.4, 2.2)}`, 'l1.8 #ffffff M46.6-11q1.6-6 6.4-8.6 | op=0.9'),
 } satisfies Record<string, Art>;
 
 const LENS = '#ffffff47';
@@ -132,13 +137,13 @@ export const NECKS = {
   CHAIN: worn('Amtskette', 'l3.5 #e6a700 M38 80q22 16 44 0 | dash=0.5 5.5', `o #fcc419 ${c(60, 91, 7)}`),
   TOWEL: worn('Handtuch', 'o #f8f9fa M30 84h13v22H30z', 'o #f8f9fa M28 77q32 15 64 0l3 8q-35 16-70 0z',
     'l1.5 #4dabf7 M31 98h11M31 102h11'),
-  BRONZE_MEDAL: worn('Bronzemedaille', 'l4 #1c7ed6 M46 80L60 94 74 80', `o #cd7f32 ${c(60, 98, 7.5)}`, `f #f4c38b ${star(60, 98, 4)}`),
+  BRONZE_MEDAL: worn('Bronzemedaille', 'l4 #1c7ed6 M46 80L60 94 74 80', `o #cd7f32 ${c(60, 98, 7.5)}`, `f #f4c38b ${star(60, 98, 4)} | fx=glow`),
   LIFE_RING: worn('Rettungsring', 'l12 #3b1a12 M24 82q36 20 72 0', 'l9 #ffffff M24 82q36 20 72 0', 'l9 #e03131 M24 82q36 20 72 0 | dash=12 26'),
   SASH: worn('Abzeichen-Schärpe', 'o #e64980 M25 70Q44 88 88 89l-2 9Q38 97 22 77z', `f #ffd43b ${c(36.5, 83.3, 3)}`,
     `f #ffffff ${star(51.4, 89, 3.4)}`, `f #74c0fc ${c(69.7, 92.4, 2.6)}`),
   HEART_PENDANT: worn('Fairplay-Herz', 'l1.8 #adb5bd M44 80q16 12 32 0', `o #2f9e44 ${heart(60, 93, 6.5)}`),
   STOPWATCH: worn('Stoppuhr', 'l2 #343a40 M44 80q16 10 32 0', `f #343a40 ${rc(58, 86, 4, 4, 1)}`, `o #f8f9fa ${c(60, 97, 8)}`,
-    'l1.8 #e03131 M60 97v-5', 'l1.5 #3b1a12 M60 97l3 2'),
+    'l1.8 #e03131 M60 97v-5 | fx=turn | at=60px 97px', 'l1.5 #3b1a12 M60 97l3 2'),
   DIAMOND: worn('Diamant', 'l1.8 #adb5bd M44 80q16 12 32 0', 'o #74c0fc M52 90h16l4 5-12 12-12-12z | fx=glow',
     'l1.2 #ffffff M48 95h24M56 90l4 17 4-17 | op=0.8'),
   SCARF: worn('Fanschal', 'o #e03131 M72 88l12-3 4 22-12 3z', 'l2.5 #ffffff M75 100l11-3', 'o #e03131 M28 76q32 14 64 0l3 9q-35 15-70 0z',

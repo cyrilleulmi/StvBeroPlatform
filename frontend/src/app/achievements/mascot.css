@@ -218,15 +218,6 @@ svg {
     transform-origin: 60px 56px;
     animation: blink 4.6s infinite;
   }
-  .glow {
-    animation: glow 1.8s ease-in-out infinite alternate;
-  }
-  .spin {
-    animation: spin 1.1s linear infinite;
-  }
-  .sway {
-    animation: sway 2.4s ease-in-out infinite alternate;
-  }
   /* Designs that move: the colours wander, a hologram flickers, a ghost hovers */
   :host([data-fx='rainbow']) .head {
     animation: rainbow-fill 7s linear infinite;
@@ -259,9 +250,6 @@ svg {
   :host([data-secret]) .arm,
   :host([data-secret]) .shadow {
     animation: none;
-  }
-  :host([data-still]) * {
-    animation: none !important;
   }
 }
 
@@ -310,27 +298,6 @@ svg {
   }
   96% {
     transform: scaleY(0.08);
-  }
-}
-
-@keyframes glow {
-  from {
-    opacity: 0.55;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes sway {
-  from {
-    transform: rotate(-7deg);
-  }
-  to {
-    transform: rotate(7deg);
   }
 }
 
