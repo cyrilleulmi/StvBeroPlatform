@@ -126,9 +126,36 @@ public class MascotService {
     }
 
     /** The teams in which the person is the MVP of the last match day right now (ERR-44). */
-    Set<UUID> mvpIn(CurrentUser user, AchievementSettings.View view) {
-        return votes.mvps(user, view).stream().filter(mvp -> mvp.person().id().equals(user.personId()))
+    Set<UUID> mvpIn(UUID person, AchievementSettings.View view) {
+        return votes.mvps(view).stream().filter(mvp -> mvp.person().id().equals(person))
                 .map(AchievementDto.Mvp::teamId).collect(Collectors.toSet());
+    }
+
+    /**
+     * The mascot of everybody who is in a team of the current season, for the lists of the teams (ERR-67). Empty
+     * while achievements are switched off.
+     */
+    public List<MascotDto.PersonMascot> all() {
+        if (!club.enabled()) {
+            return List.of();
+        }
+        Set<UUID> mvps = votes.mvps(settings.view()).stream().map(mvp -> mvp.person().id()).collect(Collectors.toSet());
+        MascotDto.Outfit star = MascotRules.forced(EnumSet.of(Achievement.MVP));
+        List<MascotDto.PersonMascot> mascots = new ArrayList<>();
+        for (Object[] row : awards.rows("""
+                select p.id, coalesce(s.level, 0), coalesce(m.automatic, true), m.skin, m.background, m.hat, m.glasses,
+                       m.neck, m.left_hand, m.right_hand
+                from person p left join answer_series s on s.person_id = p.id left join mascot m on m.person_id = p.id
+                where exists (select 1 from team_membership tm join season se on se.id = tm.season_id
+                              where tm.person_id = p.id and se.is_current)
+                order by p.id""")) {
+            UUID person = (UUID) row[0];
+            MascotDto.Outfit outfit = Boolean.TRUE.equals(row[2]) ? null : new MascotDto.Outfit(item(row[3]),
+                    item(row[4]), item(row[5]), item(row[6]), item(row[7]), item(row[8]), item(row[9]));
+            mascots.add(new MascotDto.PersonMascot(person, ((Number) row[1]).intValue(), outfit,
+                    mvps.contains(person) ? star : null));
+        }
+        return mascots;
     }
 
     /** The titles the person holds right now and wears a design for (ERR-66). */
@@ -179,7 +206,7 @@ public class MascotService {
                 bought.add(item);
             }
         }
-        return new Has(evaluation.stored(person).best(), earned, bought, titles(mvpIn(user, settings.view())));
+        return new Has(evaluation.stored(person).best(), earned, bought, titles(mvpIn(person, settings.view())));
     }
 
     /** A gadget stored under a name the catalogue no longer has is ignored. */

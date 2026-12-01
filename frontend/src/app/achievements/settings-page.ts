@@ -73,6 +73,8 @@ export class SettingsPage {
   protected readonly target = signal<Target | null>(null);
   /** What failed to save, shown above the list. */
   protected readonly failed = signal<string | null>(null);
+  /** The list of the levels is open. */
+  protected readonly levelsOpen = signal(false);
   /** The achievement saved last, for «Gespeichert». */
   protected readonly saved = signal<string | null>(null);
 
@@ -134,6 +136,10 @@ export class SettingsPage {
       if (errorStatus(e) === 403) this.forbidden.set(true);
       else this.error.set(errorText(e));
     }
+  }
+
+  protected levelsToggled(event: Event): void {
+    this.levelsOpen.set((event.target as HTMLDetailsElement).open);
   }
 
   protected isTeam(id: string): boolean {

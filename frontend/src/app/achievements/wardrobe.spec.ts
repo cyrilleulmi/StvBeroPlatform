@@ -14,7 +14,7 @@ const CATALOGUE = achievements(
   [
     { achievement: 'DRIVER', points: 10, item: 'TAXI_SIGN', secret: false },
     { achievement: 'SANTA', points: 25, item: 'SANTA_HAT', secret: true },
-    { achievement: 'MVP', points: 50, item: 'TROPHY', secret: false, trophy: true },
+    { achievement: 'MVP', points: 50, item: 'TROPHY', secret: false },
     { achievement: 'TOP_SCORER', points: 50, item: 'GOLDEN_STICK', secret: false, trophy: true, kind: 'HOLDER' },
     { achievement: 'PENALTY_HOLDER', points: -20, item: 'HOURGLASS', secret: true, trophy: true, kind: 'HOLDER' },
   ].map(
@@ -156,17 +156,19 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
 });
 
 describe('The shelf of trophies (ERR-64, ERR-65)', () => {
-  it('what wanders stands on the shelf, and a secret trophy she never had does not show', () => {
+  it('the challenge trophies stand on the shelf, and a secret one she never had does not show', () => {
     const mvp = shown(CATALOGUE.find((a) => a.id === 'MVP')!, undefined, { count: 2, holding: true }, null);
-    const scorer = shown(CATALOGUE.find((a) => a.id === 'TOP_SCORER')!, undefined, undefined, null);
+    const scorer = shown(CATALOGUE.find((a) => a.id === 'TOP_SCORER')!, undefined, { count: 1, holding: true, fresh: 1 }, null);
     const penalty = shown(CATALOGUE.find((a) => a.id === 'PENALTY_HOLDER')!, undefined, undefined, null);
     const driver = shown(CATALOGUE.find((a) => a.id === 'DRIVER')!, undefined, { count: 1 }, null);
+    // The MVP holds her title, but it hangs as a banner that counts
     expect(mvp.held).toBe(true);
-    expect(scorer.held).toBe(false);
-    // Holding is for what wanders only
-    expect(shown(CATALOGUE.find((a) => a.id === 'DRIVER')!, undefined, { count: 1, holding: true }, null).held).toBe(false);
-    expect(onShelf([driver, mvp, scorer, penalty]).map((s) => s.a.id)).toEqual(['MVP', 'TOP_SCORER']);
-    for (const s of onShelf([mvp, scorer])) expect(TROPHIES[s.a.id]?.length).toBeGreaterThan(0);
+    expect(mvp.badge).toBe('×2');
+    expect(scorer.held).toBe(true);
+    expect(scorer.fresh).toBe(1);
+    expect(driver.held).toBe(false);
+    expect(onShelf([driver, mvp, scorer, penalty]).map((s) => s.a.id)).toEqual(['TOP_SCORER']);
+    for (const s of onShelf([scorer])) expect(TROPHIES[s.a.id]?.length).toBeGreaterThan(0);
   });
 
   it('has the oak board and nothing at its ends until she arranges it', () => {

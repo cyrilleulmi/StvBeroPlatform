@@ -169,12 +169,9 @@ public enum Achievement {
         return !flags.contains(NOT_COMPUTED);
     }
 
-    /**
-     * Something that wanders and stands on the shelf of trophies while it is held (ERR-64): the challenge trophies,
-     * and the MVP, who keeps the title until the next match day has its own.
-     */
+    /** A challenge trophy: it stands on the shelf of trophies instead of hanging with the banners (ERR-64). */
     public boolean trophy() {
-        return kind == HOLDER || this == MVP;
+        return kind == HOLDER;
     }
 
     /** The points every award of it gives; a «Löli» takes points away (ERR-36). */

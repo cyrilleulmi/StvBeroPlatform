@@ -3,6 +3,9 @@ export const TEXTS = {
   loading: 'Wird geladen …',
   page: {
     title: 'Meine Errungenschaften',
+    titleOf: (name: string) => `Errungenschaften von ${name}`,
+    plain: 'Errungenschaften',
+    own: 'Zu meinen Errungenschaften',
     settings: 'Einstellen',
     off: 'Die Errungenschaften sind in deinem Verein ausgeschaltet.',
     team: 'Team',
@@ -13,7 +16,8 @@ export const TEXTS = {
   },
   shelf: {
     title: 'Dein Regal',
-    hint: 'Hier stehen die Wanderpokale deines Teams. In Farbe steht, was gerade bei dir ist.',
+    titleOf: 'Regal',
+    hint: 'Hier stehen die Wanderpokale des Teams. In Farbe steht, was gerade hier ist.',
     empty: 'In diesem Team gibt es keine Wanderpokale. Dekorieren kannst du dein Regal trotzdem.',
     arrange: 'Regal einrichten',
     held: 'Bei dir',
@@ -55,6 +59,7 @@ export const TEXTS = {
   },
   series: {
     title: 'Deine Serie',
+    titleOf: 'Serie',
     level: 'Level',
     levels: 'Deine Level',
     weeks: (have: number, of: number) => `${have} von ${of} ${of === 1 ? 'Woche' : 'Wochen'}`,

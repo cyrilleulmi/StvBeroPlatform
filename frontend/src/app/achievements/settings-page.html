@@ -41,8 +41,10 @@
   <section class="card" aria-labelledby="settings-series">
     <h2 id="settings-series">{{ t.series(levels.length - 1) }}</h2>
     <p class="secondary-text">{{ t.seriesHint }}</p>
-    <details>
-      <summary>{{ t.seriesAll }}</summary>
+    <!-- Drawn only once it is opened: nineteen mascots that most visits do not look at -->
+    <details (toggle)="levelsToggled($event)">
+      <summary data-testid="settings-levels">{{ t.seriesAll }}</summary>
+      @if (levelsOpen()) {
       <ol class="levels">
         @for (level of levels; track level.n) {
           <li>
@@ -55,6 +57,7 @@
           </li>
         }
       </ol>
+      }
     </details>
   </section>
 

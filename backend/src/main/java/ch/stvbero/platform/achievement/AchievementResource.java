@@ -45,6 +45,9 @@ public class AchievementResource {
     @Inject
     VoteService votes;
 
+    @Inject
+    MascotService mascot;
+
     @GET
     @Path("/catalogue")
     @Operation(operationId = "getAchievementCatalogue",
@@ -70,6 +73,47 @@ public class AchievementResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public AchievementDto.Mine mine() {
         return achievements.mine(auth.person());
+    }
+
+    @GET
+    @Path("/persons/{personId}")
+    @Operation(operationId = "getPersonAchievements",
+            summary = "The series and the achievements of a person, brought up to date: for coaches and admins, and for the person herself (ERR-55)")
+    @APIResponse(responseCode = "200", description = "OK", content = @Content(mediaType = MediaType.APPLICATION_JSON,
+            schema = @Schema(implementation = AchievementDto.Mine.class)))
+    @APIResponse(responseCode = "401", description = "Not logged in",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "403", description = "Forbidden (RR-07)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "404", description = "Not found, or achievements are switched off (ERR-01)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public AchievementDto.Mine person(@PathParam("personId") UUID personId) {
+        return achievements.of(auth.person(), personId);
+    }
+
+    @POST
+    @Path("/viewed")
+    @Operation(operationId = "markAchievementsViewed",
+            summary = "The person has opened her achievements: nothing is marked as new any more (ERR-54)")
+    @APIResponse(responseCode = "204", description = "Marked")
+    @APIResponse(responseCode = "401", description = "Not logged in",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public Response viewed() {
+        achievements.viewed(auth.person());
+        return Response.noContent().build();
+    }
+
+    @GET
+    @Path("/mascots")
+    @Operation(operationId = "listMascots",
+            summary = "The mascot of everybody in a team of the current season, to show it in the lists (ERR-67); empty while achievements are off")
+    @APIResponse(responseCode = "200", description = "OK", content = @Content(mediaType = MediaType.APPLICATION_JSON,
+            schema = @Schema(type = SchemaType.ARRAY, implementation = MascotDto.PersonMascot.class)))
+    @APIResponse(responseCode = "401", description = "Not logged in",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public List<MascotDto.PersonMascot> mascots() {
+        auth.person();
+        return mascot.all();
     }
 
     @GET

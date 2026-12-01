@@ -1,9 +1,16 @@
 <div class="head">
-  <h1>{{ t.page.title }}</h1>
-  @if (auth.canManage() && !off()) {
-    <a class="button button-secondary button-small" routerLink="einstellungen" data-testid="achievements-settings-link">{{
-      t.page.settings
+  <h1>{{ heading() }}</h1>
+  @if (foreign()) {
+    <a class="button button-secondary button-small" routerLink="/errungenschaften" data-testid="achievements-own-link">{{
+      t.page.own
     }}</a>
+  } @else if (auth.canManage() && !off()) {
+    <a
+      class="button button-secondary button-small"
+      routerLink="/errungenschaften/einstellungen"
+      data-testid="achievements-settings-link"
+      >{{ t.page.settings }}</a
+    >
   }
 </div>
 
@@ -15,26 +22,31 @@
   <section class="card" data-testid="achievements-off">
     <p>{{ t.page.off }}</p>
     @if (auth.me()?.admin) {
-      <p><a class="button button-primary button-small" routerLink="einstellungen">{{ t.page.settings }}</a></p>
+      <p><a class="button button-primary button-small" routerLink="/errungenschaften/einstellungen">{{ t.page.settings }}</a></p>
     }
   </section>
-} @else if (loading() && !store.mine()) {
+} @else if (loading() && !mine()) {
   <p class="empty" aria-busy="true">{{ t.loading }}</p>
 }
 
 @if (!off() && level(); as lv) {
   <section class="card board series" aria-labelledby="series-title" data-testid="achievements-series">
-    <app-achievement-mascot [size]="118" [mood]="mood()" [level]="lv.level" [look]="store.look()" (poked)="poke()" />
+    <app-achievement-mascot [size]="118" [mood]="mood()" [level]="lv.level" [look]="look()" [decor]="foreign()" (poked)="poke()" />
     <div class="level">
-      <h2 id="series-title" class="secondary-text">{{ t.series.title }}</h2>
+      <h2 id="series-title" class="secondary-text">{{ foreign() ? t.series.titleOf : t.series.title }}</h2>
       <p class="number">{{ t.series.level }} <app-flip-number [value]="lv.level" data-testid="achievements-level" /></p>
       <p class="title" data-testid="achievements-level-title">{{ lv.title }}</p>
     </div>
     <p class="purse">
-      <strong data-testid="achievements-points">{{ t.page.points(store.mine()?.points ?? 0) }}</strong>
-      <a class="button button-secondary button-small" routerLink="maskottchen" data-testid="achievements-mascot-link">{{
-        t.page.dress
-      }}</a>
+      <strong data-testid="achievements-points">{{ t.page.points(mine()?.points ?? 0) }}</strong>
+      @if (!foreign()) {
+        <a
+          class="button button-secondary button-small"
+          routerLink="/errungenschaften/maskottchen"
+          data-testid="achievements-mascot-link"
+          >{{ t.page.dress }}</a
+        >
+      }
     </p>
     <div class="way">
       <!-- Scrolls sideways: reachable with the keyboard -->
@@ -57,7 +69,9 @@
       } @else {
         <p><strong>{{ t.series.top }}</strong></p>
       }
-      <p class="secondary-text">{{ t.series.hint }}</p>
+      @if (!foreign()) {
+        <p class="secondary-text">{{ t.series.hint }}</p>
+      }
       <details>
         <summary>{{ t.series.all(top) }}</summary>
         <ol class="ladder">
@@ -92,17 +106,19 @@
 
   <section class="card" aria-labelledby="shelf-title" data-testid="achievements-shelf">
     <h2 id="shelf-title">
-      {{ t.shelf.title }}
-      <a
-        class="button button-secondary button-small"
-        routerLink="maskottchen"
-        [queryParams]="{ platz: 'board' }"
-        data-testid="achievements-shelf-link"
-        >{{ t.shelf.arrange }}</a
-      >
+      {{ foreign() ? t.shelf.titleOf : t.shelf.title }}
+      @if (!foreign()) {
+        <a
+          class="button button-secondary button-small"
+          routerLink="/errungenschaften/maskottchen"
+          [queryParams]="{ platz: 'board' }"
+          data-testid="achievements-shelf-link"
+          >{{ t.shelf.arrange }}</a
+        >
+      }
     </h2>
     <p class="secondary-text">{{ trophies().length ? t.shelf.hint : t.shelf.empty }}</p>
-    <app-achievement-shelf [trophies]="trophies()" [shelf]="store.shelf()" (picked)="picked.set($event)" />
+    <app-achievement-shelf [trophies]="trophies()" [shelf]="shelf()" (picked)="picked.set($event)" />
   </section>
 
   @for (group of groups(); track group.category.id) {
@@ -120,6 +136,8 @@
               (click)="picked.set(s)"
               [attr.data-testid]="'achievement-' + s.key"
               [attr.data-earned]="s.earned"
+              [attr.data-new]="s.fresh > 0 ? '' : null"
+              [attr.data-held]="s.held ? 'true' : null"
             >
               <app-achievement-pennant [shown]="s" />
               <span class="name" [class.open]="!s.earned">{{ s.hidden ? '???' : s.label }}</span>

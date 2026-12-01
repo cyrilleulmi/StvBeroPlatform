@@ -4,7 +4,7 @@ import { Shape } from './mascot-art';
 import { Mascot } from './mascot';
 import { boardOf, decoOf, Item, Look, PLACES, Shelf } from './mascot-items';
 import { TROPHIES } from './mascot-shelf';
-import { Shown } from './model';
+import { freshText, Shown } from './model';
 import { TEXTS } from './texts';
 
 /** Something that stands on the shelf: a drawing on a canvas 48 wide and 64 high (mascot-shelf.ts). */
@@ -107,7 +107,7 @@ export class Gadget {
 }
 
 /**
- * The shelf of trophies (ERR-64, ERR-65): what wanders stands on it. A trophy she holds stands there in colour, one
+ * The shelf of trophies (ERR-64, ERR-65): the challenge trophies stand on it. A trophy she holds stands there in colour, one
  * she held before as a grey memory of it, one she never had as a faint shadow. At the ends stands what she decorated
  * the shelf with, on the board she picked.
  */
@@ -129,10 +129,14 @@ export class Gadget {
             [attr.data-testid]="'achievement-' + s.key"
             [attr.data-earned]="s.earned"
             [attr.data-held]="s.held"
+            [attr.data-new]="s.fresh > 0 ? '' : null"
           >
             <span class="spot" [class.held]="s.held" [class.had]="s.earned && !s.held" [class.never]="!s.earned">
               <app-achievement-thing [shapes]="drawing(s)" />
             </span>
+            @if (s.fresh > 0) {
+              <span class="new">{{ fresh(s) }}</span>
+            }
             <span class="name">{{ s.hidden ? '???' : s.label }}</span>
             <span class="state">{{ state(s) }}</span>
           </button>
@@ -199,8 +203,18 @@ export class Gadget {
       height: 64px;
       align-items: end;
     }
+    .new {
+      position: absolute;
+      top: -4px;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--coral);
+      color: var(--on-coral);
+      font: 700 11px/1.4 var(--font);
+    }
     button {
       all: unset;
+      position: relative;
       cursor: pointer;
       display: grid;
       justify-items: center;
@@ -274,6 +288,10 @@ export class TrophyShelf {
 
   protected drawing(s: Shown): Shape[] {
     return TROPHIES[s.a.id] ?? TROPHIES.TOP_SCORER ?? [];
+  }
+
+  protected fresh(s: Shown): string {
+    return freshText(s.fresh);
   }
 
   /** «Bei dir», «3× bei dir gewesen», «Noch nie». */

@@ -193,16 +193,18 @@ public class Awards {
     Map<UUID, List<AchievementDto.Earned>> earned(UUID person) {
         record Key(UUID team, Achievement achievement, String subject) {
         }
-        record Sum(int count, Integer stars, Instant last) {
+        record Sum(int count, Integer stars, Instant last, int fresh) {
         }
         Map<Key, Sum> sums = new LinkedHashMap<>();
         for (Object[] row : rows("""
-                select team_id, achievement, subject, count(*), max(level), max(earned_at) from achievement_award
+                select team_id, achievement, subject, count(*), max(level), max(earned_at),
+                       count(*) filter (where viewed_at is null) from achievement_award
                 where person_id = ?1 group by team_id, achievement, subject order by achievement, subject""", person)) {
             Achievement achievement = AchievementSettings.known((String) row[1]);
             if (achievement != null) {
                 sums.put(new Key((UUID) row[0], achievement, (String) row[2]), new Sum(((Number) row[3]).intValue(),
-                        row[4] == null ? null : ((Number) row[4]).intValue(), FactsLoader.instant(row[5])));
+                        row[4] == null ? null : ((Number) row[4]).intValue(), FactsLoader.instant(row[5]),
+                        ((Number) row[6]).intValue()));
             }
         }
         Map<Key, Integer> values = new HashMap<>();
@@ -237,9 +239,23 @@ public class Awards {
                     key.achievement(), key.subject(), count, value,
                     kind == AchievementKind.HOLDER ? holding.contains(key) : null,
                     kind == AchievementKind.HOLDER ? count : null,
-                    sum == null ? null : OffsetDateTime.ofInstant(sum.last(), BackendClock.ZONE)));
+                    sum == null ? null : OffsetDateTime.ofInstant(sum.last(), BackendClock.ZONE),
+                    sum == null ? 0 : sum.fresh()));
         }
         return earned;
+    }
+
+    /** How many awards the person has not looked at yet, per team and achievement (ERR-54). */
+    List<Object[]> fresh(UUID person) {
+        return rows("""
+                select team_id, achievement, count(*) from achievement_award
+                where person_id = ?1 and viewed_at is null group by team_id, achievement""", person);
+    }
+
+    /** The person has looked at everything she has (ERR-54). */
+    void viewed(UUID person, Instant now) {
+        em.createNativeQuery("update achievement_award set viewed_at = ?1 where person_id = ?2 and viewed_at is null")
+                .setParameter(1, now).setParameter(2, person).executeUpdate();
     }
 
     /** What the person has not seen yet, oldest first. */

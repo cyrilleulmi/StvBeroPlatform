@@ -155,6 +155,15 @@ public class VoteService {
      * over, once the vote is closed. Members see their teams, coaches and admins every team.
      */
     public List<AchievementDto.Mvp> mvps(CurrentUser user, AchievementSettings.View settings) {
+        return mvps(user.allTeams(), user.personId(), settings);
+    }
+
+    /** The MVP of every team, whoever asks: what the titles and the mascots go by (ERR-66, ERR-67). */
+    List<AchievementDto.Mvp> mvps(AchievementSettings.View settings) {
+        return mvps(true, new UUID(0, 0), settings);
+    }
+
+    private List<AchievementDto.Mvp> mvps(boolean allTeams, UUID person, AchievementSettings.View settings) {
         if (!club.enabled() || Season.current().isEmpty()) {
             return List.of();
         }
@@ -167,7 +176,7 @@ public class VoteService {
                 where s.is_current and e.type = 'MATCH_DAY' and e.status = 'PLANNED' and e.ends_at <= ?1
                   and (?2 or exists (select 1 from team_membership m where m.team_id = et.team_id
                                      and m.season_id = e.season_id and m.person_id = ?3))
-                order by et.team_id, e.ends_at desc, e.id""", now, user.allTeams(), user.personId())) {
+                order by et.team_id, e.ends_at desc, e.id""", now, allTeams, person)) {
             UUID teamId = (UUID) row[0];
             UUID eventId = (UUID) row[1];
             if (VoteRules.state(FactsLoader.instant(row[2]), now) != VoteState.CLOSED

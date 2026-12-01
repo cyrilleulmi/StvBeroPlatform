@@ -62,16 +62,18 @@ public final class AchievementDto {
      *
      * @param count        how often it was earned; for stars the number of stars
      * @param value        what counts towards the stars, {@code null} for other kinds
-     * @param holding      holds the trophy right now (a challenge trophy, or the title of the MVP), {@code null} for
+     * @param holding      holds it right now (a challenge trophy, or the title of the MVP), {@code null} for
      *                     what does not wander
      * @param held         how often she got the trophy, {@code null} for what does not wander
      * @param lastEarnedAt {@code null} if never
+     * @param fresh        how many of these awards she has not looked at yet (ERR-54)
      */
     @Schema(name = "AchievementEarned")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Earned(Achievement achievement,
                          @Schema(description = "The beaten opponent (BEATEN only)") String subject,
-                         int count, Integer value, Boolean holding, Integer held, OffsetDateTime lastEarnedAt) {
+                         int count, Integer value, Boolean holding, Integer held, OffsetDateTime lastEarnedAt,
+                         int fresh) {
     }
 
     @Schema(name = "OpponentTitle")
@@ -112,7 +114,9 @@ public final class AchievementDto {
 
     @Schema(name = "MyAchievements")
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Mine(Series series,
+    public record Mine(@Schema(description = "Whose they are: the logged-in person, or somebody a coach or admin "
+                               + "looks at (ERR-55)") PersonSummary person,
+                       Series series,
                        @Schema(description = "Which looks and switches of the club apply to her") Audience audience,
                        @Schema(description = "What her achievements give in points (ERR-36)") int points,
                        @Schema(description = "What she dressed the mascot in; without it the mascot wears what "
@@ -142,7 +146,10 @@ public final class AchievementDto {
 
     @Schema(name = "AchievementNewsList")
     public record NewsList(@Schema(description = "false: the club has switched achievements off (ERR-01)")
-                           boolean enabled, List<News> news) {
+                           boolean enabled,
+                           @Schema(description = "How many achievements she earned and has not looked at yet: the "
+                                   + "bubble on the tile (ERR-54)") int fresh,
+                           List<News> news) {
     }
 
     @Schema(name = "AchievementSeenInput")

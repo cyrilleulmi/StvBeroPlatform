@@ -7,7 +7,7 @@ import { Confetti } from './parts';
 /**
  * how the app says that something was earned: a banner at the upper or lower edge of the
  * screen. It covers nothing that is needed, the page below stays usable, and it leaves on its own. A tap opens the
- * achievement. Several at once queue up («+2 weitere»).
+ * achievement. Several at once queue up («+2 weitere»); more than three achievements at once are one banner.
  */
 @Component({
   selector: 'app-achievement-toast',
@@ -187,17 +187,19 @@ export class Toast {
   protected readonly gain = computed(() => {
     const n = this.news();
     if (n.kind === 'achievement') return pointsText(n.shown.a.points);
+    if (n.kind === 'many') return n.points === 0 ? null : pointsText(n.points);
     return n.change === 'up' ? `Neu für Okti: ${levelGadgets(n.level).join(', ')}` : null;
   });
 
   protected readonly tag = computed(() => {
     const n = this.news();
     if (n.kind === 'achievement') return n.shown.category.tag;
-    return n.change === 'up' ? null : 'grey';
+    return n.kind === 'many' || n.change === 'up' ? null : 'grey';
   });
 
   protected readonly shout = computed(() => {
     const n = this.news();
+    if (n.kind === 'many') return 'Da ist einiges dazugekommen';
     if (n.kind === 'level') {
       if (n.change === 'up') return `Serie: Level ${n.level} erreicht`;
       return n.change === 'down' ? `Frist verpasst: zurück auf Level ${n.level}` : 'Frist verpasst: 5 Wochen zurück';
@@ -210,6 +212,7 @@ export class Toast {
 
   protected readonly name = computed(() => {
     const n = this.news();
+    if (n.kind === 'many') return `${n.count} neue Errungenschaften`;
     return n.kind === 'level' ? n.title : n.shown.name + (n.shown.badge ? ' ' + n.shown.badge : '');
   });
 }

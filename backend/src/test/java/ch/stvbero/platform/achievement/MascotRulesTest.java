@@ -148,12 +148,13 @@ class MascotRulesTest {
     }
 
     @Test
-    void err64WhatWandersStandsOnTheShelf() {
+    void err64TheChallengeTrophiesStandOnTheShelf() {
         assertThat(Achievement.TOP_SCORER.trophy(), equalTo(true));
         assertThat(Achievement.GOAL_RECORD.trophy(), equalTo(true));
         assertThat(Achievement.ASSISTS.trophy(), equalTo(true));
         assertThat(Achievement.PENALTY_HOLDER.trophy(), equalTo(true));
-        assertThat(Achievement.MVP.trophy(), equalTo(true));
+        // The MVP hangs as a banner that counts
+        assertThat(Achievement.MVP.trophy(), equalTo(false));
         assertThat(Achievement.MIP.trophy(), equalTo(false));
         assertThat(Achievement.WEEK_DONE.trophy(), equalTo(false));
     }

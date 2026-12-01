@@ -20,7 +20,8 @@ public class AchievementsTile implements TileDefinition {
 
     @Override
     public String title() {
-        return "Errungenschaften";
+        // With a soft hyphen: on a phone the tile is narrower than the word
+        return "Errungen\u00adschaften";
     }
 
     @Override

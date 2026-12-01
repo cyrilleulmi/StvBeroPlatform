@@ -27,8 +27,10 @@ export interface Shown {
   /** `STARS`: what was counted and how many stars that gives. */
   value: number;
   stars: number;
-  /** A trophy (a challenge trophy, or the title of the MVP): she holds it right now. */
+  /** She holds it right now: a challenge trophy, or the title of the MVP. */
   held: boolean;
+  /** How many awards of it she has not looked at yet: it is marked as new (ERR-54). */
+  fresh: number;
   /** «×12» for what counts. */
   badge: string | null;
   /** On the way to the next star. */
@@ -43,7 +45,39 @@ export interface Shown {
 /** What the banner at the edge of the screen announces. */
 export type News =
   | { kind: 'achievement'; id: string; shown: Shown }
-  | { kind: 'level'; id: string; change: LevelChange; level: number; title: string };
+  | { kind: 'level'; id: string; change: LevelChange; level: number; title: string }
+  /** Several achievements at once, told as one (ERR-51). */
+  | { kind: 'many'; id: string; ids: string[]; count: number; points: number };
+
+/** How many achievements are told one by one; more of them at once are told as one banner (ERR-51). */
+export const MOST_ONE_BY_ONE = 3;
+
+/**
+ * What to tell of the news that came at once: the series always for itself; the achievements one by one, or as a
+ * single banner if there are more than three.
+ */
+export function toTell(news: readonly News[]): News[] {
+  const earned = news.filter((n) => n.kind === 'achievement');
+  if (earned.length <= MOST_ONE_BY_ONE) return [...news];
+  const many: News = {
+    kind: 'many',
+    id: `many:${earned[0].id}`,
+    ids: earned.map((n) => n.id),
+    count: earned.length,
+    points: earned.reduce((sum, n) => sum + n.shown.a.points, 0),
+  };
+  return [...news.filter((n) => n.kind !== 'achievement'), many];
+}
+
+/** The mark on what she earned since she last looked: «Neu», or «3 neu» for several awards (ERR-54). */
+export function freshText(fresh: number): string {
+  return fresh > 1 ? `${fresh} neu` : 'Neu';
+}
+
+/** The ids of the backend a news item stands for. */
+export function idsOf(news: News): string[] {
+  return news.kind === 'many' ? news.ids : [news.id];
+}
 
 /** What happened in the series: a level reached, a level lost, or weeks of the way lost (ERR-12). */
 export type LevelChange = 'up' | 'down' | 'back';
@@ -122,7 +156,8 @@ export function shown(
     count,
     value,
     stars,
-    held: a.trophy && earned?.holding === true,
+    held: earned?.holding === true,
+    fresh: has ? (earned?.fresh ?? 0) : 0,
     badge: badge(a, count),
     ...toNextStar(a.kind === 'STARS' ? a.stars : [], stars, value, a.unit ?? ''),
     when: has ? day(earned?.lastEarnedAt) : null,
@@ -177,7 +212,7 @@ export function board(
 }
 
 /**
- * What stands on the shelf of trophies (ERR-64): everything that wanders. A secret one she never had is left out,
+ * What stands on the shelf of trophies (ERR-64): the challenge trophies. A secret one she never had is left out,
  * so that the shelf does not give it away.
  */
 export function onShelf(items: readonly Shown[]): Shown[] {

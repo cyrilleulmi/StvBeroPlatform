@@ -45,7 +45,24 @@ test('ERR-01: off until an admin switches them on at the settings', { tag: '@des
   await expect(enabled).not.toBeChecked();
   await enabled.check();
   await expect(page.getByText('Errungenschaften eingeschaltet')).toBeVisible();
+});
+
+test('ERR-53: the settings with everything there is are accessible', { tag: '@desktop' }, async ({ page }) => {
+  await switchOn(page);
+  await page.goto('/errungenschaften/einstellungen');
+  await expect(page.getByTestId('achievements-enabled')).toBeChecked();
+  await expect(page.getByTestId('settings-item-NO_SHOW')).toBeVisible();
+  // Checked with what belongs to the club: the same cards as for a team, but a third of them, so the check is quick
+  await page.getByTestId('settings-club-ACTIVE').click();
+  await expect(page.getByTestId('settings-item-WEEK_DONE')).toBeVisible();
+  await expect(page.getByTestId('settings-item-NO_SHOW')).toHaveCount(0);
   await checkAccessibility(page);
+  // The levels with their mascots and the gadgets are drawn once they are opened. Their pieces are checked where
+  // players meet them (the row of levels, the wardrobe): with all of them open at once the check takes too long.
+  await page.getByTestId('settings-levels').click();
+  await expect(page.getByText('Herrscherin über Raum, Zeit und Kalender / Herrscher über Raum, Zeit und Kalender')).toBeVisible();
+  await page.getByTestId('gadgets-all').click();
+  await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
 });
 
 test('ERR-50: everybody finds her series and her banners behind the tile', { tag: '@desktop' }, async ({ page }) => {
@@ -235,6 +252,8 @@ test('ERR-36 ERR-62: achievements give points, and the shop sells gadgets for th
 
   await login(page, 'lea');
   await page.goto('/errungenschaften/maskottchen');
+  // ERR-51: more than three at once are told as one banner
+  await expect(page.getByTestId('achievement-toast')).toContainText(/\d+ neue Errungenschaften/);
   const balance = page.getByTestId('mascot-balance');
   await expect(balance).toHaveText('220');
   const cap = page.getByTestId('mascot-item-CAP');
@@ -260,9 +279,9 @@ test('ERR-36 ERR-62: achievements give points, and the shop sells gadgets for th
   // The points stay what she earned
   await page.goto(`/errungenschaften?team=${TEAM_1}`);
   await expect(page.getByTestId('achievements-points')).toHaveText('220 Punkte');
-  // ERR-64: the title stands on her shelf while it is hers
+  // The MVP hangs as a banner; it shows that she holds the title right now
   await expect(page.getByTestId('achievement-MVP')).toHaveAttribute('data-held', 'true');
-  await expect(page.getByTestId('achievement-MVP')).toContainText('Bei dir');
+  await expect(page.getByTestId('achievements-shelf').getByTestId('achievement-MVP')).toHaveCount(0);
 });
 
 test('ERR-64 ERR-65: the trophies stand on a shelf everybody arranges', { tag: '@desktop' }, async ({ page }) => {
@@ -275,7 +294,6 @@ test('ERR-64 ERR-65: the trophies stand on a shelf everybody arranges', { tag: '
   const scorer = shelf.getByTestId('achievement-TOP_SCORER');
   await expect(scorer).toHaveAttribute('data-held', 'false');
   await expect(scorer).toContainText('Noch nie');
-  await expect(shelf.getByTestId('achievement-MVP')).toHaveAttribute('data-earned', 'false');
   await expect(page.getByTestId('achievement-TOP_SCORER')).toHaveCount(1);
   await expect(shelf.getByTestId('shelf-deco-left')).not.toHaveAttribute('data-item');
   await checkAccessibility(page);
@@ -300,4 +318,58 @@ test('ERR-64 ERR-65: the trophies stand on a shelf everybody arranges', { tag: '
   await page.goto('/errungenschaften');
   await expect(page.getByTestId('achievements-shelf').getByTestId('shelf-deco-left')).toHaveAttribute('data-item', 'PLANT');
   await expect(page.getByTestId('achievements-shelf').getByTestId('shelf-deco-right')).not.toHaveAttribute('data-item');
+});
+
+test('ERR-54: what is new is marked and has a bubble on the tile until she has looked at it', async ({ page, request }) => {
+  await switchOn(page);
+  await login(page, 'anna');
+  const answered = await page.request.put(`/api/events/${E01}/responses/me`, { data: { status: 'ATTENDING' } });
+  expect(answered.status()).toBe(200);
+  await setClock(request, '2026-11-23T06:00:00+01:00');
+
+  await page.goto('/');
+  const bubble = page.getByTestId('tile-new');
+  await expect(bubble).toHaveText(/^\d+ neu$/);
+  await checkAccessibility(page);
+  await page.getByTestId('tile-errungenschaften').click();
+  const weekDone = page.getByTestId('achievement-WEEK_DONE');
+  await expect(weekDone).toHaveAttribute('data-new', '');
+  await expect(weekDone).toContainText('Neu');
+  // What she has not earned is not new
+  await expect(page.getByTestId('achievement-SEASON_90')).not.toHaveAttribute('data-new');
+  await checkAccessibility(page);
+
+  // She has looked: the bubble is gone at once, and the next visit marks nothing
+  await page.getByRole('link', { name: 'Start' }).first().click();
+  await expect(page.getByTestId('tile-errungenschaften')).toBeVisible();
+  await expect(bubble).toHaveCount(0);
+  await page.goto('/errungenschaften');
+  await expect(weekDone).toHaveAttribute('data-earned', 'true');
+  await expect(weekDone).not.toHaveAttribute('data-new');
+});
+
+test('ERR-55 ERR-67: everybody sees the mascots, coaches also the achievements of a person', { tag: '@desktop' }, async ({ page }) => {
+  await switchOn(page);
+  // A player sees the mascot of her team mates in the team and in the response list, and nothing to open
+  await login(page, 'anna');
+  await page.goto(`/teams/${TEAM_1}`);
+  await expect(page.getByTestId(`team-mascot-${LEA}`)).toBeVisible();
+  await expect(page.getByTestId(`team-achievements-${LEA}`)).toHaveCount(0);
+  await page.goto(`/termine/${E04}`);
+  await expect(page.getByTestId(`overview-person-${LEA}`).getByTestId('overview-mascot')).toBeVisible();
+
+  // A coach opens the achievements of a player from her mascot
+  await login(page, 'petra');
+  await page.goto(`/teams/${TEAM_1}`);
+  await page.getByRole('link', { name: 'Errungenschaften von Lea Graf ansehen' }).click();
+  await expect(page).toHaveURL(`/errungenschaften/person/${LEA}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Errungenschaften von Lea Graf');
+  await expect(page.getByTestId('achievements-level-title')).toBeVisible();
+  // To look at, not to change, and without what is hers alone
+  await expect(page.getByTestId('achievements-mascot-link')).toHaveCount(0);
+  await expect(page.getByTestId('achievements-shelf-link')).toHaveCount(0);
+  await expect(page.getByText('Neu', { exact: true })).toHaveCount(0);
+  await checkAccessibility(page);
+  await page.getByTestId('achievements-own-link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meine Errungenschaften');
 });

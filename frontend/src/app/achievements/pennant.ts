@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { Shown } from './model';
+import { freshText, Shown } from './model';
 import { Glyph } from './parts';
 
 /**
@@ -17,6 +17,7 @@ import { Glyph } from './parts';
     '[class.earned]': 'shown().earned',
     '[class.held]': 'shown().held',
     '[class.had]': 'had()',
+    '[class.fresh]': 'shown().fresh > 0',
     '[class.big]': 'big()',
   },
   template: `
@@ -45,6 +46,9 @@ import { Glyph } from './parts';
     @if (shown().badge) {
       <span class="count">{{ shown().badge }}</span>
     }
+    @if (shown().fresh > 0) {
+      <span class="new">{{ fresh() }}</span>
+    }
   `,
   styles: `
     :host {
@@ -69,6 +73,36 @@ import { Glyph } from './parts';
     :host([data-tag='yellow']) { --tag: var(--tag-yellow); }
     :host([data-tag='grey']) { --tag: var(--tag-grey); }
 
+    /* Earned since she last looked: a bubble, and the banner swings in (ERR-54) */
+    .new {
+      position: absolute;
+      top: -7px;
+      left: -8px;
+      z-index: 1;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--coral);
+      color: var(--on-coral);
+      font: 700 11px/1.4 var(--font);
+    }
+    :host(.big) .new {
+      font-size: 13px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      :host(.fresh) .new {
+        animation: pop 2.2s ease-in-out infinite;
+      }
+    }
+    @keyframes pop {
+      0%,
+      70%,
+      100% {
+        transform: scale(1);
+      }
+      80% {
+        transform: scale(1.18);
+      }
+    }
     .cloth {
       position: relative;
       display: grid;
@@ -274,6 +308,8 @@ export class Pennant {
     const s = this.shown();
     return s.hidden || s.a.kind !== 'STARS' ? [] : (s.a.stars ?? []).map((_, i) => i < s.stars);
   });
+  /** «Neu», or «3 neu» for what she earned several times since she last looked (ERR-54). */
+  protected readonly fresh = computed(() => freshText(this.shown().fresh));
   /** A trophy Kim had, but does not hold now. */
   protected readonly had = computed(() => this.shown().a.kind === 'HOLDER' && this.shown().earned && !this.shown().held);
 }

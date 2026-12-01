@@ -3527,6 +3527,18 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/achievements/mascots:
+    get:
+      tags: [Achievements]
+      operationId: listMascots
+      summary: The mascot of everybody in a team of the current season, to show it in the lists (ERR-67); empty while achievements are off
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PersonMascot' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
   /api/achievements/me:
     get:
       tags: [Achievements]
@@ -3578,6 +3590,25 @@ paths:
         '204': { description: Marked }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/persons/{personId}:
+    get:
+      tags: [Achievements]
+      operationId: getPersonAchievements
+      summary: 'The series and the achievements of a person, brought up to date: for coaches and admins, and for the person herself (ERR-55)'
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAchievements' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/achievements/settings:
     get:
       tags: [Achievements]
@@ -3708,6 +3739,14 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/viewed:
+    post:
+      tags: [Achievements]
+      operationId: markAchievementsViewed
+      summary: 'The person has opened her achievements: nothing is marked as new any more (ERR-54)'
+      responses:
+        '204': { description: Marked }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
   /api/events/{eventId}/vote:
     get:
       tags: [Achievements]
@@ -6759,11 +6798,23 @@ components:
         board: { $ref: '#/components/schemas/MascotItemId' }
         left: { $ref: '#/components/schemas/MascotItemId' }
         right: { $ref: '#/components/schemas/MascotItemId' }
+    PersonMascot:
+      type: object
+      description: 'The mascot of a person as everybody sees it: without `outfit` it wears what belongs to her `level` of the series; `forced` lies over that (ERR-67)'
+      required: [personId, level]
+      properties:
+        personId: { type: string, format: uuid }
+        level: { type: integer }
+        outfit: { $ref: '#/components/schemas/MascotOutfit' }
+        forced: { $ref: '#/components/schemas/MascotOutfit' }
     MyAchievements:
       type: object
       description: The series and the achievements of the logged-in person (ERR-50)
-      required: [series, audience, points, shelf, club, teams]
+      required: [person, series, audience, points, shelf, club, teams]
       properties:
+        person:
+          $ref: '#/components/schemas/PersonSummary'
+          description: 'Whose they are: the logged-in person, or somebody a coach or admin looks at (ERR-55)'
         series: { $ref: '#/components/schemas/AnswerSeries' }
         audience:
           $ref: '#/components/schemas/Audience'
@@ -6793,11 +6844,14 @@ components:
     AchievementNewsList:
       type: object
       description: 'The news of the person; `enabled: false` while the club has achievements switched off (ERR-01)'
-      required: [enabled, news]
+      required: [enabled, fresh, news]
       properties:
         enabled:
           type: boolean
           description: 'false: the club has switched achievements off (ERR-01)'
+        fresh:
+          type: integer
+          description: 'How many achievements she earned and has not looked at yet: the bubble on the tile (ERR-54)'
         news: { type: array, items: { $ref: '#/components/schemas/AchievementNews' } }
     AchievementSeenInput:
       type: object
@@ -7012,7 +7066,7 @@ components:
     AchievementEarned:
       type: object
       description: 'What a person has of an achievement. `count`: how often earned, for STARS the number of stars. `value`: what counts towards the stars. `holding`, `held`: challenge trophies only'
-      required: [achievement, count]
+      required: [achievement, count, fresh]
       properties:
         achievement: { $ref: '#/components/schemas/AchievementId' }
         subject:
@@ -7023,6 +7077,7 @@ components:
         holding: { type: boolean }
         held: { type: integer }
         lastEarnedAt: { type: string, format: date-time }
+        fresh: { type: integer }
     AchievementTeam:
       type: object
       required: [id, name]

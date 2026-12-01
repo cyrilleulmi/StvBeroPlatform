@@ -5,6 +5,8 @@ import ch.stvbero.platform.achievement.SettingRules.Choice;
 import ch.stvbero.platform.core.auth.CurrentUser;
 import ch.stvbero.platform.core.clock.BackendClock;
 import ch.stvbero.platform.core.error.DomainError;
+import ch.stvbero.platform.core.person.Person;
+import ch.stvbero.platform.core.person.PersonSummary;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -60,20 +62,32 @@ public class AchievementService {
 
     /** Her achievements, brought up to date first. 404 while achievements are switched off. */
     public AchievementDto.Mine mine(CurrentUser user) {
+        return of(user, user.personId());
+    }
+
+    /**
+     * The achievements of a person, brought up to date first: everybody sees her own, coaches and admins those of
+     * everybody (ERR-55). 404 while achievements are switched off.
+     */
+    public AchievementDto.Mine of(CurrentUser user, UUID person) {
         if (!club.enabled()) {
             throw DomainError.notFound("Die Errungenschaften sind ausgeschaltet.");
         }
-        UUID person = user.personId();
+        if (!person.equals(user.personId())) {
+            user.checkAllTeams();
+        }
+        PersonSummary who = Person.<Person>findByIdOptional(person).map(PersonSummary::of)
+                .orElseThrow(() -> DomainError.notFound("Diese Person gibt es nicht."));
         evaluation.evaluate(person);
         AchievementSettings.View view = settings.view();
         Audience audience = evaluation.audience(person);
         SeriesRules.State series = evaluation.stored(person);
         Map<UUID, List<AchievementDto.Earned>> earned = awards.earned(person);
-        Set<UUID> mvpIn = mascot.mvpIn(user, view);
-        // The MVP holds her title like a trophy until the next match day has its own (ERR-44, ERR-64)
+        Set<UUID> mvpIn = mascot.mvpIn(person, view);
+        // The MVP holds her title until the next match day has its own (ERR-44): her banner shows it
         earned.replaceAll((team, list) -> list.stream().map(e -> e.achievement() != Achievement.MVP ? e
                 : new AchievementDto.Earned(e.achievement(), e.subject(), e.count(), e.value(), mvpIn.contains(team),
-                        e.count(), e.lastEarnedAt())).toList());
+                        e.count(), e.lastEarnedAt(), e.fresh())).toList());
         List<AchievementDto.TeamBoard> teams = new ArrayList<>();
         for (Object[] row : awards.rows("""
                 select m.team_id, ts.name from team_membership m join season s on s.id = m.season_id
@@ -84,7 +98,7 @@ public class AchievementService {
                     view.junior(teamId), view.team(teamId), earned.getOrDefault(teamId, List.of()),
                     settings.opponents(teamId)));
         }
-        return new AchievementDto.Mine(
+        return new AchievementDto.Mine(who,
                 new AchievementDto.Series(series.level(), series.weeks(), SeriesRules.weeksToNext(series.level()),
                         series.best(), series.total()),
                 audience, MascotService.points(earned, view, audience), mascot.outfit(person),
@@ -95,7 +109,7 @@ public class AchievementService {
     /** What is new for her; empty and {@code enabled: false} while achievements are switched off. */
     public AchievementDto.NewsList news(CurrentUser user) {
         if (!club.enabled()) {
-            return new AchievementDto.NewsList(false, List.of());
+            return new AchievementDto.NewsList(false, 0, List.of());
         }
         UUID person = user.personId();
         evaluation.evaluate(person);
@@ -128,7 +142,27 @@ public class AchievementService {
             news.add(new AchievementDto.News((UUID) row[0], kind, achievement, teamId, subject, level, choice.look(),
                     own, at));
         }
-        return new AchievementDto.NewsList(true, news);
+        return new AchievementDto.NewsList(true, fresh(person, view, audience), news);
+    }
+
+    /** How many achievements she earned and has not looked at yet; what is switched off does not count (ERR-54). */
+    private int fresh(UUID person, AchievementSettings.View view, Audience audience) {
+        int fresh = 0;
+        for (Object[] row : awards.fresh(person)) {
+            Achievement achievement = AchievementSettings.known((String) row[1]);
+            UUID teamId = (UUID) row[0];
+            if (achievement != null
+                    && (teamId != null ? view.team(teamId, achievement) : view.club(audience, achievement)).enabled()) {
+                fresh += ((Number) row[2]).intValue();
+            }
+        }
+        return fresh;
+    }
+
+    /** She has opened «Meine Errungenschaften»: nothing is new any more (ERR-54). */
+    @Transactional
+    public void viewed(CurrentUser user) {
+        awards.viewed(user.personId(), clock.now());
     }
 
     @Transactional

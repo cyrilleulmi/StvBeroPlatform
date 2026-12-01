@@ -45,6 +45,7 @@ export const TEXTS = {
   start: {
     greeting: (firstName: string) => `Hallo ${firstName}`,
     tilesTitle: 'Was möchtest du tun?',
+    newAchievements: (count: number) => `${count} neu`,
     noTiles: 'Für dich gibt es noch keine Kacheln.',
     nextMatchDay: 'Nächster Spieltag',
     noEvent: 'Keine kommenden Termine',
@@ -1968,6 +1969,8 @@ export const TEXTS = {
   achievements: {
     /** Mark of the MVP of the last match day in the lists of a team (ERR-44). */
     mvp: 'MVP',
+    /** The link on the mascot of a person, for coaches and admins (ERR-55). */
+    of: (name: string) => `Errungenschaften von ${name} ansehen`,
   },
   pageTitles: {
     of: (page: string) => `${page} · STV Bero`,

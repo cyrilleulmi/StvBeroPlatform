@@ -420,7 +420,9 @@ stateDiagram-v2
 
 **An achievement** for a person is open or earned (and counts on); a secret one shows as «???» until it is earned (ERR-52). A challenge trophy is «held now» or «held before» (ERR-22).
 
-**The mascot** of a person (ERR-60) is «automatic» (it wears the gadgets of her level) until she dresses it; then it wears her outfit until she picks «Wieder wie mein Level». A gadget is hers or not: free ones always, the ones of a level once the level was reached, the one of an achievement once it was earned, the ones of the shop once bought (ERR-61, ERR-62). Nothing is ever taken away again, except the design of the MVP: the mascot wears it by itself from the closing of the vote that made her the MVP until the next match day of that team has its own MVP, or the team switches the MVP off (ERR-66). In the same span the title stands on her shelf as «Bei dir» (ERR-64).
+**The mascot** of a person (ERR-60) is «automatic» (it wears the gadgets of her level) until she dresses it; then it wears her outfit until she picks «Wieder wie mein Level». A gadget is hers or not: free ones always, the ones of a level once the level was reached, the one of an achievement once it was earned, the ones of the shop once bought (ERR-61, ERR-62). Nothing is ever taken away again, except the design of the MVP: the mascot wears it by itself from the closing of the vote that made her the MVP until the next match day of that team has its own MVP, or the team switches the MVP off (ERR-66). In the same span her banner «MVP» wears a crown.
+
+**An award** is new from the moment it is given until the person opens «Meine Errungenschaften» (ERR-54); the banner at the edge tells of it once, whether she has looked or not (ERR-51).
 
 **The vote** of a match day (ERR-40): `NOT_YET` until the match day ends, `OPEN` for 72 hours (a vote can be changed), then `CLOSED`: the MVP and the tokens are awarded and the MVP is marked in the lists of the team until its next match day is over (ERR-44).
 

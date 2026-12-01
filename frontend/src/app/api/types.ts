@@ -150,3 +150,4 @@ export type MascotItemEntry = components['schemas']['MascotItemEntry'];
 export type MascotOutfit = components['schemas']['MascotOutfit'];
 export type MascotWardrobe = components['schemas']['MascotWardrobe'];
 export type TrophyShelf = components['schemas']['TrophyShelf'];
+export type PersonMascot = components['schemas']['PersonMascot'];

@@ -626,13 +626,14 @@ class AchievementsTest {
     @Test
     void err66TheMvpWearsHerDesignUntilTheTitleMovesOn() {
         on();
-        assertThat(get(login("anna"), "/api/achievements/catalogue").extract().jsonPath()
-                .getBoolean("find { it.achievement == 'MVP' }.trophy"), equalTo(true));
+        JsonPath catalogue = get(login("anna"), "/api/achievements/catalogue").extract().jsonPath();
+        assertThat(catalogue.getBoolean("find { it.achievement == 'TOP_SCORER' }.trophy"), equalTo(true));
+        assertThat(catalogue.getBoolean("find { it.achievement == 'MVP' }.trophy"), equalTo(false));
         assertThat(mine("lea").getString("forced"), nullValue());
         leaIsMvp();
         String lea = login("lea");
         JsonPath mine = mine("lea");
-        // She holds the title in Team 1 like a trophy
+        // She holds the title in Team 1: her banner shows it
         assertThat(earned(mine, TEAM_1, "MVP").get("holding"), equalTo(true));
         assertThat(earned(mine, TEAM_1, "MVP").get("held"), equalTo(1));
         assertThat(mine.getString("forced.skin"), equalTo("MVP_STAR"));
@@ -689,5 +690,106 @@ class AchievementsTest {
         put(anna, shelf, "{\"left\":\"SEEDLING\"}").statusCode(400);
         put(anna, shelf, "{\"left\":\"NOTHING\"}").statusCode(400);
         assertThat(mine("lea").getString("shelf.right"), nullValue());
+    }
+
+    // ------------------------------------------------------------------ ERR-54, ERR-55, ERR-67: new, coaches, mascots
+
+    @Test
+    void err54WhatIsNewIsMarkedUntilSheHasLookedAtIt() {
+        String anna = login("anna");
+        given().post("/api/achievements/viewed").then().statusCode(401);
+        get(anna, "/api/achievements/news").statusCode(200).body("fresh", equalTo(0));
+        on();
+        respond("anna", E01, "ATTENDING");
+        clock("2026-11-23T06:00:00+01:00");
+        JsonPath news = get(anna, "/api/achievements/news").statusCode(200).extract().jsonPath();
+        int fresh = news.getInt("fresh");
+        assertThat(fresh >= 1, equalTo(true));
+        JsonPath mine = mine("anna");
+        assertThat(earned(mine, null, "WEEK_DONE").get("fresh"), equalTo(1));
+        // Every award that shows counts once, the levels of the series are no achievements
+        int shown = 0;
+        List<Map<String, Object>> all = new java.util.ArrayList<>(mine.getList("club.earned"));
+        all.addAll(mine.getList("teams[0].earned"));
+        for (Map<String, Object> e : all) {
+            shown += (Integer) e.get("fresh");
+        }
+        assertThat(shown, equalTo(fresh));
+
+        // The banner at the edge was shown: still new until she opens her achievements
+        List<String> ids = news.getList("news.id");
+        post(anna, "/api/achievements/news/seen", "{\"ids\":[\"" + String.join("\",\"", ids) + "\"]}").statusCode(204);
+        get(anna, "/api/achievements/news").statusCode(200).body("news", empty()).body("fresh", equalTo(fresh));
+        // What is switched off is not new
+        String weekDone = "/api/achievements/settings/club/ACTIVE/achievements/WEEK_DONE";
+        put(login("alex"), weekDone, setting(false, 0, null)).statusCode(200);
+        get(anna, "/api/achievements/news").statusCode(200).body("fresh", equalTo(fresh - 1));
+        put(login("alex"), weekDone, setting(true, 0, null)).statusCode(200);
+
+        // Somebody else looking changes nothing for her
+        post(login("lea"), "/api/achievements/viewed", "").statusCode(204);
+        get(anna, "/api/achievements/news").statusCode(200).body("fresh", equalTo(fresh));
+        post(anna, "/api/achievements/viewed", "").statusCode(204);
+        get(anna, "/api/achievements/news").statusCode(200).body("fresh", equalTo(0));
+        assertThat(earned(mine("anna"), null, "WEEK_DONE").get("fresh"), equalTo(0));
+        assertThat(earned(mine("anna"), null, "WEEK_DONE").get("count"), equalTo(1));
+    }
+
+    @Test
+    void err55CoachesAndAdminsSeeTheAchievementsOfEverybody() {
+        String path = "/api/achievements/persons/";
+        given().get(path + ANNA).then().statusCode(401);
+        get(login("petra"), path + ANNA).statusCode(404);
+        on();
+        respond("anna", E01, "ATTENDING");
+        clock("2026-11-23T06:00:00+01:00");
+        // A coach looks at Anna before Anna does: she finds it brought up to date
+        JsonPath seen = get(login("petra"), path + ANNA).statusCode(200).extract().jsonPath();
+        assertThat(seen.getString("person.firstName"), equalTo("Anna"));
+        assertThat(seen.getInt("series.level"), equalTo(1));
+        assertThat(earned(seen, null, "WEEK_DONE").get("count"), equalTo(1));
+        assertThat(seen.getList("teams.team.name"), contains("Team 1"));
+        // Looking at somebody does not take the «new» from her
+        assertThat(earned(seen, null, "WEEK_DONE").get("fresh"), equalTo(1));
+        post(login("petra"), "/api/achievements/viewed", "").statusCode(204);
+        assertThat(earned(mine("anna"), null, "WEEK_DONE").get("fresh"), equalTo(1));
+
+        get(login("marc"), path + ANNA).statusCode(200);
+        get(login("alex"), path + ANNA).statusCode(200).body("person.id", equalTo(ANNA));
+        // A player sees her own and nobody else's
+        get(login("anna"), path + ANNA).statusCode(200).body("person.lastName", equalTo(mine("anna").getString("person.lastName")));
+        get(login("anna"), path + LEA).statusCode(403);
+        get(login("lea"), path + ANNA).statusCode(403);
+        get(login("petra"), path + "20000000-0000-4000-8000-000000000999").statusCode(404);
+        get(login("petra"), path + "nobody").statusCode(404);
+    }
+
+    @Test
+    void err67EverybodySeesTheMascotOfEverybody() {
+        given().get("/api/achievements/mascots").then().statusCode(401);
+        get(login("anna"), "/api/achievements/mascots").statusCode(200).body("", empty());
+        on();
+        respond("anna", E01, "ATTENDING");
+        clock("2026-11-23T06:00:00+01:00");
+        assertThat(mine("anna").getInt("series.level"), equalTo(1));
+        put(login("lea"), "/api/achievements/mascot/outfit", "{\"hat\":\"SEEDLING\",\"skin\":\"CORAL\"}").statusCode(200);
+
+        JsonPath mascots = get(login("kim"), "/api/achievements/mascots").statusCode(200).extract().jsonPath();
+        // Anna has not dressed hers: it wears what belongs to her level
+        Map<String, Object> anna = mascots.getMap("find { it.personId == '" + ANNA + "' }");
+        assertThat(anna.get("level"), equalTo(1));
+        assertThat(anna.get("outfit"), nullValue());
+        assertThat(anna.get("forced"), nullValue());
+        Map<String, Object> lea = mascots.getMap("find { it.personId == '" + LEA + "' }");
+        assertThat(lea.get("outfit"), equalTo(Map.of("hat", "SEEDLING", "skin", "CORAL")));
+        // Coaches have one too; who is in no team of the season has none in the lists
+        assertThat(mascots.getList("personId"), hasItem("20000000-0000-4000-8000-000000000004"));
+        assertThat(mascots.getList("personId"), not(hasItem("20000000-0000-4000-8000-000000000001")));
+
+        // The MVP wears the star for everybody to see
+        leaIsMvp();
+        JsonPath after = get(login("anna"), "/api/achievements/mascots").statusCode(200).extract().jsonPath();
+        assertThat(after.getString("find { it.personId == '" + LEA + "' }.forced.skin"), equalTo("MVP_STAR"));
+        assertThat(after.getString("find { it.personId == '" + ANNA + "' }.forced"), nullValue());
     }
 }

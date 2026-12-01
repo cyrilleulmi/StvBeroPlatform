@@ -25,6 +25,8 @@ import { RESPONSE_ICON, ResponseService, responseKey } from './response';
 import { ChoiceKey, choiceInput, chosenKey, onBehalfChoices } from './response-choice';
 import { Warnings } from './warnings';
 import { showModal } from '../core/dialog';
+import { Avatar } from '../achievements/avatar';
+import { Mascots } from '../achievements/mascots';
 import { MvpMarks } from '../achievements/mvp';
 
 interface Target {
@@ -41,7 +43,7 @@ interface Target {
 @Component({
   selector: 'app-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, NgTemplateOutlet, Warnings, Scoreboard],
+  imports: [Icon, NgTemplateOutlet, Warnings, Scoreboard, Avatar],
   template: `
     <section class="card overview" data-testid="overview" aria-labelledby="overview-title">
       <h2 id="overview-title" class="section-title">{{ t.title }}</h2>
@@ -191,6 +193,12 @@ interface Target {
         <span class="symbol" [attr.data-kind]="key(e.response.status)" aria-hidden="true">
           <app-icon [name]="icon[status(e.response)]" [size]="16" />
         </span>
+        @if (mascots.of(e.person.id)) {
+          <!-- Her mascot (ERR-67); its drawings load when the page is idle -->
+          @defer (on idle) {
+            <app-achievement-avatar [personId]="e.person.id" [size]="30" data-testid="overview-mascot" />
+          }
+        }
         <span class="person-text">
           <span class="person-name">
             {{ name(e.person) }}
@@ -325,9 +333,11 @@ interface Target {
 })
 export class OverviewSection {
   protected readonly mvps = inject(MvpMarks);
+  protected readonly mascots = inject(Mascots);
 
   constructor() {
     this.mvps.refresh();
+    this.mascots.refresh();
   }
   private readonly changes = inject(ChangeDetectorRef);
   private readonly responses = inject(ResponseService);

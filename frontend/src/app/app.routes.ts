@@ -173,6 +173,12 @@ export const routes: Routes = [
           import('./achievements/achievements-page').then((m) => m.AchievementsPage),
       },
       {
+        path: 'errungenschaften/person/:personId',
+        title: title(page.achievements),
+        loadComponent: () =>
+          import('./achievements/achievements-page').then((m) => m.AchievementsPage),
+      },
+      {
         path: 'errungenschaften/maskottchen',
         title: title(page.achievementMascot),
         loadComponent: () => import('./achievements/wardrobe-page').then((m) => m.WardrobePage),

@@ -2,7 +2,7 @@ import type { AchievementCatalogueEntry, AchievementId, AchievementSetting } fro
 import { Achievement, achievements, CATEGORIES, form, looks } from './catalogue';
 import { INFOS } from './catalogue-list';
 import { GLYPHS } from './glyphs';
-import { beatenName, board, byCategory, levelTitle, levelView, pointsText, shown, toNews } from './model';
+import { beatenName, board, byCategory, idsOf, levelTitle, levelView, News, pointsText, shown, toNews, toTell } from './model';
 import { LEVELS, TOP_LEVEL, weeksTo } from './series';
 
 /** What the backend says about an achievement, as far as the frontend needs it here. */
@@ -147,15 +147,15 @@ describe('the banners of a team', () => {
   it('gives every beaten opponent a banner of its own, and one «???» before the first win', () => {
     expect(board(CATALOGUE, 'TEAM', settings, [], null).find((s) => s.a.id === 'BEATEN')?.hidden).toBe(true);
     const earned = [
-      { achievement: 'BEATEN' as const, subject: 'Wild Goose', count: 1 },
-      { achievement: 'BEATEN' as const, subject: 'UHC Musterdorf', count: 2 },
+      { achievement: 'BEATEN' as const, subject: 'Wild Goose', count: 1, fresh: 0 },
+      { achievement: 'BEATEN' as const, subject: 'UHC Musterdorf', count: 2, fresh: 1 },
     ];
     const banners = board(CATALOGUE, 'TEAM', settings, earned, null, [{ opponent: 'Wild Goose', title: 'Gansabhouet' }]);
     expect(banners.filter((s) => s.a.id === 'BEATEN').map((s) => s.name)).toEqual(['Gansabhouet', 'UHC Musterdorf besiegt']);
   });
 
   it('groups them by category and counts what is earned', () => {
-    const groups = byCategory(board(CATALOGUE, 'TEAM', settings, [{ achievement: 'PRACTICES', count: 1, value: 12 }], null));
+    const groups = byCategory(board(CATALOGUE, 'TEAM', settings, [{ achievement: 'PRACTICES', count: 1, value: 12, fresh: 0 }], null));
     expect(groups.map((g) => [g.category.id, g.items.length, g.earned])).toEqual([
       ['presence', 1, 1],
       ['secret', 1, 0],
@@ -226,5 +226,28 @@ describe('news', () => {
 
   it('skips what the frontend has no texts for', () => {
     expect(toNews({ id: 'n7', kind: 'ACHIEVEMENT', achievement: 'HATTRICK', earnedAt: at }, CATALOGUE, null)).toBeNull();
+  });
+
+  it('ERR-51: up to three achievements are told one by one, more of them as one banner', () => {
+    const earned = (id: string, points = 10): News => ({
+      kind: 'achievement',
+      id,
+      shown: shown({ ...of('WEEK_DONE'), points }, undefined, { count: 1 }, null),
+    });
+    const level: News = { kind: 'level', id: 'l1', change: 'up', level: 2, title: 'Högeli-Fachkraft' };
+    const three = [earned('a'), level, earned('b'), earned('c')];
+    expect(toTell(three)).toEqual(three);
+    // Four at once: one banner for them, the series still for itself
+    const told = toTell([earned('a'), level, earned('b', 25), earned('c', -20), earned('d')]);
+    expect(told).toEqual([level, { kind: 'many', id: 'many:a', ids: ['a', 'b', 'c', 'd'], count: 4, points: 25 }]);
+    expect(idsOf(told[1])).toEqual(['a', 'b', 'c', 'd']);
+    expect(idsOf(level)).toEqual(['l1']);
+    expect(toTell([])).toEqual([]);
+  });
+
+  it('ERR-54: what she has not looked at yet is marked as new', () => {
+    expect(shown(of('WEEK_DONE'), setting('WEEK_DONE'), { count: 3, fresh: 2 }, null).fresh).toBe(2);
+    expect(shown(of('WEEK_DONE'), setting('WEEK_DONE'), { count: 3, fresh: 0 }, null).fresh).toBe(0);
+    expect(shown(of('WEEK_DONE'), setting('WEEK_DONE'), undefined, null).fresh).toBe(0);
   });
 });

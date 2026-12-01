@@ -169,6 +169,10 @@
               <app-icon [name]="tile.icon" [size]="30" />
             </span>
             <span class="tile-title">{{ tile.title }}</span>
+            @if (tile.id === 'errungenschaften' && achievements.fresh() > 0) {
+              <!-- Earned since she last looked at her achievements (ERR-54) -->
+              <span class="tile-new" data-testid="tile-new">{{ texts.start.newAchievements(achievements.fresh()) }}</span>
+            }
             @if (tile.hint) {
               <span class="secondary-text">{{ tile.hint }}</span>
             }

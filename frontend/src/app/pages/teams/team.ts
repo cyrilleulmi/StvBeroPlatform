@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -13,6 +14,8 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { PersonSummary, Season, TeamDetail, WarningMinimums } from '../../api/types';
+import { Avatar } from '../../achievements/avatar';
+import { Mascots } from '../../achievements/mascots';
 import { AuthService } from '../../core/auth.service';
 import { errorStatus, errorText, fieldErrorsOf } from '../../core/error-text';
 import { teamRoleText, name } from '../../core/format';
@@ -27,8 +30,26 @@ import { TEXTS } from '../../core/texts';
 @Component({
   selector: 'app-team',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LoadError, SavedLabel],
+  imports: [RouterLink, NgTemplateOutlet, LoadError, SavedLabel, Avatar],
   template: `
+    <!-- The mascot of a person (ERR-67); for coaches and admins it leads to her achievements (ERR-55) -->
+    <ng-template #mascotTpl let-p>
+      @if (mascots.of(p.id)) {
+        @if (auth.canManage()) {
+          <a
+            class="mascot-link"
+            [routerLink]="['/errungenschaften/person', p.id]"
+            [attr.aria-label]="texts.achievements.of(name(p))"
+            [attr.data-testid]="'team-achievements-' + p.id"
+          >
+            <app-achievement-avatar [personId]="p.id" [size]="34" />
+          </a>
+        } @else {
+          <app-achievement-avatar [personId]="p.id" [size]="34" [attr.data-testid]="'team-mascot-' + p.id" />
+        }
+      }
+    </ng-template>
+
     <div class="header">
       <a class="back" routerLink="/teams">{{ texts.teams.allTeams }}</a>
       <h1>{{ team()?.name ?? texts.teams.title }}</h1>
@@ -63,7 +84,10 @@ import { TEXTS } from '../../core/texts';
           } @else {
             <ul class="list" [attr.aria-label]="texts.teams.coaches">
               @for (p of t.coaches; track p.id) {
-                <li class="row" [attr.data-testid]="'team-person-' + p.id">{{ name(p) }}</li>
+                <li class="row person-row" [attr.data-testid]="'team-person-' + p.id">
+                  <ng-container *ngTemplateOutlet="mascotTpl; context: { $implicit: p }" />
+                  {{ name(p) }}
+                </li>
               }
             </ul>
           }
@@ -102,7 +126,10 @@ import { TEXTS } from '../../core/texts';
               <h3 class="group-title" [id]="'team-group-' + g.key">{{ g.name }}</h3>
               <ul class="list" [attr.aria-labelledby]="'team-group-' + g.key">
                 @for (p of g.players; track p.id) {
-                  <li class="row" [attr.data-testid]="'team-person-' + p.id">{{ name(p) }}</li>
+                  <li class="row person-row" [attr.data-testid]="'team-person-' + p.id">
+                  <ng-container *ngTemplateOutlet="mascotTpl; context: { $implicit: p }" />
+                  {{ name(p) }}
+                </li>
                 }
               </ul>
             }
@@ -206,6 +233,19 @@ import { TEXTS } from '../../core/texts';
     </div>
   `,
   styles: `
+    .person-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mascot-link {
+      display: inline-flex;
+      border-radius: 50%;
+    }
+    .mascot-link:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
     :host,
     .sections {
       display: grid;
@@ -251,6 +291,7 @@ export class Team {
   /** The browser title names the loaded one (F14). */
   private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
+  protected readonly mascots = inject(Mascots);
   protected readonly texts = TEXTS;
   protected readonly name = name;
   protected readonly teamRole = teamRoleText;
@@ -372,6 +413,7 @@ export class Team {
   }
 
   constructor() {
+    this.mascots.refresh();
     effect(() => {
       const teamId = this.teamId();
       const season = this.season();

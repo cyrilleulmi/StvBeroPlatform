@@ -2878,6 +2878,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/achievements/mascots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The mascot of everybody in a team of the current season, to show it in the lists (ERR-67); empty while achievements are off */
+        get: operations["listMascots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/achievements/me": {
         parameters: {
             query?: never;
@@ -2940,6 +2957,23 @@ export interface paths {
         put?: never;
         /** The person has seen these news (ERR-51) */
         post: operations["markAchievementNewsSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/persons/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The series and the achievements of a person, brought up to date: for coaches and admins, and for the person herself (ERR-55) */
+        get: operations["getPersonAchievements"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3042,6 +3076,23 @@ export interface paths {
         /** Name the achievement for beating an opponent; without a title it is «<Gegner> besiegt» (ERR-35, coach or admin) */
         put: operations["setOpponentTitle"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/viewed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The person has opened her achievements: nothing is marked as new any more (ERR-54) */
+        post: operations["markAchievementsViewed"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5634,8 +5685,18 @@ export interface components {
             left?: components["schemas"]["MascotItemId"];
             right?: components["schemas"]["MascotItemId"];
         };
+        /** @description The mascot of a person as everybody sees it: without `outfit` it wears what belongs to her `level` of the series; `forced` lies over that (ERR-67) */
+        PersonMascot: {
+            /** Format: uuid */
+            personId: string;
+            level: number;
+            outfit?: components["schemas"]["MascotOutfit"];
+            forced?: components["schemas"]["MascotOutfit"];
+        };
         /** @description The series and the achievements of the logged-in person (ERR-50) */
         MyAchievements: {
+            /** @description Whose they are: the logged-in person, or somebody a coach or admin looks at (ERR-55) */
+            person: components["schemas"]["PersonSummary"];
             series: components["schemas"]["AnswerSeries"];
             /** @description Which looks and switches of the club apply to her */
             audience: components["schemas"]["Audience"];
@@ -5662,6 +5723,8 @@ export interface components {
         AchievementNewsList: {
             /** @description false: the club has switched achievements off (ERR-01) */
             enabled: boolean;
+            /** @description How many achievements she earned and has not looked at yet: the bubble on the tile (ERR-54) */
+            fresh: number;
             news: components["schemas"]["AchievementNews"][];
         };
         AchievementSeenInput: {
@@ -5843,6 +5906,7 @@ export interface components {
             held?: number;
             /** Format: date-time */
             lastEarnedAt?: string;
+            fresh: number;
         };
         AchievementTeam: {
             /** Format: uuid */
@@ -10190,6 +10254,27 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    listMascots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonMascot"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
     getMyAchievements: {
         parameters: {
             query?: never;
@@ -10276,6 +10361,31 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getPersonAchievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAchievements"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getAchievementSettings: {
@@ -10443,6 +10553,25 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    markAchievementsViewed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
         };
     };
     getMatchDayVote: {

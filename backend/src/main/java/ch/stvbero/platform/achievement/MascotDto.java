@@ -42,6 +42,18 @@ public final class MascotDto {
     }
 
     /**
+     * The mascot of a person as everybody sees it (ERR-67).
+     *
+     * @param level  her level of the series: without an outfit the mascot wears what belongs to it
+     * @param outfit what she dressed it in, {@code null} for the level
+     * @param forced what it wears by itself over that, {@code null} for nothing
+     */
+    @Schema(name = "PersonMascot")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record PersonMascot(java.util.UUID personId, int level, Outfit outfit, Outfit forced) {
+    }
+
+    /**
      * The wardrobe of a person and the shop (ERR-60 to ERR-66).
      *
      * @param points  what her achievements give
