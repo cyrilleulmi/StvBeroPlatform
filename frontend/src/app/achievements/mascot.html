@@ -44,7 +44,15 @@
   @let stickSide = d.stickRight ? mirror : null;
   @let friendSide = d.stickRight ? mirror : null;
   @if (d.background && !secret()) {
-    <span class="bg" [style.background]="d.background.fill">
+    @let at = disc();
+    <span
+      class="bg"
+      [style.background]="d.background.fill"
+      [style.left.%]="at.left"
+      [style.top.%]="at.top"
+      [style.width.%]="at.size"
+      [style.height.%]="at.size"
+    >
       <svg viewBox="-10 -22 140 140" aria-hidden="true" focusable="false">
         <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.background.shapes }" />
       </svg>
@@ -52,7 +60,7 @@
   }
   <svg
     class="okti"
-    viewBox="-12 -24 144 144"
+    [attr.viewBox]="box()"
     aria-hidden="true"
     focusable="false"
     [style.--skin]="secret() ? null : d.skin.skin"
@@ -161,7 +169,7 @@
   </svg>
   @if (tickled() && !secret() && d.move.parts.length > 0) {
     <!-- What flies around while it shows its animation -->
-    <svg class="fx" viewBox="-12 -24 144 144" aria-hidden="true" focusable="false">
+    <svg class="fx" [attr.viewBox]="box()" aria-hidden="true" focusable="false">
       @for (parts of d.move.parts; track $index) {
         <g [attr.data-kind]="parts.kind" [attr.transform]="parts.kind === 'shot' ? stickSide : null">
           @for (s of parts.shapes; track $index; let i = $index) {

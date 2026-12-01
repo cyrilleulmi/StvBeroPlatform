@@ -2,12 +2,35 @@ import { Art, c, el, rc, shapes, sparkle, star } from './mascot-art';
 
 /**
  * The floorball stick the octopus always holds (ERR-69), in three parts that are picked one by one: the blade, the
- * shaft with its grip tape, and what sits on the upper end. It is drawn for the left side of the picture, the blade
- * on the floor and pointing inwards; on the right side it shows mirrored. The lowered outer arm grips it at `HAND`.
+ * shaft with its grip tape, and what sits on the upper end.
+ *
+ * The octopus holds it outwards. The parts are measured on a stick that stands at the left with its blade to the
+ * right, and are drawn turned round (`OUT`) and leaning more (`LEAN`): for the left side of the picture the shaft
+ * goes from its upper end beside the head out to the floor, and the blade lies on the floor and points on outwards.
+ * On the right side it shows mirrored. The lowered outer arm grips it at `STICK_HAND`.
  */
-export const STICK_TOP = { x: 4, y: 24 };
-export const STICK_HAND = { x: 8, y: 78 };
 const SHAFT = 'M4 24L10 104';
+/** The lower end of the measured shaft: the stick is turned and leant around it. */
+const HEEL = { x: 10, y: 104 };
+/** Turns the measured stick round, so that what pointed inwards points outwards. */
+const OUT = 'translate(16 0) scale(-1 1)';
+/** How many degrees further than measured the shaft leans away from the blade. */
+const LEAN = 7;
+const SHAFT_OUT = `${OUT} rotate(${-LEAN} ${HEEL.x} ${HEEL.y})`;
+/** A blade is drawn a little larger than it is measured, around its heel: so it reads as a blade at any size. */
+const BLADE_OUT = `${OUT} translate(8 110) scale(1.1) translate(-8 -110)`;
+
+/** Where a measured point of the shaft is drawn. */
+function drawn(x: number, y: number): { x: number; y: number } {
+  const angle = (-LEAN * Math.PI) / 180;
+  const [dx, dy] = [x - HEEL.x, y - HEEL.y];
+  const turned = HEEL.x + dx * Math.cos(angle) - dy * Math.sin(angle);
+  const tenth = (n: number): number => Math.round(n * 10) / 10;
+  return { x: tenth(16 - turned), y: tenth(HEEL.y + dx * Math.sin(angle) + dy * Math.cos(angle)) };
+}
+
+export const STICK_TOP = drawn(4, 24);
+export const STICK_HAND = drawn(...on(78));
 const TAPE = 'M4 24L5.65 46';
 const INK = '#3b1a12';
 /** The outline of a blade: a rounded heel at the shaft, a flat lower edge on the floor, a round toe. */
@@ -23,11 +46,8 @@ function holes(colour: string): string {
   return `f ${colour} ${d}`;
 }
 
-/** A blade is drawn a quarter larger than it is measured, around its heel: so it reads as a blade at any size. */
-const LARGER = 'translate(8 110) scale(1.25) translate(-8 -110)';
-
 function blade(name: string, fill: string, hole: string, ...more: string[]): Art {
-  return { name, shapes: shapes(`o ${fill} ${BLADE}`, holes(hole), ...more).map((s) => ({ ...s, t: LARGER })) };
+  return { name, shapes: shapes(`o ${fill} ${BLADE}`, holes(hole), ...more).map((s) => ({ ...s, t: BLADE_OUT })) };
 }
 
 /** A shaft with a grip tape wound round its upper end and a knob on top. */
@@ -37,16 +57,19 @@ function grip(name: string, shaft: string, tape: string, ...more: string[]): Art
     shapes: shapes(
       `l7.6 ${INK} ${SHAFT}`, `l5 ${shaft} ${SHAFT}`, ...more, `l8.8 ${INK} ${TAPE}`, `l6.2 ${tape} ${TAPE}`,
       'l1 #00000050 M1.2 28.6l5.8 2.6M1.6 34.2l5.8 2.6M2 39.8l5.8 2.6', `o ${tape} ${c(3.9, 22.6, 3.5)}`,
-    ),
+    ).map((s) => ({ ...s, t: SHAFT_OUT })),
   };
 }
 
-/** Something on the upper end of the stick, drawn around that end at 0/0 and reaching upwards. */
+/**
+ * Something on the upper end of the stick, drawn around that end at 0/0 and reaching upwards. It stands upright, and
+ * what flies from it (a flag, the tail of a comet) flies outwards, to the left.
+ */
 function topper(name: string, ...lines: string[]): Art {
   return { name, shapes: shapes(...lines) };
 }
 
-/** A point of the shaft, `y` units down from the top. */
+/** A point of the measured shaft at the height `y`. */
 function on(y: number): [number, number] {
   return [Math.round((4 + (6 * (y - 24)) / 80) * 10) / 10, y];
 }
@@ -114,7 +137,7 @@ export const TOPPERS = {
   FEATHER: topper('Feder', 'o #74c0fc M0-2C-9-9-7-24 2-31 9-23 8-10 0-2z | fx=sway | at=0px -2px',
     'l1.2 #1c7ed6 M0-2Q1-17 2-30 | fx=sway | at=0px -2px',
     'l0.8 #1c7ed6 M-3.4-9l3.6-2.2M-3.8-15.4l4.6-2.8M4.6-10l-3.6-1.6M5.6-17l-4-1.8M-1.6-23l3-2 | fx=sway | at=0px -2px'),
-  PENNANT: topper('Wimpel', 'l1.6 #868e96 M0-2V-24', 'o #ffd43b M0-24l14 4.5-14 5z', `f #e03131 ${c(4.4, -19.5, 1.8)}`),
+  PENNANT: topper('Wimpel', 'l1.6 #868e96 M0-2V-24', 'o #ffd43b M0-24l-14 4.5 14 5z', `f #e03131 ${c(-4.4, -19.5, 1.8)}`),
   BELL: topper('Glöggli', 'l1.4 #868e96 M0-2v-3', 'o #ffd43b M-7-5q0-12 7-12t7 12l2 3h-18z | fx=sway | at=0px -17px',
     `f #a0522d ${c(0, -1.2, 2)} | fx=sway | at=0px -17px`, 'l1.2 #fff7cf M-3-13q1-2.6 3-3 | fx=sway | at=0px -17px'),
   STAR_TOPPER: topper('Stern', `o #ffd43b ${star(0, -11, 9)} | fx=glow`, `f #fff7cf ${star(0, -11, 4)}`),
@@ -125,8 +148,8 @@ export const TOPPERS = {
   DISCO_BALL: topper('Discokugel', 'l1.4 #868e96 M0-2v-2', `o #ced4da ${c(0, -12, 8.5)}`,
     'l0.8 #868e96 M-8.5-12h17M0-20.5v17M-7-16.6h14M-7-7.4h14M-4.2-19.4q-3.4 7.4 0 14.8M4.2-19.4q3.4 7.4 0 14.8',
     `f #ffffff ${sparkle(-12, -20, 3.6)} | fx=glow`, `f #74c0fc ${sparkle(11.5, -5, 3)}`, `f #ff8fab ${sparkle(12, -21, 2.6)} | fx=glow`),
-  SWISS_FLAG: topper('Schweizerfähnli', 'l1.6 #868e96 M0-2V-25', `o #e03131 ${rc(0, -25.5, 14, 14, 1.2)}`,
-    `f #ffffff ${cross(7, -18.5, 8.6, 2.8)}`),
+  SWISS_FLAG: topper('Schweizerfähnli', 'l1.6 #868e96 M0-2V-25', `o #e03131 ${rc(-14, -25.5, 14, 14, 1.2)}`,
+    `f #ffffff ${cross(-7, -18.5, 8.6, 2.8)}`),
   ORB: topper('Reichsapfel', `o #ffd43b ${c(0, -9, 7)}`, 'l1.6 #f08c00 M-7-9h14M0-16v14', 'l2.2 #f08c00 M0-16v-8M-3.4-20.6h6.8',
     `f #e03131 ${c(0, -9, 2)}`, `f #ffffff ${sparkle(8.5, -18, 2.6)} | fx=glow`),
   COMET: topper('Komet', 'f #b197fc M3-7L-20-30l8 20z | op=0.5', 'f #fff3bf M2.4-8L-14-25l5.4 13.6z | op=0.7 | fx=glow',

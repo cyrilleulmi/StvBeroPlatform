@@ -23,10 +23,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* What stands behind it: a round picture, cut by the frame and not by the drawing */
+/* What stands behind it: a round picture behind the octopus (placed by the component), cut by its own edge */
 .bg {
   position: absolute;
-  inset: 1.4%;
   border-radius: 50%;
   overflow: hidden;
 }

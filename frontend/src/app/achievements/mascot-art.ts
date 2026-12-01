@@ -1,6 +1,7 @@
 /**
  * How the gadgets of the mascot are drawn (ERR-60, ERR-61): every gadget is a short list of shapes on the canvas of
- * the octopus (144 × 144 units, its head from 22/12 to 98/84). The drawings are constants of this module.
+ * the octopus (144 × 144 units, its head from 22/12 to 98/84; the picture adds room for the stick on one side, see
+ * mascot.ts). The drawings are constants of this module.
  *
  * A shape is written as one line of text: `<kind> <colour> <path>` and options after ` | `:
  * - `o #ffd43b M…` filled and outlined in dark ink

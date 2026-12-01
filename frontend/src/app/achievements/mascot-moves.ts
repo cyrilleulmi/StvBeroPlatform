@@ -7,7 +7,7 @@ import { Art, c, el, heart, Move, Particles, rc, shapes, sparkle, star } from '.
  * - `rise`: from where they are drawn upwards, one after the other
  * - `fall`: from above the picture downwards
  * - `burst`: from the middle (60/48) outwards in all directions, in three waves
- * - `shot`: from the blade of the stick across the picture; drawn for a stick on the left
+ * - `shot`: from the blade of the stick, which points outwards, back across the picture; drawn for a stick on the left
  * - `cloud`: they swell where they are and fade
  * - `flash`: a light that fills the picture and fades
  */
@@ -25,11 +25,12 @@ const colour = (i: number): string => COLOURS[i % COLOURS.length];
 /** Places below the octopus, from where things rise. */
 const BELOW: [number, number][] = [[24, 96], [44, 104], [62, 98], [82, 104], [98, 94], [34, 84], [72, 88], [90, 82], [52, 90]];
 /** Places above the picture, from where things fall. */
-const ABOVE: [number, number][] = [[-2, -30], [14, -38], [30, -28], [46, -40], [62, -30], [78, -38], [94, -28], [110, -40], [124, -30],
-  [6, -52], [38, -56], [70, -52], [102, -56]];
+const ABOVE: [number, number][] = [[-2, -42], [14, -50], [30, -40], [46, -52], [62, -42], [78, -50], [94, -40], [110, -52], [124, -42],
+  [6, -64], [38, -68], [70, -64], [102, -68]];
 /** As many shapes in the middle as there are directions to fly to. */
 const middle = (count: number, draw: (i: number) => string): string[] => Array.from({ length: count }, (_, i) => draw(i));
-const BALL = `f #ffffff ${c(38, 103, 4.4)}`;
+/** The ball lies at the heel of the blade, where the swing meets it. */
+const BALL = `f #ffffff ${c(4, 103, 4.4)}`;
 
 export const MOVES = {
   WIGGLE: move('Wackeln', 'wiggle', 500),

@@ -174,6 +174,8 @@ export class Gadget {
     if (item.slot === 'SKIN') return { skin: item.id };
     if (this.alone(item)) return null;
     const place = PLACES.find((p) => p.slot === item.slot)!.place;
+    // An animation carries a mark at the lower right: the stick stands on the other side, so that its blade shows
+    if (item.slot === 'ANIMATION') return { skin: this.skin(), stick: 'LEFT', [place]: item.id };
     return { skin: this.skin(), [place]: item.id };
   });
 
@@ -184,11 +186,11 @@ export class Gadget {
     const grip = ITEMS[BASE_GRIP].shapes ?? [];
     switch (item.slot) {
       case 'BLADE':
-        return { box: '-2 72 52 44', layers: [{ shapes: grip }, { shapes }] };
+        return { box: '-38 70 58 48', layers: [{ shapes: grip }, { shapes }] };
       case 'GRIP':
-        return { box: '-28 14 100 100', layers: [{ shapes }, { shapes: ITEMS[BASE_BLADE].shapes ?? [] }] };
+        return { box: '-51 14 100 100', layers: [{ shapes }, { shapes: ITEMS[BASE_BLADE].shapes ?? [] }] };
       case 'TOPPER':
-        return { box: '-20 -12 48 48', layers: [{ shapes: grip }, { shapes, t: `translate(${STICK_TOP.x} ${STICK_TOP.y})` }] };
+        return { box: `${STICK_TOP.x - 24} ${STICK_TOP.y - 36} 48 48`, layers: [{ shapes: grip }, { shapes, t: `translate(${STICK_TOP.x} ${STICK_TOP.y})` }] };
       case 'FRIEND':
         return { box: '88 66 50 50', layers: [{ shapes }] };
       default:

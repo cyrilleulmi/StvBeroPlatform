@@ -11,7 +11,16 @@ const ARMS = ['M30 64C16 68 12 82 5 85', 'M38 72C28 82 27 95 17 100', 'M47 77C43
 /** The outermost arm lifted to hold something: its end is the hand. */
 const ARM_UP = 'M30 62C16 58 11 46 14 36';
 /** The outermost arm lowered to the stick it grips. */
-const ARM_HOLD = `M30 64C20 64 12 69 ${STICK_HAND.x} ${STICK_HAND.y}`;
+const ARM_HOLD = `M30 64C22 64 15 69 ${STICK_HAND.x} ${STICK_HAND.y}`;
+/**
+ * The picture is a square of this many units: the 144 around the octopus (60/48 is its middle) and, on the side of
+ * the stick, room for the blade that points outwards. So the octopus stands a little off the middle, and the
+ * octopus with its stick in the middle.
+ */
+const PICTURE = 164;
+const STICK_ROOM = PICTURE - 144;
+/** The round background: 140 units around the middle of the octopus. */
+const DISC = 140;
 /** Where the lifted hand is, and how much larger than the octopus what it holds is drawn. */
 const HAND = { x: 14, y: 36, scale: 1.2 };
 
@@ -70,6 +79,18 @@ export class Mascot {
   protected readonly stickHand = STICK_HAND;
   protected readonly topper = `translate(${STICK_TOP.x} ${STICK_TOP.y})`;
   protected readonly mirror = 'translate(120 0) scale(-1 1)';
+  /** The left edge of the picture: the room for the stick is on its side; an outline has none and stands in the middle. */
+  private readonly left = computed(() => {
+    if (this.secret()) return -12 - STICK_ROOM / 2;
+    return this.dressed().stickRight ? -12 : -12 - STICK_ROOM;
+  });
+  protected readonly box = computed(() => `${this.left()} ${48 - PICTURE / 2} ${PICTURE} ${PICTURE}`);
+  /** Where the round background is in the picture, in percent: behind the octopus, not behind the stick. */
+  protected readonly disc = computed(() => ({
+    left: ((60 - DISC / 2 - this.left()) / PICTURE) * 100,
+    top: ((PICTURE - DISC) / 2 / PICTURE) * 100,
+    size: (DISC / PICTURE) * 100,
+  }));
   /** Where the free hand holds its gadget: on the side without the stick. */
   protected readonly handAt = computed(() =>
     this.dressed().stickRight

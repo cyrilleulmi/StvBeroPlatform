@@ -5,6 +5,7 @@ import { c, el, heart, rc, shape, sparkle, star } from './mascot-art';
 import { at, boardOf, decoOf, dress, ITEMS, levelGadgets, levelLook, LEVEL_LOOKS, PLACES, put, Setup, Spot, SPOTS } from './mascot-items';
 import { wornLook } from './mascot-levels';
 import { CUP, TROPHIES, trophyOf } from './mascot-shelf';
+import { STICK_HAND, STICK_TOP } from './mascot-stick';
 import { byState, onShelf, shelfCount, shown } from './model';
 import { LEVELS } from './series';
 import { canBeEmpty, groups } from './wardrobe';
@@ -168,6 +169,20 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
     expect(dress({ hand: 'LOLLIPOP' }).hand?.t).toBeNull();
     // A hat is no glasses, a hand holds only what is made for it, and the mascot wears nothing of the shelf
     expect(dress({ glasses: 'CAP', hand: 'CAP', hat: 'PLANT' })).toMatchObject({ glasses: [], hand: null, hat: [] });
+  });
+
+  it('ERR-69: it holds the stick outwards: the shaft leans out to the floor, the blade points away from it', () => {
+    // Drawn for the left side of the picture: the hand that grips is further out than the upper end, and below it
+    expect(STICK_HAND.x).toBeLessThan(STICK_TOP.x);
+    expect(STICK_HAND.y).toBeGreaterThan(STICK_TOP.y);
+    // The upper end stays clear of the head, whose edge is at 22
+    expect(STICK_TOP.x).toBeLessThan(26);
+    // Every blade and every shaft is the measured one turned round
+    for (const item of Object.values(ITEMS)) {
+      if (item.slot === 'BLADE' || item.slot === 'GRIP') {
+        expect((item.shapes ?? []).every((s) => s.t?.includes('scale(-1 1)')), item.id).toBe(true);
+      }
+    }
   });
 
   it('ERR-69 to ERR-71: it always holds a stick, on one side; a friend and an animation come on top', () => {
