@@ -175,7 +175,7 @@ svg {
  * where its round begins. The copy behind the body hides until the friend swims behind it.
  */
 .orbit {
-  transform: translate(2px, -25px);
+  transform: translate(-8px, -25px);
 }
 
 .orbit.behind {
@@ -410,28 +410,28 @@ svg {
 @keyframes round {
   0%,
   100% {
-    transform: translate(2px, -25px);
+    transform: translate(-8px, -25px);
   }
   12.5% {
-    transform: translate(-15px, -6px);
+    transform: translate(-22px, -6px);
   }
   25% {
     transform: translate(-56px, 2px);
   }
   37.5% {
-    transform: translate(-97px, -6px);
+    transform: translate(-90px, -6px);
   }
   50% {
-    transform: translate(-114px, -25px);
+    transform: translate(-104px, -25px);
   }
   62.5% {
-    transform: translate(-97px, -44px);
+    transform: translate(-90px, -44px);
   }
   75% {
     transform: translate(-56px, -52px);
   }
   87.5% {
-    transform: translate(-15px, -44px);
+    transform: translate(-22px, -44px);
   }
 }
 
