@@ -14,7 +14,7 @@ A module is a part of the platform with a name, an owner in the code (one backen
 | `swissunihockey` | Match days, matches and league tables from swiss unihockey | `swissunihockey` | `swissunihockey` |
 | `driver` | Tile «Fahrerliste»: driver list, driver plan, routes, timeline | `driver` | `drivers` |
 | `statistics` | Attendance statistics | `statistics` | `statistics` |
-| `achievement` | Achievements: the series of answering on time, awards, settings per team and club, the vote after a match day | `achievement` | `achievements` |
+| `achievement` | Achievements: the series of answering on time, awards and points, settings per team and club, the vote after a match day, the mascot with its gadgets, the shelf of trophies and the shop | `achievement` | `achievements` |
 | `testsupport` | Seed and test endpoints, only in dev, test and preview | `testsupport` | – |
 | `app` | Composition in the frontend: pages that combine several modules (start, profile, teams, administration, assistants), routes | – | `pages`, `app.*.ts` |
 

@@ -7,7 +7,7 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { handleNavigationError } from './core/navigation-error';
-import { achievementNewsInterceptor } from './achievements/news';
+import { achievementNewsInterceptor } from './achievements/news-interceptor';
 import { sessionInterceptor } from './core/session.interceptor';
 
 export const appConfig: ApplicationConfig = {

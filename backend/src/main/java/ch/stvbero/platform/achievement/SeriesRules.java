@@ -4,8 +4,8 @@ import java.util.List;
 
 /**
  * The series of answering on time (ERR-10 to ERR-14): a ladder of 18 levels. A week with every deadline met is a
- * step on the way to the next level, a week with a missed deadline costs one level and the way begins again, a
- * week without a deadline changes nothing.
+ * step on the way to the next level, a week without a deadline changes nothing. A week with a missed deadline costs
+ * one level on the short steps at the beginning and five weeks of the way on the long ones (ERR-12).
  */
 public final class SeriesRules {
 
@@ -16,6 +16,12 @@ public final class SeriesRules {
 
     /** On-time weeks in total for «Gratispizza» (ERR-14). */
     static final int PIZZA_WEEKS = 100;
+
+    /** Where the next level takes this many weeks or more, a missed week costs weeks instead of the level. */
+    static final int LONG_STEP = 10;
+
+    /** What a missed week costs on the long steps. */
+    static final int WEEKS_LOST = 5;
 
     private SeriesRules() {
     }
@@ -50,7 +56,7 @@ public final class SeriesRules {
     static State next(State state, Week week) {
         return switch (week) {
             case EMPTY -> state;
-            case MISSED -> new State(Math.max(0, state.level() - 1), 0, state.best(), state.total());
+            case MISSED -> missed(state);
             case ON_TIME -> {
                 int weeks = state.weeks() + 1;
                 Integer needed = weeksToNext(state.level());
@@ -62,5 +68,23 @@ public final class SeriesRules {
                 yield new State(state.level(), weeks, state.best(), state.total() + 1);
             }
         };
+    }
+
+    /**
+     * A missed week (ERR-12). On the short steps: one level back, the way begins again. On the long steps: five
+     * weeks back on the ladder, which takes a level only if fewer than five weeks of the way were walked. The top
+     * is held, not saved up: the weeks spent there do not soften the fall.
+     */
+    private static State missed(State state) {
+        int level = state.level();
+        if (STEPS.get(Math.min(level, TOP - 1)) < LONG_STEP) {
+            return new State(Math.max(0, level - 1), 0, state.best(), state.total());
+        }
+        int weeks = (level >= TOP ? 0 : state.weeks()) - WEEKS_LOST;
+        while (weeks < 0 && level > 0) {
+            level--;
+            weeks += STEPS.get(level);
+        }
+        return new State(level, Math.max(0, weeks), state.best(), state.total());
     }
 }

@@ -110,7 +110,7 @@ public enum Achievement {
     /** One per beaten opponent: the award names the opponent as its subject (ERR-35). */
     BEATEN(TEAM, REPEAT, RARE, 1, SECRET),
 
-    // «Löli»: teasing, in active teams only, off until the coaches switch it on (ERR-04)
+    // «Löli»: teasing, off until the coaches of a team switch it on (ERR-04); every one costs points (ERR-36)
     GERMAN_RAIL(TEAM, REPEAT, LOELI, 1),
     NO_SHOW(TEAM, REPEAT, LOELI, 1),
     REMINDER_SUB(TEAM, REPEAT, LOELI, 1),
@@ -167,6 +167,19 @@ public enum Achievement {
 
     public boolean computed() {
         return !flags.contains(NOT_COMPUTED);
+    }
+
+    /**
+     * Something that wanders and stands on the shelf of trophies while it is held (ERR-64): the challenge trophies,
+     * and the MVP, who keeps the title until the next match day has its own.
+     */
+    public boolean trophy() {
+        return kind == HOLDER || this == MVP;
+    }
+
+    /** The points every award of it gives; a «Löli» takes points away (ERR-36). */
+    public int points() {
+        return rarity.points;
     }
 
     /** The look a team of this kind gets without a choice: junior teams the last one, the tamer. */

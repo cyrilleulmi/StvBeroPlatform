@@ -1,7 +1,5 @@
-import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { tap } from 'rxjs';
 import { AchievementsStore } from './store';
 import { Toast } from './toast';
 
@@ -22,6 +20,7 @@ const STAY = 6000;
         [news]="news"
         [more]="store.queue().length - 1"
         [level]="store.mine()?.series?.level ?? null"
+        [look]="store.look()"
         (opened)="open()"
         (closed)="next()"
       />
@@ -54,22 +53,3 @@ export class AchievementNewsHost {
     void this.router.navigate(['/errungenschaften']);
   }
 }
-
-/**
- * After something was changed through the API the news are asked for: an answer, a vote or a result may have
- * earned something. Reading, the test endpoints and the achievements themselves change nothing here.
- */
-export const achievementNewsInterceptor: HttpInterceptorFn = (request, next) => {
-  const store = inject(AchievementsStore);
-  const counts =
-    request.method !== 'GET' &&
-    request.url.includes('/api/') &&
-    !request.url.includes('/api/test/') &&
-    !request.url.includes('/api/achievements/news') &&
-    !request.url.includes('/api/session');
-  return next(request).pipe(
-    tap((event) => {
-      if (counts && event instanceof HttpResponse && event.ok) store.somethingDone();
-    }),
-  );
-};

@@ -29,11 +29,16 @@ public final class AchievementDto {
                         @Schema(description = "Shown only once it is earned") boolean secret,
                         @Schema(description = "Switched on unless a team or the club says otherwise") boolean enabledByDefault,
                         @Schema(description = "false: in the catalogue, but the platform cannot award it yet (ERR-23)")
-                        boolean computed) {
+                        boolean computed,
+                        @Schema(description = "The points every award of it gives; below zero for a «Löli» (ERR-36)")
+                        int points,
+                        @Schema(description = "The gadget of the mascot it gives (ERR-61)") MascotItem item,
+                        @Schema(description = "It wanders and stands on the shelf of trophies while it is held: the "
+                                + "challenge trophies and the MVP (ERR-64)") boolean trophy) {
 
-        static Entry of(Achievement a) {
+        static Entry of(Achievement a, MascotItem item) {
             return new Entry(a, a.scope, a.kind, a.rarity, a.looks, a.stars(), a.secret(), a.enabledByDefault(),
-                    a.computed());
+                    a.computed(), a.points(), item, a.trophy());
         }
     }
 
@@ -57,8 +62,9 @@ public final class AchievementDto {
      *
      * @param count        how often it was earned; for stars the number of stars
      * @param value        what counts towards the stars, {@code null} for other kinds
-     * @param holding      holds the challenge trophy right now, {@code null} for other kinds
-     * @param held         how often she got the trophy, {@code null} for other kinds
+     * @param holding      holds the trophy right now (a challenge trophy, or the title of the MVP), {@code null} for
+     *                     what does not wander
+     * @param held         how often she got the trophy, {@code null} for what does not wander
      * @param lastEarnedAt {@code null} if never
      */
     @Schema(name = "AchievementEarned")
@@ -105,21 +111,30 @@ public final class AchievementDto {
     }
 
     @Schema(name = "MyAchievements")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Mine(Series series,
                        @Schema(description = "Which looks and switches of the club apply to her") Audience audience,
+                       @Schema(description = "What her achievements give in points (ERR-36)") int points,
+                       @Schema(description = "What she dressed the mascot in; without it the mascot wears what "
+                               + "belongs to her level (ERR-60)") MascotDto.Outfit outfit,
+                       @Schema(description = "What the mascot wears by itself over that right now: the design of "
+                               + "the MVP while she is one (ERR-66)") MascotDto.Outfit forced,
+                       @Schema(description = "How her shelf of trophies is arranged (ERR-65)") MascotDto.Shelf shelf,
                        Board club, List<TeamBoard> teams) {
     }
 
     @Schema(name = "AchievementNewsKind")
     public enum NewsKind {
-        ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN
+        ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN,
+        /** A missed week cost weeks of the way to the next level, not the level (ERR-12). */
+        WEEKS_LOST
     }
 
     /** Something new to tell the person, until she has seen it (ERR-50). */
     @Schema(name = "AchievementNews")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record News(UUID id, NewsKind kind, Achievement achievement, UUID teamId, String subject,
-                       @Schema(description = "The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN)")
+                       @Schema(description = "The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN, WEEKS_LOST)")
                        Integer level,
                        @Schema(description = "Look and own name that apply (ACHIEVEMENT, STAR, TROPHY)") Integer look,
                        String name, OffsetDateTime earnedAt) {

@@ -27,7 +27,7 @@ export interface Shown {
   /** `STARS`: what was counted and how many stars that gives. */
   value: number;
   stars: number;
-  /** `HOLDER`: she holds it right now. */
+  /** A trophy (a challenge trophy, or the title of the MVP): she holds it right now. */
   held: boolean;
   /** «×12» for what counts. */
   badge: string | null;
@@ -43,7 +43,22 @@ export interface Shown {
 /** What the banner at the edge of the screen announces. */
 export type News =
   | { kind: 'achievement'; id: string; shown: Shown }
-  | { kind: 'level'; id: string; up: boolean; level: number; title: string };
+  | { kind: 'level'; id: string; change: LevelChange; level: number; title: string };
+
+/** What happened in the series: a level reached, a level lost, or weeks of the way lost (ERR-12). */
+export type LevelChange = 'up' | 'down' | 'back';
+
+const LEVEL_CHANGES: Partial<Record<AchievementNews['kind'], LevelChange>> = {
+  LEVEL_UP: 'up',
+  LEVEL_DOWN: 'down',
+  WEEKS_LOST: 'back',
+};
+
+/** «+25 Punkte», «−20 Punkte», «+1 Punkt». */
+export function pointsText(points: number): string {
+  const sign = points < 0 ? '−' : '+';
+  return `${sign}${Math.abs(points)} ${Math.abs(points) === 1 ? 'Punkt' : 'Punkte'}`;
+}
 
 /** Long words and where they may break (soft hyphen), since browsers rarely hyphenate German on their own. */
 const SOFT: [string, string][] = [
@@ -55,6 +70,9 @@ const SOFT: [string, string][] = [
   ['Sammelfieber', 'Sammel­fieber'],
   ['Lebenszeichen', 'Lebens­zeichen'],
   ['turntables', 'turn­tables'],
+  ['Torfabrik', 'Tor­fabrik'],
+  ['Zuckerpass', 'Zucker­pass'],
+  ['Stammgast', 'Stamm­gast'],
 ];
 
 /** «2026-11-23T06:00:00+01:00» as «23.11.2026». */
@@ -104,7 +122,7 @@ export function shown(
     count,
     value,
     stars,
-    held: a.kind === 'HOLDER' && earned?.holding === true,
+    held: a.trophy && earned?.holding === true,
     badge: badge(a, count),
     ...toNextStar(a.kind === 'STARS' ? a.stars : [], stars, value, a.unit ?? ''),
     when: has ? day(earned?.lastEarnedAt) : null,
@@ -158,6 +176,14 @@ export function board(
     });
 }
 
+/**
+ * What stands on the shelf of trophies (ERR-64): everything that wanders. A secret one she never had is left out,
+ * so that the shelf does not give it away.
+ */
+export function onShelf(items: readonly Shown[]): Shown[] {
+  return items.filter((s) => s.a.trophy && !s.hidden);
+}
+
 /** The banners by category, in the order of the categories; a category without a banner is left out. */
 export function byCategory(items: readonly Shown[]): { category: Category; items: Shown[]; earned: number }[] {
   return CATEGORIES.map((category) => {
@@ -189,9 +215,10 @@ export function toNews(
   gender: Gender,
   titles: readonly OpponentTitle[] = [],
 ): News | null {
-  if (item.kind === 'LEVEL_UP' || item.kind === 'LEVEL_DOWN') {
+  const change = LEVEL_CHANGES[item.kind];
+  if (change) {
     const level = item.level ?? 0;
-    return { kind: 'level', id: item.id, up: item.kind === 'LEVEL_UP', level, title: levelTitle(level, gender) };
+    return { kind: 'level', id: item.id, change, level, title: levelTitle(level, gender) };
   }
   const a = catalogue.find((c) => c.id === item.achievement);
   if (!a) return null;

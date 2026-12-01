@@ -155,32 +155,29 @@ class MomentAndVoteRulesTest {
     }
 
     @Test
-    void err04ALoeliIsOffByDefaultAndNeverExistsForJuniors() {
+    void err04ALoeliIsOffUntilTheCoachesSwitchItOnInAnyTeam() {
         assertThat(SettingRules.effective(Achievement.NO_SHOW, Audience.ACTIVE, null).enabled(), equalTo(false));
+        assertThat(SettingRules.effective(Achievement.NO_SHOW, Audience.JUNIOR, null).enabled(), equalTo(false));
         assertThat(SettingRules.effective(Achievement.NO_SHOW, Audience.ACTIVE, new Choice(true, 0, null)).enabled(),
                 equalTo(true));
+        // Nothing is locked: whether it fits a junior team is for its coaches to judge
         assertThat(SettingRules.effective(Achievement.NO_SHOW, Audience.JUNIOR, new Choice(true, 0, null)).enabled(),
-                equalTo(false));
-        DomainError error = assertThrows(DomainError.class, () -> SettingRules.checked(Achievement.NO_SHOW,
-                AchievementScope.TEAM, Audience.JUNIOR, true, 0, null));
-        assertThat(error.status(), equalTo(409));
-        // Switching it off is always fine
-        assertThat(SettingRules.checked(Achievement.NO_SHOW, AchievementScope.TEAM, Audience.JUNIOR, false, 0, null),
-                equalTo(new Choice(false, 0, null)));
+                equalTo(true));
+        assertThat(SettingRules.checked(Achievement.NO_SHOW, AchievementScope.TEAM, true, 0, null),
+                equalTo(new Choice(true, 0, null)));
     }
 
     @Test
     void err02AChoiceIsCheckedBeforeItIsStored() {
-        assertThat(SettingRules.checked(Achievement.TENTH_GOAL, AchievementScope.TEAM, Audience.ACTIVE, true, 1,
-                "  Prosecco "), equalTo(new Choice(true, 1, "Prosecco")));
+        assertThat(SettingRules.checked(Achievement.TENTH_GOAL, AchievementScope.TEAM, true, 1, "  Prosecco "), equalTo(new Choice(true, 1, "Prosecco")));
         assertThat(SettingRules.name("   "), nullValue());
         assertThat(SettingRules.name(null), nullValue());
         // An achievement of the club cannot be set for a team, and the other way round
         assertThat(assertThrows(DomainError.class, () -> SettingRules.checked(Achievement.WEEK_DONE,
-                AchievementScope.TEAM, Audience.ACTIVE, true, 0, null)).status(), equalTo(422));
+                AchievementScope.TEAM, true, 0, null)).status(), equalTo(422));
         assertThat(assertThrows(DomainError.class, () -> SettingRules.checked(Achievement.FIRST,
-                AchievementScope.CLUB, Audience.ACTIVE, true, 0, null)).rule(), equalTo("ERR-02"));
+                AchievementScope.CLUB, true, 0, null)).rule(), equalTo("ERR-02"));
         assertThat(assertThrows(DomainError.class, () -> SettingRules.checked(Achievement.FIRST,
-                AchievementScope.TEAM, Audience.ACTIVE, true, 1, null)).status(), equalTo(400));
+                AchievementScope.TEAM, true, 1, null)).status(), equalTo(400));
     }
 }

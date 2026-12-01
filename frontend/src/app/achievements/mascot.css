@@ -9,17 +9,8 @@
   --spot: #ff9a80;
 }
 
-/* The highest level is made of the night sky */
-:host([data-level='18']) {
-  --skin: #7950f2;
-  --edge: #432a9e;
-  --ink: #1b1040;
-  --shine: #b197fc;
-  --spot: #9775fa;
-}
-
 /* A level that was never reached: only the outline of somebody */
-:host([data-secret]) {
+:host([data-secret]) svg {
   --skin: var(--control-border);
   --edge: var(--control-border);
 }
@@ -27,8 +18,25 @@
 .frame {
   all: unset;
   display: block;
+  position: relative;
   border-radius: 50%;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* What stands behind it: a round picture, cut by the frame and not by the drawing */
+.bg {
+  position: absolute;
+  inset: 1.4%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.bg svg {
+  overflow: hidden;
+}
+
+.okti {
+  position: relative;
 }
 
 button.frame {
@@ -41,9 +49,15 @@ button.frame:focus-visible {
 }
 
 svg {
+  display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+/* A design that glows from within */
+:host([data-fx='aura']) .okti {
+  filter: drop-shadow(0 0 5px #ffe066);
 }
 
 .head {
@@ -83,7 +97,10 @@ svg {
   stroke-linecap: round;
 }
 
-.eye,
+.eye {
+  fill: var(--eye, var(--ink));
+}
+
 .mouth {
   fill: var(--ink);
 }
@@ -149,6 +166,25 @@ svg {
   .glow {
     animation: glow 1.8s ease-in-out infinite alternate;
   }
+  .spin {
+    animation: spin 1.1s linear infinite;
+  }
+  .sway {
+    animation: sway 2.4s ease-in-out infinite alternate;
+  }
+  /* Designs that move: the colours wander, a hologram flickers, a ghost hovers */
+  :host([data-fx='rainbow']) .head {
+    animation: rainbow-fill 7s linear infinite;
+  }
+  :host([data-fx='rainbow']) .skin {
+    animation: rainbow-line 7s linear infinite;
+  }
+  :host([data-fx='flicker']) .flesh {
+    animation: flicker 3.2s steps(1) infinite;
+  }
+  :host([data-fx='float']) .okti {
+    animation: hover 3.6s ease-in-out infinite;
+  }
   :host([data-mood='wow']) .body {
     animation: jump 0.62s cubic-bezier(0.3, 0, 0.3, 1) infinite;
   }
@@ -171,6 +207,9 @@ svg {
   }
   :host([data-tickled]) svg {
     animation: wiggle 0.45s ease-in-out;
+  }
+  :host([data-still]) * {
+    animation: none !important;
   }
 }
 
@@ -225,6 +264,84 @@ svg {
 @keyframes glow {
   from {
     opacity: 0.55;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes rainbow-fill {
+  0%,
+  100% {
+    fill: #ff6b6b;
+  }
+  20% {
+    fill: #ffa94d;
+  }
+  40% {
+    fill: #ffd43b;
+  }
+  60% {
+    fill: #69db7c;
+  }
+  80% {
+    fill: #74c0fc;
+  }
+}
+
+@keyframes rainbow-line {
+  0%,
+  100% {
+    stroke: #ff6b6b;
+  }
+  20% {
+    stroke: #ffa94d;
+  }
+  40% {
+    stroke: #ffd43b;
+  }
+  60% {
+    stroke: #69db7c;
+  }
+  80% {
+    stroke: #74c0fc;
+  }
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  46% {
+    opacity: 0.5;
+  }
+  49% {
+    opacity: 0.78;
+  }
+  82% {
+    opacity: 0.6;
+  }
+  85% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes hover {
+  50% {
+    transform: translateY(-4px);
   }
 }
 

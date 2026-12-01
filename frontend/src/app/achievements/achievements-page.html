@@ -24,12 +24,18 @@
 
 @if (!off() && level(); as lv) {
   <section class="card board series" aria-labelledby="series-title" data-testid="achievements-series">
-    <app-achievement-mascot [size]="118" [mood]="mood()" [level]="lv.level" (poked)="poke()" />
+    <app-achievement-mascot [size]="118" [mood]="mood()" [level]="lv.level" [look]="store.look()" (poked)="poke()" />
     <div class="level">
       <h2 id="series-title" class="secondary-text">{{ t.series.title }}</h2>
       <p class="number">{{ t.series.level }} <app-flip-number [value]="lv.level" data-testid="achievements-level" /></p>
       <p class="title" data-testid="achievements-level-title">{{ lv.title }}</p>
     </div>
+    <p class="purse">
+      <strong data-testid="achievements-points">{{ t.page.points(store.mine()?.points ?? 0) }}</strong>
+      <a class="button button-secondary button-small" routerLink="maskottchen" data-testid="achievements-mascot-link">{{
+        t.page.dress
+      }}</a>
+    </p>
     <div class="way">
       <!-- Scrolls sideways: reachable with the keyboard -->
       <div class="strip" role="region" tabindex="0" [attr.aria-label]="t.series.levels" #strip>
@@ -83,6 +89,21 @@
       }
     </div>
   }
+
+  <section class="card" aria-labelledby="shelf-title" data-testid="achievements-shelf">
+    <h2 id="shelf-title">
+      {{ t.shelf.title }}
+      <a
+        class="button button-secondary button-small"
+        routerLink="maskottchen"
+        [queryParams]="{ platz: 'board' }"
+        data-testid="achievements-shelf-link"
+        >{{ t.shelf.arrange }}</a
+      >
+    </h2>
+    <p class="secondary-text">{{ trophies().length ? t.shelf.hint : t.shelf.empty }}</p>
+    <app-achievement-shelf [trophies]="trophies()" [shelf]="store.shelf()" (picked)="picked.set($event)" />
+  </section>
 
   @for (group of groups(); track group.category.id) {
     <section class="card" [attr.data-tag]="group.category.tag" [attr.aria-labelledby]="'category-' + group.category.id">

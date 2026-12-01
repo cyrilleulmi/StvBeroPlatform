@@ -28,6 +28,8 @@ public class Awards {
     /** The series tells its level changes as awards under these names; they are no achievements. */
     static final String SERIES_UP = "SERIES_UP";
     static final String SERIES_DOWN = "SERIES_DOWN";
+    /** A missed week that cost weeks of the way, not the level (ERR-12). */
+    static final String SERIES_BACK = "SERIES_BACK";
     private static final String STAR = "star:";
     private static final String TROPHY = "trophy:";
 
@@ -64,9 +66,9 @@ public class Awards {
         }
     }
 
-    /** A level of the series reached or lost (ERR-12), told once. */
-    void seriesChanged(UUID person, boolean up, int level, String week, Instant now) {
-        insert(person, null, up ? SERIES_UP : SERIES_DOWN, week, null, level, now);
+    /** A level of the series reached or lost, or weeks of the way lost (ERR-12), told once. */
+    void seriesChanged(UUID person, String what, int level, String week, Instant now) {
+        insert(person, null, what, week, null, level, now);
     }
 
     private static String key(UUID person, String achievement, String period) {
@@ -183,7 +185,7 @@ public class Awards {
     int different(UUID person) {
         return ((Number) em.createNativeQuery("""
                         select count(distinct achievement) from achievement_award
-                        where person_id = ?1 and achievement not in ('SERIES_UP', 'SERIES_DOWN', 'COLLECTOR')""")
+                        where person_id = ?1 and achievement not in ('SERIES_UP', 'SERIES_DOWN', 'SERIES_BACK', 'COLLECTOR')""")
                 .setParameter(1, person).getSingleResult()).intValue();
     }
 

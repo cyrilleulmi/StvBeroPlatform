@@ -113,12 +113,19 @@ If a term is missing, add it here in the same style before using it.
 | Level | level | step of the answer series, 0 to 18 |
 | Banner, Wimpel | banner, pennant | how an achievement shows; also the banner at the edge that tells of a new one (toast) |
 | Fassung | look | name and icon of an achievement that a team picks (ERR-03) |
-| Löli | «Löli» | teasing achievement, rarity `LOELI` (ERR-04) |
+| Löli | «Löli» | teasing achievement, rarity `LOELI`; costs points (ERR-04, ERR-36) |
+| Punkte | points | what the achievements of a person give (ERR-36); points minus purchases is what she can spend (balance) |
 | Wanderpokal | challenge trophy | kind `HOLDER`: held by whoever leads (ERR-22) |
 | Juniorenteam | junior team | mark on a team (`junior`); the other kind is an active team; the two are the `Audience` |
 | Abstimmung (nach dem Spieltag) | vote | MVP and tokens after a match day (ERR-40) |
 | Token | token | what team mates hand each other in the vote (ERR-42) |
-| Maskottchen, Okti | mascot | the octopus of the answer series |
+| Maskottchen, Okti | mascot | the octopus; everybody dresses her own (ERR-60) |
+| Gadget | gadget, mascot item | something the mascot wears or holds, or its colour, design or background (ERR-61) |
+| Design | design | a gadget of the place «Farbe» that is more than a colour; the long steps of the series give them |
+| Shop | shop | where gadgets are bought with points (ERR-62) |
+| Regal | shelf (of trophies) | where what wanders stands: the challenge trophies and the title of the MVP (ERR-64); everybody arranges her own with a board and decorations (ERR-65) |
+| MVP-Stern | design of the MVP | the design the mascot wears by itself while the person is the MVP (ERR-66); a gadget of the source `TITLE` |
+| «Okti einkleiden» | wardrobe | the page where the mascot is dressed (ERR-63); the look it wears is its outfit |
 | Zusagequote | attending rate | share of «dabei» of the events that count (STA-03) |
 | Präsenzquote | attendance rate | share of «anwesend» of the recorded values (STA-04) |
 | Teamschnitt | team average | mean per player (STA-05) |

@@ -20,9 +20,12 @@ import {
   SCOPE_NAMES,
 } from './catalogue';
 import { Mascot } from './mascot';
+import { ITEMS, levelGadgets } from './mascot-items';
+import { pointsText } from './model';
 import { Glyph } from './parts';
 import { LEVELS, weeksTo } from './series';
 import { Feedback } from './settings-feedback';
+import { Gadgets } from './settings-gadgets';
 import { AchievementsStore } from './store';
 import { TEXTS } from './texts';
 
@@ -38,7 +41,7 @@ type Target = { kind: 'team'; id: string } | { kind: 'club'; audience: Audience 
 @Component({
   selector: 'app-achievement-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Glyph, Mascot, LoadError, Feedback],
+  imports: [RouterLink, Glyph, Mascot, LoadError, Feedback, Gadgets],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.css',
 })
@@ -56,7 +59,12 @@ export class SettingsPage {
   protected readonly scopeNames = SCOPE_NAMES;
   protected readonly audienceNames = AUDIENCE_NAMES;
   protected readonly audiences: Audience[] = ['ACTIVE', 'JUNIOR'];
-  protected readonly levels = LEVELS.map((level, n) => ({ n, weeks: weeksTo(n), title: level.title }));
+  protected readonly levels = LEVELS.map((level, n) => ({
+    n,
+    weeks: weeksTo(n),
+    title: level.title,
+    gadgets: levelGadgets(n).join(', '),
+  }));
 
   protected readonly settings = signal<AchievementSettings | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -73,7 +81,7 @@ export class SettingsPage {
     const target = this.target();
     return target?.kind === 'team' ? (this.settings()?.teams.find((t) => t.team.id === target.id) ?? null) : null;
   });
-  /** JUNIOR decides the default look and whether a «Löli» exists. */
+  /** JUNIOR decides the default look. */
   protected readonly audience = computed<Audience>(() => {
     const target = this.target();
     if (target?.kind === 'club') return target.audience;
@@ -90,13 +98,13 @@ export class SettingsPage {
     return this.team()?.settings ?? [];
   });
 
-  /** The achievements of what is being set, by category; a «Löli» does not exist for juniors. */
+  /** The achievements of what is being set, by category. */
   protected readonly groups = computed(() => {
     const scope = this.target()?.kind === 'club' ? 'CLUB' : 'TEAM';
     const current = this.current();
     const items = this.store
       .catalogue()
-      .filter((a) => a.scope === scope && (a.rarity !== 'LOELI' || this.audience() === 'ACTIVE'))
+      .filter((a) => a.scope === scope)
       .flatMap((a) => {
         const setting = current.find((s) => s.achievement === a.id);
         return setting ? [{ a, setting, look: looks(a)[setting.look] ?? looks(a)[0] }] : [];
@@ -150,6 +158,16 @@ export class SettingsPage {
   /** The stars with their thresholds. */
   protected stars(a: Achievement): string {
     return `${a.stars.map((at, i) => `${'★'.repeat(i + 1)} ${at}`).join(' · ')} ${a.unit ?? ''}`;
+  }
+
+  /** «+25 Punkte» for every award of it. */
+  protected points(a: Achievement): string {
+    return pointsText(a.points);
+  }
+
+  /** The name of the gadget of the mascot it gives (ERR-61). */
+  protected gadget(a: Achievement): string {
+    return ITEMS[a.item].name;
   }
 
   protected canEdit(): boolean {

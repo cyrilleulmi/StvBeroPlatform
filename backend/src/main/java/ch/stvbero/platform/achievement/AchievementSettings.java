@@ -125,9 +125,9 @@ public class AchievementSettings {
     public AchievementDto.Setting setTeam(CurrentUser user, UUID teamId, Achievement achievement,
                                           AchievementDto.SettingInput input) {
         user.checkAllTeams();
-        Team team = team(teamId);
-        Choice choice = SettingRules.checked(achievement, AchievementScope.TEAM, Audience.of(team.junior),
-                input.enabled(), input.look(), input.name());
+        team(teamId);
+        Choice choice = SettingRules.checked(achievement, AchievementScope.TEAM, input.enabled(), input.look(),
+                input.name());
         em.createNativeQuery("delete from achievement_setting where team_id = ?1 and achievement = ?2")
                 .setParameter(1, teamId).setParameter(2, achievement.name()).executeUpdate();
         insert(teamId, null, achievement, choice);
@@ -138,8 +138,8 @@ public class AchievementSettings {
     public AchievementDto.Setting setClub(CurrentUser user, Audience audience, Achievement achievement,
                                           AchievementDto.SettingInput input) {
         user.checkAdmin();
-        Choice choice = SettingRules.checked(achievement, AchievementScope.CLUB, audience, input.enabled(),
-                input.look(), input.name());
+        Choice choice = SettingRules.checked(achievement, AchievementScope.CLUB, input.enabled(), input.look(),
+                input.name());
         em.createNativeQuery("delete from achievement_setting where audience = ?1 and achievement = ?2")
                 .setParameter(1, audience.name()).setParameter(2, achievement.name()).executeUpdate();
         insert(null, audience, achievement, choice);
@@ -154,7 +154,7 @@ public class AchievementSettings {
                 .setParameter(6, choice.name()).executeUpdate();
     }
 
-    /** Marks a team as a junior team or not (ERR-04). */
+    /** Marks a team as a junior team or not: it gets the tamer looks unless it picks others (ERR-03). */
     @Transactional
     public void setJunior(CurrentUser user, UUID teamId, boolean junior) {
         user.checkAllTeams();

@@ -1,0 +1,58 @@
+package ch.stvbero.platform.achievement;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
+import java.util.List;
+
+/** Request and response types of the mascot, its gadgets and the shelf of trophies (ERR-60 to ERR-66). */
+public final class MascotDto {
+
+    private MascotDto() {
+    }
+
+    /** A gadget with how it is got and whether the person has it. */
+    @Schema(name = "MascotItemEntry")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Item(MascotItem item, MascotSlot slot, ItemSource source,
+                       @Schema(description = "The level of the series that gives it (LEVEL)") Integer level,
+                       @Schema(description = "The achievement that gives it (ACHIEVEMENT), or the title it is worn "
+                               + "for (TITLE)") Achievement achievement,
+                       @Schema(description = "What it costs in points (SHOP)") Integer price,
+                       boolean owned) {
+
+        static Item of(MascotItem item, boolean owned) {
+            return new Item(item, item.slot, item.source, item.level, item.achievement, item.price, owned);
+        }
+    }
+
+    /** What the mascot wears: at most one gadget per place; a hand holds a gadget of the slot HAND. */
+    @Schema(name = "MascotOutfit")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Outfit(MascotItem skin, MascotItem background, MascotItem hat, MascotItem glasses, MascotItem neck,
+                         MascotItem left, MascotItem right) {
+    }
+
+    /** How the shelf of trophies is arranged: its board (slot SHELF) and a decoration at each end (slot DECO). */
+    @Schema(name = "TrophyShelf")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Shelf(MascotItem board, MascotItem left, MascotItem right) {
+
+        static final Shelf EMPTY = new Shelf(null, null, null);
+    }
+
+    /**
+     * The wardrobe of a person and the shop (ERR-60 to ERR-66).
+     *
+     * @param points  what her achievements give
+     * @param spent   what she spent in the shop
+     * @param balance what she can still spend; below zero after a «Löli» or once something is switched off
+     * @param outfit  what she dressed the mascot in; {@code null}: it wears what belongs to her level
+     * @param forced  what the mascot wears by itself over that: the design of the MVP while she is one
+     */
+    @Schema(name = "MascotWardrobe")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Wardrobe(int points, int spent, int balance, Outfit outfit, Outfit forced, Shelf shelf,
+                           List<Item> items) {
+    }
+}

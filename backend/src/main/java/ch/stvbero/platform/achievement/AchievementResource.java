@@ -98,18 +98,6 @@ public class AchievementResource {
         return Response.noContent().build();
     }
 
-    @POST
-    @Path("/mascot")
-    @Operation(operationId = "tapAchievementMascot",
-            summary = "The person tapped the octopus eight times: the easter egg (ERR-32)")
-    @APIResponse(responseCode = "204", description = "Noted")
-    @APIResponse(responseCode = "401", description = "Not logged in",
-            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
-    public Response mascot() {
-        achievements.mascot(auth.person());
-        return Response.noContent().build();
-    }
-
     @GET
     @Path("/mvps")
     @Operation(operationId = "listTeamMvps",
@@ -168,8 +156,6 @@ public class AchievementResource {
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     @APIResponse(responseCode = "404", description = "Not found",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
-    @APIResponse(responseCode = "409", description = "A «Löli» in a junior team (ERR-04)",
-            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     @APIResponse(responseCode = "422", description = "The achievement belongs to the club (ERR-02)",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public AchievementDto.Setting setTeam(@PathParam("teamId") UUID teamId,
@@ -204,7 +190,7 @@ public class AchievementResource {
     @PUT
     @Path("/settings/teams/{teamId}/junior")
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "setTeamJunior", summary = "Mark a team as a junior team or not (ERR-04, coach or admin)")
+    @Operation(operationId = "setTeamJunior", summary = "Mark a team as a junior team or not (ERR-03, coach or admin)")
     @APIResponse(responseCode = "204", description = "Set")
     @APIResponse(responseCode = "400", description = "Invalid request",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))

@@ -195,8 +195,11 @@ public class Evaluation {
         for (Map.Entry<LocalDate, SeriesRules.Week> week : ClubRules.weeks(items, countedTo, thisWeek).entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(Comparator.naturalOrder())).toList()) {
             SeriesRules.State next = SeriesRules.next(state, week.getValue());
-            if (next.level() != state.level()) {
-                awards.seriesChanged(person, next.level() > state.level(), next.level(), Periods.week(week.getKey()), now);
+            String change = next.level() > state.level() ? Awards.SERIES_UP
+                    : next.level() < state.level() ? Awards.SERIES_DOWN
+                    : next.weeks() < state.weeks() ? Awards.SERIES_BACK : null;
+            if (change != null) {
+                awards.seriesChanged(person, change, next.level(), Periods.week(week.getKey()), now);
             }
             state = next;
         }

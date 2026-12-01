@@ -184,7 +184,7 @@ class AchievementsTest {
     }
 
     @Test
-    void err04AJuniorTeamGetsTheTamerLooksAndNeverALoeli() {
+    void err04AJuniorTeamGetsTheTamerLooksAndALoeliIsUpToTheCoaches() {
         on();
         String petra = login("petra");
         String team = "/api/achievements/settings/teams/" + TEAM_1;
@@ -198,9 +198,10 @@ class AchievementsTest {
         JsonPath all = get(petra, "/api/achievements/settings").statusCode(200).extract().jsonPath();
         assertThat(all.getBoolean("teams[0].junior"), equalTo(true));
         assertThat(all.getInt("teams[0].settings.find { it.achievement == 'TENTH_GOAL' }.look"), equalTo(1));
-        // Switched on while the team was active: gone all the same
-        assertThat(all.getBoolean("teams[0].settings.find { it.achievement == 'NO_SHOW' }.enabled"), equalTo(false));
-        put(petra, team + "/achievements/NO_SHOW", setting(true, 0, null)).statusCode(409).body("rule", equalTo("ERR-04"));
+        // What the coaches switched on stays on: nothing is locked for a junior team
+        assertThat(all.getBoolean("teams[0].settings.find { it.achievement == 'NO_SHOW' }.enabled"), equalTo(true));
+        assertThat(all.getBoolean("teams[0].settings.find { it.achievement == 'LAST_ONE' }.enabled"), equalTo(false));
+        put(petra, team + "/achievements/LAST_ONE", setting(true, 0, null)).statusCode(200).body("enabled", equalTo(true));
         // Anna plays only in junior teams now, Lea also in an active one
         assertThat(mine("anna").getString("audience"), equalTo("JUNIOR"));
         assertThat(mine("lea").getString("audience"), equalTo("ACTIVE"));
@@ -475,5 +476,218 @@ class AchievementsTest {
         assertThat(earned(anna, null, "WEEK_DONE"), nullValue());
         // The series does not depend on it
         assertThat(anna.getInt("series.level"), equalTo(1));
+    }
+
+    // ------------------------------------------------------------------ ERR-36, ERR-60 to ERR-62: points, mascot, shop
+
+    /** The points the catalogue gives for what the person has and sees. */
+    private static int expectedPoints(JsonPath mine) {
+        JsonPath catalogue = get(login("anna"), "/api/achievements/catalogue").statusCode(200).extract().jsonPath();
+        int points = 0;
+        List<Map<String, Object>> boards = new java.util.ArrayList<>(mine.getList("teams"));
+        boards.add(mine.getMap("club"));
+        for (Map<String, Object> board : boards) {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> earned = (List<Map<String, Object>>) board.get("earned");
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> settings = (List<Map<String, Object>>) board.get("settings");
+            for (Map<String, Object> e : earned) {
+                boolean enabled = settings.stream().anyMatch(s -> s.get("achievement").equals(e.get("achievement"))
+                        && Boolean.TRUE.equals(s.get("enabled")));
+                if (enabled) {
+                    points += (Integer) e.get("count")
+                            * catalogue.getInt("find { it.achievement == '" + e.get("achievement") + "' }.points");
+                }
+            }
+        }
+        return points;
+    }
+
+    private static Map<String, Object> item(JsonPath wardrobe, String item) {
+        return wardrobe.getMap("items.find { it.item == '" + item + "' }");
+    }
+
+    /** Lea is voted MVP of the match day and gets two «Level-up», which makes her the MIP: 170 points at least. */
+    private static void leaIsMvp() {
+        String path = "/api/events/" + E04 + "/vote";
+        clock("2026-11-22T14:00:00+01:00");
+        put(login("anna"), path, vote(LEA, token(LEA, "LEVEL_UP"), token(SARA, "WALL"))).statusCode(200);
+        put(login("sara"), path, vote(LEA, token(LEA, "LEVEL_UP"))).statusCode(200);
+        clock("2026-11-25T13:00:00+01:00");
+    }
+
+    @Test
+    void err36AchievementsGivePoints() {
+        on();
+        JsonPath catalogue = get(login("anna"), "/api/achievements/catalogue").statusCode(200).extract().jsonPath();
+        assertThat(catalogue.getInt("find { it.achievement == 'WEEK_DONE' }.points"), equalTo(10));
+        assertThat(catalogue.getInt("find { it.achievement == 'NO_SHOW' }.points"), equalTo(-20));
+        assertThat(catalogue.getString("find { it.achievement == 'DRIVER' }.item"), equalTo("TAXI_SIGN"));
+        assertThat(mine("anna").getInt("points"), equalTo(expectedPoints(mine("anna"))));
+
+        leaIsMvp();
+        JsonPath lea = mine("lea");
+        // MVP 50, two «Level-up» 20, MIP 100, and whatever the days gave besides
+        assertThat(lea.getInt("points"), equalTo(expectedPoints(lea)));
+        assertThat(lea.getInt("points") >= 170, equalTo(true));
+
+        // What a team switches off no longer counts
+        int before = lea.getInt("points");
+        put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/achievements/MIP", setting(false, 0, null))
+                .statusCode(200);
+        assertThat(mine("lea").getInt("points"), equalTo(before - 100));
+    }
+
+    @Test
+    void err60TheMascotWearsWhatThePersonPicks() {
+        String anna = login("anna");
+        String outfit = "/api/achievements/mascot/outfit";
+        given().get("/api/achievements/mascot").then().statusCode(401);
+        get(anna, "/api/achievements/mascot").statusCode(404);
+        put(anna, outfit, "{}").statusCode(404);
+        on();
+        respond("anna", E01, "ATTENDING");
+        clock("2026-11-23T06:00:00+01:00");
+        // Level 1 is reached: its gadgets are hers
+        assertThat(mine("anna").getInt("series.level"), equalTo(1));
+        assertThat(mine("anna").getString("outfit"), nullValue());
+        JsonPath wardrobe = get(anna, "/api/achievements/mascot").statusCode(200).extract().jsonPath();
+        assertThat(wardrobe.getList("items"), hasSize(MascotItem.values().length));
+        assertThat(wardrobe.getString("outfit"), nullValue());
+        assertThat(item(wardrobe, "CORAL").get("owned"), equalTo(true));
+        assertThat(item(wardrobe, "CORAL").get("source"), equalTo("FREE"));
+        assertThat(item(wardrobe, "PENCIL").get("owned"), equalTo(true));
+        assertThat(item(wardrobe, "PENCIL").get("level"), equalTo(1));
+        assertThat(item(wardrobe, "PENCIL").get("slot"), equalTo("HAND"));
+        assertThat(item(wardrobe, "TOP_HAT").get("owned"), equalTo(false));
+        assertThat(item(wardrobe, "TROOPER_HELMET").get("owned"), equalTo(true));
+        assertThat(item(wardrobe, "TROOPER_HELMET").get("achievement"), equalTo("WEEK_DONE"));
+        assertThat(item(wardrobe, "TAXI_SIGN").get("owned"), equalTo(false));
+        assertThat(item(wardrobe, "CAP").get("price"), equalTo(100));
+        assertThat(item(wardrobe, "CAP").get("owned"), equalTo(false));
+
+        put(anna, outfit, "{\"hat\":\"TROOPER_HELMET\",\"left\":\"PENCIL\",\"right\":\"PENCIL\"}").statusCode(200)
+                .body("outfit.hat", equalTo("TROOPER_HELMET")).body("outfit.left", equalTo("PENCIL"))
+                .body("outfit.right", equalTo("PENCIL")).body("outfit.skin", nullValue());
+        assertThat(mine("anna").getString("outfit.hat"), equalTo("TROOPER_HELMET"));
+        // What is left out is taken off
+        put(anna, outfit, "{\"skin\":\"CORAL\"}").statusCode(200).body("outfit.hat", nullValue())
+                .body("outfit.skin", equalTo("CORAL"));
+        put(anna, outfit, "{\"hat\":\"TOP_HAT\"}").statusCode(409).body("rule", equalTo("ERR-60"));
+        put(anna, outfit, "{\"hat\":\"CAP\"}").statusCode(409);
+        put(anna, outfit, "{\"hat\":\"PENCIL\"}").statusCode(400);
+        put(anna, outfit, "{\"hat\":\"NOTHING\"}").statusCode(400);
+        assertThat(mine("anna").getString("outfit.skin"), equalTo("CORAL"));
+        // Everybody dresses her own
+        assertThat(mine("lea").getString("outfit"), nullValue());
+
+        given().cookie("stv_session", anna).delete(outfit).then().statusCode(200).body("outfit", nullValue());
+        assertThat(mine("anna").getString("outfit"), nullValue());
+    }
+
+    @Test
+    void err62TheShopSellsGadgetsForPoints() {
+        on();
+        leaIsMvp();
+        String lea = login("lea");
+        int points = mine("lea").getInt("points");
+        String items = "/api/achievements/mascot/items/";
+        given().post(items + "CAP").then().statusCode(401);
+        get(lea, "/api/achievements/mascot").statusCode(200).body("points", equalTo(points)).body("spent", equalTo(0))
+                .body("balance", equalTo(points));
+
+        JsonPath bought = post(lea, items + "CAP", "").statusCode(200).body("spent", equalTo(100))
+                .body("balance", equalTo(points - 100)).body("points", equalTo(points)).extract().jsonPath();
+        assertThat(item(bought, "CAP").get("owned"), equalTo(true));
+        // Buying it again costs nothing
+        post(lea, items + "CAP", "").statusCode(200).body("spent", equalTo(100));
+        post(lea, items + "MINT", "").statusCode(200).body("spent", equalTo(160));
+        put(lea, "/api/achievements/mascot/outfit", "{\"hat\":\"CAP\",\"skin\":\"MINT\"}").statusCode(200)
+                .body("outfit.hat", equalTo("CAP"));
+        // The points do not shrink by buying; what can be spent does
+        assertThat(mine("lea").getInt("points"), equalTo(points));
+
+        post(lea, items + "UNICORN_HORN", "").statusCode(409).body("rule", equalTo("ERR-62"));
+        post(lea, items + "TOP_HAT", "").statusCode(422).body("rule", equalTo("ERR-62"));
+        post(lea, items + "NOTHING", "").statusCode(404);
+
+        // A team switches something off: what is bought stays, the balance can fall below zero
+        put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/achievements/MIP", setting(false, 0, null))
+                .statusCode(200);
+        put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/achievements/MVP", setting(false, 0, null))
+                .statusCode(200);
+        JsonPath after = get(lea, "/api/achievements/mascot").statusCode(200).extract().jsonPath();
+        assertThat(after.getInt("balance"), equalTo(points - 150 - 160));
+        assertThat(item(after, "CAP").get("owned"), equalTo(true));
+    }
+
+    // ------------------------------------------------------------------ ERR-64 to ERR-66: the shelf, the MVP design
+
+    @Test
+    void err66TheMvpWearsHerDesignUntilTheTitleMovesOn() {
+        on();
+        assertThat(get(login("anna"), "/api/achievements/catalogue").extract().jsonPath()
+                .getBoolean("find { it.achievement == 'MVP' }.trophy"), equalTo(true));
+        assertThat(mine("lea").getString("forced"), nullValue());
+        leaIsMvp();
+        String lea = login("lea");
+        JsonPath mine = mine("lea");
+        // She holds the title in Team 1 like a trophy
+        assertThat(earned(mine, TEAM_1, "MVP").get("holding"), equalTo(true));
+        assertThat(earned(mine, TEAM_1, "MVP").get("held"), equalTo(1));
+        assertThat(mine.getString("forced.skin"), equalTo("MVP_STAR"));
+        JsonPath wardrobe = get(lea, "/api/achievements/mascot").statusCode(200).extract().jsonPath();
+        assertThat(wardrobe.getString("forced.skin"), equalTo("MVP_STAR"));
+        assertThat(item(wardrobe, "MVP_STAR").get("owned"), equalTo(true));
+        assertThat(item(wardrobe, "MVP_STAR").get("source"), equalTo("TITLE"));
+        // What she picked herself stays what it is, and the design cannot be picked
+        assertThat(wardrobe.getString("outfit"), nullValue());
+        put(lea, "/api/achievements/mascot/outfit", "{\"skin\":\"MVP_STAR\"}").statusCode(409).body("rule", equalTo("ERR-66"));
+        // Nobody else wears it
+        assertThat(mine("anna").getString("forced"), nullValue());
+        assertThat(item(get(login("anna"), "/api/achievements/mascot").extract().jsonPath(), "MVP_STAR").get("owned"),
+                equalTo(false));
+
+        // The match day of Team 2 on Sat 28.11. is not Team 1's: Lea keeps the title there
+        clock("2026-12-02T12:00:00+01:00");
+        assertThat(mine("lea").getString("forced.skin"), equalTo("MVP_STAR"));
+        // A team that has the MVP switched off has no title
+        put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/achievements/MVP", setting(false, 0, null))
+                .statusCode(200);
+        assertThat(mine("lea").getString("forced"), nullValue());
+        assertThat(item(get(lea, "/api/achievements/mascot").extract().jsonPath(), "MVP_STAR").get("owned"), equalTo(false));
+    }
+
+    @Test
+    void err65EverybodyArrangesHerShelfOfTrophies() {
+        String anna = login("anna");
+        String shelf = "/api/achievements/mascot/shelf";
+        given().contentType(ContentType.JSON).body("{}").put(shelf).then().statusCode(401);
+        put(anna, shelf, "{}").statusCode(404);
+        on();
+        assertThat(mine("anna").getString("shelf.left"), nullValue());
+        JsonPath wardrobe = get(anna, "/api/achievements/mascot").statusCode(200).extract().jsonPath();
+        assertThat(item(wardrobe, "PLANT").get("owned"), equalTo(true));
+        assertThat(item(wardrobe, "PLANT").get("slot"), equalTo("DECO"));
+        assertThat(item(wardrobe, "OAK").get("slot"), equalTo("SHELF"));
+        assertThat(item(wardrobe, "CACTUS").get("price"), equalTo(40));
+
+        put(anna, shelf, "{\"board\":\"OAK\",\"left\":\"PLANT\",\"right\":\"PLANT\"}").statusCode(200)
+                .body("shelf.board", equalTo("OAK")).body("shelf.left", equalTo("PLANT")).body("shelf.right", equalTo("PLANT"));
+        assertThat(mine("anna").getString("shelf.left"), equalTo("PLANT"));
+        // Arranging the shelf does not dress the mascot, and the other way round
+        assertThat(mine("anna").getString("outfit"), nullValue());
+        put(anna, "/api/achievements/mascot/outfit", "{\"hat\":\"SEEDLING\"}").statusCode(200)
+                .body("shelf.left", equalTo("PLANT"));
+        given().cookie("stv_session", anna).delete("/api/achievements/mascot/outfit").then().statusCode(200)
+                .body("shelf.right", equalTo("PLANT"));
+        // What is left out is taken away
+        put(anna, shelf, "{\"right\":\"PLANT\"}").statusCode(200).body("shelf.left", nullValue())
+                .body("shelf.board", nullValue());
+        put(anna, shelf, "{\"left\":\"CACTUS\"}").statusCode(409).body("rule", equalTo("ERR-60"));
+        put(anna, shelf, "{\"board\":\"PLANT\"}").statusCode(400);
+        put(anna, shelf, "{\"left\":\"SEEDLING\"}").statusCode(400);
+        put(anna, shelf, "{\"left\":\"NOTHING\"}").statusCode(400);
+        assertThat(mine("lea").getString("shelf.right"), nullValue());
     }
 }

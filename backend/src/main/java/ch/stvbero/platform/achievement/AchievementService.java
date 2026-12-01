@@ -13,8 +13,10 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,6 +25,10 @@ import java.util.UUID;
  */
 @ApplicationScoped
 public class AchievementService {
+
+    /** What the series tells, by the name it is stored under. */
+    private static final Map<String, NewsKind> SERIES = Map.of(Awards.SERIES_UP, NewsKind.LEVEL_UP,
+            Awards.SERIES_DOWN, NewsKind.LEVEL_DOWN, Awards.SERIES_BACK, NewsKind.WEEKS_LOST);
 
     @Inject
     BackendClock clock;
@@ -39,8 +45,17 @@ public class AchievementService {
     @Inject
     Awards awards;
 
+    @Inject
+    MascotService mascot;
+
     public List<AchievementDto.Entry> catalogue() {
-        return Arrays.stream(Achievement.values()).map(AchievementDto.Entry::of).toList();
+        Map<Achievement, MascotItem> items = new EnumMap<>(Achievement.class);
+        for (MascotItem item : MascotItem.values()) {
+            if (item.source == ItemSource.ACHIEVEMENT) {
+                items.put(item.achievement, item);
+            }
+        }
+        return Arrays.stream(Achievement.values()).map(a -> AchievementDto.Entry.of(a, items.get(a))).toList();
     }
 
     /** Her achievements, brought up to date first. 404 while achievements are switched off. */
@@ -54,6 +69,11 @@ public class AchievementService {
         Audience audience = evaluation.audience(person);
         SeriesRules.State series = evaluation.stored(person);
         Map<UUID, List<AchievementDto.Earned>> earned = awards.earned(person);
+        Set<UUID> mvpIn = mascot.mvpIn(user, view);
+        // The MVP holds her title like a trophy until the next match day has its own (ERR-44, ERR-64)
+        earned.replaceAll((team, list) -> list.stream().map(e -> e.achievement() != Achievement.MVP ? e
+                : new AchievementDto.Earned(e.achievement(), e.subject(), e.count(), e.value(), mvpIn.contains(team),
+                        e.count(), e.lastEarnedAt())).toList());
         List<AchievementDto.TeamBoard> teams = new ArrayList<>();
         for (Object[] row : awards.rows("""
                 select m.team_id, ts.name from team_membership m join season s on s.id = m.season_id
@@ -67,7 +87,9 @@ public class AchievementService {
         return new AchievementDto.Mine(
                 new AchievementDto.Series(series.level(), series.weeks(), SeriesRules.weeksToNext(series.level()),
                         series.best(), series.total()),
-                audience, new AchievementDto.Board(view.club(audience), earned.getOrDefault(null, List.of())), teams);
+                audience, MascotService.points(earned, view, audience), mascot.outfit(person),
+                MascotRules.forced(MascotService.titles(mvpIn)), mascot.shelf(person),
+                new AchievementDto.Board(view.club(audience), earned.getOrDefault(null, List.of())), teams);
     }
 
     /** What is new for her; empty and {@code enabled: false} while achievements are switched off. */
@@ -85,9 +107,9 @@ public class AchievementService {
             String name = (String) row[2];
             Integer level = row[5] == null ? null : ((Number) row[5]).intValue();
             OffsetDateTime at = OffsetDateTime.ofInstant(FactsLoader.instant(row[6]), BackendClock.ZONE);
-            if (Awards.SERIES_UP.equals(name) || Awards.SERIES_DOWN.equals(name)) {
-                news.add(new AchievementDto.News((UUID) row[0], Awards.SERIES_UP.equals(name) ? NewsKind.LEVEL_UP
-                        : NewsKind.LEVEL_DOWN, null, null, null, level, null, null, at));
+            NewsKind series = SERIES.get(name);
+            if (series != null) {
+                news.add(new AchievementDto.News((UUID) row[0], series, null, null, null, level, null, null, at));
                 continue;
             }
             Achievement achievement = AchievementSettings.known(name);

@@ -3436,6 +3436,18 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/AchievementCatalogueEntry' } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
   /api/achievements/mascot:
+    get:
+      tags: [Achievements]
+      operationId: getMascot
+      summary: The points of the logged-in person, every gadget with how it is got, and what her mascot wears (ERR-60 to ERR-62)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [Achievements]
       operationId: tapAchievementMascot
@@ -3443,6 +3455,78 @@ paths:
       responses:
         '204': { description: Noted }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/mascot/items/{item}:
+    post:
+      tags: [Achievements]
+      operationId: buyMascotItem
+      summary: Buy a gadget of the shop with points; buying it again changes nothing (ERR-62)
+      parameters:
+        - name: item
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/MascotItemId' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/mascot/outfit:
+    put:
+      tags: [Achievements]
+      operationId: setMascotOutfit
+      summary: Dress the mascot in gadgets the person has; what is left out is taken off (ERR-60)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MascotOutfit' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Achievements]
+      operationId: resetMascotOutfit
+      summary: The mascot wears what belongs to the level of the series again (ERR-60)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/mascot/shelf:
+    put:
+      tags: [Achievements]
+      operationId: setTrophyShelf
+      summary: 'Arrange the shelf of trophies: its board and a decoration at each end; what is left out is taken away (ERR-65)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrophyShelf' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/achievements/me:
     get:
       tags: [Achievements]
@@ -3581,13 +3665,12 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/RuleViolation' }
   /api/achievements/settings/teams/{teamId}/junior:
     put:
       tags: [Achievements]
       operationId: setTeamJunior
-      summary: Mark a team as a junior team or not (ERR-04, coach or admin)
+      summary: Mark a team as a junior team or not (ERR-03, coach or admin)
       parameters:
         - name: teamId
           in: path
@@ -6594,7 +6677,7 @@ components:
     AchievementCatalogueEntry:
       type: object
       description: What decides about an achievement (ERR-20)
-      required: [achievement, scope, kind, rarity, looks, stars, secret, enabledByDefault, computed]
+      required: [achievement, scope, kind, rarity, looks, stars, secret, enabledByDefault, computed, points, item, trophy]
       properties:
         achievement: { $ref: '#/components/schemas/AchievementId' }
         scope: { $ref: '#/components/schemas/AchievementScope' }
@@ -6616,15 +6699,87 @@ components:
         computed:
           type: boolean
           description: 'false: in the catalogue, but the platform cannot award it yet (ERR-23)'
+        points:
+          type: integer
+          description: 'The points every award of it gives; below zero for a «Löli» (ERR-36)'
+        item:
+          $ref: '#/components/schemas/MascotItemId'
+          description: The gadget of the mascot it gives (ERR-61)
+        trophy:
+          type: boolean
+          description: 'It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64)'
+    MascotWardrobe:
+      type: object
+      description: 'The points of the person, every gadget, and what her mascot wears. `balance`: points minus what was spent, below zero after a «Löli» or once something is switched off. Without `outfit` the mascot wears what belongs to her level; `forced` is what it wears by itself over that, the design of the MVP while she is one; `shelf` is how her shelf of trophies is arranged (ERR-36, ERR-60 to ERR-66)'
+      required: [points, spent, balance, shelf, items]
+      properties:
+        points: { type: integer }
+        spent: { type: integer }
+        balance: { type: integer }
+        outfit: { $ref: '#/components/schemas/MascotOutfit' }
+        forced: { $ref: '#/components/schemas/MascotOutfit' }
+        shelf: { $ref: '#/components/schemas/TrophyShelf' }
+        items: { type: array, items: { $ref: '#/components/schemas/MascotItemEntry' } }
+    MascotItemId:
+      type: string
+      enum:
+        [CORAL, MINT, SKY, LILAC, LEMON, BUBBLEGUM, SLATE, DOTTY, SUNBURN, WHITE_VEST, TIGER, MIDNIGHT,
+         RAINBOW_SKIN, BLACK_CAT, GHOST, FROZEN, GOLD, PINSTRIPE, DIPLOMAT, PEARL, MYSTIC, MARBLE, STEEL,
+         HOLOGRAM, COSMOS, MVP_STAR, SUNSET, OCEAN, MEADOW, HEARTS, HALL, DISCO, BEACH, SPOTLIGHT, GRANDSTAND,
+         CHECKS, SUNDAY, TARGET, ROAD, BRICKS, STATION_CLOCK, FIREWORKS, DESERT, BARN_DOOR, STARDUST, SEEDLING,
+         CHECK_MARK, HARD_HAT, HEADSET, TOP_HAT, STATION_CAP, BERET, HALO, THIRD_EYE, WIG, KNIGHT_HELMET,
+         SPACE_HELMET, CROWN, TROOPER_HELMET, TIARA, SWEATBAND, FLAME, HEADPHONES, TAXI_SIGN, ARCHER_HAT,
+         WIZARD_HAT, PARTY_HAT, PROPELLER_CAP, MUSHROOM, FOX_EARS, ANTENNA, ROOSTER_COMB, SANTA_HAT,
+         JESTER_HAT, MINI_OKTI, NIGHTCAP, FLOWER, CAP, BEANIE, CHEF_HAT, COWBOY_HAT, PIRATE_HAT, UNICORN_HORN,
+         ROUND_GLASSES, SUNGLASSES, MONOCLE, STAR_GLASSES, RACING_GOGGLES, BLINDFOLD, LASER_VISOR, EYE_BAGS,
+         EYE_PATCH, SLEEP_MASK, NERD_GLASSES, CLOWN_NOSE, MOUSTACHE, HEART_GLASSES, SKI_GOGGLES, TIE, BOW_TIE,
+         CHAIN, TOWEL, BRONZE_MEDAL, LIFE_RING, SASH, HEART_PENDANT, STOPWATCH, DIAMOND, SCARF, WHISTLE, LEI,
+         PENCIL, ALARM_CLOCK, CALENDAR, CRYSTAL_BALL, LIGHTNING_BOLT, FINISH_FLAG, DUMBBELL, HALL_KEY, COFFEE,
+         DRINK, STICK, GOLDEN_STICK, LOLLIPOP, BALL, STOP_SIGN, CAKE, HOBBY_HORSE, TROPHY, WRENCH,
+         GOALIE_GLOVE, MEGAPHONE, DICE, PINWHEEL, PIZZA, SIGNAL, RED_LANTERN, HOURGLASS, WATER_BOTTLE, BALLOON,
+         ICE_CREAM, BOUQUET, CHEESE, POMPOM, UMBRELLA, FOAM_FINGER, MAGIC_WAND, OAK, WALNUT, WHITE_BOARD,
+         ROSE_BOARD, GLASS_BOARD, GOLD_BOARD, PLANT, CACTUS, FLOWER_POT, BOOKS, RUBBER_DUCK, TEAM_PHOTO,
+         MATCH_BALL, LAVA_LAMP, BONSAI, SNOW_GLOBE, GNOME]
+      description: Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66). Names and drawings are texts and pictures of the frontend
+    MascotOutfit:
+      type: object
+      description: 'What the mascot wears: at most one gadget per place; a hand holds a gadget of the slot HAND (ERR-60)'
+      properties:
+        skin: { $ref: '#/components/schemas/MascotItemId' }
+        background: { $ref: '#/components/schemas/MascotItemId' }
+        hat: { $ref: '#/components/schemas/MascotItemId' }
+        glasses: { $ref: '#/components/schemas/MascotItemId' }
+        neck: { $ref: '#/components/schemas/MascotItemId' }
+        left: { $ref: '#/components/schemas/MascotItemId' }
+        right: { $ref: '#/components/schemas/MascotItemId' }
+    TrophyShelf:
+      type: object
+      description: 'How the shelf of trophies is arranged: its board (slot SHELF) and a decoration at each end (slot DECO); without a board it is the plain one (ERR-65)'
+      properties:
+        board: { $ref: '#/components/schemas/MascotItemId' }
+        left: { $ref: '#/components/schemas/MascotItemId' }
+        right: { $ref: '#/components/schemas/MascotItemId' }
     MyAchievements:
       type: object
       description: The series and the achievements of the logged-in person (ERR-50)
-      required: [series, audience, club, teams]
+      required: [series, audience, points, shelf, club, teams]
       properties:
         series: { $ref: '#/components/schemas/AnswerSeries' }
         audience:
           $ref: '#/components/schemas/Audience'
           description: Which looks and switches of the club apply to her
+        points:
+          type: integer
+          description: What her achievements give in points (ERR-36)
+        outfit:
+          $ref: '#/components/schemas/MascotOutfit'
+          description: What she dressed the mascot in; without it the mascot wears what belongs to her level (ERR-60)
+        forced:
+          $ref: '#/components/schemas/MascotOutfit'
+          description: 'What the mascot wears by itself over that right now: the design of the MVP while she is one (ERR-66)'
+        shelf:
+          $ref: '#/components/schemas/TrophyShelf'
+          description: How her shelf of trophies is arranged (ERR-65)
         club: { $ref: '#/components/schemas/AchievementBoard' }
         teams: { type: array, items: { $ref: '#/components/schemas/TeamAchievements' } }
     TeamMvp:
@@ -6662,7 +6817,7 @@ components:
     Audience:
       type: string
       enum: [ACTIVE, JUNIOR]
-      description: 'The kind of a team: decides the default looks and whether a «Löli» exists (ERR-03, ERR-04)'
+      description: 'The kind of a team: decides the default looks (ERR-03)'
     AchievementId:
       type: string
       enum:
@@ -6744,7 +6899,25 @@ components:
     Rarity:
       type: string
       enum: [COMMON, RARE, EPIC, LEGENDARY, LOELI]
-      description: 'LOELI marks the teasing achievements: active teams only, off until the coaches switch them on (ERR-04)'
+      description: 'Decides the points of an award: COMMON 10, RARE 25, EPIC 50, LEGENDARY 100. LOELI marks the teasing achievements: off until the coaches switch them on, minus 20 points (ERR-04, ERR-36)'
+    MascotItemEntry:
+      type: object
+      description: A gadget with how it is got and whether the person has it (ERR-61, ERR-62)
+      required: [item, slot, source, owned]
+      properties:
+        item: { $ref: '#/components/schemas/MascotItemId' }
+        slot: { $ref: '#/components/schemas/MascotSlot' }
+        source: { $ref: '#/components/schemas/MascotItemSource' }
+        level:
+          type: integer
+          description: The level of the series that gives it (LEVEL)
+        achievement:
+          $ref: '#/components/schemas/AchievementId'
+          description: The achievement that gives it (ACHIEVEMENT), or the title it is worn for (TITLE)
+        price:
+          type: integer
+          description: What it costs in points (SHOP)
+        owned: { type: boolean }
     AnswerSeries:
       type: object
       description: The series of answering on time (ERR-10 to ERR-13)
@@ -6792,7 +6965,7 @@ components:
         subject: { type: string }
         level:
           type: integer
-          description: The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN)
+          description: The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN, WEEKS_LOST)
         look:
           type: integer
           description: Look and own name that apply (ACHIEVEMENT, STAR, TROPHY)
@@ -6828,6 +7001,14 @@ components:
       properties:
         personId: { type: string, format: uuid }
         token: { $ref: '#/components/schemas/Token' }
+    MascotSlot:
+      type: string
+      enum: [SKIN, BACKGROUND, HAT, GLASSES, NECK, HAND, SHELF, DECO]
+      description: 'Where a gadget goes. On the mascot: HAND fits the left and the right hand, GLASSES is whatever sits in the face (ERR-60). On the shelf of trophies: SHELF is its board, DECO fits both ends (ERR-65)'
+    MascotItemSource:
+      type: string
+      enum: [FREE, LEVEL, ACHIEVEMENT, SHOP, TITLE]
+      description: 'FREE: everybody has it. LEVEL: for a level of the series, once reached. ACHIEVEMENT: for an achievement, once earned. SHOP: bought with points. TITLE: the design of a title, worn by itself while the person holds it (ERR-61, ERR-62, ERR-66)'
     AchievementEarned:
       type: object
       description: 'What a person has of an achievement. `count`: how often earned, for STARS the number of stars. `value`: what counts towards the stars. `holding`, `held`: challenge trophies only'
@@ -6859,8 +7040,8 @@ components:
           description: 'Own name; without one the achievement is «<Gegner> besiegt»'
     AchievementNewsKind:
       type: string
-      enum: [ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN]
-      description: 'ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series (ERR-51)'
+      enum: [ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN, WEEKS_LOST]
+      description: 'ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series. WEEKS_LOST: a missed week cost weeks of the way, not the level (ERR-12, ERR-51)'
     Token:
       type: string
       enum:

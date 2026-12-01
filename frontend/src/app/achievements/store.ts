@@ -1,10 +1,19 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { AchievementCatalogueEntry, AchievementNewsList, MyAchievements } from '../api/types';
+import type {
+  AchievementCatalogueEntry,
+  AchievementNewsList,
+  MascotItemId,
+  MascotWardrobe,
+  MyAchievements,
+  TrophyShelf,
+} from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { Achievement, achievements, Gender } from './catalogue';
 import { INFOS } from './catalogue-list';
+import type { Shelf } from './mascot-items';
+import { Look, wornLook } from './mascot-levels';
 import { board, News, Shown, toNews } from './model';
 
 /** How long the news are not asked for again when only the page changed. */
@@ -32,6 +41,16 @@ export class AchievementsStore {
   /** What waits to be announced; the first one shows. */
   readonly queue = signal<News[]>([]);
   readonly gender = computed<Gender>(() => this.auth.me()?.gender ?? null);
+  /** The points, the gadgets and the shop (ERR-60 to ERR-62); `null`: not asked yet. */
+  readonly wardrobe = signal<MascotWardrobe | null>(null);
+  /** What the person dressed the mascot in; `null`: it wears what belongs to her level. */
+  readonly outfit = signal<Look | null>(null);
+  /** What the mascot wears by itself over that: the design of the MVP while she is one (ERR-66). */
+  readonly forced = signal<Look>({});
+  /** How her shelf of trophies is arranged (ERR-65). */
+  readonly shelf = signal<Shelf>({});
+  /** What the mascot wears in the end; `null`: what belongs to her level. */
+  readonly look = computed<Look | null>(() => wornLook(this.outfit(), this.forced(), this.mine()?.series.level));
 
   private person: string | null = null;
   private asked = 0;
@@ -49,7 +68,43 @@ export class AchievementsStore {
   /** The series and the banners, brought up to date by the backend. */
   async load(): Promise<void> {
     await this.loadCatalogue();
-    this.mine.set(await firstValueFrom(this.http.get<MyAchievements>('/api/achievements/me')));
+    const mine = await firstValueFrom(this.http.get<MyAchievements>('/api/achievements/me'));
+    this.mine.set(mine);
+    this.outfit.set(mine.outfit ?? null);
+    this.forced.set(mine.forced ?? {});
+    this.shelf.set(mine.shelf);
+  }
+
+  /** The gadgets, what they cost and what the mascot wears. */
+  async loadWardrobe(): Promise<void> {
+    this.dressed(await firstValueFrom(this.http.get<MascotWardrobe>('/api/achievements/mascot')));
+  }
+
+  /** Dresses the mascot; what the look leaves out is taken off. */
+  async wear(look: Look): Promise<void> {
+    this.dressed(await firstValueFrom(this.http.put<MascotWardrobe>('/api/achievements/mascot/outfit', look)));
+  }
+
+  /** The mascot wears what belongs to the level again. */
+  async wearLevel(): Promise<void> {
+    this.dressed(await firstValueFrom(this.http.delete<MascotWardrobe>('/api/achievements/mascot/outfit')));
+  }
+
+  /** Arranges the shelf of trophies; what the shelf leaves out is taken away. */
+  async arrange(shelf: TrophyShelf): Promise<void> {
+    this.dressed(await firstValueFrom(this.http.put<MascotWardrobe>('/api/achievements/mascot/shelf', shelf)));
+  }
+
+  /** Buys a gadget of the shop with points. */
+  async buy(item: MascotItemId): Promise<void> {
+    this.dressed(await firstValueFrom(this.http.post<MascotWardrobe>(`/api/achievements/mascot/items/${item}`, null)));
+  }
+
+  private dressed(wardrobe: MascotWardrobe): void {
+    this.wardrobe.set(wardrobe);
+    this.outfit.set(wardrobe.outfit ?? null);
+    this.forced.set(wardrobe.forced ?? {});
+    this.shelf.set(wardrobe.shelf);
   }
 
   /** The banners of the club and of this team, as the person sees them. */
@@ -69,6 +124,10 @@ export class AchievementsStore {
     if (this.person === personId) return;
     this.person = personId;
     this.mine.set(null);
+    this.wardrobe.set(null);
+    this.outfit.set(null);
+    this.forced.set({});
+    this.shelf.set({});
     this.queue.set([]);
     this.enabled.set(null);
     this.asked = 0;

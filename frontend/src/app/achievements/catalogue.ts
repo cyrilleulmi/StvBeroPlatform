@@ -1,4 +1,4 @@
-import type { AchievementCatalogueEntry, AchievementId, Audience } from '../api/types';
+import type { AchievementCatalogueEntry, AchievementId, Audience, MascotItemId } from '../api/types';
 
 /**
  * The achievements («Errungenschaften», ERR) as the user interface shows them: categories, names, icons and
@@ -9,7 +9,7 @@ import type { AchievementCatalogueEntry, AchievementId, Audience } from '../api/
 /** Who switches an achievement on or off: the team (coaches) or the club (admins). */
 export type Scope = AchievementCatalogueEntry['scope'];
 
-/** `LOELI`: a teasing achievement for something that went wrong. Only in active teams, never in junior teams. */
+/** `LOELI`: a teasing achievement for something that went wrong. Off until the coaches of a team switch it on. */
 export type Rarity = AchievementCatalogueEntry['rarity'];
 
 /**
@@ -76,6 +76,12 @@ export interface Achievement extends Info {
   /** `false`: in the catalogue, but the platform cannot award it yet. */
   computed: boolean;
   enabledByDefault: boolean;
+  /** What every award of it gives; below zero for a «Löli» (ERR-36). */
+  points: number;
+  /** The gadget of the mascot it gives (ERR-61). */
+  item: MascotItemId;
+  /** It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64). */
+  trophy: boolean;
 }
 
 /** Every look of an achievement, the first one first. */
@@ -96,8 +102,8 @@ export function achievements(infos: readonly Info[], entries: AchievementCatalog
   return infos.flatMap((info) => {
     const entry = byId.get(info.id);
     if (!entry) return [];
-    const { scope, kind, rarity, stars, secret, computed, enabledByDefault } = entry;
-    return [{ ...info, scope, kind, rarity, stars, secret, computed, enabledByDefault }];
+    const { scope, kind, rarity, stars, secret, computed, enabledByDefault, points, item, trophy } = entry;
+    return [{ ...info, scope, kind, rarity, stars, secret, computed, enabledByDefault, points, item, trophy }];
   });
 }
 
@@ -110,7 +116,7 @@ export const CATEGORIES: Category[] = [
   { id: 'driving', name: 'Fahren', hint: 'Für alle, die das Team an die Spieltage bringen.', tag: 'violet' },
   { id: 'start', name: 'Sammeln', hint: 'Der Einstieg und das grosse Ganze.', tag: 'pink' },
   { id: 'secret', name: 'Geheim', hint: 'Eastereggs. Sie zeigen sich erst, wenn du sie gefunden hast.', tag: 'yellow' },
-  { id: 'loeli', name: 'Löli', hint: 'Zum Schmunzeln, wenn etwas schiefging. Nur in aktiven Teams und immer geheim.', tag: 'grey' },
+  { id: 'loeli', name: 'Löli', hint: 'Zum Schmunzeln, wenn etwas schiefging. Immer geheim, und jeder kostet Punkte.', tag: 'grey' },
 ];
 
 export const RARITY_NAMES: Record<Rarity, string> = {

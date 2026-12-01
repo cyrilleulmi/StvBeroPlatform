@@ -16,9 +16,10 @@ import { FlipNumber } from '../core/flip-number';
 import { LoadError } from '../core/load-error';
 import { Detail } from './detail';
 import { Mascot } from './mascot';
-import { byCategory, levelTitle, levelView, Shown } from './model';
+import { byCategory, levelTitle, levelView, onShelf, Shown } from './model';
 import { Pennant } from './pennant';
 import { LEVELS, TOP_LEVEL, weeksTo } from './series';
+import { TrophyShelf } from './shelf';
 import { AchievementsStore } from './store';
 import { TEXTS } from './texts';
 
@@ -27,13 +28,13 @@ const POKES = 8;
 
 /**
  * «Meine Errungenschaften» (`/errungenschaften`, ERR-50): the series of answering on time with the mascot of the
- * level, and the banners of the club and of one team by category. Who plays in several teams picks the team
- * (`?team=`). Everybody sees only her own.
+ * level, her shelf of trophies, and the banners of the club and of one team by category. Who plays in several teams
+ * picks the team (`?team=`). Everybody sees only her own.
  */
 @Component({
   selector: 'app-achievements-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FlipNumber, Mascot, Pennant, Detail, LoadError],
+  imports: [RouterLink, FlipNumber, Mascot, Pennant, Detail, LoadError, TrophyShelf],
   host: { '(document:keydown.escape)': 'picked.set(null)' },
   templateUrl: './achievements-page.html',
   styleUrl: './achievements-page.css',
@@ -58,7 +59,10 @@ export class AchievementsPage {
     const teams = this.teams();
     return teams.find((t) => t.team.id === this.team())?.team.id ?? teams[0]?.team.id ?? null;
   });
-  protected readonly groups = computed(() => byCategory(this.store.banners(this.teamId())));
+  private readonly banners = computed(() => this.store.banners(this.teamId()));
+  /** What wanders stands on the shelf (ERR-64); everything else hangs as a banner. */
+  protected readonly trophies = computed(() => onShelf(this.banners()));
+  protected readonly groups = computed(() => byCategory(this.banners().filter((s) => !s.a.trophy)));
   protected readonly level = computed(() => {
     const mine = this.store.mine();
     return mine ? levelView(mine.series, this.store.gender()) : null;

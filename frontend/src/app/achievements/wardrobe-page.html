@@ -1,0 +1,139 @@
+<header class="head">
+  <a class="back" routerLink="..">{{ t.back }}</a>
+  <h1>{{ t.title }}</h1>
+</header>
+
+@if (error(); as message) {
+  <app-load-error [message]="message" (retry)="load()" />
+}
+
+@if (off()) {
+  <section class="card" data-testid="achievements-off">
+    <p>{{ t.off }}</p>
+  </section>
+} @else if (loading() && !store.wardrobe()) {
+  <p class="empty" aria-busy="true">{{ t.loading }}</p>
+}
+
+@if (!off() && store.wardrobe(); as w) {
+  <section class="card board stage" [class.shelf-stage]="!spot().place" aria-labelledby="mascot-stage">
+    <h2 id="mascot-stage" class="visually-hidden">{{ spot().place ? t.stage : t.shelfStage }}</h2>
+    @if (spot().place) {
+      <app-achievement-mascot [size]="168" [look]="preview().look" [decor]="true" data-testid="mascot-preview" />
+    } @else {
+      <app-achievement-shelf [trophies]="trophies()" [shelf]="preview().shelf" data-testid="shelf-preview" />
+    }
+    <div class="purse">
+      <p class="balance">
+        <strong data-testid="mascot-balance">{{ w.balance }}</strong>
+        <span>{{ t.toSpend }}</span>
+      </p>
+      <p class="secondary-text" data-testid="mascot-points">{{ t.earned(w.points, w.spent) }}</p>
+    </div>
+
+    <div class="info" role="status" data-testid="mascot-info">
+      @if (focused(); as tile) {
+        <p>
+          <strong>{{ tile.secret ? '???' : tile.item.name }}</strong>
+          @if (!tile.secret && tile.entry.source !== 'TITLE') {
+            <span class="chip">{{ t.tryOn }}</span>
+          }
+        </p>
+        @if (tile.entry.source === 'SHOP') {
+          @if (missing() > 0) {
+            <p class="secondary-text" data-testid="mascot-missing">{{ t.missing(tile.entry.price ?? 0, missing()) }}</p>
+          } @else {
+            <button type="button" class="button button-primary" [disabled]="busy()" (click)="buy()" data-testid="mascot-buy">
+              {{ t.buy(tile.entry.price ?? 0) }}
+            </button>
+          }
+        } @else {
+          <p class="secondary-text">{{ tile.how }}</p>
+        }
+      } @else if (forced()) {
+        <p class="secondary-text" data-testid="mascot-forced">{{ t.forcedSkin }}</p>
+      } @else if (!spot().place) {
+        <p class="secondary-text">{{ t.shelfHint }}</p>
+      } @else if (automatic()) {
+        <p class="secondary-text">{{ t.automatic }}</p>
+      } @else {
+        <p class="secondary-text">{{ t.own }}</p>
+        <button type="button" class="button button-secondary button-small" [disabled]="busy()" (click)="reset()" data-testid="mascot-reset">
+          {{ t.reset }}
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (failed(); as message) {
+    <p class="message-error" role="alert" data-testid="mascot-error">{{ message }}</p>
+  }
+
+  <div class="choice" role="radiogroup" [attr.aria-label]="t.place">
+    @for (s of spots; track s.id) {
+      <button
+        type="button"
+        role="radio"
+        class="pick"
+        [attr.aria-checked]="spot().id === s.id"
+        (click)="choose(s)"
+        [attr.data-testid]="'mascot-place-' + s.id"
+      >
+        {{ s.name }}
+      </button>
+    }
+  </div>
+
+  @for (group of groups(); track group.id) {
+    <section class="card" [attr.aria-labelledby]="'mascot-' + group.id" [attr.data-testid]="'mascot-group-' + group.id">
+      <h2 [id]="'mascot-' + group.id">
+        {{ group.name }}
+        <span class="secondary-text">{{ group.tiles.length }}</span>
+      </h2>
+      @if (group.id === 'shop') {
+        <p class="secondary-text">{{ t.pointsHint }} {{ t.shopHint }}</p>
+      }
+      @if (group.id === 'locked') {
+        <p class="secondary-text">{{ t.lockedHint }}</p>
+      }
+      <ul class="tiles">
+        @if (group.id === 'mine' && canBeEmpty()) {
+          <li>
+            <button
+              type="button"
+              class="tile"
+              [attr.aria-pressed]="empty()"
+              [disabled]="busy() || forced()"
+              (click)="takeAway()"
+              data-testid="mascot-item-none"
+            >
+              <span class="none" aria-hidden="true">×</span>
+              <span class="name">{{ t.nothing }}</span>
+            </button>
+          </li>
+        }
+        @for (tile of group.tiles; track tile.item.id) {
+          <li>
+            <button
+              type="button"
+              class="tile"
+              [class.looked-at]="focus() === tile.item.id"
+              [attr.aria-pressed]="tile.owned ? tile.worn : focus() === tile.item.id"
+              [disabled]="busy() || (forced() && tile.owned)"
+              (click)="pick(tile)"
+              [attr.data-testid]="'mascot-item-' + tile.item.id"
+              [attr.data-owned]="tile.owned"
+              [attr.data-worn]="tile.worn"
+            >
+              <app-achievement-gadget [item]="tile.item" [skin]="skin()" [right]="spot().id === 'right'" [secret]="tile.secret" />
+              <span class="name">{{ tile.secret ? '???' : tile.item.name }}</span>
+              @if (tile.note) {
+                <span class="note">{{ tile.note }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

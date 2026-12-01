@@ -34,6 +34,7 @@
     <p class="secondary-text">{{ t.scopeHint }}</p>
     <p class="secondary-text">{{ t.presenceHint }}</p>
     <p class="secondary-text">{{ t.loeliHint }}</p>
+    <p class="secondary-text">{{ t.pointsHint }}</p>
     <p class="secondary-text">{{ t.formsHint }}</p>
   </section>
 
@@ -49,12 +50,15 @@
             <div class="level-body">
               <p class="level-title"><span class="level-n">{{ level.n }}</span> {{ level.title }}</p>
               <p class="secondary-text">{{ level.n === 0 ? t.start : t.afterWeeks(level.weeks) }}</p>
+              <p class="secondary-text"><strong>{{ t.gadgets }}</strong> {{ level.gadgets }}</p>
             </div>
           </li>
         }
       </ol>
     </details>
   </section>
+
+  <app-achievement-gadgets />
 
   <div class="choice filter" role="radiogroup" [attr.aria-label]="t.target">
     @for (team of all.teams; track team.team.id) {
@@ -151,6 +155,7 @@
                 @if (!item.a.computed) {
                   <span class="chip needs">{{ t.notComputed }}</span>
                 }
+                <span class="chip" [attr.data-testid]="'settings-points-' + item.a.id">{{ points(item.a) }}</span>
               </p>
               <p class="how">{{ item.a.how }}</p>
               @if (item.a.stars.length) {
@@ -161,6 +166,9 @@
               @if (item.a.note) {
                 <p class="secondary-text">{{ item.a.note }}</p>
               }
+              <p class="secondary-text">
+                <strong>{{ t.gadget }}</strong> {{ gadget(item.a) }}
+              </p>
               @if (!item.a.computed) {
                 <p class="secondary-text">{{ t.notComputedHint }}</p>
               }

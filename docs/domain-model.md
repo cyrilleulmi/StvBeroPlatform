@@ -47,7 +47,11 @@ The terms of the app and how they relate. This is a domain model, not a database
 | **Achievement** | Something a person earns (ERR): once, again and again (at most once per period), as stars over thresholds, or as a challenge trophy for whoever leads. Belongs to a team or to the club; each switches it on or off, picks its look and can name it. |
 | **Award** | The fact that a person earned an achievement for a period (a week, a month, an event, a match). Never twice for the same period. |
 | **Answer series** | Per person: the level (0 to 18) reached by weeks in which every response deadline was met, the highest level ever reached and the weeks on time in total (ERR-10 to ERR-14). |
-| **Junior team** | Mark on a team: tamer default looks, never a «Löli» (ERR-04). |
+| **Junior team** | Mark on a team: tamer default looks (ERR-03). |
+| **Points** | Per person, worked out from her awards: the points of the rarity of each, minus for a «Löli»; only what is switched on counts (ERR-36). |
+| **Mascot** | Per person: what her octopus wears (an outfit of at most one gadget per place), or «automatic», the gadgets of her level (ERR-60). |
+| **Gadget** | Something the mascot wears: free, given by a level of the series, given by an achievement, or bought in the shop for points (ERR-61, ERR-62). A purchase stores the price that was paid. The design of a title is worn only while the title is held and is never stored (ERR-66). |
+| **Shelf of trophies** | Per person: the board and the decoration at each end she arranged (ERR-65). What stands on it is not stored: the trophies she holds or held in the team she looks at (ERR-64). |
 | **Vote** | After a match day, per person who was there: one MVP and up to three tokens for team mates (ERR-40 to ERR-45). |
 
 ## Relationships

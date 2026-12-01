@@ -409,13 +409,18 @@ stateDiagram-v2
     Level1 --> Level0: a deadline missed
     Level1 --> Level2: a week on time
     Level2 --> Level1: a deadline missed
-    Level2 --> Higher: enough weeks on time in a row
-    Higher --> Level2: a deadline missed (one level, the way begins again)
+    Level2 --> Short: enough weeks on time in a row
+    Short --> Level2: a deadline missed (one level, the way begins again)
+    Short --> Long: level 9 reached
+    Long --> Long: a deadline missed, five weeks or more walked (five weeks back)
+    Long --> Short: a deadline missed at level 9 with fewer than five weeks
 ```
 
-A week without a deadline changes nothing. The highest level ever reached stays known; what lies above it is secret (ERR-13).
+«Short» are the levels up to 8, «Long» the levels from 9, where the next level takes ten or twenty weeks: there a missed deadline costs five weeks of the way and the level only if fewer were walked (ERR-12). A week without a deadline changes nothing. The highest level ever reached stays known; what lies above it is secret (ERR-13).
 
 **An achievement** for a person is open or earned (and counts on); a secret one shows as «???» until it is earned (ERR-52). A challenge trophy is «held now» or «held before» (ERR-22).
+
+**The mascot** of a person (ERR-60) is «automatic» (it wears the gadgets of her level) until she dresses it; then it wears her outfit until she picks «Wieder wie mein Level». A gadget is hers or not: free ones always, the ones of a level once the level was reached, the one of an achievement once it was earned, the ones of the shop once bought (ERR-61, ERR-62). Nothing is ever taken away again, except the design of the MVP: the mascot wears it by itself from the closing of the vote that made her the MVP until the next match day of that team has its own MVP, or the team switches the MVP off (ERR-66). In the same span the title stands on her shelf as «Bei dir» (ERR-64).
 
 **The vote** of a match day (ERR-40): `NOT_YET` until the match day ends, `OPEN` for 72 hours (a vote can be changed), then `CLOSED`: the MVP and the tokens are awarded and the MVP is marked in the lists of the team until its next match day is over (ERR-44).
 

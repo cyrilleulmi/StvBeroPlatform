@@ -44,9 +44,28 @@ class SeriesRulesTest {
     }
 
     @Test
-    void err12AMissedWeekCostsOneLevelAndTheWayBeginsAgain() {
+    void err12OnTheShortStepsAMissedWeekCostsOneLevelAndTheWayBeginsAgain() {
         assertThat(SeriesRules.next(new State(7, 3, 8, 30), Week.MISSED), equalTo(new State(6, 0, 8, 30)));
+        // Level 8 is the last one whose next level takes fewer than ten weeks
+        assertThat(SeriesRules.next(new State(8, 4, 8, 30), Week.MISSED), equalTo(new State(7, 0, 8, 30)));
         assertThat(SeriesRules.next(new State(0, 0, 2, 5), Week.MISSED), equalTo(new State(0, 0, 2, 5)));
+    }
+
+    @Test
+    void err12OnTheLongStepsAMissedWeekCostsFiveWeeks() {
+        // Enough of the way walked: the level stays
+        assertThat(SeriesRules.next(new State(9, 7, 9, 40), Week.MISSED), equalTo(new State(9, 2, 9, 40)));
+        assertThat(SeriesRules.next(new State(13, 5, 14, 90), Week.MISSED), equalTo(new State(13, 0, 14, 90)));
+        // Fewer than five weeks walked: the rest is taken from the level below
+        assertThat(SeriesRules.next(new State(9, 2, 9, 40), Week.MISSED), equalTo(new State(8, 2, 9, 40)));
+        assertThat(SeriesRules.next(new State(9, 0, 9, 40), Week.MISSED), equalTo(new State(8, 0, 9, 40)));
+        assertThat(SeriesRules.next(new State(10, 3, 10, 50), Week.MISSED), equalTo(new State(9, 8, 10, 50)));
+        assertThat(SeriesRules.next(new State(13, 4, 13, 90), Week.MISSED), equalTo(new State(12, 19, 13, 90)));
+    }
+
+    @Test
+    void err12TheTopIsHeldNotSavedUp() {
+        assertThat(SeriesRules.next(new State(18, 30, 18, 300), Week.MISSED), equalTo(new State(17, 15, 18, 300)));
     }
 
     @Test
@@ -80,5 +99,8 @@ class SeriesRulesTest {
         assertThat(Achievement.PRACTICES.starsFor(999), equalTo(5));
         assertThat(Audience.of(true), equalTo(Audience.JUNIOR));
         assertThat(Token.LEVEL_UP.achievement, equalTo(Achievement.TOKEN_LEVEL_UP));
+        assertThat(Achievement.WEEK_DONE.points(), equalTo(10));
+        assertThat(Achievement.MIP.points(), equalTo(100));
+        assertThat(Achievement.NO_SHOW.points(), equalTo(-20));
     }
 }

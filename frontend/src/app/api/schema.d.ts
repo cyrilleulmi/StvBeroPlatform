@@ -2815,10 +2815,63 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The points of the logged-in person, every gadget with how it is got, and what her mascot wears (ERR-60 to ERR-62) */
+        get: operations["getMascot"];
         put?: never;
         /** The person tapped the octopus eight times: the easter egg (ERR-32) */
         post: operations["tapAchievementMascot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/mascot/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buy a gadget of the shop with points; buying it again changes nothing (ERR-62) */
+        post: operations["buyMascotItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/mascot/outfit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Dress the mascot in gadgets the person has; what is left out is taken off (ERR-60) */
+        put: operations["setMascotOutfit"];
+        post?: never;
+        /** The mascot wears what belongs to the level of the series again (ERR-60) */
+        delete: operations["resetMascotOutfit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/mascot/shelf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Arrange the shelf of trophies: its board and a decoration at each end; what is left out is taken away (ERR-65) */
+        put: operations["setTrophyShelf"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2969,7 +3022,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Mark a team as a junior team or not (ERR-04, coach or admin) */
+        /** Mark a team as a junior team or not (ERR-03, coach or admin) */
         put: operations["setTeamJunior"];
         post?: never;
         delete?: never;
@@ -5543,12 +5596,57 @@ export interface components {
             enabledByDefault: boolean;
             /** @description false: in the catalogue, but the platform cannot award it yet (ERR-23) */
             computed: boolean;
+            /** @description The points every award of it gives; below zero for a «Löli» (ERR-36) */
+            points: number;
+            /** @description The gadget of the mascot it gives (ERR-61) */
+            item: components["schemas"]["MascotItemId"];
+            /** @description It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64) */
+            trophy: boolean;
+        };
+        /** @description The points of the person, every gadget, and what her mascot wears. `balance`: points minus what was spent, below zero after a «Löli» or once something is switched off. Without `outfit` the mascot wears what belongs to her level; `forced` is what it wears by itself over that, the design of the MVP while she is one; `shelf` is how her shelf of trophies is arranged (ERR-36, ERR-60 to ERR-66) */
+        MascotWardrobe: {
+            points: number;
+            spent: number;
+            balance: number;
+            outfit?: components["schemas"]["MascotOutfit"];
+            forced?: components["schemas"]["MascotOutfit"];
+            shelf: components["schemas"]["TrophyShelf"];
+            items: components["schemas"]["MascotItemEntry"][];
+        };
+        /**
+         * @description Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66). Names and drawings are texts and pictures of the frontend
+         * @enum {string}
+         */
+        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "DOTTY" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "PINSTRIPE" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "BARN_DOOR" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "HEADPHONES" | "TAXI_SIGN" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL" | "BRONZE_MEDAL" | "LIFE_RING" | "SASH" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE" | "DRINK" | "STICK" | "GOLDEN_STICK" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "HOBBY_HORSE" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "HOURGLASS" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "GLASS_BOARD" | "GOLD_BOARD" | "PLANT" | "CACTUS" | "FLOWER_POT" | "BOOKS" | "RUBBER_DUCK" | "TEAM_PHOTO" | "MATCH_BALL" | "LAVA_LAMP" | "BONSAI" | "SNOW_GLOBE" | "GNOME";
+        /** @description What the mascot wears: at most one gadget per place; a hand holds a gadget of the slot HAND (ERR-60) */
+        MascotOutfit: {
+            skin?: components["schemas"]["MascotItemId"];
+            background?: components["schemas"]["MascotItemId"];
+            hat?: components["schemas"]["MascotItemId"];
+            glasses?: components["schemas"]["MascotItemId"];
+            neck?: components["schemas"]["MascotItemId"];
+            left?: components["schemas"]["MascotItemId"];
+            right?: components["schemas"]["MascotItemId"];
+        };
+        /** @description How the shelf of trophies is arranged: its board (slot SHELF) and a decoration at each end (slot DECO); without a board it is the plain one (ERR-65) */
+        TrophyShelf: {
+            board?: components["schemas"]["MascotItemId"];
+            left?: components["schemas"]["MascotItemId"];
+            right?: components["schemas"]["MascotItemId"];
         };
         /** @description The series and the achievements of the logged-in person (ERR-50) */
         MyAchievements: {
             series: components["schemas"]["AnswerSeries"];
             /** @description Which looks and switches of the club apply to her */
             audience: components["schemas"]["Audience"];
+            /** @description What her achievements give in points (ERR-36) */
+            points: number;
+            /** @description What she dressed the mascot in; without it the mascot wears what belongs to her level (ERR-60) */
+            outfit?: components["schemas"]["MascotOutfit"];
+            /** @description What the mascot wears by itself over that right now: the design of the MVP while she is one (ERR-66) */
+            forced?: components["schemas"]["MascotOutfit"];
+            /** @description How her shelf of trophies is arranged (ERR-65) */
+            shelf: components["schemas"]["TrophyShelf"];
             club: components["schemas"]["AchievementBoard"];
             teams: components["schemas"]["TeamAchievements"][];
         };
@@ -5577,7 +5675,7 @@ export interface components {
             club: components["schemas"]["ClubAchievementSettings"][];
         };
         /**
-         * @description The kind of a team: decides the default looks and whether a «Löli» exists (ERR-03, ERR-04)
+         * @description The kind of a team: decides the default looks (ERR-03)
          * @enum {string}
          */
         Audience: "ACTIVE" | "JUNIOR";
@@ -5640,10 +5738,23 @@ export interface components {
          */
         AchievementKind: "ONCE" | "REPEAT" | "STARS" | "HOLDER";
         /**
-         * @description LOELI marks the teasing achievements: active teams only, off until the coaches switch them on (ERR-04)
+         * @description Decides the points of an award: COMMON 10, RARE 25, EPIC 50, LEGENDARY 100. LOELI marks the teasing achievements: off until the coaches switch them on, minus 20 points (ERR-04, ERR-36)
          * @enum {string}
          */
         Rarity: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | "LOELI";
+        /** @description A gadget with how it is got and whether the person has it (ERR-61, ERR-62) */
+        MascotItemEntry: {
+            item: components["schemas"]["MascotItemId"];
+            slot: components["schemas"]["MascotSlot"];
+            source: components["schemas"]["MascotItemSource"];
+            /** @description The level of the series that gives it (LEVEL) */
+            level?: number;
+            /** @description The achievement that gives it (ACHIEVEMENT), or the title it is worn for (TITLE) */
+            achievement?: components["schemas"]["AchievementId"];
+            /** @description What it costs in points (SHOP) */
+            price?: number;
+            owned: boolean;
+        };
         /** @description The series of answering on time (ERR-10 to ERR-13) */
         AnswerSeries: {
             level: number;
@@ -5678,7 +5789,7 @@ export interface components {
             /** Format: uuid */
             teamId?: string;
             subject?: string;
-            /** @description The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN) */
+            /** @description The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN, WEEKS_LOST) */
             level?: number;
             /** @description Look and own name that apply (ACHIEVEMENT, STAR, TROPHY) */
             look?: number;
@@ -5711,6 +5822,16 @@ export interface components {
             personId: string;
             token: components["schemas"]["Token"];
         };
+        /**
+         * @description Where a gadget goes. On the mascot: HAND fits the left and the right hand, GLASSES is whatever sits in the face (ERR-60). On the shelf of trophies: SHELF is its board, DECO fits both ends (ERR-65)
+         * @enum {string}
+         */
+        MascotSlot: "SKIN" | "BACKGROUND" | "HAT" | "GLASSES" | "NECK" | "HAND" | "SHELF" | "DECO";
+        /**
+         * @description FREE: everybody has it. LEVEL: for a level of the series, once reached. ACHIEVEMENT: for an achievement, once earned. SHOP: bought with points. TITLE: the design of a title, worn by itself while the person holds it (ERR-61, ERR-62, ERR-66)
+         * @enum {string}
+         */
+        MascotItemSource: "FREE" | "LEVEL" | "ACHIEVEMENT" | "SHOP" | "TITLE";
         /** @description What a person has of an achievement. `count`: how often earned, for STARS the number of stars. `value`: what counts towards the stars. `holding`, `held`: challenge trophies only */
         AchievementEarned: {
             achievement: components["schemas"]["AchievementId"];
@@ -5735,10 +5856,10 @@ export interface components {
             title?: string;
         };
         /**
-         * @description ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series (ERR-51)
+         * @description ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series. WEEKS_LOST: a missed week cost weeks of the way, not the level (ERR-12, ERR-51)
          * @enum {string}
          */
-        AchievementNewsKind: "ACHIEVEMENT" | "STAR" | "TROPHY" | "LEVEL_UP" | "LEVEL_DOWN";
+        AchievementNewsKind: "ACHIEVEMENT" | "STAR" | "TROPHY" | "LEVEL_UP" | "LEVEL_DOWN" | "WEEKS_LOST";
         /**
          * @description What team mates hand each other after a match day (ERR-42)
          * @enum {string}
@@ -9924,6 +10045,28 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
         };
     };
+    getMascot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MascotWardrobe"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     tapAchievementMascot: {
         parameters: {
             query?: never;
@@ -9941,6 +10084,110 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    buyMascotItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: components["schemas"]["MascotItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MascotWardrobe"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
+        };
+    };
+    setMascotOutfit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MascotOutfit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MascotWardrobe"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    resetMascotOutfit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MascotWardrobe"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setTrophyShelf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrophyShelf"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MascotWardrobe"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getMyAchievements: {
@@ -10139,7 +10386,6 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
         };
     };

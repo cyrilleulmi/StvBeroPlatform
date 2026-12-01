@@ -1,0 +1,284 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import type { MascotItemId } from '../api/types';
+import { Shape } from './mascot-art';
+import { Mascot } from './mascot';
+import { boardOf, decoOf, Item, Look, PLACES, Shelf } from './mascot-items';
+import { TROPHIES } from './mascot-shelf';
+import { Shown } from './model';
+import { TEXTS } from './texts';
+
+/** Something that stands on the shelf: a drawing on a canvas 48 wide and 64 high (mascot-shelf.ts). */
+@Component({
+  selector: 'app-achievement-thing',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <svg viewBox="0 0 48 64" aria-hidden="true" focusable="false" [attr.width]="size() * 0.75" [attr.height]="size()">
+      @for (s of shapes(); track $index) {
+        <path
+          [attr.d]="s.d"
+          [style.fill]="s.f ?? 'none'"
+          [style.stroke]="s.s ?? null"
+          [attr.stroke-width]="s.w ?? null"
+          [attr.opacity]="s.op ?? null"
+          [class.o]="s.o"
+          [class.glow]="s.fx === 'glow'"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      }
+    </svg>
+  `,
+  styles: `
+    :host {
+      display: inline-flex;
+      line-height: 0;
+    }
+    svg {
+      overflow: visible;
+    }
+    .o {
+      stroke: #3b1a12;
+      stroke-width: 2;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .glow {
+        animation: glow 1.8s ease-in-out infinite alternate;
+      }
+    }
+    @keyframes glow {
+      from {
+        opacity: 0.55;
+      }
+    }
+  `,
+})
+export class Thing {
+  readonly shapes = input.required<Shape[]>();
+  /** Its height in pixels. */
+  readonly size = input(64);
+}
+
+/** The picture of a gadget: the mascot wearing it, or the thing itself if it belongs on the shelf. */
+@Component({
+  selector: 'app-achievement-gadget',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Mascot, Thing],
+  template: `
+    @if (look(); as worn) {
+      <app-achievement-mascot [size]="size()" [look]="worn" [secret]="secret()" [decor]="true" [still]="true" />
+    } @else {
+      <span class="stand" [style.height.px]="size()" [class.secret]="secret()">
+        <app-achievement-thing [shapes]="item().shapes ?? []" [size]="size() * 0.86" />
+      </span>
+    }
+  `,
+  styles: `
+    :host {
+      display: inline-flex;
+      line-height: 0;
+    }
+    .stand {
+      display: grid;
+      place-items: center;
+    }
+    .secret {
+      filter: grayscale(1) contrast(0);
+      opacity: 0.3;
+    }
+  `,
+})
+export class Gadget {
+  readonly item = input.required<Item>();
+  /** The colour of the mascot that wears it. */
+  readonly skin = input<MascotItemId | undefined>(undefined);
+  /** Whether it shows in the right hand of the mascot. */
+  readonly right = input(false);
+  readonly secret = input(false);
+  readonly size = input(72);
+
+  /** The mascot with this gadget; `null` for what stands on the shelf. */
+  protected readonly look = computed<Look | null>(() => {
+    const item = this.item();
+    if (item.slot === 'SHELF' || item.slot === 'DECO') return null;
+    if (item.slot === 'SKIN') return { skin: item.id };
+    const place = item.slot === 'HAND' && this.right() ? 'right' : PLACES.find((p) => p.slot === item.slot)!.place;
+    return { skin: this.skin(), [place]: item.id };
+  });
+}
+
+/**
+ * The shelf of trophies (ERR-64, ERR-65): what wanders stands on it. A trophy she holds stands there in colour, one
+ * she held before as a grey memory of it, one she never had as a faint shadow. At the ends stands what she decorated
+ * the shelf with, on the board she picked.
+ */
+@Component({
+  selector: 'app-achievement-shelf',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Thing],
+  template: `
+    <div class="shelf" [style.--wood]="board().wood" [style.--shade]="board().shade">
+    <ul class="row" [style.grid-template-columns]="columns()">
+      <li class="end" data-testid="shelf-deco-left" [attr.data-item]="shelf().left ?? null">
+        <app-achievement-thing [shapes]="left()" />
+      </li>
+      @for (s of trophies(); track s.key) {
+        <li>
+          <button
+            type="button"
+            (click)="picked.emit(s)"
+            [attr.data-testid]="'achievement-' + s.key"
+            [attr.data-earned]="s.earned"
+            [attr.data-held]="s.held"
+          >
+            <span class="spot" [class.held]="s.held" [class.had]="s.earned && !s.held" [class.never]="!s.earned">
+              <app-achievement-thing [shapes]="drawing(s)" />
+            </span>
+            <span class="name">{{ s.hidden ? '???' : s.label }}</span>
+            <span class="state">{{ state(s) }}</span>
+          </button>
+        </li>
+      }
+      <li class="end" data-testid="shelf-deco-right" [attr.data-item]="shelf().right ?? null">
+        <app-achievement-thing [shapes]="right()" />
+      </li>
+    </ul>
+    </div>
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+    /* Everything stands 64 px high on a board 10 px thick; the names hang below it */
+    .shelf {
+      position: relative;
+    }
+    .row {
+      position: relative;
+      list-style: none;
+      margin: 0;
+      padding: 0 2px;
+      display: grid;
+      align-items: start;
+      min-height: 84px;
+    }
+    .row::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 64px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--wood);
+      box-shadow:
+        inset 0 -3px 0 var(--shade),
+        0 3px 5px rgb(0 0 0 / 0.16);
+    }
+    /* The brackets the board rests on */
+    .shelf::before,
+    .shelf::after {
+      content: '';
+      position: absolute;
+      top: 74px;
+      left: 12%;
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 10px solid var(--shade);
+    }
+    .shelf::after {
+      left: auto;
+      right: 12%;
+    }
+    li {
+      display: grid;
+      justify-items: center;
+    }
+    .end {
+      height: 64px;
+      align-items: end;
+    }
+    button {
+      all: unset;
+      cursor: pointer;
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      border-radius: var(--radius-control);
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .spot {
+      height: 64px;
+      line-height: 0;
+    }
+    /* Held before: a grey memory. Never held: a shadow of what could stand here. */
+    .had {
+      filter: grayscale(1);
+      opacity: 0.6;
+    }
+    .never {
+      filter: grayscale(1) contrast(0);
+      opacity: 0.22;
+    }
+    .name {
+      margin-top: 24px;
+      font: 600 12px/1.2 var(--font);
+      text-align: center;
+      /* The names carry their own breaking points (soft hyphens) */
+      hyphens: manual;
+      overflow-wrap: break-word;
+    }
+    @media (min-width: 480px) {
+      .name {
+        font-size: 13px;
+      }
+    }
+    .state {
+      font: 400 12px/1.2 var(--font);
+      color: var(--muted);
+      text-align: center;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .held {
+        animation: stand 2.8s ease-in-out infinite;
+        transform-origin: 50% 100%;
+      }
+    }
+    @keyframes stand {
+      50% {
+        transform: scale(1.05);
+      }
+    }
+  `,
+})
+export class TrophyShelf {
+  /** What wanders, as the person has it in the team that is picked. */
+  readonly trophies = input<Shown[]>([]);
+  readonly shelf = input<Shelf>({});
+  readonly picked = output<Shown>();
+  private readonly t = TEXTS.shelf;
+
+  protected readonly board = computed(() => boardOf(this.shelf()));
+  protected readonly left = computed(() => decoOf(this.shelf().left));
+  protected readonly right = computed(() => decoOf(this.shelf().right));
+  /** Narrow ends for the decoration, the rest shared by the trophies. */
+  protected readonly columns = computed(() => {
+    const count = this.trophies().length;
+    return count > 0 ? `36px repeat(${count}, minmax(0, 1fr)) 36px` : '1fr 1fr';
+  });
+
+  protected drawing(s: Shown): Shape[] {
+    return TROPHIES[s.a.id] ?? TROPHIES.TOP_SCORER ?? [];
+  }
+
+  /** «Bei dir», «3× bei dir gewesen», «Noch nie». */
+  protected state(s: Shown): string {
+    if (s.held) return this.t.held;
+    return s.earned ? this.t.had(s.count) : this.t.never;
+  }
+}

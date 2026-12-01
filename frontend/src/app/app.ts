@@ -11,7 +11,8 @@ import { ThemeService } from './core/theme.service';
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, AchievementNewsHost],
-  template: '<router-outlet /><app-achievement-news />',
+  // The banner of the achievements and the drawings of its mascot load once the app is idle
+  template: '<router-outlet />@defer (on idle) {<app-achievement-news />}',
 })
 export class App {
   constructor() {

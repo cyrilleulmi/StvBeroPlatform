@@ -51,8 +51,8 @@ public class Team extends PanacheEntityBase {
     public String meetingPointLocation;
 
     /**
-     * A junior team (ERR-04): its achievements get the tamer looks by default and it never has a «Löli». Set on the
-     * settings of the achievements.
+     * A junior team (ERR-03): its achievements get the tamer looks by default. Set on the settings of the
+     * achievements.
      */
     public boolean junior;
 

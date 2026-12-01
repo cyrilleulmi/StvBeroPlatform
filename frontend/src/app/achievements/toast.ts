@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { News } from './model';
 import { Mascot } from './mascot';
+import { levelGadgets, Look } from './mascot-items';
+import { News, pointsText } from './model';
 import { Confetti } from './parts';
 
 /**
@@ -18,10 +19,13 @@ import { Confetti } from './parts';
       @if (cheer()) {
         <app-achievement-confetti [count]="22" [reach]="0.42" />
       }
-      <app-achievement-mascot [size]="52" [mood]="sad() ? 'sad' : 'wow'" [level]="dressed()" [decor]="true" />
+      <app-achievement-mascot [size]="52" [mood]="sad() ? 'sad' : 'wow'" [level]="dressed()" [look]="worn()" [decor]="true" />
       <button type="button" class="text" (click)="opened.emit()" data-testid="achievement-toast">
         <span class="shout">{{ shout() }}</span>
         <span class="name">{{ name() }}</span>
+        @if (gain(); as text) {
+          <span class="more" data-testid="achievement-toast-gain">{{ text }}</span>
+        }
         @if (more() > 0) {
           <span class="more">+{{ more() }} weitere</span>
         }
@@ -107,13 +111,10 @@ import { Confetti } from './parts';
       font-stretch: var(--display-stretch);
       text-wrap: balance;
     }
+    /* What comes with it and how many wait: plain lines, so that they read on every colour of a banner */
     .more {
       justify-self: start;
-      margin-top: 2px;
-      padding: 0 7px;
-      border-radius: var(--radius-chip);
-      background: color-mix(in srgb, var(--surface) 24%, transparent);
-      font: 600 12px/1.5 var(--font);
+      font: 600 13px/1.3 var(--font);
     }
     .close {
       all: unset;
@@ -159,8 +160,10 @@ export class Toast {
   /** How many more wait behind this one. */
   readonly more = input(0);
   readonly place = input<'top' | 'bottom'>('top');
-  /** The level of the series the person stands at: the mascot wears it. */
+  /** The level of the series the person stands at: the mascot wears it unless she dressed it herself. */
   readonly level = input<number | null>(null);
+  /** What the person dressed the mascot in. */
+  readonly look = input<Look | null>(null);
   readonly opened = output<void>();
   readonly closed = output<void>();
 
@@ -170,7 +173,7 @@ export class Toast {
   });
   protected readonly sad = computed(() => {
     const n = this.news();
-    return this.loeli() || (n.kind === 'level' && !n.up);
+    return this.loeli() || (n.kind === 'level' && n.change !== 'up');
   });
   protected readonly cheer = computed(() => !this.sad());
   /** A new level shows its own mascot. */
@@ -178,16 +181,27 @@ export class Toast {
     const n = this.news();
     return n.kind === 'level' ? n.level : this.level();
   });
+  protected readonly worn = computed(() => (this.news().kind === 'level' ? null : this.look()));
+
+  /** What comes with it: the points of an achievement, the gadgets of a new level. */
+  protected readonly gain = computed(() => {
+    const n = this.news();
+    if (n.kind === 'achievement') return pointsText(n.shown.a.points);
+    return n.change === 'up' ? `Neu für Okti: ${levelGadgets(n.level).join(', ')}` : null;
+  });
 
   protected readonly tag = computed(() => {
     const n = this.news();
     if (n.kind === 'achievement') return n.shown.category.tag;
-    return n.up ? null : 'grey';
+    return n.change === 'up' ? null : 'grey';
   });
 
   protected readonly shout = computed(() => {
     const n = this.news();
-    if (n.kind === 'level') return n.up ? `Serie: Level ${n.level} erreicht` : `Frist verpasst: zurück auf Level ${n.level}`;
+    if (n.kind === 'level') {
+      if (n.change === 'up') return `Serie: Level ${n.level} erreicht`;
+      return n.change === 'down' ? `Frist verpasst: zurück auf Level ${n.level}` : 'Frist verpasst: 5 Wochen zurück';
+    }
     if (this.loeli()) return 'Ou, ein Löli!';
     if (n.shown.a.secret) return 'Geheimes Banner gefunden';
     if (n.shown.a.kind === 'HOLDER') return 'Der Wanderpokal ist bei dir';

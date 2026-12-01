@@ -76,6 +76,8 @@ test('ERR-11 ERR-51: a week on time is a level, told by a banner at the edge', a
   await page.goto('/');
   const banner = page.getByTestId('achievement-toast');
   await expect(banner).toBeVisible();
+  // It says what comes with it: points, or the gadgets of the new level
+  await expect(page.getByTestId('achievement-toast-gain')).toBeVisible();
   // The page below stays usable while the banner shows
   await page.getByRole('link', { name: 'Termine' }).first().click();
   await expect(page).toHaveURL(/\/termine/);
@@ -89,6 +91,9 @@ test('ERR-11 ERR-51: a week on time is a level, told by a banner at the edge', a
   const detail = page.getByTestId('achievement-detail');
   await expect(detail.getByRole('heading', { level: 2 })).toHaveText('I’M DOING MY PART!');
   await expect(detail).toContainText('Alle Termine einer Woche vor der Antwortfrist beantwortet.');
+  // ERR-36, ERR-61: what it gives
+  await expect(detail.getByTestId('achievement-points')).toHaveText('+10 Punkte');
+  await expect(detail.getByTestId('achievement-gadget')).toContainText('Helm der Pflicht');
   await page.keyboard.press('Escape');
   await expect(detail).toHaveCount(0);
 });
@@ -114,12 +119,19 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   const opponent = page.getByLabel('Name für einen Sieg gegen UHC Musterdorf');
   await opponent.fill('Musterschülerin');
   await opponent.blur();
-  // A «Löli» does not exist for a junior team
-  await expect(page.getByTestId('settings-item-NO_SHOW')).toBeVisible();
+  // ERR-04: a «Löli» is for the coaches to judge, in a junior team as well
+  await expect(page.getByTestId('settings-enabled-NO_SHOW')).not.toBeChecked();
   await page.getByTestId('settings-junior').check();
-  await expect(page.getByTestId('settings-item-NO_SHOW')).toHaveCount(0);
+  await expect(page.getByTestId('settings-look-TENTH_GOAL-1')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('settings-enabled-NO_SHOW').check();
+  await expect(page.getByTestId('settings-item-NO_SHOW')).toContainText('Eingeschaltet');
+  await expect(page.getByTestId('settings-points-NO_SHOW')).toHaveText('−20 Punkte');
   await page.getByTestId('settings-junior').uncheck();
-  await expect(page.getByTestId('settings-item-NO_SHOW')).toBeVisible();
+  await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
+  // ERR-53: every gadget of the mascot with what gives it
+  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 164');
+  await page.getByTestId('gadgets-all').click();
+  await expect(page.getByTestId('gadget-TOP_HAT')).toContainText('Serie: Level 9');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();
   await expect(page.getByTestId('settings-enabled-WEEK_DONE')).toBeDisabled();
@@ -177,4 +189,115 @@ test('ERR-32: eight taps on the octopus find a secret banner', async ({ page }) 
   }
   await expect(page.getByTestId('achievement-toast')).toContainText('Geheimes Banner gefunden');
   await expect(page.getByTestId('achievement-MASCOT')).toContainText('Oktopus-Freundin');
+});
+
+test('ERR-60 ERR-63: everybody dresses her mascot in the gadgets she has', { tag: '@desktop' }, async ({ page }) => {
+  await switchOn(page);
+  await login(page, 'anna');
+  await page.goto('/errungenschaften');
+  // The seed lets her be the first to answer once: a few points from the start
+  await expect(page.getByTestId('achievements-points')).toHaveText(/^\d+ Punkte$/);
+  await page.getByTestId('achievements-mascot-link').click();
+  await expect(page).toHaveURL('/errungenschaften/maskottchen');
+  await expect(page.getByRole('heading', { level: 1, name: 'Okti einkleiden' })).toBeVisible();
+  // Without a choice the mascot wears what belongs to the level: the seedling of level 0
+  const seedling = page.getByTestId('mascot-item-SEEDLING');
+  await expect(seedling).toHaveAttribute('data-worn', 'true');
+  await expect(page.getByTestId('mascot-info')).toContainText('Okti trägt, was zu deinem Level gehört.');
+  // A level she never reached keeps its gadget secret; the shop wants points she does not have
+  await expect(page.getByTestId('mascot-item-TOP_HAT')).toContainText('???');
+  await page.getByTestId('mascot-item-CAP').click();
+  await expect(page.getByTestId('mascot-missing')).toHaveText(/^Kostet 100 Punkte\. Dir fehlen noch \d+ Punkte\.$/);
+  await expect(page.getByTestId('mascot-buy')).toHaveCount(0);
+  await checkAccessibility(page);
+
+  await page.getByTestId('mascot-item-none').click();
+  await expect(seedling).toHaveAttribute('data-worn', 'false');
+  await expect(page.getByTestId('mascot-item-none')).toHaveAttribute('aria-pressed', 'true');
+  // It is saved at once
+  await page.reload();
+  await expect(seedling).toHaveAttribute('data-worn', 'false');
+  await page.getByTestId('mascot-reset').click();
+  await expect(seedling).toHaveAttribute('data-worn', 'true');
+});
+
+test('ERR-36 ERR-62: achievements give points, and the shop sells gadgets for them', async ({ page, request }) => {
+  await switchOn(page);
+  // Lea is voted MVP of the match day and gets two «Level-up»: that makes her the MIP as well
+  await setClock(request, '2026-11-22T14:00:00+01:00');
+  for (const voter of ['anna', 'sara']) {
+    await login(page, voter);
+    const tokens = [{ personId: LEA, token: 'LEVEL_UP' }];
+    const voted = await page.request.put(`/api/events/${E04}/vote`, { data: { mvp: LEA, tokens } });
+    expect(voted.status()).toBe(200);
+  }
+  await setClock(request, '2026-11-25T13:00:00+01:00');
+
+  await login(page, 'lea');
+  await page.goto('/errungenschaften/maskottchen');
+  const balance = page.getByTestId('mascot-balance');
+  await expect(balance).toHaveText('220');
+  const cap = page.getByTestId('mascot-item-CAP');
+  await expect(cap).toContainText('100 Punkte');
+  await cap.click();
+  await expect(page.getByTestId('mascot-info')).toContainText('Dächlikappe');
+  await page.getByTestId('mascot-buy').click();
+  // Bought and put on
+  await expect(cap).toHaveAttribute('data-worn', 'true');
+  await expect(balance).toHaveText('120');
+  await expect(page.getByTestId('mascot-points')).toHaveText('220 gesammelt, 100 ausgegeben');
+  await expect(page.getByTestId('mascot-group-mine').getByTestId('mascot-item-CAP')).toBeVisible();
+  // Both hands hold what she has: the trophy of the MVP on the right
+  await page.getByTestId('mascot-place-right').click();
+  await page.getByTestId('mascot-item-TROPHY').click();
+  await expect(page.getByTestId('mascot-item-TROPHY')).toHaveAttribute('data-worn', 'true');
+  // ERR-66: while she is the MVP the mascot wears the star by itself; her colour waits
+  await page.getByTestId('mascot-place-skin').click();
+  await expect(page.getByTestId('mascot-forced')).toContainText('Du bist MVP: Okti trägt den MVP-Stern');
+  await expect(page.getByTestId('mascot-item-MVP_STAR')).toHaveAttribute('data-worn', 'true');
+  await expect(page.getByTestId('mascot-item-CORAL')).toBeDisabled();
+
+  // The points stay what she earned
+  await page.goto(`/errungenschaften?team=${TEAM_1}`);
+  await expect(page.getByTestId('achievements-points')).toHaveText('220 Punkte');
+  // ERR-64: the title stands on her shelf while it is hers
+  await expect(page.getByTestId('achievement-MVP')).toHaveAttribute('data-held', 'true');
+  await expect(page.getByTestId('achievement-MVP')).toContainText('Bei dir');
+});
+
+test('ERR-64 ERR-65: the trophies stand on a shelf everybody arranges', { tag: '@desktop' }, async ({ page }) => {
+  await switchOn(page);
+  await login(page, 'anna');
+  await page.goto('/errungenschaften');
+  const shelf = page.getByTestId('achievements-shelf');
+  await expect(shelf.getByRole('heading', { level: 2 })).toContainText('Dein Regal');
+  // What wanders stands here and no longer hangs with the banners; she never had any of it
+  const scorer = shelf.getByTestId('achievement-TOP_SCORER');
+  await expect(scorer).toHaveAttribute('data-held', 'false');
+  await expect(scorer).toContainText('Noch nie');
+  await expect(shelf.getByTestId('achievement-MVP')).toHaveAttribute('data-earned', 'false');
+  await expect(page.getByTestId('achievement-TOP_SCORER')).toHaveCount(1);
+  await expect(shelf.getByTestId('shelf-deco-left')).not.toHaveAttribute('data-item');
+  await checkAccessibility(page);
+  // A tap says what it is
+  await scorer.click();
+  await expect(page.getByTestId('achievement-detail')).toContainText('Die meisten Tore des Teams in der laufenden Saison.');
+  await page.keyboard.press('Escape');
+
+  await page.getByTestId('achievements-shelf-link').click();
+  await expect(page).toHaveURL('/errungenschaften/maskottchen?platz=board');
+  await expect(page.getByTestId('mascot-place-board')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('mascot-item-OAK')).toHaveAttribute('data-worn', 'true');
+  // A board of the shop is tried on; the plant is everybody's
+  await page.getByTestId('mascot-item-WALNUT').click();
+  await expect(page.getByTestId('mascot-info')).toContainText('Nussbaum');
+  await page.getByTestId('mascot-place-decoLeft').click();
+  await page.getByTestId('mascot-item-PLANT').click();
+  await expect(page.getByTestId('mascot-item-PLANT')).toHaveAttribute('data-worn', 'true');
+  await expect(page.getByTestId('shelf-preview').getByTestId('shelf-deco-left')).toHaveAttribute('data-item', 'PLANT');
+  await checkAccessibility(page);
+
+  await page.goto('/errungenschaften');
+  await expect(page.getByTestId('achievements-shelf').getByTestId('shelf-deco-left')).toHaveAttribute('data-item', 'PLANT');
+  await expect(page.getByTestId('achievements-shelf').getByTestId('shelf-deco-right')).not.toHaveAttribute('data-item');
 });

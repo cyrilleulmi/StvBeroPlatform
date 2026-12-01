@@ -1,0 +1,225 @@
+package ch.stvbero.platform.achievement;
+
+import ch.stvbero.platform.achievement.MascotRules.Had;
+import ch.stvbero.platform.achievement.MascotRules.Has;
+import ch.stvbero.platform.core.auth.CurrentUser;
+import ch.stvbero.platform.core.clock.BackendClock;
+import ch.stvbero.platform.core.error.DomainError;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * The mascot of a person (ERR-60 to ERR-66): her points, the gadgets she has, what the mascot wears, how her shelf
+ * of trophies is arranged and what she buys in the shop. Everybody dresses and arranges only her own.
+ */
+@ApplicationScoped
+public class MascotService {
+
+    private static final String OUTFIT = "skin, background, hat, glasses, neck, left_hand, right_hand";
+    private static final String SHELF = "shelf_board, deco_left, deco_right";
+
+    @Inject
+    EntityManager em;
+
+    @Inject
+    BackendClock clock;
+
+    @Inject
+    AchievementClub club;
+
+    @Inject
+    AchievementSettings settings;
+
+    @Inject
+    Evaluation evaluation;
+
+    @Inject
+    Awards awards;
+
+    @Inject
+    VoteService votes;
+
+    /** The wardrobe and the shop. 404 while achievements are switched off. */
+    @Transactional
+    public MascotDto.Wardrobe wardrobe(CurrentUser user) {
+        checkOn();
+        return read(user);
+    }
+
+    /** Dresses the mascot. What is left out is taken off. */
+    @Transactional
+    public MascotDto.Wardrobe wear(CurrentUser user, MascotDto.Outfit outfit) {
+        checkOn();
+        lock(user.personId());
+        MascotRules.checkOutfit(outfit, has(user));
+        store("automatic = false, " + assignments(OUTFIT), MascotRules.worn(outfit).values(), user.personId());
+        return read(user);
+    }
+
+    /** Back to what belongs to her level of the series. */
+    @Transactional
+    public MascotDto.Wardrobe automatic(CurrentUser user) {
+        checkOn();
+        lock(user.personId());
+        em.createNativeQuery("update mascot set automatic = true where person_id = ?1")
+                .setParameter(1, user.personId()).executeUpdate();
+        return read(user);
+    }
+
+    /** Arranges the shelf of trophies (ERR-65). What is left out is taken away; without a board it is the plain one. */
+    @Transactional
+    public MascotDto.Wardrobe arrange(CurrentUser user, MascotDto.Shelf shelf) {
+        checkOn();
+        lock(user.personId());
+        MascotRules.checkShelf(shelf, has(user));
+        store(assignments(SHELF), MascotRules.placed(shelf).values(), user.personId());
+        return read(user);
+    }
+
+    /** Buys a gadget with points (ERR-62). Buying what she already has changes nothing. */
+    @Transactional
+    public MascotDto.Wardrobe buy(CurrentUser user, MascotItem item) {
+        checkOn();
+        UUID person = user.personId();
+        // One purchase of a person at a time: two at once must not spend the same points
+        lock(person);
+        if (!has(user).bought().contains(item)) {
+            MascotRules.checkPurchase(item, points(person) - spent(person));
+            em.createNativeQuery("insert into mascot_purchase (person_id, item, price, bought_at) values (?1, ?2, ?3, ?4)")
+                    .setParameter(1, person).setParameter(2, item.name()).setParameter(3, item.price)
+                    .setParameter(4, clock.now()).executeUpdate();
+        }
+        return read(user);
+    }
+
+    /** What the mascot of the person wears, or {@code null} while it wears what belongs to her level. */
+    MascotDto.Outfit outfit(UUID person) {
+        List<Object[]> rows = awards.rows("select automatic, " + OUTFIT + " from mascot where person_id = ?1", person);
+        if (rows.isEmpty() || Boolean.TRUE.equals(rows.get(0)[0])) {
+            return null;
+        }
+        Object[] row = rows.get(0);
+        return new MascotDto.Outfit(item(row[1]), item(row[2]), item(row[3]), item(row[4]), item(row[5]), item(row[6]),
+                item(row[7]));
+    }
+
+    /** How the shelf of the person is arranged; nothing chosen without a row. */
+    MascotDto.Shelf shelf(UUID person) {
+        List<Object[]> rows = awards.rows("select " + SHELF + " from mascot where person_id = ?1", person);
+        if (rows.isEmpty()) {
+            return MascotDto.Shelf.EMPTY;
+        }
+        Object[] row = rows.get(0);
+        return new MascotDto.Shelf(item(row[0]), item(row[1]), item(row[2]));
+    }
+
+    /** The teams in which the person is the MVP of the last match day right now (ERR-44). */
+    Set<UUID> mvpIn(CurrentUser user, AchievementSettings.View view) {
+        return votes.mvps(user, view).stream().filter(mvp -> mvp.person().id().equals(user.personId()))
+                .map(AchievementDto.Mvp::teamId).collect(Collectors.toSet());
+    }
+
+    /** The titles the person holds right now and wears a design for (ERR-66). */
+    static Set<Achievement> titles(Set<UUID> mvpIn) {
+        return mvpIn.isEmpty() ? EnumSet.noneOf(Achievement.class) : EnumSet.of(Achievement.MVP);
+    }
+
+    /** The points of a person from what she has, with the switches that apply right now (ERR-36). */
+    static int points(Map<UUID, List<AchievementDto.Earned>> earned, AchievementSettings.View view, Audience audience) {
+        List<Had> had = new ArrayList<>();
+        earned.forEach((team, list) -> list.forEach(e -> had.add(new Had(e.achievement(), e.count(),
+                (team != null ? view.team(team, e.achievement()) : view.club(audience, e.achievement())).enabled()))));
+        return MascotRules.points(had);
+    }
+
+    int points(UUID person) {
+        return points(awards.earned(person), settings.view(), evaluation.audience(person));
+    }
+
+    private int spent(UUID person) {
+        return ((Number) awards.column("select coalesce(sum(price), 0) from mascot_purchase where person_id = ?1", person)
+                .get(0)).intValue();
+    }
+
+    private MascotDto.Wardrobe read(CurrentUser user) {
+        UUID person = user.personId();
+        Has has = has(user);
+        int points = points(person);
+        int spent = spent(person);
+        return new MascotDto.Wardrobe(points, spent, points - spent, outfit(person), MascotRules.forced(has.titles()),
+                shelf(person), Arrays.stream(MascotItem.values())
+                .map(item -> MascotDto.Item.of(item, MascotRules.owned(item, has))).toList());
+    }
+
+    private Has has(CurrentUser user) {
+        UUID person = user.personId();
+        Set<Achievement> earned = EnumSet.noneOf(Achievement.class);
+        for (Object name : awards.column("select distinct achievement from achievement_award where person_id = ?1", person)) {
+            Achievement achievement = AchievementSettings.known((String) name);
+            if (achievement != null) {
+                earned.add(achievement);
+            }
+        }
+        Set<MascotItem> bought = EnumSet.noneOf(MascotItem.class);
+        for (Object name : awards.column("select item from mascot_purchase where person_id = ?1", person)) {
+            MascotItem item = item(name);
+            if (item != null) {
+                bought.add(item);
+            }
+        }
+        return new Has(evaluation.stored(person).best(), earned, bought, titles(mvpIn(user, settings.view())));
+    }
+
+    /** A gadget stored under a name the catalogue no longer has is ignored. */
+    private static MascotItem item(Object name) {
+        try {
+            return name == null ? null : MascotItem.valueOf((String) name);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** «a = cast(?1 as varchar), b = cast(?2 as varchar)»: the casts tell the database the type of a null. */
+    private static String assignments(String columns) {
+        String[] names = columns.split(", ");
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < names.length; i++) {
+            parts.add(names[i] + " = cast(?" + (i + 1) + " as varchar)");
+        }
+        return String.join(", ", parts);
+    }
+
+    private void store(String assignments, Collection<MascotItem> items, UUID person) {
+        var query = em.createNativeQuery("update mascot set " + assignments + " where person_id = ?" + (items.size() + 1));
+        int position = 1;
+        for (MascotItem item : items) {
+            query.setParameter(position++, item == null ? null : item.name());
+        }
+        query.setParameter(position, person).executeUpdate();
+    }
+
+    /** The row of the person, created if need be and locked until the transaction ends. */
+    private void lock(UUID person) {
+        em.createNativeQuery("insert into mascot (person_id) values (?1) on conflict (person_id) do nothing")
+                .setParameter(1, person).executeUpdate();
+        awards.column("select person_id from mascot where person_id = ?1 for update", person);
+    }
+
+    private void checkOn() {
+        if (!club.enabled()) {
+            throw DomainError.notFound("Die Errungenschaften sind ausgeschaltet.");
+        }
+    }
+}

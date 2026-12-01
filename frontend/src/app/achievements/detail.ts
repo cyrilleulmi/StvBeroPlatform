@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LIMIT_NAMES, RARITY_NAMES, SCOPE_NAMES } from './catalogue';
-import { Shown } from './model';
+import { Mascot } from './mascot';
+import { ITEMS, Look, PLACES } from './mascot-items';
+import { pointsText, Shown } from './model';
 import { Glyph } from './parts';
 import { Pennant } from './pennant';
 
@@ -8,7 +10,7 @@ import { Pennant } from './pennant';
 @Component({
   selector: 'app-achievement-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Glyph, Pennant],
+  imports: [Glyph, Pennant, Mascot],
   template: `
     <button type="button" class="backdrop" tabindex="-1" aria-label="Schliessen" (click)="closed.emit()"></button>
     <div class="sheet card" role="dialog" aria-modal="true" [attr.aria-label]="title()" data-testid="achievement-detail">
@@ -23,6 +25,9 @@ import { Pennant } from './pennant';
           <span class="chip">{{ rarity[shown().a.rarity] }}</span>
         }
         <span class="chip">{{ scope[shown().a.scope] }}</span>
+        @if (!shown().hidden) {
+          <span class="chip" data-testid="achievement-points">{{ points() }}</span>
+        }
       </p>
       @if (shown().hidden) {
         <p>Ein geheimes Banner. Niemand verrät, wie man es holt. Probier Dinge aus!</p>
@@ -48,6 +53,13 @@ import { Pennant } from './pennant';
           </div>
         }
         <p class="secondary-text">{{ rule() }}</p>
+        <p class="gadget" data-testid="achievement-gadget">
+          <app-achievement-mascot [size]="56" [look]="gadgetLook()" [decor]="true" />
+          <span>
+            <strong>{{ gadget().name }}</strong><br />
+            <span class="secondary-text">{{ shown().earned ? 'Dieses Gadget für Okti hast du.' : 'Dieses Gadget für Okti gibt es dazu.' }}</span>
+          </span>
+        </p>
         @if (shown().a.rarity === 'LOELI') {
           <p class="secondary-text">Einen Löli sieht nur dein Team. Nimm ihn mit Humor.</p>
         }
@@ -139,6 +151,12 @@ import { Pennant } from './pennant';
       color: var(--text);
       font-weight: 600;
     }
+    .gadget {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
     .progress {
       width: 100%;
       display: grid;
@@ -176,12 +194,24 @@ export class Detail {
   protected readonly scope = SCOPE_NAMES;
 
   protected readonly title = computed(() => (this.shown().hidden ? '???' : this.shown().name));
+  protected readonly points = computed(() => pointsText(this.shown().a.points));
+  /** The gadget of the mascot this achievement gives (ERR-61), and the mascot wearing it. */
+  protected readonly gadget = computed(() => ITEMS[this.shown().a.item]);
+  protected readonly gadgetLook = computed<Look>(() => {
+    const item = this.gadget();
+    const place = PLACES.find((p) => p.slot === item.slot)!.place;
+    return { [place]: item.id };
+  });
 
   /** What Kim has of it, in a sentence. */
   protected readonly state = computed(() => {
     const s = this.shown();
     if (!s.earned) return null;
     const when = s.when ? `, zuletzt ${s.when === 'heute' ? 'heute' : 'am ' + s.when}` : '';
+    if (s.a.id === 'MVP') {
+      const times = s.count === 1 ? 'einmal' : `${s.count}×`;
+      return s.held ? `Du bist gerade MVP, bis der nächste Spieltag seinen hat. Gewählt: ${times}.` : `${times} gewählt${when}`;
+    }
     if (s.a.kind === 'HOLDER') {
       const days = s.count === 1 ? 'an einem Spieltag' : `an ${s.count} Spieltagen`;
       return s.held ? `Du hast ihn gerade. Bei dir war er schon ${days}.` : `Im Moment bei jemand anderem. Bei dir war er ${days}.`;

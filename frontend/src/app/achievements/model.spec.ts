@@ -2,7 +2,7 @@ import type { AchievementCatalogueEntry, AchievementId, AchievementSetting } fro
 import { Achievement, achievements, CATEGORIES, form, looks } from './catalogue';
 import { INFOS } from './catalogue-list';
 import { GLYPHS } from './glyphs';
-import { beatenName, board, byCategory, levelTitle, levelView, shown, toNews } from './model';
+import { beatenName, board, byCategory, levelTitle, levelView, pointsText, shown, toNews } from './model';
 import { LEVELS, TOP_LEVEL, weeksTo } from './series';
 
 /** What the backend says about an achievement, as far as the frontend needs it here. */
@@ -17,6 +17,9 @@ function entry(id: AchievementId, over: Partial<AchievementCatalogueEntry> = {})
     secret: false,
     enabledByDefault: true,
     computed: true,
+    points: 10,
+    item: 'TROOPER_HELMET',
+    trophy: false,
     ...over,
   };
 }
@@ -25,7 +28,7 @@ const CATALOGUE = achievements(INFOS, [
   entry('WEEK_DONE', { scope: 'CLUB', looks: 2 }),
   entry('PRACTICES', { kind: 'STARS', stars: [10, 25, 50, 100, 250] }),
   entry('SEASON_90', { rarity: 'EPIC' }),
-  entry('TOP_SCORER', { kind: 'HOLDER' }),
+  entry('TOP_SCORER', { kind: 'HOLDER', trophy: true }),
   entry('TENTH_GOAL', { looks: 2 }),
   entry('BEATEN', { secret: true }),
   entry('NO_SHOW', { rarity: 'LOELI', secret: true, enabledByDefault: false }),
@@ -182,11 +185,24 @@ describe('news', () => {
     expect(toNews({ id: 'n1', kind: 'LEVEL_UP', level: 2, earnedAt: at }, CATALOGUE, 'MALE')).toEqual({
       kind: 'level',
       id: 'n1',
-      up: true,
+      change: 'up',
       level: 2,
       title: 'Högeli-Fachkraft',
     });
-    expect(toNews({ id: 'n2', kind: 'LEVEL_DOWN', level: 0, earnedAt: at }, CATALOGUE, null)).toMatchObject({ up: false, title: 'Schnupperlehre' });
+    expect(toNews({ id: 'n2', kind: 'LEVEL_DOWN', level: 0, earnedAt: at }, CATALOGUE, null)).toMatchObject({
+      change: 'down',
+      title: 'Schnupperlehre',
+    });
+    // ERR-12: on the long steps a missed week costs weeks, the level stays
+    expect(toNews({ id: 'n3', kind: 'WEEKS_LOST', level: 12, earnedAt: at }, CATALOGUE, 'FEMALE')).toMatchObject({
+      kind: 'level',
+      change: 'back',
+      level: 12,
+      title: 'UNO-Sondergesandte für Anwesenheit',
+    });
+    expect(pointsText(25)).toBe('+25 Punkte');
+    expect(pointsText(-20)).toBe('−20 Punkte');
+    expect(pointsText(1)).toBe('+1 Punkt');
   });
 
   it('announces an achievement with the look and the name that apply', () => {

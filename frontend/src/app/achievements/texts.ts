@@ -8,6 +8,50 @@ export const TEXTS = {
     team: 'Team',
     secret: 'Geheimes Banner',
     earnedOf: (earned: number, all: number) => `${earned} von ${all}`,
+    points: (points: number) => `${points} ${points === 1 ? 'Punkt' : 'Punkte'}`,
+    dress: 'Okti einkleiden',
+  },
+  shelf: {
+    title: 'Dein Regal',
+    hint: 'Hier stehen die Wanderpokale deines Teams. In Farbe steht, was gerade bei dir ist.',
+    empty: 'In diesem Team gibt es keine Wanderpokale. Dekorieren kannst du dein Regal trotzdem.',
+    arrange: 'Regal einrichten',
+    held: 'Bei dir',
+    had: (count: number) => (count === 1 ? '1× bei dir gewesen' : `${count}× bei dir gewesen`),
+    never: 'Noch nie',
+  },
+  mascot: {
+    title: 'Okti einkleiden',
+    back: 'Zu «Meine Errungenschaften»',
+    loading: 'Wird geladen …',
+    off: 'Die Errungenschaften sind in deinem Verein ausgeschaltet.',
+    stage: 'So sieht Okti aus',
+    shelfStage: 'So sieht dein Regal aus',
+    shelfHint: 'Wähle das Brett und stell an beide Enden etwas hin. Die Wanderpokale kommen von selbst dazu.',
+    forcedSkin: 'Du bist MVP: Okti trägt den MVP-Stern, bis jemand anderes MVP wird. Danach kommt deine Farbe zurück.',
+    whileTitle: 'Nur solange du MVP bist',
+    titleHow: 'Den MVP-Stern trägt Okti von selbst, solange du MVP des letzten Spieltags bist.',
+    toSpend: 'Punkte zum Ausgeben',
+    earned: (points: number, spent: number) => `${points} gesammelt, ${spent} ausgegeben`,
+    pointsHint: 'Punkte gibt es für Errungenschaften. Ein Löli kostet welche.',
+    place: 'Was willst du ändern?',
+    groups: { mine: 'Deine Gadgets', shop: 'Im Shop', locked: 'Zum Freispielen' },
+    shopHint: 'Tippe ein Gadget an, um es anzuprobieren. Gekauft ist gekauft: es bleibt bei dir.',
+    lockedHint: 'Diese Gadgets gibt es für die Serie und für Errungenschaften.',
+    nothing: 'Nichts',
+    automatic: 'Okti trägt, was zu deinem Level gehört. Tippe ein Gadget an, um das zu ändern.',
+    own: 'So hast du Okti eingekleidet. Tippe ein Gadget an, um es an- oder auszuziehen.',
+    reset: 'Wieder wie mein Level',
+    tryOn: 'Anprobe',
+    price: (price: number) => `${price} Punkte`,
+    buy: (price: number) => `Für ${price} Punkte kaufen`,
+    missing: (price: number, missing: number) =>
+      `Kostet ${price} Punkte. Dir fehlen noch ${missing} ${missing === 1 ? 'Punkt' : 'Punkte'}.`,
+    fromLevel: (level: number) => `Level ${level}`,
+    secret: 'Geheim',
+    secretLevel: 'Geheim. Das wartet weiter oben in der Serie.',
+    secretAchievement: 'Geheim. Finde heraus, wofür es das gibt.',
+    forAchievement: (name: string, how: string) => `Gibt es für «${name}»: ${how}`,
   },
   series: {
     title: 'Deine Serie',
@@ -18,11 +62,27 @@ export const TEXTS = {
     toSecretLevel: (level: number) => `bis Level ${level}. Was dort wartet, ist noch geheim.`,
     top: 'Höchstes Level. Höher geht es nicht.',
     hint:
-      'Jede Woche, in der du alles vor der Antwortfrist beantwortest, zählt. Einmal vergessen: ein Level zurück. ' +
-      'Level, die du noch nie erreicht hast, bleiben geheim.',
+      'Jede Woche, in der du alles vor der Antwortfrist beantwortest, zählt. Einmal vergessen: ein Level zurück, ' +
+      'bei den langen Leveln fünf Wochen. Level, die du noch nie erreicht hast, bleiben geheim.',
     all: (top: number) => `Alle ${top} Level`,
     start: 'Start',
     afterWeeks: (weeks: number) => `${weeks} Wo.`,
+  },
+  gadgets: {
+    title: (count: number) => `Gadgets für Okti: ${count}`,
+    hint:
+      'Alle können ihr Maskottchen einkleiden und ihr Regal für die Wanderpokale einrichten. Jedes Level der Serie und ' +
+      'jede Errungenschaft gibt ein eigenes Gadget, weitere gibt es im Shop für Punkte. Hier siehst du alle, auch die ' +
+      'geheimen.',
+    all: 'Alle Gadgets ansehen',
+    place: 'Gadgets für',
+    hand: 'Hand',
+    deco: 'Regal-Deko',
+    free: 'Für alle',
+    level: (level: number) => `Serie: Level ${level}`,
+    achievement: (name: string) => `Für «${name}»`,
+    forTitle: (name: string) => `Solange man «${name}» ist`,
+    shop: (price: number) => `Shop: ${price} Punkte`,
   },
   vote: {
     title: 'Nach dem Spieltag',
@@ -67,22 +127,29 @@ export const TEXTS = {
     presenceHint:
       'Dabei sein: es zählt die Antwort «Dabei», die nach dem Termin steht. Wo die Anwesenheit erfasst wurde, zählt diese.',
     loeliHint:
-      'Löli: nur in aktiven Teams, nie in Juniorenteams. Sie sind aus, bis die Coaches sie einschalten, und immer geheim.',
+      'Löli: Sie sind aus, bis die Coaches sie für ihr Team einschalten, und immer geheim. Ob ein Löli zu einem Team ' +
+      'passt, entscheiden die Coaches selbst. Jeder Löli kostet Punkte.',
+    pointsHint:
+      'Punkte: Jede Errungenschaft gibt Punkte, je seltener, desto mehr (10, 25, 50 oder 100). Ein Löli kostet 20. ' +
+      'Mit den Punkten kauft man im Shop Gadgets für Okti. Dazu gibt jede Errungenschaft und jedes Level der Serie ' +
+      'ein eigenes Gadget, das es nicht zu kaufen gibt.',
     formsHint:
       'Wo es eine weibliche und eine männliche Form gibt, stehen beide da, getrennt mit Schrägstrich: «Königin / König». ' +
       'Die App zeigt die Form, die zur Person passt; ohne Angabe beide.',
     series: (top: number) => `Serie: ${top} Level`,
     seriesHint:
-      'Jede Woche, in der alle Termine vor der Antwortfrist beantwortet sind, zählt. Eine verpasste Frist: ein Level ' +
-      'zurück, und der Weg zum nächsten Level beginnt neu. Wochen ohne Termine halten die Serie an. Ein Level, das ' +
-      'jemand noch nie erreicht hat, zeigt weder Titel noch Maskottchen. Hier siehst du alle.',
+      'Jede Woche, in der alle Termine vor der Antwortfrist beantwortet sind, zählt. Eine verpasste Frist kostet am ' +
+      'Anfang ein Level, und der Weg zum nächsten beginnt neu. Ab den Leveln, die zehn Wochen oder mehr brauchen, ' +
+      'kostet sie fünf Wochen: das Level geht nur verloren, wenn weniger als fünf Wochen gesammelt sind. Wochen ohne ' +
+      'Termine halten die Serie an. Ein Level, das jemand noch nie erreicht hat, zeigt weder Titel noch Maskottchen. ' +
+      'Jedes Level gibt Gadgets für Okti, die langen Level ein ganzes Design. Hier siehst du alle.',
     seriesAll: 'Alle Level mit Titel und Maskottchen',
     start: 'Start',
     afterWeeks: (weeks: number) => `nach ${weeks} ${weeks === 1 ? 'Woche' : 'Wochen'} in Serie`,
     target: 'Einstellen für',
     clubTarget: { ACTIVE: 'Verein: aktive Teams', JUNIOR: 'Verein: Juniorenteams' },
     junior: 'Juniorenteam',
-    juniorHint: 'Juniorenteams bekommen zuerst die zahmeren Fassungen und nie einen Löli.',
+    juniorHint: 'Juniorenteams bekommen zuerst die zahmeren Fassungen. Alles lässt sich ändern.',
     opponents: 'Gegner besiegt',
     opponentsHint:
       'Für jeden Sieg gegen einen Gegner gibt es ein geheimes Banner. Ohne eigenen Namen heisst es «<Gegner> besiegt».',
@@ -90,10 +157,11 @@ export const TEXTS = {
     opponentPlaceholder: (opponent: string) => `${opponent} besiegt`,
     noOpponents: 'Dieses Team hat in dieser Saison noch keine Gegner.',
     secret: 'Geheim',
-    onlyActive: 'Nur Aktive',
     notComputed: 'Wird noch nicht vergeben',
     notComputedHint: 'Diese Errungenschaft steht im Katalog, die Plattform kann sie aber noch nicht vergeben.',
     stars: 'Sterne:',
+    gadget: 'Gadget für Okti:',
+    gadgets: 'Gadgets:',
     looks: (who: string) => `Fassung für ${who}`,
     lookActive: 'Vorgabe Aktive',
     lookJunior: 'Vorgabe Junioren',

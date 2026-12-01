@@ -1973,6 +1973,7 @@ export const TEXTS = {
     of: (page: string) => `${page} · STV Bero`,
     absences: 'Abwesenheiten',
     achievements: 'Errungenschaften',
+    achievementMascot: 'Okti einkleiden',
     achievementSettings: 'Errungenschaften einstellen',
     administration: 'Verwaltung',
     allTeams: 'Alle Teams',
