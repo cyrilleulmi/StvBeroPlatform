@@ -400,6 +400,10 @@ The rules: [19-achievements.md](requirements/19-achievements.md) (ERR).
 
 **The club** has achievements switched off or on (ERR-01). Off: no tile, `/errungenschaften` says so, no banner, no vote, nothing awarded. On: things count from the day they were first switched on.
 
+**A team** takes part or not (ERR-78), and so does **a person** (ERR-79): both are on until somebody switches them off. A person takes part while the club has achievements switched on, she has not switched them off, and one of her teams of the current season takes part (in no team she takes part too). Off is like off for the club, for that team or that person only; nothing is deleted, and switched on again the series goes on where it stood.
+
+**The picture** of a person (ERR-81) is `MASCOT` (what she has unless she picks something else), `PHOTO` (only while she has uploaded one; deleting it makes it `MASCOT` again) or `INITIALS`. A `MASCOT` shows as initials while she does not take part.
+
 **The answer series** of a person (ERR-11, ERR-12), week by week:
 
 ```mermaid

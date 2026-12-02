@@ -131,6 +131,9 @@ If a term is missing, add it here in the same style before using it.
 | «Neu» | new, fresh | an award the person has not looked at yet: bubble on the tile, mark on the banner (ERR-54) |
 | «Belohnen und korrigieren», von Hand | by hand | what coaches and admins do themselves: give an achievement, take an award back, excuse a missed week (ERR-73 to ERR-76) |
 | «Okti einkleiden» | wardrobe | the page where the mascot is dressed (ERR-63); the look it wears is its outfit |
+| mitmachen | take part | a team and a person take part in the achievements unless they switched them off (ERR-78, ERR-79) |
+| Teamfoto | team photo | the page where the mascots of a team stroll in a hall and line up (ERR-80) |
+| Bild, «Mein Bild» | picture | what stands beside the name of a person: her mascot, a photo of her own or her initials (ERR-81) |
 | Zusagequote | attending rate | share of «dabei» of the events that count (STA-03) |
 | Präsenzquote | attendance rate | share of «anwesend» of the recorded values (STA-04) |
 | Teamschnitt | team average | mean per player (STA-05) |
