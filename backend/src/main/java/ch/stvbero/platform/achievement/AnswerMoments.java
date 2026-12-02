@@ -30,7 +30,7 @@ public class AnswerMoments implements ResponseListener {
     EntityManager em;
 
     @Inject
-    AchievementClub club;
+    Participation participation;
 
     @Inject
     AchievementSettings settings;
@@ -54,7 +54,7 @@ public class AnswerMoments implements ResponseListener {
 
     private void note(UUID personId, UUID eventId, Instant deadline, ResponseStatus before, ResponseStatus after,
                       Instant at) {
-        if (!club.enabled()) {
+        if (!participation.of(personId)) {
             return;
         }
         if (before != after) {

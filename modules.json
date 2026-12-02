@@ -117,7 +117,7 @@
         "paths": ["achievements"],
         "dependsOn": ["core"]
       },
-      "e2e": ["achievements"]
+      "e2e": ["achievements", "achievements-participation"]
     },
     "testsupport": {
       "purpose": "Test support: the seed and the test endpoints (reset, clock, sign-in), present only in dev, test and preview. Every test starts from the seed, so a change here runs everything.",

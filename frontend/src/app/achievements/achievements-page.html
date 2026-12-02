@@ -20,9 +20,20 @@
 
 @if (off()) {
   <section class="card" data-testid="achievements-off">
-    <p>{{ t.page.off }}</p>
-    @if (auth.me()?.admin) {
-      <p><a class="button button-primary button-small" routerLink="/errungenschaften/einstellungen">{{ t.page.settings }}</a></p>
+    <p data-testid="achievements-off-reason">{{ offText() }}</p>
+    @if (reason() === 'mine') {
+      <p>
+        <a class="button button-primary button-small" routerLink="/profil/errungenschaften" data-testid="achievements-participation-link">{{
+          t.page.switchOn
+        }}</a>
+      </p>
+    }
+    @if (auth.me()?.admin || (auth.canManage() && reason() !== 'club')) {
+      <p>
+        <a class="button button-secondary button-small" routerLink="/errungenschaften/einstellungen" data-testid="achievements-off-settings">{{
+          t.page.settings
+        }}</a>
+      </p>
     }
   </section>
 } @else if (loading() && !mine()) {
@@ -86,6 +97,15 @@
       </details>
     </div>
   </section>
+
+  @if (!foreign() && teamId(); as id) {
+    <!-- The mascots of the team strolling in a hall (ERR-80) -->
+    <p class="photo">
+      <a class="button button-secondary button-small" [routerLink]="['/errungenschaften/teamfoto', id]" data-testid="achievements-teamphoto-link">{{
+        t.page.teamPhoto
+      }}</a>
+    </p>
+  }
 
   @if (teams().length > 1) {
     <div class="choice" role="radiogroup" [attr.aria-label]="t.page.team">

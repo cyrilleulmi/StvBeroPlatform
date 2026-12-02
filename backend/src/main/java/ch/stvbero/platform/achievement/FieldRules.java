@@ -151,17 +151,22 @@ public final class FieldRules {
      * @return per trophy the leaders with their number
      */
     static Map<Achievement, Map<UUID, Integer>> leaders(Facts.Team team) {
+        return leaders(team, person -> false);
+    }
+
+    /** The leaders among those who take part: who is {@code out} holds no trophy, the next one does (ERR-79). */
+    static Map<Achievement, Map<UUID, Integer>> leaders(Facts.Team team, java.util.function.Predicate<UUID> out) {
         Map<UUID, Integer> goals = new HashMap<>();
         Map<UUID, Integer> assists = new HashMap<>();
         Map<UUID, Integer> inOneMatch = new HashMap<>();
         for (Match match : team.matches()) {
             Map<UUID, Integer> here = new HashMap<>();
             for (Goal goal : match.goals()) {
-                if (goal.own() && goal.scorer() != null) {
+                if (goal.own() && goal.scorer() != null && !out.test(goal.scorer())) {
                     goals.merge(goal.scorer(), 1, Integer::sum);
                     here.merge(goal.scorer(), 1, Integer::sum);
                 }
-                if (goal.own() && goal.assist() != null) {
+                if (goal.own() && goal.assist() != null && !out.test(goal.assist())) {
                     assists.merge(goal.assist(), 1, Integer::sum);
                 }
             }

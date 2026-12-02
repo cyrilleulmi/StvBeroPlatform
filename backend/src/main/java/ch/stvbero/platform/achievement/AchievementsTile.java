@@ -6,12 +6,18 @@ import ch.stvbero.platform.core.tile.TileDefinition;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-/** Tile «Errungenschaften» (ERR-50): for everybody, while the club has achievements switched on (ERR-01). */
+/**
+ * Tile «Errungenschaften» (ERR-50): while the club has achievements switched on (ERR-01), for everybody who takes
+ * part (ERR-78, ERR-79), and for coaches and admins, who set them up.
+ */
 @ApplicationScoped
 public class AchievementsTile implements TileDefinition {
 
     @Inject
     AchievementClub club;
+
+    @Inject
+    Participation participation;
 
     @Override
     public String id() {
@@ -46,6 +52,6 @@ public class AchievementsTile implements TileDefinition {
 
     @Override
     public boolean visibleFor(CurrentUser user) {
-        return club.enabled();
+        return club.enabled() && (user.allTeams() || participation.of(user.personId()));
     }
 }

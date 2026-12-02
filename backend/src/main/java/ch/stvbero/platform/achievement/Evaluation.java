@@ -20,7 +20,7 @@ import java.util.UUID;
 /**
  * Brings the awards up to date (ERR-07): for a person, everything she earns herself and everything the members of
  * her teams earn in them. It runs when she opens the app and after what she does; evaluating twice gives nothing
- * twice. Nothing happens while achievements are switched off.
+ * twice. Nothing happens while achievements are switched off, for the club or for her (ERR-01, ERR-78, ERR-79).
  */
 @ApplicationScoped
 public class Evaluation {
@@ -52,13 +52,17 @@ public class Evaluation {
     @Inject
     VoteService votes;
 
+    @Inject
+    Participation participation;
+
     /** A team of the person in a season that is looked at. */
     record Scope(UUID teamId, Season season) {
     }
 
     public void evaluate(UUID person) {
         LocalDate startedOn = QuarkusTransaction.requiringNew().call(club::startedOn);
-        if (startedOn == null) {
+        // Who does not take part gets nothing, and brings nobody else up to date (ERR-78, ERR-79)
+        if (startedOn == null || !QuarkusTransaction.requiringNew().call(() -> participation.of(person))) {
             return;
         }
         Instant now = clock.now();
@@ -104,7 +108,7 @@ public class Evaluation {
             awards.giveTeam(team.id(), earned, view, now);
             awards.count(team.id(), team.season().id(), counted, view, now);
             if (scope.season().current) {
-                awards.holders(team.id(), FieldRules.leaders(team), view, now);
+                awards.holders(team.id(), FieldRules.leaders(team, view::out), view, now);
             }
         }
         Audience audience = audience(person);

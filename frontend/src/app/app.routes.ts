@@ -155,6 +155,16 @@ export const routes: Routes = [
           import('./pages/profile/profile-calendar').then((m) => m.ProfileCalendarPage),
       },
       {
+        path: 'profil/bild',
+        title: title(page.myPicture),
+        loadComponent: () => import('./pages/profile/profile-picture').then((m) => m.ProfilePicturePage),
+      },
+      {
+        path: 'profil/errungenschaften',
+        title: title(page.achievements),
+        loadComponent: () => import('./pages/profile/profile-achievements').then((m) => m.ProfileAchievementsPage),
+      },
+      {
         path: 'profil/fahren',
         title: title(page.driving),
         loadComponent: () =>
@@ -197,6 +207,11 @@ export const routes: Routes = [
         path: 'errungenschaften/belohnungen',
         title: title(page.achievementRewards),
         loadComponent: () => import('./achievements/rewards-page').then((m) => m.RewardsPage),
+      },
+      {
+        path: 'errungenschaften/teamfoto/:teamId',
+        title: title(page.achievementTeamPhoto),
+        loadComponent: () => import('./achievements/team-photo-page').then((m) => m.TeamPhotoPage),
       },
       {
         path: 'errungenschaften/einstellungen',

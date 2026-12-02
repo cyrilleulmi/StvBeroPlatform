@@ -126,6 +126,12 @@
   @if (team(); as tm) {
     <section class="card" aria-labelledby="settings-team">
       <h2 id="settings-team">{{ tm.team.name }}</h2>
+      <!-- The whole team takes part or not (ERR-78) -->
+      <label class="switch">
+        <input type="checkbox" [checked]="tm.enabled" (change)="teamEnabled($event)" data-testid="settings-team-enabled" />
+        <span>{{ t.teamEnabled }}</span>
+      </label>
+      <p class="secondary-text" data-testid="settings-team-enabled-hint">{{ tm.enabled ? t.teamEnabledHint : t.teamDisabledHint }}</p>
       <label class="switch">
         <input type="checkbox" [checked]="tm.junior" (change)="junior($event)" data-testid="settings-junior" />
         <span>{{ t.junior }}</span>

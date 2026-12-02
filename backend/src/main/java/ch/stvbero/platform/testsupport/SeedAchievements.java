@@ -3,6 +3,7 @@ package ch.stvbero.platform.testsupport;
 import ch.stvbero.platform.achievement.Achievement;
 import ch.stvbero.platform.achievement.SeriesRules;
 import ch.stvbero.platform.core.clock.BackendClock;
+import ch.stvbero.platform.core.person.PictureRules;
 import io.quarkus.arc.properties.IfBuildProperty;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -10,6 +11,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,7 +29,9 @@ import java.util.UUID;
  * counts; the junior teams marked; the women's teams with the cake instead of the beer and with names for the
  * opponents they beat, and answers to their match days that are over, so that somebody beat them; the first men's team with every «Löli» switched on; a made-up series for everybody, so
  * that the levels and their mascots can be seen; and a player with the special permission for every practice of
- * the last weeks that no coach came to, so that somebody led it (ERR-30). The test data set has achievements switched off, like a club
+ * the last weeks that no coach came to, so that somebody led it (ERR-30); «Junioren E» takes no part, Livia Zemp has
+ * switched the achievements off for herself, Julia Suter shows her initials and Chiara Steiner a photo (ERR-78, ERR-79,
+ * ERR-81). The test data set has achievements switched off, like a club
  * that has not decided yet (ERR-01).
  */
 @ApplicationScoped
@@ -34,6 +41,7 @@ public class SeedAchievements {
     private static final int HERREN_1 = 1;
     private static final int DAMEN_1 = 3;
     private static final int DAMEN_2 = 4;
+    private static final int JUNIOREN_E = 9;
 
     /**
      * The names for the opponents of «Damen KF 1. Liga», as Cyrille set them (E-217). «Schatrine Bellach» has none:
@@ -91,6 +99,42 @@ public class SeedAchievements {
         }
         series(today);
         leads(clock.now());
+        // Who takes no part, and who picked another picture than her mascot (ERR-78, ERR-79, ERR-81)
+        sql("update team set achievements_off = true where id = ?", Seed.teamId(JUNIOREN_E));
+        sql("update person set achievements_off = true where id = (select person_id from account where login_key = ?)",
+                "livia");
+        sql("update person set picture = 'INITIALS' where id = (select person_id from account where login_key = ?)",
+                "julia");
+        photo("chiara");
+    }
+
+    /** A drawn face as the photo of a person, so that the lists show one (ERR-81). */
+    private void photo(String loginKey) {
+        int size = PictureRules.SIZE;
+        BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                double dx = x - size / 2.0;
+                double dy = y - size / 2.0 - 10;
+                double fromMiddle = Math.hypot(dx, dy);
+                boolean eye = Math.hypot(Math.abs(dx) - 30, dy + 12) < 9;
+                boolean smile = Math.abs(Math.hypot(dx, dy - 6) - 44) < 4 && dy > 26;
+                boolean hair = Math.hypot(dx, dy + 14) < 100 && dy < -44;
+                image.setRGB(x, y, eye ? 0x343a40 : smile ? 0xc92a2a : hair ? 0x6b4226
+                        : fromMiddle < 88 ? 0xffd8a8 : 0x74c0fc + (y / 6 << 16));
+            }
+        }
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            ImageIO.write(image, "jpg", bytes);
+            sql("""
+                    insert into person_photo (person_id, image, changed_at)
+                    select person_id, ?, ? from account where login_key = ?""", bytes.toByteArray(), clock.now(), loginKey);
+            sql("update person set picture = 'PHOTO' where id = (select person_id from account where login_key = ?)",
+                    loginKey);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**

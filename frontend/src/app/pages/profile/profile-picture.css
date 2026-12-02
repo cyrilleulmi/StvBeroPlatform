@@ -1,0 +1,123 @@
+/* «Mein Bild» (ERR-81): the picture as it shows now, then the three choices. */
+.now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.now h2,
+.now p {
+  margin: 0;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+}
+
+.now.card {
+  display: flex;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.choices legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control, 10px);
+  cursor: pointer;
+}
+
+.choice.picked {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+
+.preview {
+  display: inline-flex;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  line-height: 0;
+}
+
+.preview img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.none {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1px dashed var(--control-border);
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.upload {
+  cursor: pointer;
+}
+
+/* The field itself is hidden: the label shows where the keyboard is */
+.upload:focus-within {
+  outline: 3px solid var(--focus, var(--primary));
+  outline-offset: 2px;
+}
+
+.upload.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.status {
+  min-height: 1.4em;
+  margin: 0;
+  font-weight: 600;
+}
+
+.card > p {
+  margin: 0;
+}

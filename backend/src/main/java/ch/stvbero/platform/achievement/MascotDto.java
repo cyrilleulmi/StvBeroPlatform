@@ -68,6 +68,17 @@ public final class MascotDto {
     public record PersonMascot(java.util.UUID personId, int level, Outfit outfit, Outfit forced) {
     }
 
+    /** A member of a team on its «Teamfoto» (ERR-80). */
+    @Schema(name = "TeamPhotoMember")
+    public record PhotoMember(ch.stvbero.platform.core.person.PersonSummary person,
+                              ch.stvbero.platform.core.team.TeamRole role, PersonMascot mascot) {
+    }
+
+    /** The «Teamfoto»: everybody in the team who takes part, with her mascot (ERR-80). */
+    @Schema(name = "TeamPhoto")
+    public record TeamPhoto(AchievementDto.TeamRef team, List<PhotoMember> members) {
+    }
+
     /**
      * The wardrobe of a person and the shop (ERR-60 to ERR-66).
      *

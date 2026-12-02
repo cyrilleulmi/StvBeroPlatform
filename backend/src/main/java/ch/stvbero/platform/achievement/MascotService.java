@@ -5,6 +5,8 @@ import ch.stvbero.platform.achievement.MascotRules.Has;
 import ch.stvbero.platform.core.auth.CurrentUser;
 import ch.stvbero.platform.core.clock.BackendClock;
 import ch.stvbero.platform.core.error.DomainError;
+import ch.stvbero.platform.core.person.PersonSummary;
+import ch.stvbero.platform.core.team.TeamRole;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -51,17 +53,20 @@ public class MascotService {
     @Inject
     VoteService votes;
 
+    @Inject
+    Participation participation;
+
     /** The wardrobe and the shop. 404 while achievements are switched off. */
     @Transactional
     public MascotDto.Wardrobe wardrobe(CurrentUser user) {
-        checkOn();
+        checkOn(user);
         return read(user);
     }
 
     /** Dresses the mascot. What is left out is taken off. */
     @Transactional
     public MascotDto.Wardrobe wear(CurrentUser user, MascotDto.Outfit outfit) {
-        checkOn();
+        checkOn(user);
         lock(user.personId());
         MascotRules.checkOutfit(outfit, has(user.personId()));
         StickSide side = outfit.stick() == null ? StickSide.RIGHT : outfit.stick();
@@ -73,7 +78,7 @@ public class MascotService {
     /** Back to what belongs to her level of the series. */
     @Transactional
     public MascotDto.Wardrobe automatic(CurrentUser user) {
-        checkOn();
+        checkOn(user);
         lock(user.personId());
         em.createNativeQuery("update mascot set automatic = true where person_id = ?1")
                 .setParameter(1, user.personId()).executeUpdate();
@@ -83,7 +88,7 @@ public class MascotService {
     /** Arranges the shelf of trophies (ERR-65). What is left out is taken away; without a board it is the plain one. */
     @Transactional
     public MascotDto.Wardrobe arrange(CurrentUser user, MascotDto.Shelf shelf) {
-        checkOn();
+        checkOn(user);
         lock(user.personId());
         MascotRules.checkShelf(shelf, has(user.personId()));
         store(assignments(SHELF), MascotRules.placed(shelf).values(), user.personId());
@@ -93,7 +98,7 @@ public class MascotService {
     /** Buys a gadget with points (ERR-62). Buying what she already has changes nothing. */
     @Transactional
     public MascotDto.Wardrobe buy(CurrentUser user, MascotItem item) {
-        checkOn();
+        checkOn(user);
         UUID person = user.personId();
         // One purchase of a person at a time: two at once must not spend the same points
         lock(person);
@@ -158,30 +163,75 @@ public class MascotService {
                 .map(AchievementDto.Mvp::teamId).collect(Collectors.toSet());
     }
 
+    /** What a mascot wears, as it is stored: the columns every list of mascots begins with. */
+    private static final String WORN = """
+            select p.id, coalesce(s.level, 0), coalesce(m.automatic, true), m.stick_side, m.skin, m.background,
+                   m.hat, m.glasses, m.neck, m.hand, m.blade, m.grip, m.topper, m.friend, m.animation""";
+
     /**
-     * The mascot of everybody who is in a team of the current season, for the lists of the teams (ERR-67). Empty
-     * while achievements are switched off.
+     * The mascot of everybody who is in a team of the current season and takes part, for the lists of the teams
+     * (ERR-67). Empty while achievements are switched off.
      */
     public List<MascotDto.PersonMascot> all() {
         if (!club.enabled()) {
             return List.of();
         }
-        Set<UUID> mvps = votes.mvps(settings.view()).stream().map(mvp -> mvp.person().id()).collect(Collectors.toSet());
-        MascotDto.Outfit star = MascotRules.forced(EnumSet.of(Achievement.MVP));
-        List<MascotDto.PersonMascot> mascots = new ArrayList<>();
-        for (Object[] row : awards.rows("""
-                select p.id, coalesce(s.level, 0), coalesce(m.automatic, true), m.stick_side, m.skin, m.background,
-                       m.hat, m.glasses, m.neck, m.hand, m.blade, m.grip, m.topper, m.friend, m.animation
+        Set<UUID> mvps = mvps();
+        return awards.rows(WORN + """
+
                 from person p left join answer_series s on s.person_id = p.id left join mascot m on m.person_id = p.id
-                where exists (select 1 from team_membership tm join season se on se.id = tm.season_id
-                              where tm.person_id = p.id and se.is_current)
-                order by p.id""")) {
-            UUID person = (UUID) row[0];
-            MascotDto.Outfit outfit = Boolean.TRUE.equals(row[2]) ? null : outfit(row, 3);
-            mascots.add(new MascotDto.PersonMascot(person, ((Number) row[1]).intValue(), outfit,
-                    mvps.contains(person) ? star : null));
+                where not p.achievements_off
+                  and exists (select 1 from team_membership tm join season se on se.id = tm.season_id
+                              join team t on t.id = tm.team_id
+                              where tm.person_id = p.id and se.is_current and not t.achievements_off)
+                order by p.id""").stream().map(row -> mascot(row, mvps)).toList();
+    }
+
+    /**
+     * The «Teamfoto» (ERR-80): the mascot of every member of the team who takes part. For its members, coaches and
+     * admins; 404 while the team takes no part, or the member who asks does not.
+     */
+    public MascotDto.TeamPhoto photo(CurrentUser user, UUID teamId) {
+        List<Object> name = awards.column("""
+                select ts.name from team_season ts join season s on s.id = ts.season_id
+                where ts.team_id = ?1 and s.is_current""", teamId);
+        if (name.isEmpty()) {
+            throw DomainError.notFound("Dieses Team gibt es nicht.");
         }
-        return mascots;
+        boolean member = !awards.column("""
+                select 1 from team_membership m join season s on s.id = m.season_id
+                where m.team_id = ?1 and m.person_id = ?2 and s.is_current""", teamId, user.personId()).isEmpty();
+        if (!user.allTeams() && !member) {
+            throw DomainError.forbidden();
+        }
+        if (!club.enabled() || settings.view().off(teamId)) {
+            throw DomainError.notFound("Die Errungenschaften sind in diesem Team ausgeschaltet.");
+        }
+        if (!user.allTeams() && !participation.of(user.personId())) {
+            throw DomainError.notFound("Die Errungenschaften sind für dich ausgeschaltet.");
+        }
+        Set<UUID> mvps = mvps();
+        List<MascotDto.PhotoMember> members = awards.rows(WORN + """
+                , p.first_name, p.last_name, tm.team_role
+                from team_membership tm join season se on se.id = tm.season_id join person p on p.id = tm.person_id
+                left join answer_series s on s.person_id = p.id left join mascot m on m.person_id = p.id
+                where tm.team_id = ?1 and se.is_current and not p.achievements_off
+                order by lower(p.last_name), lower(p.first_name), p.id""", teamId).stream()
+                .map(row -> new MascotDto.PhotoMember(new PersonSummary((UUID) row[0], (String) row[15], (String) row[16]),
+                        TeamRole.valueOf((String) row[17]), mascot(row, mvps))).toList();
+        return new MascotDto.TeamPhoto(new AchievementDto.TeamRef(teamId, (String) name.get(0)), members);
+    }
+
+    /** Everybody who is the MVP of a team right now and wears its design (ERR-66). */
+    private Set<UUID> mvps() {
+        return votes.mvps(settings.view()).stream().map(mvp -> mvp.person().id()).collect(Collectors.toSet());
+    }
+
+    private static MascotDto.PersonMascot mascot(Object[] row, Set<UUID> mvps) {
+        UUID person = (UUID) row[0];
+        return new MascotDto.PersonMascot(person, ((Number) row[1]).intValue(),
+                Boolean.TRUE.equals(row[2]) ? null : outfit(row, 3),
+                mvps.contains(person) ? MascotRules.forced(EnumSet.of(Achievement.MVP)) : null);
     }
 
     /** The titles the person holds right now and wears a design for (ERR-66). */
@@ -281,8 +331,8 @@ public class MascotService {
         awards.column("select person_id from mascot where person_id = ?1 for update", person);
     }
 
-    private void checkOn() {
-        if (!club.enabled()) {
+    private void checkOn(CurrentUser user) {
+        if (!participation.of(user.personId())) {
             throw DomainError.notFound("Die Errungenschaften sind ausgeschaltet.");
         }
     }

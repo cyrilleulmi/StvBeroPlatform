@@ -45,7 +45,11 @@ public final class ByHandDto {
      */
     @Schema(name = "TeamMemberAwards")
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Member(PersonSummary person, int level, int points, int awards, OffsetDateTime lastEarnedAt,
+    public record Member(PersonSummary person,
+                         @Schema(description = "false: she has switched the achievements off for herself, or the "
+                                 + "team takes no part: nothing can be given to her (ERR-78, ERR-79)")
+                         boolean takesPart,
+                         int level, int points, int awards, OffsetDateTime lastEarnedAt,
                          List<Given> recent, Miss miss) {
     }
 

@@ -10,8 +10,10 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import type { MyAchievements } from '../api/types';
+import { firstValueFrom } from 'rxjs';
+import type { AchievementParticipation, MyAchievements } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
 import { FlipNumber } from '../core/flip-number';
@@ -48,6 +50,7 @@ export class AchievementsPage {
   protected readonly store = inject(AchievementsStore);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
   protected readonly t = TEXTS;
 
   /** The team whose banners show; without it the first team of the person. */
@@ -79,8 +82,14 @@ export class AchievementsPage {
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
-  /** The club has achievements switched off (ERR-01). */
+  /** Nothing shows: the club has achievements switched off (ERR-01), or she takes no part (ERR-78, ERR-79). */
   protected readonly off = signal(false);
+  /** Why: the club, she herself, her teams, or the person a coach looks at. */
+  protected readonly reason = signal<'club' | 'mine' | 'team' | 'other'>('club');
+  protected readonly offText = computed(() => {
+    const page = this.t.page;
+    return { club: page.off, mine: page.offMine, team: page.offTeam, other: page.offOther }[this.reason()];
+  });
   protected readonly picked = signal<Shown | null>(null);
 
   protected readonly teams = computed(() => this.mine()?.teams ?? []);
@@ -131,6 +140,7 @@ export class AchievementsPage {
     this.error.set(null);
     try {
       const enabled = await this.store.isEnabled();
+      if (!enabled) this.reason.set(await this.whyOff());
       this.off.set(!enabled);
       const id = this.personId();
       if (!enabled) return;
@@ -140,10 +150,24 @@ export class AchievementsPage {
         await this.loadOwn();
       }
     } catch (e) {
-      if (errorStatus(e) === 404) this.off.set(true);
-      else this.error.set(errorText(e));
+      if (errorStatus(e) === 404) {
+        this.reason.set(this.foreign() ? 'other' : await this.whyOff());
+        this.off.set(true);
+      } else {
+        this.error.set(errorText(e));
+      }
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Why she sees nothing: the club has them off, she switched them off, or none of her teams takes part. */
+  private async whyOff(): Promise<'club' | 'mine' | 'team'> {
+    try {
+      const p = await firstValueFrom(this.http.get<AchievementParticipation>('/api/achievements/participation'));
+      return !p.club ? 'club' : !p.mine ? 'mine' : 'team';
+    } catch {
+      return 'club';
     }
   }
 

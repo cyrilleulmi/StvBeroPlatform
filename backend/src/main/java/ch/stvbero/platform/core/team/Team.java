@@ -56,6 +56,10 @@ public class Team extends PanacheEntityBase {
      */
     public boolean junior;
 
+    /** The team takes no part in the achievements (ERR-78). Set on the settings of the achievements. */
+    @jakarta.persistence.Column(name = "achievements_off")
+    public boolean achievementsOff;
+
     @OneToMany(mappedBy = "team", cascade = CascadeType.PERSIST)
     public List<TeamSeason> seasons = new ArrayList<>();
 

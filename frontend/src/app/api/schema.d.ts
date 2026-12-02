@@ -761,6 +761,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everybody who picked something else than her mascot as her picture (ERR-81) */
+        get: operations["listPictures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pictures/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the logged-in person picked as her picture (ERR-81) */
+        get: operations["getMyPicture"];
+        /** Pick the mascot, the initials or the photo as the picture (ERR-81) */
+        put: operations["setMyPicture"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pictures/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload a photo as the picture: stored as a square JPEG of 256 pixels without what a camera wrote into it, and picked (ERR-81) */
+        put: operations["uploadMyPhoto"];
+        post?: never;
+        /** Delete the photo; if it was the picture, the mascot is again (ERR-81) */
+        delete: operations["deleteMyPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pictures/{personId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The photo of a person while it is her picture; her own also while it is not (ERR-81) */
+        get: operations["getPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/persons/{personId}": {
         parameters: {
             query?: never;
@@ -2937,8 +3007,43 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The mascot of everybody in a team of the current season, to show it in the lists (ERR-67); empty while achievements are off */
+        /** The mascot of everybody in a team of the current season who takes part (ERR-78, ERR-79), to show it in the lists (ERR-67); empty while achievements are off */
         get: operations["listMascots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/participation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the logged-in person takes part in the achievements, and which of her teams do (ERR-79) */
+        get: operations["getAchievementParticipation"];
+        /** The logged-in person switches the achievements on or off for herself (ERR-79) */
+        put: operations["setAchievementParticipation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/teams/{teamId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The «Teamfoto»: the mascot of every member of the team who takes part (ERR-80) */
+        get: operations["getTeamPhoto"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3093,6 +3198,23 @@ export interface paths {
         get?: never;
         /** Switch an achievement of a team on or off, pick its look, give it an own name (ERR-02, ERR-03, coach or admin) */
         put: operations["setTeamAchievement"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/settings/teams/{teamId}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A team takes part in the achievements or not (ERR-78, coach or admin) */
+        put: operations["setTeamAchievementsEnabled"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5686,6 +5808,8 @@ export interface components {
         /** @description A member of a team with her level of the series, her points, how many awards she has in this team and for the club, the newest of them, and the missed week that can be excused (ERR-73 to ERR-75) */
         TeamMemberAwards: {
             person: components["schemas"]["PersonSummary"];
+            /** @description false: she has switched the achievements off for herself, or the team takes no part: nothing of her shows and nothing can be given to her (ERR-78, ERR-79) */
+            takesPart: boolean;
             level: number;
             points: number;
             awards: number;
@@ -5778,6 +5902,45 @@ export interface components {
             outfit?: components["schemas"]["MascotOutfit"];
             forced?: components["schemas"]["MascotOutfit"];
         };
+        /** @description A member of a team on its «Teamfoto» (ERR-80) */
+        TeamPhotoMember: {
+            person: components["schemas"]["PersonSummary"];
+            role: components["schemas"]["TeamRole"];
+            mascot: components["schemas"]["PersonMascot"];
+        };
+        /** @description The «Teamfoto»: everybody in the team who takes part, with her mascot (ERR-80) */
+        TeamPhoto: {
+            team: components["schemas"]["AchievementTeam"];
+            members: components["schemas"]["TeamPhotoMember"][];
+        };
+        /**
+         * @description What stands beside the name of a person: her mascot as it is dressed at that moment (her initials while she does not take part in the achievements), her initials, or a photo of her own (ERR-81)
+         * @enum {string}
+         */
+        Picture: "MASCOT" | "INITIALS" | "PHOTO";
+        /** @description What the logged-in person picked as her picture, and whether she has a photo to pick (ERR-81) */
+        MyPicture: {
+            picture: components["schemas"]["Picture"];
+            /**
+             * Format: int64
+             * @description She has uploaded a photo: when it last changed, to ask for it with (`?v=`). Missing without a photo
+             */
+            photoVersion?: number;
+        };
+        /** @description The picture of somebody who picked something else than her mascot (ERR-81) */
+        PersonPicture: {
+            /** Format: uuid */
+            personId: string;
+            picture: components["schemas"]["Picture"];
+            /**
+             * Format: int64
+             * @description When her photo last changed, to ask for it with (`?v=`). Only for PHOTO
+             */
+            photoVersion?: number;
+        };
+        PictureInput: {
+            picture: components["schemas"]["Picture"];
+        };
         /** @description The series and the achievements of the logged-in person (ERR-50) */
         MyAchievements: {
             /** @description Whose they are: the logged-in person, or somebody a coach or admin looks at (ERR-55) */
@@ -5804,7 +5967,7 @@ export interface components {
             eventId: string;
             person: components["schemas"]["PersonSummary"];
         };
-        /** @description The news of the person; `enabled: false` while the club has achievements switched off (ERR-01) */
+        /** @description The news of the person; `enabled: false` while the club has achievements switched off (ERR-01) or she does not take part (ERR-78, ERR-79) */
         AchievementNewsList: {
             /** @description false: the club has switched achievements off (ERR-01) */
             enabled: boolean;
@@ -5985,8 +6148,25 @@ export interface components {
             /** Format: date-time */
             earnedAt: string;
         };
+        /** @description A team of the person and whether it takes part in the achievements (ERR-78) */
+        TeamParticipation: {
+            team: components["schemas"]["AchievementTeam"];
+            enabled: boolean;
+        };
+        /** @description Whether the logged-in person takes part in the achievements (ERR-78, ERR-79) */
+        AchievementParticipation: {
+            /** @description Whether the club uses achievements (ERR-01) */
+            club: boolean;
+            /** @description false: she has switched them off for herself (ERR-79) */
+            mine: boolean;
+            /** @description The club uses them, she has not switched them off, and one of her teams takes part (or she is in no team) */
+            takesPart: boolean;
+            teams: components["schemas"]["TeamParticipation"][];
+        };
         TeamAchievementSettings: {
             team: components["schemas"]["AchievementTeam"];
+            /** @description false: the team takes no part in the achievements (ERR-78) */
+            enabled: boolean;
             junior: boolean;
             settings: components["schemas"]["AchievementSetting"][];
             opponents: components["schemas"]["OpponentTitle"][];
@@ -7440,6 +7620,146 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonPicture"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getMyPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPicture"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    setMyPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPicture"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    uploadMyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPicture"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    deleteMyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPicture"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
     getPerson: {
@@ -10505,6 +10825,78 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
         };
     };
+    getAchievementParticipation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementParticipation"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    setAchievementParticipation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementsEnabledInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementParticipation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getTeamPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPhoto"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getMyAchievements: {
         parameters: {
             query?: never;
@@ -10727,6 +11119,34 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["RuleViolation"];
+        };
+    };
+    setTeamAchievementsEnabled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementsEnabledInput"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     setTeamJunior: {

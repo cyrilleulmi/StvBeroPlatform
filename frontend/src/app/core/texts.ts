@@ -1557,11 +1557,57 @@ export const TEXTS = {
     calendarState: 'Deine Termine im Kalender deines Handys',
     notificationsFallback: 'E-Mail und Push',
     drivingFallback: 'Kannst du an Spieltagen fahren?',
+    pictureFallback: 'Was neben deinem Namen steht',
+    achievementsOn: 'Du machst mit',
+    achievementsOff: 'Für dich ausgeschaltet',
+    achievementsTeamOff: 'Dein Team macht nicht mit',
     theme: 'Darstellung',
     light: 'Hell',
     dark: 'Dunkel',
     system: 'System',
     logout: 'Abmelden',
+  },
+  /** ERR-81: what stands beside the name of a person */
+  picture: {
+    title: 'Mein Bild',
+    now: 'So sehen dich die anderen',
+    where: 'Dein Bild steht neben deinem Namen: auf der Seite deines Teams und bei den An- und Abmeldungen.',
+    choose: 'Was neben deinem Namen steht',
+    names: { MASCOT: 'Okti', PHOTO: 'Eigenes Bild', INITIALS: 'Initialen' },
+    hints: {
+      MASCOT: 'Dein Okti, so wie er gerade angezogen ist.',
+      PHOTO: 'Das Bild, das du hochgeladen hast.',
+      INITIALS: 'Die Anfangsbuchstaben deines Namens.',
+    },
+    noMascot: 'Solange du bei den Errungenschaften nicht mitmachst, stehen hier deine Initialen.',
+    noPhoto: 'Lade zuerst ein Bild hoch.',
+    upload: 'Bild hochladen',
+    replace: 'Anderes Bild hochladen',
+    remove: 'Bild löschen',
+    photoHint: 'Das Bild wird quadratisch zugeschnitten und verkleinert. Alle, die angemeldet sind, können es sehen.',
+    saved: 'Gespeichert',
+    uploaded: 'Dein Bild ist hochgeladen.',
+    removed: 'Dein Bild ist gelöscht.',
+    unreadable: 'Dieses Bild kann nicht gelesen werden. Nimm ein Foto als JPEG oder PNG.',
+  },
+  /** ERR-79: switching the achievements off for oneself */
+  achievementParticipation: {
+    title: 'Errungenschaften',
+    clubOff: 'Die Errungenschaften sind in deinem Verein ausgeschaltet.',
+    mine: 'Ich mache mit',
+    onHint:
+      'Du sammelst Banner, Punkte und Gadgets, stimmst nach Spieltagen ab, und die anderen sehen deinen Okti. ' +
+      'Wenn du das nicht möchtest, schalte es hier aus.',
+    offHint:
+      'Du siehst nichts von den Errungenschaften und bekommst keine. Niemand sieht deinen Okti, und du stehst nicht ' +
+      'zur Wahl. Was du schon hast, bleibt gespeichert, bis du wieder mitmachst.',
+    savedOn: 'Du machst wieder mit.',
+    savedOff: 'Für dich ausgeschaltet.',
+    teams: 'Deine Teams',
+    teamOn: 'macht mit',
+    teamOff: 'macht nicht mit',
+    teamsHint: 'Ob ein Team mitmacht, entscheiden seine Coaches.',
+    noTeamOn: 'Keines deiner Teams macht mit. Darum siehst du keine Errungenschaften.',
   },
   /** KAL */
   calendarView: {
@@ -1971,6 +2017,8 @@ export const TEXTS = {
     mvp: 'MVP',
     /** The link on the mascot of a person, for coaches and admins (ERR-55). */
     of: (name: string) => `Errungenschaften von ${name} ansehen`,
+    /** The way from the page of a team to its «Teamfoto» (ERR-80). */
+    teamPhoto: 'Teamfoto',
   },
   pageTitles: {
     of: (page: string) => `${page} · STV Bero`,
@@ -1981,6 +2029,8 @@ export const TEXTS = {
     achievementMascot: 'Okti einkleiden',
     achievementRewards: 'Errungenschaften und ihre Gadgets',
     achievementSettings: 'Errungenschaften einstellen',
+    achievementTeamPhoto: 'Teamfoto',
+    myPicture: 'Mein Bild',
     administration: 'Verwaltung',
     allTeams: 'Alle Teams',
     attendanceCheck: 'Präsenz erfassen',

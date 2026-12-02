@@ -167,7 +167,8 @@ public final class AchievementDto {
     }
 
     @Schema(name = "AchievementNewsList")
-    public record NewsList(@Schema(description = "false: the club has switched achievements off (ERR-01)")
+    public record NewsList(@Schema(description = "false: the club has switched achievements off (ERR-01), or "
+                                   + "she does not take part (ERR-78, ERR-79)")
                            boolean enabled,
                            @Schema(description = "How many achievements she earned and has not looked at yet: the "
                                    + "bubble on the tile (ERR-54)") int fresh,
@@ -179,7 +180,25 @@ public final class AchievementDto {
     }
 
     @Schema(name = "TeamAchievementSettings")
-    public record TeamSettings(TeamRef team, boolean junior, List<Setting> settings, List<OpponentTitle> opponents) {
+    public record TeamSettings(TeamRef team,
+                               @Schema(description = "false: the team takes no part in the achievements (ERR-78)")
+                               boolean enabled,
+                               boolean junior, List<Setting> settings, List<OpponentTitle> opponents) {
+    }
+
+    /** A team of the person and whether it takes part (ERR-78). */
+    @Schema(name = "TeamParticipation")
+    public record TeamParticipation(TeamRef team, boolean enabled) {
+    }
+
+    /** Whether the logged-in person takes part in the achievements (ERR-78, ERR-79). */
+    @Schema(name = "AchievementParticipation")
+    public record Participation(@Schema(description = "Whether the club uses achievements (ERR-01)") boolean club,
+                                @Schema(description = "false: she has switched them off for herself (ERR-79)")
+                                boolean mine,
+                                @Schema(description = "The club uses them, she has not switched them off, and one "
+                                        + "of her teams takes part (or she is in no team)") boolean takesPart,
+                                List<TeamParticipation> teams) {
     }
 
     @Schema(name = "ClubAchievementSettings")

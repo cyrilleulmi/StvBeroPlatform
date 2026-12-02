@@ -42,7 +42,7 @@
   @let d = dressed();
   @let stickSide = d.stickRight ? mirror : null;
   @let friendSide = d.stickRight ? mirror : null;
-  @if (d.background && !secret()) {
+  @if (d.background && !secret() && !bare()) {
     @let at = disc();
     <span
       class="bg"

@@ -193,10 +193,10 @@ interface Target {
         <span class="symbol" [attr.data-kind]="key(e.response.status)" aria-hidden="true">
           <app-icon [name]="icon[status(e.response)]" [size]="16" />
         </span>
-        @if (mascots.of(e.person.id)) {
-          <!-- Her mascot (ERR-67); its drawings load when the page is idle -->
+        @if (mascots.any()) {
+          <!-- Her picture (ERR-81): her mascot (ERR-67), her photo or her initials; the drawings load when the page is idle -->
           @defer (on idle) {
-            <app-achievement-avatar [personId]="e.person.id" [size]="30" data-testid="overview-mascot" />
+            <app-achievement-avatar [person]="e.person" [size]="30" data-testid="overview-mascot" />
           }
         }
         <span class="person-text">

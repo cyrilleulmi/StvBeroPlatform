@@ -45,6 +45,8 @@ public class VoteService {
     @Inject
     Awards awards;
 
+    private static final String NO_VOTE = "Zu diesem Termin gibt es keine Abstimmung.";
+
     /** A member of a team of the match day and whether she was there (ERR-05). */
     private record There(PersonSummary person, boolean player, boolean member, boolean present) {
     }
@@ -54,7 +56,9 @@ public class VoteService {
         Map<UUID, There> people = people(eventId);
         There me = people.get(user.personId());
         if (me == null && !user.allTeams()) {
-            throw DomainError.forbidden();
+            // Who has switched the achievements off sees no vote at all (ERR-79)
+            throw awards.column("select 1 from person where id = ?1 and achievements_off", user.personId()).isEmpty()
+                    ? DomainError.forbidden() : DomainError.notFound(NO_VOTE);
         }
         Instant now = clock.now();
         VoteState state = VoteRules.state(event.end, now, everybodyVoted(eventId, people));
@@ -191,7 +195,8 @@ public class VoteService {
             awards.rows("""
                             select p.id, p.first_name, p.last_name from person p join team_membership m on m.person_id = p.id
                             join event e on e.season_id = m.season_id
-                            where e.id = ?1 and m.team_id = ?2 and p.id in (?3)""", eventId, teamId, winners)
+                            where e.id = ?1 and m.team_id = ?2 and p.id in (?3) and not p.achievements_off""",
+                            eventId, teamId, winners)
                     .forEach(p -> mvps.add(new AchievementDto.Mvp(teamId, eventId,
                             new PersonSummary((UUID) p[0], (String) p[1], (String) p[2]))));
         }
@@ -200,9 +205,12 @@ public class VoteService {
 
     private Event matchDay(UUID eventId) {
         Event event = Event.<Event>findByIdOptional(eventId).orElse(null);
+        // A match day of teams that take no part has no vote (ERR-78)
         if (event == null || event.type != EventType.MATCH_DAY || event.status != EventStatus.PLANNED
-                || !club.enabled()) {
-            throw DomainError.notFound("Zu diesem Termin gibt es keine Abstimmung.");
+                || !club.enabled() || awards.column("""
+                select 1 from event_team et join team t on t.id = et.team_id
+                where et.event_id = ?1 and not t.achievements_off""", eventId).isEmpty()) {
+            throw DomainError.notFound(NO_VOTE);
         }
         return event;
     }
@@ -223,7 +231,10 @@ public class VoteService {
         return VoteRules.everybodyVoted(there, voted);
     }
 
-    /** The members of the teams of the match day, each once: a player if she is one in any of them. */
+    /**
+     * The members of the teams of the match day who take part (ERR-78, ERR-79), each once: a player if she is one
+     * in any of them.
+     */
     private Map<UUID, There> people(UUID eventId) {
         boolean checked = !awards.column("select 1 from attendance_record where event_id = ?1", eventId).isEmpty();
         Map<UUID, There> people = new HashMap<>();
@@ -231,9 +242,10 @@ public class VoteService {
                 select m.person_id, p.first_name, p.last_name, m.team_role,
                        (select r.status from response r where r.event_id = e.id and r.person_id = m.person_id),
                        (select ae.status from attendance_entry ae where ae.event_id = e.id and ae.person_id = m.person_id)
-                from event e join event_team et on et.event_id = e.id
+                from event e join event_team et on et.event_id = e.id join team t on t.id = et.team_id
                 join team_membership m on m.team_id = et.team_id and m.season_id = e.season_id
-                join person p on p.id = m.person_id where e.id = ?1""", eventId)) {
+                join person p on p.id = m.person_id
+                where e.id = ?1 and not t.achievements_off and not p.achievements_off""", eventId)) {
             UUID id = (UUID) row[0];
             boolean present = checked ? "PRESENT".equals(row[5]) : "ATTENDING".equals(row[4]);
             boolean player = TeamRole.valueOf((String) row[3]) == TeamRole.PLAYER;

@@ -154,6 +154,13 @@ class FieldRulesTest {
         assertThat(leaders.get(Achievement.GOAL_RECORD), equalTo(Map.of(id(1), 2)));
         // Without goals nobody holds anything
         assertThat(FieldRules.leaders(new TeamFx().players(1).team()).get(Achievement.TOP_SCORER), equalTo(Map.of()));
+        // Who has switched the achievements off holds no trophy: who is next does (ERR-79)
+        Map<Achievement, Map<UUID, Integer>> withoutOne = FieldRules.leaders(fx.team(), id(1)::equals);
+        assertThat(withoutOne.get(Achievement.TOP_SCORER), equalTo(Map.of(id(2), 2)));
+        assertThat(withoutOne.get(Achievement.GOAL_RECORD), equalTo(Map.of()));
+        Map<Achievement, Map<UUID, Integer>> withoutTwo = FieldRules.leaders(fx.team(), id(2)::equals);
+        assertThat(withoutTwo.get(Achievement.TOP_SCORER), equalTo(Map.of(id(1), 2)));
+        assertThat(withoutTwo.get(Achievement.ASSISTS), equalTo(Map.of(id(3), 1)));
     }
 
     @Test

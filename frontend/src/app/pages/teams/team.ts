@@ -32,20 +32,23 @@ import { TEXTS } from '../../core/texts';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, NgTemplateOutlet, LoadError, SavedLabel, Avatar],
   template: `
-    <!-- The mascot of a person (ERR-67); for coaches and admins it leads to her achievements (ERR-55) -->
+    <!--
+      The picture of a person (ERR-81): her mascot (ERR-67), her photo or her initials. For coaches and admins it
+      leads to her achievements while she takes part (ERR-55).
+    -->
     <ng-template #mascotTpl let-p>
-      @if (mascots.of(p.id)) {
-        @if (auth.canManage()) {
+      @if (mascots.any()) {
+        @if (auth.canManage() && mascots.of(p.id)) {
           <a
             class="mascot-link"
             [routerLink]="['/errungenschaften/person', p.id]"
             [attr.aria-label]="texts.achievements.of(name(p))"
             [attr.data-testid]="'team-achievements-' + p.id"
           >
-            <app-achievement-avatar [personId]="p.id" [size]="34" />
+            <app-achievement-avatar [person]="p" [size]="34" />
           </a>
         } @else {
-          <app-achievement-avatar [personId]="p.id" [size]="34" [attr.data-testid]="'team-mascot-' + p.id" />
+          <app-achievement-avatar [person]="p" [size]="34" [attr.data-testid]="'team-mascot-' + p.id" />
         }
       }
     </ng-template>
@@ -55,6 +58,15 @@ import { TEXTS } from '../../core/texts';
       <h1>{{ team()?.name ?? texts.teams.title }}</h1>
       @if (team()?.myTeamRole; as f) {
         <p class="secondary-text">{{ teamRole(f) }}</p>
+      }
+      @if (photoLink()) {
+        <!-- The mascots of the team strolling in a hall (ERR-80) -->
+        <a
+          class="button button-secondary button-small photo-link"
+          [routerLink]="['/errungenschaften/teamfoto', teamId()]"
+          data-testid="team-photo-link"
+          >{{ texts.achievements.teamPhoto }}</a
+        >
       }
     </div>
     @if (seasonData(); as s) {
@@ -251,6 +263,10 @@ import { TEXTS } from '../../core/texts';
       display: grid;
       gap: var(--section-gap);
     }
+    .photo-link {
+      justify-self: start;
+    }
+
     .players-header {
       display: flex;
       flex-wrap: wrap;
@@ -287,6 +303,18 @@ import { TEXTS } from '../../core/texts';
   `,
 })
 export class Team {
+  /**
+   * The «Teamfoto» (ERR-80) is for the members of the team, coaches and admins, in the current season, while
+   * somebody of the team has a mascot to show and she takes part herself.
+   */
+  protected readonly photoLink = computed(() => {
+    const team = this.team();
+    const me = this.auth.me()?.id;
+    if (!team || this.seasonData()?.archived || !(this.auth.canManage() || (team.myTeamRole && me && this.mascots.of(me)))) {
+      return false;
+    }
+    return [...team.coaches, ...this.players()].some((p) => this.mascots.of(p.id));
+  });
   private readonly http = inject(HttpClient);
   /** The browser title names the loaded one (F14). */
   private readonly pageTitle = inject(Title);

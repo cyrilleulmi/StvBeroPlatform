@@ -97,6 +97,10 @@ public class ByHandService {
                     "Sterne, Wanderpokale und Siege gegen Gegner werden gezählt und nicht von Hand vergeben.", "ERR-73");
         }
         AchievementSettings.View view = settings.view();
+        if (view.out(person.id())) {
+            throw DomainError.conflict("Macht nicht mit",
+                    person.firstName() + " hat die Errungenschaften für sich ausgeschaltet.", "ERR-79");
+        }
         boolean club = achievement.scope == AchievementScope.CLUB;
         boolean enabled = club ? view.club(evaluation.audience(person.id()), achievement).enabled()
                 : view.team(teamId, achievement).enabled();
@@ -224,7 +228,12 @@ public class ByHandService {
                 + " where person_id = ?1 order by week desc limit 1", person.id());
         ByHandDto.Miss miss = misses.isEmpty() || misses.get(0)[2] != null ? null
                 : new ByHandDto.Miss(FactsLoader.date(misses.get(0)[0]), number(misses.get(0)[1]));
-        return new ByHandDto.Member(person, evaluation.stored(person.id()).level(), mascot.points(person.id()),
+        AchievementSettings.View view = settings.view();
+        if (view.out(person.id()) || view.off(teamId)) {
+            // Of somebody who does not take part nothing shows (ERR-79)
+            return new ByHandDto.Member(person, false, 0, 0, 0, null, List.of(), null);
+        }
+        return new ByHandDto.Member(person, true, evaluation.stored(person.id()).level(), mascot.points(person.id()),
                 number(sum[0]), sum[1] == null ? null : at(sum[1]), recent, miss);
     }
 

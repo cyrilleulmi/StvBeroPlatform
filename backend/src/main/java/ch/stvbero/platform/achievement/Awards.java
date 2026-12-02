@@ -38,14 +38,17 @@ public class Awards {
 
     // ------------------------------------------------------------------ Give
 
-    /** What the members of a team earned in it. Achievements the team has switched off are left out. */
+    /**
+     * What the members of a team earned in it. Achievements the team has switched off are left out, and so is
+     * who has switched all of them off for herself (ERR-79).
+     */
     void giveTeam(UUID teamId, Collection<Earned> earned, AchievementSettings.View settings, Instant now) {
         Set<String> known = new HashSet<>();
         rows("select person_id, achievement, period from achievement_award where team_id = ?1", teamId)
                 .forEach(row -> known.add(key((UUID) row[0], (String) row[1], (String) row[2])));
         for (Earned e : earned) {
             if (e.achievement().scope == AchievementScope.TEAM && settings.team(teamId, e.achievement()).enabled()
-                    && known.add(key(e.person(), e.achievement().name(), e.period()))) {
+                    && !settings.out(e.person()) && known.add(key(e.person(), e.achievement().name(), e.period()))) {
                 insert(e.person(), teamId, e.achievement().name(), e.period(), e.subject(), level(e.period()), now);
             }
         }
@@ -58,7 +61,7 @@ public class Awards {
         rows("select person_id, achievement, period from achievement_award where person_id = ?1 and team_id is null",
                 person).forEach(row -> known.add(key((UUID) row[0], (String) row[1], (String) row[2])));
         for (Earned e : earned) {
-            if (e.achievement().scope == AchievementScope.CLUB && e.person().equals(person)
+            if (e.achievement().scope == AchievementScope.CLUB && e.person().equals(person) && !settings.out(person)
                     && settings.club(audience, e.achievement()).enabled()
                     && known.add(key(person, e.achievement().name(), e.period()))) {
                 insert(person, null, e.achievement().name(), e.period(), e.subject(), level(e.period()), now);

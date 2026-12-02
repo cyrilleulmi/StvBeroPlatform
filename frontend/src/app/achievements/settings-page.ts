@@ -190,6 +190,18 @@ export class SettingsPage {
     this.store.enabled.set(null);
   }
 
+  /** The whole team takes part in the achievements or not (ERR-78). */
+  protected async teamEnabled(event: Event): Promise<void> {
+    const team = this.team();
+    if (!team) return;
+    const enabled = (event.target as HTMLInputElement).checked;
+    await this.run(null, () =>
+      firstValueFrom(this.http.put(`/api/achievements/settings/teams/${team.team.id}/enabled`, { enabled })),
+    );
+    // Her own tile and banners follow if it is her team
+    this.store.enabled.set(null);
+  }
+
   protected async junior(event: Event): Promise<void> {
     const team = this.team();
     if (!team) return;

@@ -56,6 +56,8 @@ export class ByHandPage {
 
   /** What can be given in the team that is picked (by-hand.ts). */
   protected readonly choices = computed(() => choicesFor(this.store.catalogue(), this.settings(), this.teamId()));
+  /** The team that is picked takes no part (ERR-78): nothing can be given in it. */
+  protected readonly teamOff = computed(() => this.settings()?.teams.find((t) => t.team.id === this.teamId())?.enabled === false);
 
   constructor() {
     if (this.auth.canManage()) void this.load();

@@ -2,7 +2,8 @@
 
 @if (auth.me(); as me) {
   <section class="card identity" aria-labelledby="profile-name" data-testid="profile-identity">
-    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+    <!-- Her picture (ERR-81): her mascot, her photo or her initials -->
+    <app-achievement-avatar class="avatar" [person]="me" [size]="52" data-testid="profile-picture" />
     <div class="who">
       <h2 id="profile-name">{{ fullName() }}</h2>
       @if (me.email) {

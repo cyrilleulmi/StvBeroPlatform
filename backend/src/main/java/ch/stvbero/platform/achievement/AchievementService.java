@@ -37,9 +37,6 @@ public class AchievementService {
     BackendClock clock;
 
     @Inject
-    AchievementClub club;
-
-    @Inject
     AchievementSettings settings;
 
     @Inject
@@ -50,6 +47,9 @@ public class AchievementService {
 
     @Inject
     MascotService mascot;
+
+    @Inject
+    Participation participation;
 
     public List<AchievementDto.Entry> catalogue() {
         Map<Achievement, List<MascotItem>> items = new EnumMap<>(Achievement.class);
@@ -69,14 +69,14 @@ public class AchievementService {
 
     /**
      * The achievements of a person, brought up to date first: everybody sees her own, coaches and admins those of
-     * everybody (ERR-55). 404 while achievements are switched off.
+     * everybody (ERR-55). 404 while achievements are switched off, for the club or for her (ERR-78, ERR-79).
      */
     public AchievementDto.Mine of(CurrentUser user, UUID person) {
-        if (!club.enabled()) {
-            throw DomainError.notFound("Die Errungenschaften sind ausgeschaltet.");
-        }
         if (!person.equals(user.personId())) {
             user.checkAllTeams();
+        }
+        if (!participation.of(person)) {
+            throw DomainError.notFound("Die Errungenschaften sind ausgeschaltet.");
         }
         PersonSummary who = Person.<Person>findByIdOptional(person).map(PersonSummary::of)
                 .orElseThrow(() -> DomainError.notFound("Diese Person gibt es nicht."));
@@ -96,6 +96,9 @@ public class AchievementService {
                 join team_season ts on ts.team_id = m.team_id and ts.season_id = m.season_id
                 where m.person_id = ?1 and s.is_current order by lower(ts.name), m.team_id""", person)) {
             UUID teamId = (UUID) row[0];
+            if (view.off(teamId)) {
+                continue;
+            }
             teams.add(new AchievementDto.TeamBoard(new AchievementDto.TeamRef(teamId, (String) row[1]),
                     view.junior(teamId), TeamRole.valueOf((String) row[2]), view.team(teamId),
                     earned.getOrDefault(teamId, List.of()),
@@ -111,10 +114,10 @@ public class AchievementService {
 
     /** What is new for her; empty and {@code enabled: false} while achievements are switched off. */
     public AchievementDto.NewsList news(CurrentUser user) {
-        if (!club.enabled()) {
+        UUID person = user.personId();
+        if (!participation.of(person)) {
             return new AchievementDto.NewsList(false, 0, List.of());
         }
-        UUID person = user.personId();
         evaluation.evaluate(person);
         AchievementSettings.View view = settings.view();
         Audience audience = evaluation.audience(person);
@@ -176,7 +179,7 @@ public class AchievementService {
     /** The easter egg (ERR-32): the page tells that the octopus was tapped eight times. */
     @Transactional
     public void mascot(CurrentUser user) {
-        if (!club.enabled()) {
+        if (!participation.of(user.personId())) {
             return;
         }
         Instant now = clock.now();

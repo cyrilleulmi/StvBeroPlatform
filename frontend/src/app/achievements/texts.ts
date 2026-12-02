@@ -8,6 +8,11 @@ export const TEXTS = {
     own: 'Zu meinen Errungenschaften',
     settings: 'Einstellen',
     off: 'Die Errungenschaften sind in deinem Verein ausgeschaltet.',
+    offMine: 'Du hast die Errungenschaften für dich ausgeschaltet.',
+    offTeam: 'Dein Team macht bei den Errungenschaften nicht mit.',
+    offOther: 'Diese Person macht bei den Errungenschaften nicht mit.',
+    switchOn: 'Wieder mitmachen',
+    teamPhoto: 'Teamfoto',
     team: 'Team',
     secret: 'Geheimes Banner',
     earnedOf: (earned: number, all: number) => `${earned} von ${all}`,
@@ -99,8 +104,23 @@ export const TEXTS = {
     forTitle: (name: string) => `Solange man «${name}» ist`,
     shop: (price: number) => `Shop: ${price} Punkte`,
   },
+  teamPhoto: {
+    title: 'Teamfoto',
+    back: 'Zum Team',
+    loading: 'Wird geladen …',
+    off: 'Für dieses Team gibt es kein Teamfoto: Die Errungenschaften sind ausgeschaltet.',
+    nobody: 'In diesem Team macht noch niemand mit.',
+    count: (team: string, count: number) => `${team}: ${count} ${count === 1 ? 'Okti' : 'Oktis'}`,
+    hall: (team: string) => `Teamfoto ${team}`,
+    lineUp: 'Aufstellen',
+    walk: 'Herumlaufen',
+    hint: 'Tippe einen Okti an, dann zeigt er, was er kann.',
+  },
   byHand: {
     title: 'Belohnen und korrigieren',
+    out: 'Macht nicht mit',
+    outHint: 'Solange jemand nicht mitmacht, zeigt die Seite nichts von ihr, und du kannst ihr nichts geben.',
+    teamOff: 'Dieses Team macht bei den Errungenschaften nicht mit. Schalte es in den Einstellungen ein.',
     link: 'Belohnen und korrigieren',
     hint:
       'Gib einer Spielerin von Hand eine Errungenschaft, zum Beispiel «Kampfsau», nimm eine zurück oder entschuldige ' +
@@ -222,6 +242,11 @@ export const TEXTS = {
       'Was es gibt, wie man es holt und wer es ein- oder ausschaltet. Pro Team wählen die Coaches eine Fassung, können ' +
       'jeden Namen überschreiben und ausschalten, was nicht passt. Was dem Verein gehört, stellen die Admins ein.',
     club: 'Für den ganzen Verein',
+    teamEnabled: 'Errungenschaften in diesem Team',
+    teamEnabledHint: 'Dieses Team macht mit. Schalte es aus, wenn das Team gar keine Errungenschaften möchte.',
+    teamDisabledHint:
+      'Dieses Team macht nicht mit: Es wird nichts vergeben, es gibt keine Abstimmung und kein Teamfoto. Was du unten ' +
+      'einstellst, bleibt gespeichert.',
     enabled: 'Errungenschaften eingeschaltet',
     disabled: 'Errungenschaften ausgeschaltet',
     enabledHint:

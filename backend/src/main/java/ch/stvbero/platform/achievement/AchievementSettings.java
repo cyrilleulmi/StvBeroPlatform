@@ -43,12 +43,31 @@ public class AchievementSettings {
         private final Map<UUID, Map<Achievement, Choice>> teams = new HashMap<>();
         private final Map<Audience, Map<Achievement, Choice>> club = new EnumMap<>(Audience.class);
         private final Set<UUID> junior = new HashSet<>();
+        private final Set<UUID> teamsOff = new HashSet<>();
+        private final Set<UUID> peopleOff = new HashSet<>();
 
         public boolean junior(UUID teamId) {
             return junior.contains(teamId);
         }
 
+        /** The team takes no part (ERR-78). */
+        public boolean off(UUID teamId) {
+            return teamsOff.contains(teamId);
+        }
+
+        /** The person has switched the achievements off for herself (ERR-79): nothing is given to her. */
+        public boolean out(UUID person) {
+            return peopleOff.contains(person);
+        }
+
+        /** What applies in the team: nothing is switched on in a team that takes no part (ERR-78). */
         public Choice team(UUID teamId, Achievement achievement) {
+            Choice choice = chosen(teamId, achievement);
+            return off(teamId) ? new Choice(false, choice.look(), choice.name()) : choice;
+        }
+
+        /** What the team chose, whether it takes part or not. */
+        private Choice chosen(UUID teamId, Achievement achievement) {
             return SettingRules.effective(achievement, Audience.of(junior(teamId)),
                     teams.getOrDefault(teamId, Map.of()).get(achievement));
         }
@@ -60,7 +79,7 @@ public class AchievementSettings {
         /** Every achievement of the teams with what applies in this team. */
         public List<AchievementDto.Setting> team(UUID teamId) {
             return Arrays.stream(Achievement.values()).filter(a -> a.scope == AchievementScope.TEAM)
-                    .map(a -> dto(a, team(teamId, a))).toList();
+                    .map(a -> dto(a, chosen(teamId, a))).toList();
         }
 
         /** Every achievement of the club with what applies to this kind of team. */
@@ -95,6 +114,12 @@ public class AchievementSettings {
         @SuppressWarnings("unchecked")
         List<UUID> junior = em.createNativeQuery("select id from team where junior").getResultList();
         view.junior.addAll(junior);
+        @SuppressWarnings("unchecked")
+        List<UUID> teamsOff = em.createNativeQuery("select id from team where achievements_off").getResultList();
+        view.teamsOff.addAll(teamsOff);
+        @SuppressWarnings("unchecked")
+        List<UUID> peopleOff = em.createNativeQuery("select id from person where achievements_off").getResultList();
+        view.peopleOff.addAll(peopleOff);
         return view;
     }
 
@@ -115,7 +140,8 @@ public class AchievementSettings {
         Season.current().ifPresent(season -> TeamSeason.<TeamSeason>list("season.id", season.id).stream()
                 .sorted(Comparator.comparing((TeamSeason ts) -> ts.name, String.CASE_INSENSITIVE_ORDER))
                 .forEach(ts -> teams.add(new AchievementDto.TeamSettings(
-                        new AchievementDto.TeamRef(ts.team.id, ts.name), view.junior(ts.team.id), view.team(ts.team.id),
+                        new AchievementDto.TeamRef(ts.team.id, ts.name), !view.off(ts.team.id), view.junior(ts.team.id),
+                        view.team(ts.team.id),
                         opponents(ts.team.id)))));
         return new AchievementDto.Settings(club.enabled(), teams, Arrays.stream(Audience.values())
                 .map(audience -> new AchievementDto.ClubSettings(audience, view.club(audience))).toList());

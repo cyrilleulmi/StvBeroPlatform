@@ -1053,6 +1053,95 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Person' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /api/pictures:
+    get:
+      tags: [Persons]
+      operationId: listPictures
+      summary: Everybody who picked something else than her mascot as her picture (ERR-81)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PersonPicture' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/pictures/me:
+    get:
+      tags: [Persons]
+      operationId: getMyPicture
+      summary: What the logged-in person picked as her picture (ERR-81)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyPicture' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    put:
+      tags: [Persons]
+      operationId: setMyPicture
+      summary: Pick the mascot, the initials or the photo as the picture (ERR-81)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PictureInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyPicture' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/pictures/me/photo:
+    put:
+      tags: [Persons]
+      operationId: uploadMyPhoto
+      summary: 'Upload a photo as the picture: stored as a square JPEG of 256 pixels without what a camera wrote into it, and picked (ERR-81)'
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyPicture' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    delete:
+      tags: [Persons]
+      operationId: deleteMyPhoto
+      summary: Delete the photo; if it was the picture, the mascot is again (ERR-81)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyPicture' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/pictures/{personId}/photo:
+    get:
+      tags: [Persons]
+      operationId: getPhoto
+      summary: The photo of a person while it is her picture; her own also while it is not (ERR-81)
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/persons/{personId}:
     parameters:
       - $ref: '#/components/parameters/personId'
@@ -3608,7 +3697,7 @@ paths:
     get:
       tags: [Achievements]
       operationId: listMascots
-      summary: The mascot of everybody in a team of the current season, to show it in the lists (ERR-67); empty while achievements are off
+      summary: The mascot of everybody in a team of the current season who takes part (ERR-78, ERR-79), to show it in the lists (ERR-67); empty while achievements are off
       responses:
         '200':
           description: OK
@@ -3616,6 +3705,54 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/PersonMascot' } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/participation:
+    get:
+      tags: [Achievements]
+      operationId: getAchievementParticipation
+      summary: Whether the logged-in person takes part in the achievements, and which of her teams do (ERR-79)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementParticipation' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    put:
+      tags: [Achievements]
+      operationId: setAchievementParticipation
+      summary: The logged-in person switches the achievements on or off for herself (ERR-79)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementsEnabledInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementParticipation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/teams/{teamId}/photo:
+    get:
+      tags: [Achievements]
+      operationId: getTeamPhoto
+      summary: 'The «Teamfoto»: the mascot of every member of the team who takes part (ERR-80)'
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamPhoto' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/achievements/me:
     get:
       tags: [Achievements]
@@ -3774,6 +3911,27 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/settings/teams/{teamId}/enabled:
+    put:
+      tags: [Achievements]
+      operationId: setTeamAchievementsEnabled
+      summary: A team takes part in the achievements or not (ERR-78, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementsEnabledInput' }
+      responses:
+        '204': { description: Set }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/achievements/settings/teams/{teamId}/junior:
     put:
       tags: [Achievements]
@@ -6793,9 +6951,12 @@ components:
     TeamMemberAwards:
       type: object
       description: A member of a team with her level of the series, her points, how many awards she has in this team and for the club, the newest of them, and the missed week that can be excused (ERR-73 to ERR-75)
-      required: [person, level, points, awards, recent]
+      required: [person, takesPart, level, points, awards, recent]
       properties:
         person: { $ref: '#/components/schemas/PersonSummary' }
+        takesPart:
+          type: boolean
+          description: 'false: she has switched the achievements off for herself, or the team takes no part: nothing of her shows and nothing can be given to her (ERR-78, ERR-79)'
         level: { type: integer }
         points: { type: integer }
         awards: { type: integer }
@@ -6938,6 +7099,51 @@ components:
         level: { type: integer }
         outfit: { $ref: '#/components/schemas/MascotOutfit' }
         forced: { $ref: '#/components/schemas/MascotOutfit' }
+    TeamPhotoMember:
+      type: object
+      description: A member of a team on its «Teamfoto» (ERR-80)
+      required: [person, role, mascot]
+      properties:
+        person: { $ref: '#/components/schemas/PersonSummary' }
+        role: { $ref: '#/components/schemas/TeamRole' }
+        mascot: { $ref: '#/components/schemas/PersonMascot' }
+    TeamPhoto:
+      type: object
+      description: 'The «Teamfoto»: everybody in the team who takes part, with her mascot (ERR-80)'
+      required: [team, members]
+      properties:
+        team: { $ref: '#/components/schemas/AchievementTeam' }
+        members: { type: array, items: { $ref: '#/components/schemas/TeamPhotoMember' } }
+    Picture:
+      type: string
+      enum: [MASCOT, INITIALS, PHOTO]
+      description: 'What stands beside the name of a person: her mascot as it is dressed at that moment (her initials while she does not take part in the achievements), her initials, or a photo of her own (ERR-81)'
+    MyPicture:
+      type: object
+      description: What the logged-in person picked as her picture, and whether she has a photo to pick (ERR-81)
+      required: [picture]
+      properties:
+        picture: { $ref: '#/components/schemas/Picture' }
+        photoVersion:
+          type: integer
+          format: int64
+          description: 'She has uploaded a photo: when it last changed, to ask for it with (`?v=`). Missing without a photo'
+    PersonPicture:
+      type: object
+      description: The picture of somebody who picked something else than her mascot (ERR-81)
+      required: [personId, picture]
+      properties:
+        personId: { type: string, format: uuid }
+        picture: { $ref: '#/components/schemas/Picture' }
+        photoVersion:
+          type: integer
+          format: int64
+          description: When her photo last changed, to ask for it with (`?v=`). Only for PHOTO
+    PictureInput:
+      type: object
+      required: [picture]
+      properties:
+        picture: { $ref: '#/components/schemas/Picture' }
     MyAchievements:
       type: object
       description: The series and the achievements of the logged-in person (ERR-50)
@@ -6974,7 +7180,7 @@ components:
         person: { $ref: '#/components/schemas/PersonSummary' }
     AchievementNewsList:
       type: object
-      description: 'The news of the person; `enabled: false` while the club has achievements switched off (ERR-01)'
+      description: 'The news of the person; `enabled: false` while the club has achievements switched off (ERR-01) or she does not take part (ERR-78, ERR-79)'
       required: [enabled, fresh, news]
       properties:
         enabled:
@@ -7201,11 +7407,30 @@ components:
           description: Look and own name that apply (ACHIEVEMENT, STAR, TROPHY)
         name: { type: string }
         earnedAt: { type: string, format: date-time }
-    TeamAchievementSettings:
+    TeamParticipation:
       type: object
-      required: [team, junior, settings, opponents]
+      description: A team of the person and whether it takes part in the achievements (ERR-78)
+      required: [team, enabled]
       properties:
         team: { $ref: '#/components/schemas/AchievementTeam' }
+        enabled: { type: boolean }
+    AchievementParticipation:
+      type: object
+      description: Whether the logged-in person takes part in the achievements (ERR-78, ERR-79)
+      required: [club, mine, takesPart, teams]
+      properties:
+        club: { type: boolean, description: Whether the club uses achievements (ERR-01) }
+        mine: { type: boolean, description: 'false: she has switched them off for herself (ERR-79)' }
+        takesPart:
+          type: boolean
+          description: The club uses them, she has not switched them off, and one of her teams takes part (or she is in no team)
+        teams: { type: array, items: { $ref: '#/components/schemas/TeamParticipation' } }
+    TeamAchievementSettings:
+      type: object
+      required: [team, enabled, junior, settings, opponents]
+      properties:
+        team: { $ref: '#/components/schemas/AchievementTeam' }
+        enabled: { type: boolean, description: 'false: the team takes no part in the achievements (ERR-78)' }
         junior: { type: boolean }
         settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
         opponents: { type: array, items: { $ref: '#/components/schemas/OpponentTitle' } }

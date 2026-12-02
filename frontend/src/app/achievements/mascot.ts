@@ -71,6 +71,8 @@ export class Mascot {
   readonly still = input(false);
   /** Counted up from outside to make it show its animation, e.g. where an animation is picked. */
   readonly replay = input(0);
+  /** Without the background it picked: it stands in a picture of its own, e.g. the hall of the «Teamfoto». */
+  readonly bare = input(false);
   readonly poked = output<void>();
   protected readonly tickled = signal(false);
   protected readonly sides = [false, true];
