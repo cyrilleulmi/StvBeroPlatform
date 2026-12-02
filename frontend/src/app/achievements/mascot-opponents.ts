@@ -86,9 +86,10 @@ export const OPPONENT_HANDS = {
   // Black Creek Schwarzenbach, «Bach trockengelegt»: all of the creek in a bucket
   CREEK_BUCKET: held('Bachkessel', UP, 'l2 #868e96 M-9.5-8q9.5-13 19 0', 'o #ced4da M-10.5-8h21l-3 18.5h-15z',
     `o #343a40 ${el(0, -8, 10.5, 2.8)}`, 'l1.5 #868e96 M-9.5-1.5h19', 'l1.2 #74c0fc M-6-8.4q3-1.4 6-.2 | op=0.9'),
-  // UHC JW Sursee 86 II, «Oldtimer abgeschleppt»
-  TOW_HOOK: held('Abschlepphaken', NONE, 'l3.2 #f08c00 M0 6V-11', 'l1.2 #ffd43b M0 6V-11 | dash=2 2.6', `o #adb5bd ${rc(-3.4, -16, 6.8, 5.6, 1.4)}`,
-    'l4 #3b1a12 M0-16v-7.5a6.5 6.5 0 1 0-12.5 2.5', 'l2.4 #adb5bd M0-16v-7.5a6.5 6.5 0 1 0-12.5 2.5'),
+  // UHC JW Sursee 86 II, «Gruess a d Nochbere»: a piece of the fence between neighbours, with a flower on their side
+  GARDEN_FENCE: held('Gartenhag', UP, `o #c98a5a ${rc(-14, -5, 28, 3.6, 1.2)}`, `o #c98a5a ${rc(-14, 4, 28, 3.6, 1.2)}`,
+    'o #fff3bf M-12 11V-9l3-4.5 3 4.5v20z', 'o #fff3bf M-3 11V-9l3-4.5 3 4.5v20z', 'o #fff3bf M6 11V-9l3-4.5 3 4.5v20z',
+    'l1.6 #2f9e44 M13.5 11q1-8-1-14', `o #ff8fab ${c(12.4, -5.6, 3.2)}`, `f #ffd43b ${c(12.4, -5.6, 1.2)}`),
   // Unihockey Limmattal, «Talfahrt»
   SLEDGE: held('Schlitten', 'translate(0 -12) rotate(-12)', 'l2.2 #a0522d M-8-3v8M7-3v8', `o #c98a5a ${rc(-12, -7, 23, 4.6, 1.6)}`,
     'l2.8 #a0522d M11 6.5h-25q-5-.5-4.5-6', 'l1.5 #e03131 M-12-5l-6.5 5.5'),
@@ -102,7 +103,7 @@ export const OPPONENT_FRIENDS = {
       `f #ffffff ${el(114.4, 97.4, 5.2, 7.4)}`, 'o #343a40 M122 91q5.5 4.5 3.5 11-3.5-3-4.5-6.5z', 'o #ff922b M109 90.4l-5.4 1.8 5.4 1.6z',
       `f #ffffff ${c(112.4, 89, 2)}`, `f ${INK} ${c(112, 89, 1)}`),
   },
-  // Unihockey Ruswil, «Rus us de Halle»: a cow from the Rottal that learnt to swim, with its bell
+  // Unihockey Ruswil, «Mer hend die schönste Chüeh!»: a cow from the Rottal that learnt to swim, with its bell
   COW_FISH: {
     name: 'Kuhfisch',
     shapes: shapes('o #343a40 M125 94.5l7-5.5q-2.2 5.5 0 11z', 'o #f3d9b1 M107.6 88.6l-2.8-5.2 4.8 3.2z', 'o #f3d9b1 M113.4 88.2l.6-5.6 3.2 4.8z',

@@ -57,11 +57,11 @@ public class SeedAchievements {
             "Black Creek Schwarzenbach", "Bach trockengelegt",
             "ESV Eschenbach", "Bachab",
             "HC Weggis-Küssnacht", "Gute Nacht, Küssnacht",
-            "UHC JW Sursee 86 II", "Oldtimer abgeschleppt",
+            "UHC JW Sursee 86 II", "Gruess a d Nochbere",
             "UHC Pinguin Schötz", "Aufs Glatteis geführt",
             "UH Eagles Sementina", "Flügel gestutzt",
             "Unihockey Limmattal", "Talfahrt",
-            "Unihockey Ruswil", "Rus us de Halle");
+            "Unihockey Ruswil", "Mer hend die schönste Chüeh!");
 
     @Inject
     EntityManager em;

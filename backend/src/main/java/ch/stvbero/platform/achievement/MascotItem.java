@@ -297,7 +297,7 @@ public enum MascotItem {
     // ... and of «Damen KF 3. Liga II», which plays ESV Eschenbach as well
     CREEK_BUCKET(HAND, "Black Creek Schwarzenbach"),
     GOODNIGHT_KISS(GLASSES, "HC Weggis-Küssnacht"),
-    TOW_HOOK(HAND, "UHC JW Sursee 86 II"),
+    GARDEN_FENCE(HAND, "UHC JW Sursee 86 II"),
     PENGUIN(FRIEND, "UHC Pinguin Schötz"),
     EAGLE_FEATHER(HAT, "UH Eagles Sementina"),
     SLEDGE(HAND, "Unihockey Limmattal"),
