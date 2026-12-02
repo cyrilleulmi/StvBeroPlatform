@@ -3,7 +3,8 @@ import { Art, c, el, held, rc, shapes, star, worn } from './mascot-art';
 /**
  * The gadgets of the achievements that count (ERR-61): every star gives one of its own, the same thing a size
  * bigger than the one before, so that it grows with the stars. What is worn round the neck does not grow: the towel
- * gets a stripe and the sash a pin per star. Which star gives which, the backend says.
+ * gets a stripe and the sash a pin per star. The fifth cone, tactics board and hobby horse have come alive: they are
+ * friends that swim round the octopus (ERR-70). Which star gives which, the backend says.
  */
 const INK = '#3b1a12';
 const STARS = ['★', '★★', '★★★', '★★★★', '★★★★★'];
@@ -21,11 +22,27 @@ function sized(k: number, x: number, y: number, ...lines: string[]): string[] {
   return lines.map((line) => `${line} | t=${t}`);
 }
 
+/** Lines drawn around one point, set down around another one and `k` times as big. With a transform they only glow. */
+function moved(k: number, fromX: number, fromY: number, toX: number, toY: number, ...lines: string[]): string[] {
+  return lines.map((line) => `${line} | t=translate(${toX} ${toY}) scale(${k}) translate(${-fromX} ${-fromY})`);
+}
+
+/** A face for a thing that came alive: two eyes that look at the octopus, and a smile. */
+function face(x: number, y: number, apart: number, smile = INK): string[] {
+  return [`f #ffffff ${c(x - apart, y, 2.1)}${c(x + apart, y, 2.1)}`, `f ${INK} ${c(x - apart - 0.5, y, 1.1)}${c(x + apart - 0.5, y, 1.1)}`,
+    `l1.1 ${smile} M${x - 2.6} ${y + 3.4}q2.6 1.8 5.2 0`];
+}
+
 // --- «Hüetli ufgstellt»: a training cone, as coaches set them up by the dozen -----------------------------------------
-const CONE = [0.6, 0.75, 0.9, 1.05, 1.18];
+const CONE = [0.6, 0.78, 0.96, 1.15];
+const CONE_LINES = ['o #ff922b M47 23L56.5-13h7L73 23z', 'f #ffffff M51.2 7h17.6l2.35 9H48.85z', `o #f76707 ${rc(38, 21, 44, 7, 3.5)}`];
 function cone(n: number): Art {
-  return worn(named('Hüetli', n), ...sized(CONE[n - 1], 60, 28, 'o #ff922b M47 23L56.5-13h7L73 23z', 'f #ffffff M51.2 7h17.6l2.35 9H48.85z',
-    `o #f76707 ${rc(38, 21, 44, 7, 3.5)}`));
+  // The fifth one walks on two feet beside the octopus
+  if (n === 5) {
+    return { name: named('Hüetli', n), shapes: shapes('l2 #f76707 M112.6 104v3.6M119.4 104v3.6', `f ${INK} ${el(111.8, 107.8, 2.4, 1.1)}${el(118.6, 107.8, 2.4, 1.1)}`,
+      ...moved(0.7, 60, 28, 116, 104.5, ...CONE_LINES), `f ${INK} ${c(113.2, 93, 1.3)}${c(118.8, 93, 1.3)}`, `l1.1 ${INK} M113.4 97.4q2.6 1.7 5.2 0`) };
+  }
+  return worn(named('Hüetli', n), ...sized(CONE[n - 1], 60, 28, ...CONE_LINES));
 }
 
 // --- «Hallenkilometer»: a towel with a stripe per star, a little longer every time ------------------------------------
@@ -52,9 +69,15 @@ function coffee(n: number): Art {
     'f #a0522d M-8 4h16l-1 7h-14z', `o #495057 ${rc(-10.5, -6, 21, 4, 2)}`);
 }
 
-// --- «Plan ufgange»: a board with the plan that won the match ---------------------------------------------------------------
-const BOARD = [0.6, 0.75, 0.9, 1.05, 1.2];
+// --- «Plan uufgange»: a board with the plan that won the match ---------------------------------------------------------------
+const BOARD = [0.6, 0.8, 1, 1.2];
 function tactics(n: number): Art {
+  // The fifth one has legs and a face, and still shows the plan
+  if (n === 5) {
+    return { name: named('Taktiktafel', n), shapes: shapes(`l1.8 ${INK} M111.5 100v6M120.5 100v6`, `l2.2 ${INK} M109.6 106.4h3.4M118.6 106.4h3.4`,
+      `o #2b8a3e ${rc(104.5, 83.5, 23, 17.5, 2.8)}`, 'l1.1 #ffffff M116 83.5v17.5 | op=0.45', 'l1.5 #ffd43b M106.8 85.8l2.6 2.6M109.4 85.8l-2.6 2.6',
+      `l1.4 #ffffff ${c(124, 98, 1.6)}`, 'l1.2 #ffd43b M107 98.5q3-.5 4.5-2.5', ...face(116, 91.5, 3.8, '#ffffff')) };
+  }
   const k = BOARD[n - 1];
   // Its left edge stays where it is, so that the big one does not leave the picture
   return held(named('Taktiktafel', n), `translate(${round(-3 + 15 * (k - 1))} ${round(-16 * k)}) rotate(-8) scale(${k})`,
@@ -64,7 +87,7 @@ function tactics(n: number): Art {
 
 // --- «Krasses Pferd»: a hobby horse that starts small. Its head looks away from the octopus: a mane, a forelock, a
 // light muzzle and a red bridle; the biggest one has a golden bridle and a star ---------------------------------------
-const HORSE = [0.5, 0.64, 0.78, 0.92, 1.05];
+const HORSE = [0.5, 0.68, 0.86, 1.05];
 function hobbyHorse(n: number): Art {
   const bridle = n === 5 ? '#fcc419' : '#e03131';
   const lines = [
@@ -84,7 +107,10 @@ function hobbyHorse(n: number): Art {
     `f #8a5a36 ${c(-16, -18.3, 1)}`,
     `l1 ${INK} M-16.6-15.3q2 .9 3.7-.7`,
   ];
-  if (n === 5) lines.push(`f #ffd43b ${star(12, -42, 4.2)} | fx=glow`);
+  // The fifth one hops beside the octopus on its stick, with a golden bridle and a star
+  if (n === 5) {
+    return { name: named('Steckenpferd', n), shapes: shapes(...moved(0.62, 0, 0, 117, 103.5, ...lines, `f #ffd43b ${star(12, -42, 4.6)} | fx=glow`)) };
+  }
   return held(named('Steckenpferd', n), `scale(${HORSE[n - 1]})`, ...lines);
 }
 
@@ -121,7 +147,6 @@ export const STAR_HATS = {
   CONE_HAT_2: cone(2),
   CONE_HAT_3: cone(3),
   CONE_HAT_4: cone(4),
-  CONE_HAT_5: cone(5),
 } satisfies Record<string, Art>;
 
 export const STAR_NECKS = {
@@ -145,12 +170,10 @@ export const STAR_HANDS = {
   TACTICS_BOARD_2: tactics(2),
   TACTICS_BOARD_3: tactics(3),
   TACTICS_BOARD_4: tactics(4),
-  TACTICS_BOARD_5: tactics(5),
   HOBBY_HORSE_1: hobbyHorse(1),
   HOBBY_HORSE_2: hobbyHorse(2),
   HOBBY_HORSE_3: hobbyHorse(3),
   HOBBY_HORSE_4: hobbyHorse(4),
-  HOBBY_HORSE_5: hobbyHorse(5),
 } satisfies Record<string, Art>;
 
 export const STAR_FRIENDS = {
@@ -159,4 +182,8 @@ export const STAR_FRIENDS = {
   CAR_FISH_3: carFish(3),
   CAR_FISH_4: carFish(4),
   CAR_FISH_5: carFish(5),
+  // The fifth star of these three is a friend
+  CONE_HAT_5: cone(5),
+  TACTICS_BOARD_5: tactics(5),
+  HOBBY_HORSE_5: hobbyHorse(5),
 } satisfies Record<string, Art>;

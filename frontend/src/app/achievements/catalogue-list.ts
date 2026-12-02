@@ -164,7 +164,7 @@ const EVERYDAY = [
   },
   {
     id: 'COACH_WINS', category: 'coaching', icon: 'tactics', emoji: '🧠',
-    name: 'Plan ufgange', more: ['Taktikfuchs', 'Siegesplan'],
+    name: 'Plan uufgange', more: ['Taktikfuchs', 'Siegesplan'],
     how: 'Spiele als Coach gewonnen, über alle Saisons.',
     note: 'Zählt jeden Sieg an einem Spieltag, zu dem der Coach «Dabei» geantwortet hat.',
     unit: 'Siege',

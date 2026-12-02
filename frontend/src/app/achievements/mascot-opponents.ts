@@ -12,21 +12,29 @@ const NONE = '';
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
-/** The feathers of a headdress: a fan over the head, the middle ones the longest, white with a coloured tip. */
+/**
+ * The feathers of a headdress: a dense fan over the head in two rows, the middle ones the longest, white with a
+ * coloured tip. The short row behind fills the gaps of the long one.
+ */
 function feathers(): string[] {
   const at = (degrees: number, r: number, aside = 0): string => {
     const a = (degrees * Math.PI) / 180;
     return `${round(60 + r * Math.sin(a) + aside * Math.cos(a))} ${round(52 - r * Math.cos(a) + aside * Math.sin(a))}`;
   };
-  const lines: string[] = [];
-  // From the outside in, so that the middle ones lie on top
-  for (const turn of [-72, 72, -48, 48, -24, 24, 0]) {
-    const tip = 68 - Math.abs(turn) * 0.16;
-    const leaf = (from: number, wide: number): string =>
-      `M${at(turn, from)}Q${at(turn, (from + tip) / 2, wide)} ${at(turn, tip)}Q${at(turn, (from + tip) / 2, -wide)} ${at(turn, from)}z`;
-    lines.push(`o #f8f9fa ${leaf(30, 6.4)}`, `f ${Math.abs(turn) % 48 === 0 ? '#e03131' : '#1c7ed6'} ${leaf(tip - 13, 3.4)}`, `l1 #adb5bd M${at(turn, 34)}L${at(turn, tip - 12)}`);
-  }
-  return lines;
+  const row = (turns: number[], long: number, wide: number, colours: [string, string]): string[] =>
+    // From the outside in, so that the middle ones lie on top
+    [...turns]
+      .sort((a, b) => Math.abs(b) - Math.abs(a))
+      .flatMap((turn, i) => {
+        const tip = long - Math.abs(turn) * 0.14;
+        const leaf = (from: number, w: number): string =>
+          `M${at(turn, from)}Q${at(turn, (from + tip) / 2, w)} ${at(turn, tip)}Q${at(turn, (from + tip) / 2, -w)} ${at(turn, from)}z`;
+        return [`o #f8f9fa ${leaf(30, wide)}`, `f ${colours[i % 2]} ${leaf(tip - 12, wide * 0.55)}`, `l1 #adb5bd M${at(turn, 34)}L${at(turn, tip - 11)}`];
+      });
+  return [
+    ...row([-84, -70, -56, -42, -28, -14, 0, 14, 28, 42, 56, 70, 84].map((turn) => turn + 7).slice(0, 12), 58, 6, ['#212529', '#f08c00']),
+    ...row([-84, -70, -56, -42, -28, -14, 0, 14, 28, 42, 56, 70, 84], 69, 6.6, ['#e03131', '#1c7ed6']),
+  ];
 }
 
 /** A link of a chain, turned by `degrees`: a ring of metal with a dark edge. */
@@ -72,9 +80,56 @@ export const OPPONENT_GLASSES = {
   // Wild Goose, «Gansabhouet»: the golden sun of the «Gansabhauet», as big as the head
   SUN_MASK: worn('Sonnenmaske', `o #f08c00 ${star(60, 49, 46, 14, 0.77)}`, `o #ffd43b ${c(60, 49, 35)}`,
     `f ${INK} ${el(47, 45, 4.6, 5.8)}${el(73, 45, 4.6, 5.8)}`, `l2.6 ${INK} M45 60q15 11 30 0`, `f #ff922b ${c(37, 57, 4.2)}${c(83, 57, 4.2)} | op=0.7`),
-  // HC Weggis-Küssnacht, «Gute Nacht, Küssnacht»
+  // HC Weggis-Küssnacht, «Gute Nacht, Küssnacht»; the lake at night is its background, below
   GOODNIGHT_KISS: worn('Gutenachtkuss', 'f #e64980 M78 68q3.4-5 7-1.4 3.6-3.6 7 1.4-3.4 6.4-7 6.4T78 68z | t=rotate(-14 85 69)',
     'l1.1 #a61e4d M79.4 68.2q5.6 2.4 11.2 0 | t=rotate(-14 85 69)'),
+} satisfies Record<string, Art>;
+
+/** A paddle steamer with its lights on, its bow at x/y on the water line, `k` times as big; it steams to the left. */
+function steamer(x: number, y: number, k: number): string[] {
+  const at = (dx: number, dy: number): string => `${round(x + dx * k)} ${round(y + dy * k)}`;
+  const box = (dx: number, dy: number, w: number, h: number): string => rc(round(x + dx * k), round(y + dy * k), round(w * k), round(h * k));
+  const windows = [9, 13, 21.5, 25.5].map((dx) => box(dx, -11.4, 2, 2)).join('');
+  return [
+    `f #e03131 M${at(2, -4.5)}L${at(36, -4.5)}L${at(33.4, 0)}L${at(5.5, 0)}z`, `f #ffffff M${at(0, -8)}L${at(38, -8)}L${at(36, -4.5)}L${at(2, -4.5)}z`,
+    `f #f1f3f5 ${box(7, -12.4, 22, 4.4)}`, `f #212529 ${box(16, -19.5, 4, 7.2)}`, `f #e03131 ${box(16, -18, 4, 1.8)}`, `f #ffd43b ${windows} | fx=glow`,
+    `f #dee2e6 ${c(round(x + 19 * k), round(y - 24 * k), round(2.2 * k))} | op=0.6 | fx=rise`,
+    `f #dee2e6 ${c(round(x + 22 * k), round(y - 29 * k), round(2.8 * k))} | op=0.45 | fx=rise | wait=-1.2`,
+    `l1 #ffffff M${at(-4, 1.5)}L${at(40, 1.5)} | op=0.5`,
+  ];
+}
+
+/** Stars of a night sky, each a small sparkle that glows. */
+function stars(...spots: [number, number, number][]): string[] {
+  return spots.map(([x, y, r], i) => `f #fff3bf ${sparkle(x, y, r)} | fx=glow | wait=${round(-0.5 * i)}`);
+}
+
+export const OPPONENT_BACKGROUNDS = {
+  // HC Weggis-Küssnacht, «Gute Nacht, Küssnacht»: the Vierwaldstättersee as the night falls, seen from Küssnacht:
+  // the Rigi on the left, the Pilatus far off on the right, a steamer with its lights on, the moon in the water
+  LAKE_LUCERNE: {
+    name: 'Vierwaldstättersee',
+    background: {
+      fill: 'linear-gradient(#141c3d 0%, #2f3f8f 30%, #7048a8 46%, #f08c5a 57%, #1b4f8f 57%, #0b2a52 100%)',
+      shapes: shapes(
+        `f #fff3bf ${c(98, 6, 10)} | fx=glow`, `f #141c3d ${c(102.5, 3.5, 8.6)} | op=0.55`,
+        ...stars([6, -8, 2.6], [30, 4, 1.8], [52, -12, 2.2], [72, 10, 1.6], [122, 24, 2], [14, 22, 1.5]),
+        // The far range with the Pilatus, then the Rigi in front, both with a little snow
+        'f #4a4f9c M52 58l12-14 7 6 9-17 6 9 5-7 9 13 8-6 22 16z | op=0.9',
+        'f #e7f5ff M80 33l3.4 6.4-3-1.6-3 3.4zM91 35l2.8 5-2.6-1.2z | op=0.85',
+        'f #27306e M-12 58l10-12 9 3 13-21 10 9 8-4 12 13 12 6 12 6z',
+        'f #e7f5ff M20 28l4.6 7.4-4-2-3.8 4.2zM38 37l3 4.2-3-.8z | op=0.85',
+        // The shore with the lights of the village
+        'f #101a3f M-12 58q26-5 50-2t46 1 48-1v4H-12z',
+        `f #ffd43b ${c(8, 56.4, 0.9)}${c(14, 56, 0.9)}${c(21, 56.6, 0.9)}${c(47, 56.6, 0.9)}${c(96, 56.4, 0.9)}${c(110, 56.8, 0.9)} | fx=glow`,
+        // The water: the light of the moon and of the evening on it
+        'l2.4 #f08c5a M-12 61h144 | op=0.35', 'l1.6 #fff3bf M90 64h18M93 69h13M96 74.5h8M97 80h5 | op=0.55',
+        'l1.4 #74c0fc M-6 72h20M22 84h26M58 96h30M96 108h26M-4 100h18 | op=0.3',
+        // The steamer, at the side where the octopus does not stand in front of it
+        ...steamer(97, 62, 0.62),
+      ),
+    },
+  },
 } satisfies Record<string, Art>;
 
 export const OPPONENT_NECKS = {

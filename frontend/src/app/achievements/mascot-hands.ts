@@ -54,8 +54,9 @@ export const HANDS = {
   PINWHEEL: held('Windrädli', NONE, 'l2.5 #a0522d M0 6V-16', 'o #ff6b6b M0-18L0-30 9-27z | fx=spin | at=0px -18px',
     'o #ffd43b M0-18L12-18 9-9z | fx=spin | at=0px -18px', 'o #4dabf7 M0-18L0-6-9-9z | fx=spin | at=0px -18px',
     'o #69db7c M0-18L-12-18-9-27z | fx=spin | at=0px -18px', `f #3b1a12 ${c(0, -18, 2)}`),
-  PIZZA: held('Pizzastück', 'translate(0 -4)', 'o #ffd43b M-12-26q12-6 24 0L0 2z', 'l4 #c98a5a M-12-26q12-6 24 0',
-    `f #e03131 ${c(-3, -18, 2.6)}`, `f #e03131 ${c(4, -20, 2.2)}`, `f #e03131 ${c(1, -10, 2)}`),
+  // Held by its crust, the tip up
+  PIZZA: held('Pizzastück', 'translate(0 -5)', 'o #ffd43b M-12 1q12 6 24 0L0-27z', 'l4 #c98a5a M-12 1q12 6 24 0',
+    `f #e03131 ${c(-3, -7, 2.6)}`, `f #e03131 ${c(4, -5, 2.2)}`, `f #e03131 ${c(1, -15, 2)}`),
   SIGNAL: held('Signal auf Rot', NONE, 'l3 #495057 M0 8V-12', `o #212529 ${rc(-7, -36, 14, 25, 4)}`,
     `f #ff2e2e ${c(0, -29, 4)} | fx=glow`, `f #2b4a35 ${c(0, -18, 4)}`),
   RED_LANTERN: held('Rote Laterne', 'translate(0 -2)', 'l2 #495057 M-5-26q5-7 10 0', `o #343a40 ${rc(-6, -26, 12, 4, 1.5)}`,

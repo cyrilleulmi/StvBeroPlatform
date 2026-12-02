@@ -5,7 +5,7 @@ import { INFOS } from './catalogue-list';
 import { gadgetsFor, gadgetSummary, nextStarGadget } from './gadgets';
 import { GLYPHS } from './glyphs';
 import { ITEMS } from './mascot-items';
-import { OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
+import { OPPONENT_BACKGROUNDS, OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
 import { board } from './model';
 import { OPPONENT_ICONS, opponentIcon } from './opponents';
 import { rewardCount, rewardGroups } from './rewards';
@@ -184,7 +184,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
   });
 
   it('ERR-35: every gadget of an opponent has an icon for its banner; any other opponent keeps the plain one', () => {
-    const gadgets = Object.keys({ ...OPPONENT_HATS, ...OPPONENT_GLASSES, ...OPPONENT_NECKS, ...OPPONENT_HANDS, ...OPPONENT_FRIENDS });
+    const gadgets = Object.keys({ ...OPPONENT_HATS, ...OPPONENT_GLASSES, ...OPPONENT_NECKS, ...OPPONENT_HANDS, ...OPPONENT_FRIENDS, ...OPPONENT_BACKGROUNDS });
     expect(Object.keys(OPPONENT_ICONS).sort()).toEqual(gadgets.sort());
     for (const icon of Object.values(OPPONENT_ICONS)) expect(GLYPHS[icon!], icon).toBeTruthy();
     expect(opponentIcon(a('BEATEN'), ' wild goose ')).toBe('goose');
@@ -239,7 +239,13 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(ITEMS.SASH_3.shapes!.length).toBe(ITEMS.SASH_1.shapes!.length + 2);
     // What is held grows by its transform, the towel by a stripe per star
     expect(ITEMS.HOBBY_HORSE_1.t).toBe('scale(0.5)');
-    expect(ITEMS.HOBBY_HORSE_5.t).toBe('scale(1.05)');
+    expect(ITEMS.HOBBY_HORSE_4.t).toBe('scale(1.05)');
+    // The fifth cone, tactics board and hobby horse have come alive: they are friends (E-227)
+    for (const series of ['CONE_HAT', 'TACTICS_BOARD', 'HOBBY_HORSE'] as const) {
+      expect(ITEMS[`${series}_4`].slot, series).not.toBe('FRIEND');
+      expect(ITEMS[`${series}_5`].slot, series).toBe('FRIEND');
+    }
+    expect(ITEMS.COFFEE_5.slot).toBe('HAND');
     expect(ITEMS.TOWEL_4.shapes![2].d.split('M')).toHaveLength(5);
   });
 });

@@ -4,7 +4,7 @@ import { FRIENDS } from './mascot-friends';
 import { HANDS } from './mascot-hands';
 import { levelLook, Look } from './mascot-levels';
 import { BASE_MOVE, MOVES } from './mascot-moves';
-import { OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
+import { OPPONENT_BACKGROUNDS, OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
 import { BOARDS, DECOS } from './mascot-shelf';
 import { BACKGROUNDS, SKINS } from './mascot-skins';
 import { STAR_FRIENDS, STAR_HANDS, STAR_HATS, STAR_NECKS } from './mascot-stars';
@@ -97,7 +97,7 @@ function inSlot<T extends Record<string, Art>>(slot: MascotSlot, arts: T): { [K 
 /** Every gadget. Fails the build when the backend knows one the frontend has no drawing for. */
 export const ITEMS: Record<MascotItemId, Item> = {
   ...inSlot('SKIN', SKINS),
-  ...inSlot('BACKGROUND', BACKGROUNDS),
+  ...inSlot('BACKGROUND', { ...BACKGROUNDS, ...OPPONENT_BACKGROUNDS }),
   ...inSlot('HAT', { ...HATS, ...STAR_HATS, ...OPPONENT_HATS }),
   ...inSlot('GLASSES', { ...GLASSES, ...OPPONENT_GLASSES }),
   ...inSlot('NECK', { ...NECKS, ...STAR_NECKS, ...OPPONENT_NECKS }),

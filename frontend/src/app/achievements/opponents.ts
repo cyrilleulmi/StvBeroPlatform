@@ -20,6 +20,7 @@ export const OPPONENT_ICONS: Partial<Record<MascotItemId, string>> = {
   SUN_MASK: 'goose',
   FEATHER_HEADDRESS: 'headdress',
   GOODNIGHT_KISS: 'moon-star',
+  LAKE_LUCERNE: 'moon-star',
   GARDEN_FENCE: 'house',
   PENGUIN: 'snowflake',
   EAGLE_FEATHER: 'feather',

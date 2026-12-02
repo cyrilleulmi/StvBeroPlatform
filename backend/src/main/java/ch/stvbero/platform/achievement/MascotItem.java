@@ -23,7 +23,7 @@ import static ch.stvbero.platform.achievement.MascotSlot.TOPPER;
  * Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71) with
  * where it goes and how it is got: free, for a level of the series, for an achievement (every achievement gives at
  * least one; the rare ones also a friend or an animation where one fits; one that counts gives one per star, each
- * bigger than the one before; a beaten opponent of this season gives one of its own, ERR-35), from the shop for
+ * bigger than the one before, and for the cone, the tactics board and the hobby horse the fifth one is a friend; a beaten opponent of this season gives one of its own, ERR-35), from the shop for
  * points, or as the design of a title while it is held. In the shop banal things cost little and special ones get expensive quickly. Names
  * and drawings are texts and pictures of the user interface and live in the frontend.
  */
@@ -108,7 +108,7 @@ public enum MascotItem {
     TAXI_SIGN(HAT, Achievement.DRIVER),
     CONE_HAT_1(HAT, Achievement.COACH_PRACTICES, 1), CONE_HAT_2(HAT, Achievement.COACH_PRACTICES, 2),
     CONE_HAT_3(HAT, Achievement.COACH_PRACTICES, 3), CONE_HAT_4(HAT, Achievement.COACH_PRACTICES, 4),
-    CONE_HAT_5(HAT, Achievement.COACH_PRACTICES, 5),
+    CONE_HAT_5(FRIEND, Achievement.COACH_PRACTICES, 5),
     ARCHER_HAT(HAT, Achievement.GOAL_RECORD),
     WIZARD_HAT(HAT, Achievement.HATTRICK),
     PARTY_HAT(HAT, Achievement.PARTY_STARTED),
@@ -181,7 +181,7 @@ public enum MascotItem {
     DRINK(HAND, Achievement.SOCIAL),
     TACTICS_BOARD_1(HAND, Achievement.COACH_WINS, 1), TACTICS_BOARD_2(HAND, Achievement.COACH_WINS, 2),
     TACTICS_BOARD_3(HAND, Achievement.COACH_WINS, 3), TACTICS_BOARD_4(HAND, Achievement.COACH_WINS, 4),
-    TACTICS_BOARD_5(HAND, Achievement.COACH_WINS, 5),
+    TACTICS_BOARD_5(FRIEND, Achievement.COACH_WINS, 5),
     LOLLIPOP(HAND, Achievement.ASSISTS),
     BALL(HAND, Achievement.FIRST_GOAL),
     STOP_SIGN(HAND, Achievement.NO_YOU_DONT),
@@ -190,7 +190,7 @@ public enum MascotItem {
     CAN(HAND, Achievement.TENTH_GOAL),
     HOBBY_HORSE_1(HAND, Achievement.HOT_STICK, 1), HOBBY_HORSE_2(HAND, Achievement.HOT_STICK, 2),
     HOBBY_HORSE_3(HAND, Achievement.HOT_STICK, 3), HOBBY_HORSE_4(HAND, Achievement.HOT_STICK, 4),
-    HOBBY_HORSE_5(HAND, Achievement.HOT_STICK, 5),
+    HOBBY_HORSE_5(FRIEND, Achievement.HOT_STICK, 5),
     TROPHY(HAND, Achievement.MVP),
     WRENCH(HAND, Achievement.TOKEN_ENGINE),
     GOALIE_GLOVE(HAND, Achievement.TOKEN_ARMS),
@@ -298,6 +298,7 @@ public enum MascotItem {
     // ... and of «Damen KF 3. Liga II», which plays ESV Eschenbach as well
     FEATHER_HEADDRESS(HAT, "Black Creek Schwarzenbach"),
     GOODNIGHT_KISS(GLASSES, "HC Weggis-Küssnacht"),
+    LAKE_LUCERNE(BACKGROUND, "HC Weggis-Küssnacht"),
     GARDEN_FENCE(HAND, "UHC JW Sursee 86 II"),
     PENGUIN(FRIEND, "UHC Pinguin Schötz"),
     EAGLE_FEATHER(HAT, "UH Eagles Sementina"),
