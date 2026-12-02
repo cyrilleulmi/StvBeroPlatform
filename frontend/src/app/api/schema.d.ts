@@ -5719,11 +5719,19 @@ export interface components {
             computed: boolean;
             /** @description The points every award of it gives; below zero for a «Löli» (ERR-36) */
             points: number;
-            /** @description The gadgets of the mascot it gives, at least one (ERR-61); the rare ones also a friend or an animation */
-            items: components["schemas"]["MascotItemId"][];
+            /** @description The gadgets of the mascot it gives, at least one (ERR-61); the rare ones also a friend or an animation, one that counts one per star, a beaten opponent of this season one of its own */
+            items: components["schemas"]["AchievementGadget"][];
             /** @description It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64) */
             trophy: boolean;
             earnedBy?: components["schemas"]["TeamRole"];
+        };
+        /** @description A gadget an achievement gives, with what of the achievement it takes (ERR-61, ERR-35) */
+        AchievementGadget: {
+            item: components["schemas"]["MascotItemId"];
+            /** @description The star that gives it; missing: the first time it is earned */
+            star?: number;
+            /** @description The opponent whose beating gives it (BEATEN only) */
+            subject?: string;
         };
         /** @description The points of the person, every gadget, and what her mascot wears. `balance`: points minus what was spent, below zero after a «Löli» or once something is switched off. Without `outfit` the mascot wears what belongs to her level; `forced` is what it wears by itself over that, the design of the MVP while she is one; `shelf` is how her shelf of trophies is arranged (ERR-36, ERR-60 to ERR-66) */
         MascotWardrobe: {
@@ -5739,7 +5747,7 @@ export interface components {
          * @description Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71). Names and drawings are texts and pictures of the frontend
          * @enum {string}
          */
-        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "CAMO" | "WATERMELON" | "DOTTY" | "NEON" | "LAVA" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "SWISS" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "AURORA" | "DEEP_SEA" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "BARN_DOOR" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "HEADPHONES" | "TAXI_SIGN" | "CONE_HAT" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "FISHBOWL" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL" | "BRONZE_MEDAL" | "LIFE_RING" | "BOSS_BADGE" | "SASH" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE" | "DRINK" | "TACTICS_BOARD" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "CAN" | "HOBBY_HORSE" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "HOURGLASS" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "CLASSIC_BLADE" | "BLACK_BLADE" | "RED_BLADE" | "BLUE_BLADE" | "PINK_BLADE" | "NEON_BLADE" | "ICE_BLADE" | "FLAME_BLADE" | "RAINBOW_BLADE" | "GOLDEN_BLADE" | "SWORD_BLADE" | "LASER_BLADE" | "CLASSIC_GRIP" | "WHITE_GRIP" | "RED_GRIP" | "BLUE_GRIP" | "GREEN_GRIP" | "PINK_GRIP" | "WOOD_GRIP" | "CARBON_GRIP" | "CANDY_GRIP" | "GOLD_GRIP" | "FRESH_GRIP" | "SWISS_GRIP" | "SCEPTRE" | "LASER_GRIP" | "RIBBON" | "FEATHER" | "PENNANT" | "BELL" | "STAR_TOPPER" | "PROPELLER" | "TORCH" | "DISCO_BALL" | "SWISS_FLAG" | "ORB" | "COMET" | "GOLDFISH" | "SEAHORSE" | "ANGELFISH" | "JELLYFISH" | "SWORDFISH" | "UFO_SQUID" | "SPACE_WHALE" | "HERMIT_CRAB" | "ARCHERFISH" | "PILOT_FISH" | "PUFFERFISH" | "BLIND_FISH" | "ANGLERFISH" | "CATSHARK" | "PIZZA_RAY" | "GUPPY" | "CLOWNFISH" | "CRAB" | "TURTLE" | "SHARK" | "KOI" | "NARWHAL" | "WIGGLE" | "HOP" | "PIROUETTE" | "OLA" | "BUBBLES" | "LOVE" | "INK_CLOUD" | "SOMERSAULT" | "DISCO_FEVER" | "GOAL_FIREWORK" | "SLAPSHOT" | "HAT_TRICK" | "DASH" | "STAR_RAIN" | "ROCKET" | "TICK_TOCK" | "CONFETTI" | "SUPERNOVA" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "GLASS_BOARD" | "GOLD_BOARD" | "PLANT" | "CACTUS" | "FLOWER_POT" | "BOOKS" | "RUBBER_DUCK" | "TEAM_PHOTO" | "MATCH_BALL" | "LAVA_LAMP" | "BONSAI" | "SNOW_GLOBE" | "GNOME";
+        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "CAMO" | "WATERMELON" | "DOTTY" | "NEON" | "LAVA" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "SWISS" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "AURORA" | "DEEP_SEA" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "HEADPHONES" | "TAXI_SIGN" | "CONE_HAT_1" | "CONE_HAT_2" | "CONE_HAT_3" | "CONE_HAT_4" | "CONE_HAT_5" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "FISHBOWL" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL_1" | "TOWEL_2" | "TOWEL_3" | "TOWEL_4" | "TOWEL_5" | "BRONZE_MEDAL" | "LIFE_RING" | "BOSS_BADGE" | "SASH_1" | "SASH_2" | "SASH_3" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE_1" | "COFFEE_2" | "COFFEE_3" | "COFFEE_4" | "COFFEE_5" | "DRINK" | "TACTICS_BOARD_1" | "TACTICS_BOARD_2" | "TACTICS_BOARD_3" | "TACTICS_BOARD_4" | "TACTICS_BOARD_5" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "CAN" | "HOBBY_HORSE_1" | "HOBBY_HORSE_2" | "HOBBY_HORSE_3" | "HOBBY_HORSE_4" | "HOBBY_HORSE_5" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "HOURGLASS" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "CLASSIC_BLADE" | "BLACK_BLADE" | "RED_BLADE" | "BLUE_BLADE" | "PINK_BLADE" | "NEON_BLADE" | "ICE_BLADE" | "FLAME_BLADE" | "RAINBOW_BLADE" | "GOLDEN_BLADE" | "SWORD_BLADE" | "LASER_BLADE" | "CLASSIC_GRIP" | "WHITE_GRIP" | "RED_GRIP" | "BLUE_GRIP" | "GREEN_GRIP" | "PINK_GRIP" | "WOOD_GRIP" | "CARBON_GRIP" | "CANDY_GRIP" | "GOLD_GRIP" | "FRESH_GRIP" | "SWISS_GRIP" | "SCEPTRE" | "LASER_GRIP" | "RIBBON" | "FEATHER" | "PENNANT" | "BELL" | "STAR_TOPPER" | "PROPELLER" | "TORCH" | "DISCO_BALL" | "SWISS_FLAG" | "ORB" | "COMET" | "GOLDFISH" | "SEAHORSE" | "ANGELFISH" | "JELLYFISH" | "SWORDFISH" | "UFO_SQUID" | "SPACE_WHALE" | "HERMIT_CRAB" | "ARCHERFISH" | "PILOT_FISH" | "PUFFERFISH" | "BLIND_FISH" | "ANGLERFISH" | "CATSHARK" | "PIZZA_RAY" | "CAR_FISH_1" | "CAR_FISH_2" | "CAR_FISH_3" | "CAR_FISH_4" | "CAR_FISH_5" | "GUPPY" | "CLOWNFISH" | "CRAB" | "TURTLE" | "SHARK" | "KOI" | "NARWHAL" | "DEFUSED_CHILI" | "PAPER_BOAT" | "PLUSH_MARMOT" | "LAUREL_WREATH" | "DEVIL_HORNS" | "CUP_ROSETTE" | "SECRET_RECIPE" | "DOWN_SIGN" | "BROKEN_CHAIN" | "TAME_VIPER" | "SUN_MASK" | "CREEK_BUCKET" | "GOODNIGHT_KISS" | "TOW_HOOK" | "PENGUIN" | "EAGLE_FEATHER" | "SLEDGE" | "HALL_BROOM" | "WIGGLE" | "HOP" | "PIROUETTE" | "OLA" | "BUBBLES" | "LOVE" | "INK_CLOUD" | "SOMERSAULT" | "DISCO_FEVER" | "GOAL_FIREWORK" | "SLAPSHOT" | "HAT_TRICK" | "DASH" | "STAR_RAIN" | "ROCKET" | "TICK_TOCK" | "CONFETTI" | "SUPERNOVA" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "GLASS_BOARD" | "GOLD_BOARD" | "PLANT" | "CACTUS" | "FLOWER_POT" | "BOOKS" | "RUBBER_DUCK" | "TEAM_PHOTO" | "MATCH_BALL" | "LAVA_LAMP" | "BONSAI" | "SNOW_GLOBE" | "GNOME";
         /** @description What the mascot wears: at most one gadget per place, each of the slot of the same name. It always holds a stick: `stick` says on which side of the picture (RIGHT without a choice), the other hand holds `hand`. Without `blade`, `grip` or `animation` it has the plain ones (ERR-60, ERR-69 to ERR-71) */
         MascotOutfit: {
             skin?: components["schemas"]["MascotItemId"];
@@ -5823,7 +5831,7 @@ export interface components {
          * @description Every achievement there is (ERR-20). Names, icons and descriptions are texts of the frontend
          * @enum {string}
          */
-        AchievementId: "WEEK_DONE" | "LIGHTNING" | "FIRST" | "NO_REMINDER" | "PLANNER" | "MONTH_ALL" | "PRACTICES" | "SEASON_80" | "SEASON_90" | "SEASON_95" | "PRE_TRAINING" | "VOLUNTARY" | "MATCH_DAYS" | "COMEBACK" | "HOLIDAY_RETURN" | "SOCIAL" | "FULL_HOUSE" | "ALL_ANSWERED" | "CLEAN_SHEET" | "TURNAROUND" | "DOUBLE" | "TEN_GOALS" | "DRIVER" | "KILOMETRES" | "RESCUE" | "COACH_PRACTICES" | "COACH_WINS" | "LEAD" | "READY" | "COLLECTOR" | "TOP_SCORER" | "GOAL_RECORD" | "ASSISTS" | "HATTRICK" | "FIRST_GOAL" | "PARTY_STARTED" | "MEEP" | "NO_YOU_DONT" | "TENTH_GOAL" | "HOT_STICK" | "BLIND_SAVE" | "MVP" | "MIP" | "TOKEN_ENGINE" | "TOKEN_LEVEL_UP" | "TOKEN_PASS" | "TOKEN_WALL" | "TOKEN_ARMS" | "TOKEN_MOOD" | "TOKEN_FIGHT" | "TOKEN_TRICK" | "TOKEN_FAIR" | "WORD_KEPT" | "CLOCKWORK" | "NIGHT_OWL" | "THREE_AM" | "ROOSTER" | "REPDIGIT" | "BUZZER" | "YES_NO" | "RAINBOW" | "FRIDAY_13" | "SANTA" | "CARNIVAL" | "NEW_YEAR" | "HARD_CORE" | "MASCOT" | "HUNDRED" | "BEATEN" | "GERMAN_RAIL" | "NO_SHOW" | "REMINDER_SUB" | "LAST_ONE" | "HALL_ALLERGY" | "GHOST_RETURN" | "PENALTY_BOX" | "PENALTY_HOLDER" | "OPEN_DOOR";
+        AchievementId: "WEEK_DONE" | "LIGHTNING" | "FIRST" | "NO_REMINDER" | "PLANNER" | "MONTH_ALL" | "PRACTICES" | "SEASON_80" | "SEASON_90" | "SEASON_95" | "PRE_TRAINING" | "VOLUNTARY" | "MATCH_DAYS" | "COMEBACK" | "HOLIDAY_RETURN" | "SOCIAL" | "FULL_HOUSE" | "ALL_ANSWERED" | "CLEAN_SHEET" | "TURNAROUND" | "DOUBLE" | "TEN_GOALS" | "DRIVER" | "KILOMETRES" | "RESCUE" | "COACH_PRACTICES" | "COACH_WINS" | "LEAD" | "READY" | "COLLECTOR" | "TOP_SCORER" | "GOAL_RECORD" | "ASSISTS" | "HATTRICK" | "FIRST_GOAL" | "PARTY_STARTED" | "MEEP" | "NO_YOU_DONT" | "TENTH_GOAL" | "HOT_STICK" | "BLIND_SAVE" | "MVP" | "MIP" | "TOKEN_ENGINE" | "TOKEN_LEVEL_UP" | "TOKEN_PASS" | "TOKEN_WALL" | "TOKEN_ARMS" | "TOKEN_MOOD" | "TOKEN_FIGHT" | "TOKEN_TRICK" | "TOKEN_FAIR" | "WORD_KEPT" | "CLOCKWORK" | "NIGHT_OWL" | "THREE_AM" | "ROOSTER" | "REPDIGIT" | "BUZZER" | "YES_NO" | "RAINBOW" | "FRIDAY_13" | "SANTA" | "CARNIVAL" | "NEW_YEAR" | "HARD_CORE" | "MASCOT" | "HUNDRED" | "BEATEN" | "GERMAN_RAIL" | "NO_SHOW" | "REMINDER_SUB" | "LAST_ONE" | "HALL_ALLERGY" | "GHOST_RETURN" | "PENALTY_BOX" | "PENALTY_HOLDER";
         AchievementSettingInput: {
             enabled: boolean;
             look: number;
@@ -5851,7 +5859,10 @@ export interface components {
         /** @description The vote after a match day (ERR-40 to ERR-45). `candidates`: the players who were there, without the person herself. `mvps`: once it is closed */
         MatchDayVote: {
             state: components["schemas"]["VoteState"];
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When it closes at the latest; it closes earlier once everybody who was there has voted
+             */
             closesAt: string;
             mayVote: boolean;
             candidates: components["schemas"]["PersonSummary"][];
@@ -5920,6 +5931,10 @@ export interface components {
             achievement?: components["schemas"]["AchievementId"];
             /** @description What it costs in points (SHOP) */
             price?: number;
+            /** @description The star of the achievement that gives it; missing: the achievement gives it the first time (ERR-61) */
+            star?: number;
+            /** @description The opponent whose beating gives it (BEATEN, ERR-35) */
+            subject?: string;
             owned: boolean;
         };
         /**
@@ -5981,7 +5996,7 @@ export interface components {
             settings: components["schemas"]["AchievementSetting"][];
         };
         /**
-         * @description NOT_YET: the match day is not over. OPEN: for 72 hours after it. CLOSED: afterwards (ERR-40)
+         * @description NOT_YET: the match day is not over. OPEN: after it, until everybody who was there has voted, for 90 minutes at most. CLOSED: afterwards (ERR-40)
          * @enum {string}
          */
         VoteState: "NOT_YET" | "OPEN" | "CLOSED";

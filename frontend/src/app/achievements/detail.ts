@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LIMIT_NAMES, RARITY_NAMES, SCOPE_NAMES } from './catalogue';
+import { gadgetsFor, nextStarGadget } from './gadgets';
 import { Mascot } from './mascot';
 import { ITEMS, Look, PLACES } from './mascot-items';
 import { pointsText, Shown } from './model';
@@ -58,6 +59,10 @@ import { Pennant } from './pennant';
           <span>
             <strong>{{ gadgetNames() }}</strong><br />
             <span class="secondary-text">{{ gadgetText() }}</span>
+            @if (nextGadget(); as next) {
+              <br />
+              <span class="secondary-text" data-testid="achievement-gadget-next">{{ next }}</span>
+            }
           </span>
         </p>
         @if (shown().a.rarity === 'LOELI') {
@@ -196,7 +201,17 @@ export class Detail {
   protected readonly title = computed(() => (this.shown().hidden ? '???' : this.shown().name));
   protected readonly points = computed(() => pointsText(this.shown().a.points));
   /** The gadget of the mascot this achievement gives (ERR-61), and the mascot wearing it. */
-  protected readonly gadgets = computed(() => this.shown().a.items.map((id) => ITEMS[id]));
+  protected readonly gadgets = computed(() => {
+    const s = this.shown();
+    return gadgetsFor(s.a, s.stars, s.subject).map((id) => ITEMS[id]);
+  });
+  /** Every star gives a bigger one: what the next star brings. */
+  protected readonly nextGadget = computed(() => {
+    const s = this.shown();
+    const next = nextStarGadget(s.a, s.stars);
+    if (next) return `Mit dem nächsten Stern kommt: ${ITEMS[next].name}`;
+    return s.a.kind === 'STARS' && s.stars === 0 && s.a.items.some((g) => g.star) ? 'Jeder weitere Stern gibt ein grösseres.' : null;
+  });
   protected readonly gadgetNames = computed(() => this.gadgets().map((item) => item.name).join(' und '));
   protected readonly gadgetText = computed(() => {
     const many = this.gadgets().length > 1;

@@ -293,6 +293,8 @@ export class GalleryPage {
     if (entry.source === 'FREE') return this.sources.free;
     const a = this.store.catalogue().find((c) => c.id === entry.achievement);
     const name = a ? form(a.name, this.store.gender()) : '';
-    return entry.source === 'TITLE' ? this.sources.forTitle(name) : this.sources.achievement(name);
+    if (entry.source === 'TITLE') return this.sources.forTitle(name);
+    if (entry.subject) return this.sources.opponent(entry.subject);
+    return entry.star ? this.sources.star(name, entry.star) : this.sources.achievement(name);
   }
 }

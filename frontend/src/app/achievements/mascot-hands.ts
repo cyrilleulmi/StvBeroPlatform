@@ -27,15 +27,9 @@ export const HANDS = {
     `o #343a40 ${rc(10, -7, 6, 14, 2)}`, `o #495057 ${rc(-20, -4, 4, 8, 1.5)}`, `o #495057 ${rc(16, -4, 4, 8, 1.5)}`),
   HALL_KEY: held('Hallenschlüssel', 'rotate(-12)', `l3.5 #f08c00 ${c(0, -24, 6)}`, 'l3.5 #f08c00 M0-18V2', 'l3 #f08c00 M0-6h5M0-1h4',
     `o #e03131 ${rc(3, -34, 11, 7, 2)}`),
-  COFFEE: held('Kafi', UP, 'l1.8 #ced4da M-3-10q-3-4 0-7 | fx=rise', 'l1.8 #ced4da M4-10q-3-4 0-7 | fx=rise | wait=-1.4', 'o #ffffff M-9-3h18l-2 16a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z',
-    'f #a0522d M-8 4h16l-1 7h-14z', `o #495057 ${rc(-10.5, -6, 21, 4, 2)}`),
   DRINK: held('Sirup mit Röhrli', UP, 'l2.5 #e03131 M3 10L8-16', 'f #ff922b M-7 0h14l-1.8 13H-5.2z',
     'b2 #ffffff66 #3b1a12 M-8-8h16l-2.5 22h-11z', `o #ffd43b ${c(-8, -8, 4.5)}`),
 
-  // A board with the plan that won the match
-  TACTICS_BOARD: held('Taktiktafel', 'translate(-3 -16) rotate(-8)', `o #2b8a3e ${rc(-15, -13, 30, 24, 3)}`, 'l1.2 #ffffff M0-13v24 | op=0.6',
-    `l1.2 #ffffff ${c(0, -1, 4)} | op=0.6`, 'l2 #ffd43b M-11.5-9l4 4M-7.5-9l-4 4', `l2 #ffffff ${c(9.5, 5.5, 2.4)}`,
-    'l1.7 #ffd43b M-9 6q8 1 13-8', 'l1.7 #ffd43b M0.6-2.4l3.5-.2.5 3.4'),
   LOLLIPOP: held('Schleckstängel', NONE, 'l2.5 #ced4da M0 6V-12', `o #ff8fab ${c(0, -21, 10)}`,
     'l2 #ffffff M0-21a3 3 0 1 1 3 3 6 6 0 1 1-6-6 9 9 0 0 1 9-6 | fx=turn | at=0px -21px'),
   BALL: held('Unihockeyball', UP, `o #ffffff ${c(0, 0, 10)}`,
@@ -48,9 +42,6 @@ export const HANDS = {
   // The other half of the same achievement: a can without a label
   CAN: held('Dose', UP, `o #f59f00 ${rc(-6.5, -11, 13, 21, 2.6)}`, `f #ffffff ${rc(-6.5, -5, 13, 7)} | op=0.85`,
     `o #dee2e6 ${el(0, -11, 6.5, 2.3)}`, 'l1.2 #868e96 M-1.6-11.4h3.6', 'l1.2 #ffffff M-4.2-8v15 | op=0.5'),
-  HOBBY_HORSE: held('Steckenpferd', NONE, 'l3 #a0522d M0 8V-12', 'o #c98a5a M2-34l3-6 2 7z',
-    'o #c98a5a M-4-12c-8-2-12-10-10-16l-4-1 6-6c6-4 16-2 18 8l-4 15z', 'l3 #3b1a12 M8-27q5 6 2 14', `f #3b1a12 ${c(-3, -24, 1.6)}`,
-    'l1.5 #e03131 M-12-22q6 4 14 0'),
   TROPHY: held('Pokal', UP, 'l2.2 #f08c00 M-9-14q-6 0-6 5t7 5M9-14q6 0 6 5t-7 5', 'o #ffd43b M-9-16h18v6a9 9 0 0 1-18 0z',
     `f #f08c00 ${rc(-1.5, -1, 3, 6)}`, `o #f08c00 ${rc(-7, 5, 14, 5, 1.5)}`, `f #ffffff ${star(0, -10, 3.4)} | fx=glow`),
   WRENCH: held('Schraubenschlüssel', 'rotate(18)', 'o #adb5bd M-3 4v-19a8.5 8.5 0 0 1-2-13l5 5 5-5a8.5 8.5 0 0 1-2 13V4z'),

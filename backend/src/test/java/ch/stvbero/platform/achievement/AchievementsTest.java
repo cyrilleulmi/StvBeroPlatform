@@ -379,7 +379,7 @@ class AchievementsTest {
         JsonPath open = get(anna, path).statusCode(200).extract().jsonPath();
         assertThat(open.getString("state"), equalTo("OPEN"));
         assertThat(open.getBoolean("mayVote"), equalTo(true));
-        assertThat(open.getString("closesAt"), equalTo("2026-11-25T13:00:00+01:00"));
+        assertThat(open.getString("closesAt"), equalTo("2026-11-22T14:30:00+01:00"));
         // The players who were there, without herself; the coach is no candidate
         assertThat(open.getList("candidates.firstName"), contains("Sara", "Lea", "Jana"));
         assertThat(open.getString("mine"), nullValue());
@@ -399,6 +399,32 @@ class AchievementsTest {
         // A vote can be changed while it is open, and stays one vote
         put(anna, path, vote(LEA, token(LEA, "LEVEL_UP"))).statusCode(200).body("voters", equalTo(1))
                 .body("mine.tokens", hasSize(1));
+        // 90 minutes after the match day it is closed
+        clock("2026-11-22T14:29:00+01:00");
+        get(anna, path).statusCode(200).body("state", equalTo("OPEN"));
+        clock("2026-11-22T14:30:00+01:00");
+        get(anna, path).statusCode(200).body("state", equalTo("CLOSED")).body("mvps.firstName", contains("Lea"));
+        put(anna, path, vote(SARA)).statusCode(409).body("rule", equalTo("ERR-40"));
+    }
+
+    @Test
+    void err40TheVoteClosesOnceEverybodyWhoWasThereHasVoted() {
+        on();
+        String path = "/api/events/" + E04 + "/vote";
+        clock("2026-11-22T13:10:00+01:00");
+        put(login("anna"), path, vote(LEA, token(LEA, "LEVEL_UP"))).statusCode(200);
+        put(login("sara"), path, vote(LEA, token(LEA, "LEVEL_UP"))).statusCode(200);
+        put(login("lea"), path, vote(ANNA)).statusCode(200);
+        put(login("petra"), path, vote(null)).statusCode(200).body("state", equalTo("OPEN")).body("mvps", nullValue());
+        assertThat(earned(mine("lea"), TEAM_1, "MVP"), nullValue());
+        // Jana is the last one who was there: with her vote it is closed, ten minutes after the match day
+        put(login("jana"), path, vote(LEA)).statusCode(200).body("state", equalTo("CLOSED"))
+                .body("mayVote", equalTo(false)).body("voters", equalTo(5)).body("mvps.firstName", contains("Lea"));
+        put(login("jana"), path, vote(SARA)).statusCode(409).body("rule", equalTo("ERR-40"));
+        JsonPath lea = mine("lea");
+        assertThat(earned(lea, TEAM_1, "MVP").get("count"), equalTo(1));
+        assertThat(earned(lea, TEAM_1, "MIP").get("count"), equalTo(1));
+        get(login("anna"), "/api/achievements/mvps").statusCode(200).body("person.firstName", contains("Lea"));
     }
 
     @Test
@@ -538,10 +564,10 @@ class AchievementsTest {
         JsonPath catalogue = get(login("anna"), "/api/achievements/catalogue").statusCode(200).extract().jsonPath();
         assertThat(catalogue.getInt("find { it.achievement == 'WEEK_DONE' }.points"), equalTo(10));
         assertThat(catalogue.getInt("find { it.achievement == 'NO_SHOW' }.points"), equalTo(-20));
-        assertThat(catalogue.getList("find { it.achievement == 'DRIVER' }.items"), contains("TAXI_SIGN"));
+        assertThat(catalogue.getList("find { it.achievement == 'DRIVER' }.items.item"), contains("TAXI_SIGN"));
         // A rare one also gives an animation; the tenth goal pays two gadgets
-        assertThat(catalogue.getList("find { it.achievement == 'MVP' }.items"), contains("TROPHY", "STAR_RAIN"));
-        assertThat(catalogue.getList("find { it.achievement == 'TENTH_GOAL' }.items"), contains("CAKE", "CAN"));
+        assertThat(catalogue.getList("find { it.achievement == 'MVP' }.items.item"), contains("TROPHY", "STAR_RAIN"));
+        assertThat(catalogue.getList("find { it.achievement == 'TENTH_GOAL' }.items.item"), contains("CAKE", "CAN"));
         assertThat(mine("anna").getInt("points"), equalTo(expectedPoints(mine("anna"))));
 
         leaIsMvp();

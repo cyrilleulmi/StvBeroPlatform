@@ -20,6 +20,7 @@ import {
   SCOPE_NAMES,
 } from './catalogue';
 import { Mascot } from './mascot';
+import { gadgetSummary } from './gadgets';
 import { ITEMS, levelGadgets } from './mascot-items';
 import { pointsText } from './model';
 import { Glyph } from './parts';
@@ -176,7 +177,7 @@ export class SettingsPage {
 
   /** The names of the gadgets of the mascot it gives (ERR-61). */
   protected gadget(a: Achievement): string {
-    return a.items.map((id) => ITEMS[id].name).join(', ');
+    return gadgetSummary(a);
   }
 
   protected canEdit(): boolean {

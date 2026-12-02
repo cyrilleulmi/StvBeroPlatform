@@ -126,8 +126,7 @@ public enum Achievement {
     HALL_ALLERGY(TEAM, REPEAT, LOELI, 1),
     GHOST_RETURN(TEAM, REPEAT, LOELI, 1),
     PENALTY_BOX(TEAM, REPEAT, LOELI, 1),
-    PENALTY_HOLDER(TEAM, HOLDER, LOELI, 1, NOT_COMPUTED),
-    OPEN_DOOR(TEAM, REPEAT, LOELI, 1);
+    PENALTY_HOLDER(TEAM, HOLDER, LOELI, 1, NOT_COMPUTED);
 
     enum Flag {
         /** Shown only once it is earned. */

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -55,12 +56,16 @@ class MascotRulesTest {
     @Test
     void err61EveryAchievementGivesAGadgetAndTheRareOnesAFriendOrAnAnimationToo() {
         for (Achievement achievement : Achievement.values()) {
+            // What it gives the first time: without the further stars and without the gadgets of single opponents
             List<MascotItem> items = Arrays.stream(MascotItem.values())
-                    .filter(item -> item.source == ItemSource.ACHIEVEMENT && item.achievement == achievement).toList();
+                    .filter(item -> item.source == ItemSource.ACHIEVEMENT && item.achievement == achievement
+                            && item.subject == null && (item.star == null || item.star == 1)).toList();
             List<MascotItem> gadgets = items.stream().filter(item -> !EXTRAS.contains(item.slot)).toList();
             // One gadget each; the tenth goal pays the cake and the can
             assertThat(achievement.name(), gadgets, hasSize(achievement == Achievement.TENTH_GOAL ? 2 : 1));
-            List<MascotItem> extras = items.stream().filter(item -> EXTRAS.contains(item.slot)).toList();
+            // The friend that grows with the stars of the kilometres is no extra: it is what the stars give
+            List<MascotItem> extras = items.stream().filter(item -> EXTRAS.contains(item.slot) && item.star == null)
+                    .toList();
             assertThat(achievement.name(), extras.size() <= 1, equalTo(true));
             if (!extras.isEmpty()) {
                 // A friend or an animation is a reward for what is hard to get
@@ -117,6 +122,44 @@ class MascotRulesTest {
             boolean longStep = level > 0 && SeriesRules.STEPS.get(level - 1) >= SeriesRules.LONG_STEP;
             assertThat("level " + level, items.stream().anyMatch(item -> item.slot == MascotSlot.SKIN), equalTo(longStep));
         }
+    }
+
+    @Test
+    void err61EveryStarGivesAGadgetOfItsOwn() {
+        for (Achievement achievement : Achievement.values()) {
+            List<Integer> stars = Arrays.stream(MascotItem.values())
+                    .filter(item -> item.achievement == achievement && item.star != null).map(item -> item.star).toList();
+            List<Integer> wanted = java.util.stream.IntStream.rangeClosed(1, achievement.stars().size()).boxed().toList();
+            assertThat(achievement.name(), stars, equalTo(wanted));
+        }
+        Has two = new Has(0, Set.of(Achievement.HOT_STICK), Map.of(Achievement.HOT_STICK, 2), Set.of(), Set.of(), Set.of());
+        assertThat(MascotRules.owned(MascotItem.HOBBY_HORSE_1, two), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.HOBBY_HORSE_2, two), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.HOBBY_HORSE_3, two), equalTo(false));
+        // The stars of one achievement give nothing of another
+        assertThat(MascotRules.owned(MascotItem.CAR_FISH_1, two), equalTo(false));
+        // What an achievement that counts gives beside its stars comes with the first one
+        Has driven = new Has(0, Set.of(Achievement.KILOMETRES), Map.of(Achievement.KILOMETRES, 1), Set.of(), Set.of(),
+                Set.of());
+        assertThat(MascotRules.owned(MascotItem.ROAD, driven), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.CAR_FISH_1, driven), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.CAR_FISH_2, driven), equalTo(false));
+    }
+
+    @Test
+    void err35ABeatenOpponentGivesItsOwnGadget() {
+        List<MascotItem> forOpponents = Arrays.stream(MascotItem.values()).filter(item -> item.subject != null).toList();
+        assertThat(forOpponents, hasSize(18));
+        forOpponents.forEach(item -> assertThat(item.name(), item.achievement, equalTo(Achievement.BEATEN)));
+        // One opponent, one gadget
+        assertThat(forOpponents.stream().map(item -> MascotRules.opponent(item.subject)).distinct().count(), equalTo(18L));
+        Has beaten = new Has(0, Set.of(Achievement.BEATEN), Map.of(), Set.of(MascotRules.opponent(" wild goose ")),
+                Set.of(), Set.of());
+        assertThat(MascotRules.owned(MascotItem.SUN_MASK, beaten), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.DEVIL_HORNS, beaten), equalTo(false));
+        // The eye patch is for the first opponent, whoever it is
+        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, beaten), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.SUN_MASK, has(0, Set.of(Achievement.BEATEN), Set.of())), equalTo(false));
     }
 
     @Test

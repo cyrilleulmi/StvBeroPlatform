@@ -31,9 +31,22 @@ public final class MascotRules {
      *
      * @param best   the highest level of the series she ever reached
      * @param earned every achievement she earned at least once, in any team
+     * @param stars  the stars she has of an achievement that counts, the most of any team
+     * @param beaten the opponents she has a banner for, as {@link #opponent(String)} writes them
      * @param titles what she holds right now and wears a design for: the MVP of the last match day (ERR-66)
      */
-    record Has(int best, Set<Achievement> earned, Set<MascotItem> bought, Set<Achievement> titles) {
+    record Has(int best, Set<Achievement> earned, Map<Achievement, Integer> stars, Set<String> beaten,
+               Set<MascotItem> bought, Set<Achievement> titles) {
+
+        /** Without stars and without a beaten opponent. */
+        Has(int best, Set<Achievement> earned, Set<MascotItem> bought, Set<Achievement> titles) {
+            this(best, earned, Map.of(), Set.of(), bought, titles);
+        }
+    }
+
+    /** The name of an opponent as it is compared: upper and lower case and blanks at the ends do not matter. */
+    static String opponent(String name) {
+        return name.strip().toLowerCase(java.util.Locale.ROOT);
     }
 
     /**
@@ -46,13 +59,16 @@ public final class MascotRules {
 
     /**
      * Whether the person has this gadget (ERR-61, ERR-62, ERR-66). A level counts once it was reached, also if lost
-     * again; the design of a title is hers only while she holds the title.
+     * again; the gadget of a star needs that star, the one of an opponent the banner of that opponent (ERR-35);
+     * the design of a title is hers only while she holds the title.
      */
     static boolean owned(MascotItem item, Has has) {
         return switch (item.source) {
             case FREE -> true;
             case LEVEL -> has.best() >= item.level;
-            case ACHIEVEMENT -> has.earned().contains(item.achievement);
+            case ACHIEVEMENT -> item.subject != null ? has.beaten().contains(opponent(item.subject))
+                    : item.star != null ? has.stars().getOrDefault(item.achievement, 0) >= item.star
+                    : has.earned().contains(item.achievement);
             case SHOP -> has.bought().contains(item);
             case TITLE -> has.titles().contains(item.achievement);
         };

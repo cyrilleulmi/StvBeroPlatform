@@ -45,6 +45,8 @@ function source(entry: MascotItemEntry, catalogue: readonly Achievement[], gende
   const a = catalogue.find((c) => c.id === entry.achievement);
   if (secret || !a) return [t.secret, t.secretAchievement];
   const name = form(a.name, gender);
+  // One of a star: it comes with that star, not with the first one (ERR-61)
+  if (entry.star) return [t.star(name, entry.star), t.forStar(name, entry.star, `${a.stars[entry.star - 1] ?? ''} ${a.unit ?? ''}`.trim())];
   return [name, t.forAchievement(name, a.how)];
 }
 

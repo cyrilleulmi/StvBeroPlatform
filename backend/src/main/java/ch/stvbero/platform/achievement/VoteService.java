@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 
 /**
  * The vote after a match day (ERR-40 to ERR-45): who may vote, what she voted, and what comes out of it once it
- * is closed.
+ * is closed: when everybody who was there has voted, or 90 minutes after the match day.
  */
 @ApplicationScoped
 public class VoteService {
@@ -51,13 +51,13 @@ public class VoteService {
 
     public AchievementDto.Vote get(CurrentUser user, UUID eventId) {
         Event event = matchDay(eventId);
-        Map<UUID, There> people = people(event);
+        Map<UUID, There> people = people(eventId);
         There me = people.get(user.personId());
         if (me == null && !user.allTeams()) {
             throw DomainError.forbidden();
         }
         Instant now = clock.now();
-        VoteState state = VoteRules.state(event.end, now);
+        VoteState state = VoteRules.state(event.end, now, everybodyVoted(eventId, people));
         boolean wasThere = me != null && me.present();
         List<PersonSummary> candidates = people.values().stream()
                 .filter(p -> p.player() && p.present() && !p.person().id().equals(user.personId()))
@@ -83,7 +83,7 @@ public class VoteService {
     @Transactional
     public AchievementDto.Vote put(CurrentUser user, UUID eventId, AchievementDto.VoteInput input) {
         Event event = matchDay(eventId);
-        Map<UUID, There> people = people(event);
+        Map<UUID, There> people = people(eventId);
         There me = people.get(user.personId());
         if (me == null) {
             throw DomainError.forbidden();
@@ -91,8 +91,8 @@ public class VoteService {
         Instant now = clock.now();
         Set<UUID> candidates = people.values().stream().filter(p -> p.player() && p.present())
                 .map(p -> p.person().id()).collect(Collectors.toSet());
-        VoteRules.check(VoteRules.state(event.end, now), me.present(), user.personId(), candidates, input.mvp(),
-                input.tokens());
+        VoteRules.check(VoteRules.state(event.end, now, everybodyVoted(eventId, people)), me.present(), user.personId(),
+                candidates, input.mvp(), input.tokens());
         em.createNativeQuery("delete from match_day_vote where event_id = ?1 and voter_id = ?2")
                 .setParameter(1, eventId).setParameter(2, user.personId()).executeUpdate();
         em.createNativeQuery("insert into match_day_vote (event_id, voter_id, mvp_id, voted_at)"
@@ -114,11 +114,10 @@ public class VoteService {
      * day. A token is told as «the n-th of its kind at this match day», so that nobody learns who gave it.
      */
     List<Earned> earned(Facts.Team team, Instant now) {
-        Instant closedBefore = now.minus(VoteRules.OPEN_FOR);
         Map<UUID, List<UUID>> mvpVotes = new LinkedHashMap<>();
         Map<UUID, List<Object[]>> tokens = new LinkedHashMap<>();
         List<UUID> events = team.events().stream()
-                .filter(e -> e.type() == EventType.MATCH_DAY && !e.end().isAfter(closedBefore)).map(Facts.Ev::id).toList();
+                .filter(e -> e.type() == EventType.MATCH_DAY && closed(e.id(), e.end(), now)).map(Facts.Ev::id).toList();
         if (events.isEmpty()) {
             return List.of();
         }
@@ -179,7 +178,7 @@ public class VoteService {
                 order by et.team_id, e.ends_at desc, e.id""", now, allTeams, person)) {
             UUID teamId = (UUID) row[0];
             UUID eventId = (UUID) row[1];
-            if (VoteRules.state(FactsLoader.instant(row[2]), now) != VoteState.CLOSED
+            if (!closed(eventId, FactsLoader.instant(row[2]), now)
                     || !settings.team(teamId, Achievement.MVP).enabled()) {
                 continue;
             }
@@ -208,9 +207,25 @@ public class VoteService {
         return event;
     }
 
+    /** The vote of a match day is closed: the time is up, or everybody who was there has voted (ERR-40). */
+    private boolean closed(UUID eventId, Instant end, Instant now) {
+        if (now.isBefore(end)) {
+            return false;
+        }
+        return !now.isBefore(VoteRules.closesAt(end)) || everybodyVoted(eventId, people(eventId));
+    }
+
+    private boolean everybodyVoted(UUID eventId, Map<UUID, There> people) {
+        Set<UUID> there = people.values().stream().filter(There::present).map(p -> p.person().id())
+                .collect(Collectors.toSet());
+        Set<UUID> voted = awards.column("select voter_id from match_day_vote where event_id = ?1", eventId).stream()
+                .map(UUID.class::cast).collect(Collectors.toSet());
+        return VoteRules.everybodyVoted(there, voted);
+    }
+
     /** The members of the teams of the match day, each once: a player if she is one in any of them. */
-    private Map<UUID, There> people(Event event) {
-        boolean checked = !awards.column("select 1 from attendance_record where event_id = ?1", event.id).isEmpty();
+    private Map<UUID, There> people(UUID eventId) {
+        boolean checked = !awards.column("select 1 from attendance_record where event_id = ?1", eventId).isEmpty();
         Map<UUID, There> people = new HashMap<>();
         for (Object[] row : awards.rows("""
                 select m.person_id, p.first_name, p.last_name, m.team_role,
@@ -218,7 +233,7 @@ public class VoteService {
                        (select ae.status from attendance_entry ae where ae.event_id = e.id and ae.person_id = m.person_id)
                 from event e join event_team et on et.event_id = e.id
                 join team_membership m on m.team_id = et.team_id and m.season_id = e.season_id
-                join person p on p.id = m.person_id where e.id = ?1""", event.id)) {
+                join person p on p.id = m.person_id where e.id = ?1""", eventId)) {
             UUID id = (UUID) row[0];
             boolean present = checked ? "PRESENT".equals(row[5]) : "ATTENDING".equals(row[4]);
             boolean player = TeamRole.valueOf((String) row[3]) == TeamRole.PLAYER;

@@ -2,9 +2,11 @@ import type { AchievementCatalogueEntry, AchievementId, MascotItemEntry, MascotI
 import { achievements } from './catalogue';
 import { EVALUATED, evaluation, SOURCES } from './catalogue-evaluation';
 import { INFOS } from './catalogue-list';
+import { gadgetsFor, gadgetSummary, nextStarGadget } from './gadgets';
 import { ITEMS } from './mascot-items';
 import { board } from './model';
 import { rewardCount, rewardGroups } from './rewards';
+import { groups } from './wardrobe';
 
 function entry(achievement: AchievementId, more: Partial<AchievementCatalogueEntry> = {}): AchievementCatalogueEntry {
   return {
@@ -26,13 +28,30 @@ function entry(achievement: AchievementId, more: Partial<AchievementCatalogueEnt
 
 const CATALOGUE = achievements(INFOS, [
   entry('WEEK_DONE', { scope: 'CLUB', looks: 2 }),
-  entry('PRACTICES', { kind: 'STARS', stars: [10, 25, 50] }),
+  entry('PRACTICES', {
+    kind: 'STARS',
+    stars: [10, 25, 50],
+    items: [
+      { item: 'TOWEL_1', star: 1 },
+      { item: 'TOWEL_2', star: 2 },
+      { item: 'TOWEL_3', star: 3 },
+    ],
+  }),
+  entry('KILOMETRES', {
+    kind: 'STARS',
+    stars: [100, 250],
+    items: [{ item: 'ROAD' }, { item: 'CAR_FISH_1', star: 1 }, { item: 'CAR_FISH_2', star: 2 }],
+  }),
   entry('DRIVER'),
   entry('COACH_PRACTICES', { kind: 'STARS', stars: [10, 25], earnedBy: 'COACH' }),
   entry('LEAD', { earnedBy: 'PLAYER' }),
   entry('TOP_SCORER', { kind: 'HOLDER', trophy: true }),
   entry('MVP'),
   entry('SANTA', { secret: true }),
+  entry('BEATEN', {
+    secret: true,
+    items: [{ item: 'EYE_PATCH' }, { item: 'SUN_MASK', subject: 'Wild Goose' }, { item: 'DEVIL_HORNS', subject: 'Red Devils March-Höfe' }],
+  }),
 ]);
 
 function gadget(item: MascotItemId, more: Partial<MascotItemEntry>): MascotItemEntry {
@@ -44,15 +63,23 @@ const ENTRIES: MascotItemEntry[] = [
   gadget('MINT', { source: 'SHOP', price: 10 }),
   gadget('TOP_HAT', { source: 'LEVEL', level: 9 }),
   gadget('TROOPER_HELMET', { achievement: 'WEEK_DONE' }),
-  gadget('TOWEL', { achievement: 'PRACTICES' }),
+  gadget('TOWEL_1', { achievement: 'PRACTICES', star: 1 }),
+  gadget('TOWEL_2', { achievement: 'PRACTICES', star: 2 }),
+  gadget('TOWEL_3', { achievement: 'PRACTICES', star: 3 }),
+  gadget('ROAD', { achievement: 'KILOMETRES' }),
+  gadget('CAR_FISH_1', { achievement: 'KILOMETRES', star: 1 }),
+  gadget('CAR_FISH_2', { achievement: 'KILOMETRES', star: 2 }),
   gadget('TAXI_SIGN', { achievement: 'DRIVER' }),
-  gadget('CONE_HAT', { achievement: 'COACH_PRACTICES' }),
+  gadget('CONE_HAT_1', { achievement: 'COACH_PRACTICES', star: 1 }),
   gadget('BOSS_BADGE', { achievement: 'LEAD' }),
   gadget('GOLDEN_BLADE', { achievement: 'TOP_SCORER' }),
   gadget('SLAPSHOT', { achievement: 'TOP_SCORER' }),
   gadget('TROPHY', { achievement: 'MVP' }),
   gadget('MVP_STAR', { source: 'TITLE', achievement: 'MVP' }),
   gadget('SANTA_HAT', { achievement: 'SANTA' }),
+  gadget('EYE_PATCH', { achievement: 'BEATEN' }),
+  gadget('SUN_MASK', { achievement: 'BEATEN', subject: 'Wild Goose' }),
+  gadget('DEVIL_HORNS', { achievement: 'BEATEN', subject: 'Red Devils March-Höfe' }),
 ];
 
 const rows = () => rewardGroups(CATALOGUE, ENTRIES, 'FEMALE').flatMap((g) => g.rows);
@@ -63,7 +90,7 @@ describe('Which achievement gives which gadget (ERR-77)', () => {
     const groups = rewardGroups(CATALOGUE, ENTRIES, null);
     expect(groups.map((g) => g.category.id)).toEqual(['answers', 'presence', 'statistics', 'driving', 'coaching', 'secret']);
     expect(groups.find((g) => g.category.id === 'coaching')!.rows.map((r) => r.a.id)).toEqual(['COACH_PRACTICES', 'LEAD']);
-    expect(rewardCount(groups)).toEqual({ achievements: 8, gadgets: 10 });
+    expect(rewardCount(groups)).toEqual({ achievements: 10, gadgets: 18 });
   });
 
   it('ERR-77: only the gadgets of achievements show, not those of the shop, of the series or the free ones', () => {
@@ -107,6 +134,80 @@ describe('Which achievement gives which gadget (ERR-77)', () => {
   });
 });
 
+describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
+  const a = (id: AchievementId) => CATALOGUE.find((c) => c.id === id)!;
+
+  it('ERR-61: the overview says which star gives which gadget', () => {
+    expect(row('PRACTICES').gadgets.map((g) => [g.item.id, g.star, g.note])).toEqual([
+      ['TOWEL_1', 1, 'Hals, 1. Stern'],
+      ['TOWEL_2', 2, 'Hals, 2. Stern'],
+      ['TOWEL_3', 3, 'Hals, 3. Stern'],
+    ]);
+    // What comes beside the stars has no star
+    expect(row('KILOMETRES').gadgets.map((g) => g.note)).toEqual(['Hintergrund', 'Freund, 1. Stern', 'Freund, 2. Stern']);
+    expect(row('MVP').gadgets.map((g) => g.note)).toEqual(['Hand', 'Farbe, nur solange man den Titel hat']);
+  });
+
+  it('ERR-35: the overview names the opponent of a gadget', () => {
+    expect(row('BEATEN').gadgets.map((g) => [g.item.name, g.note])).toEqual([
+      ['Augenklappe', 'Gesicht'],
+      ['Sonnenmaske', 'Gesicht, Sieg gegen Wild Goose'],
+      ['Teufelshörnli', 'Hut, Sieg gegen Red Devils March-Höfe'],
+    ]);
+  });
+
+  it('ERR-61: a banner stands for the gadget of the last star she has, and says what the next one brings', () => {
+    expect(gadgetsFor(a('PRACTICES'), 0)).toEqual(['TOWEL_1']);
+    expect(gadgetsFor(a('PRACTICES'), 2)).toEqual(['TOWEL_2']);
+    expect(gadgetsFor(a('KILOMETRES'), 2)).toEqual(['ROAD', 'CAR_FISH_2']);
+    expect(nextStarGadget(a('PRACTICES'), 2)).toBe('TOWEL_3');
+    expect(nextStarGadget(a('PRACTICES'), 3)).toBeNull();
+    // Before the first star the banner shows the first gadget itself
+    expect(nextStarGadget(a('PRACTICES'), 0)).toBeNull();
+  });
+
+  it('ERR-35: the banner of an opponent stands for the gadget of that opponent', () => {
+    expect(gadgetsFor(a('BEATEN'), 0, 'Wild Goose')).toEqual(['EYE_PATCH', 'SUN_MASK']);
+    expect(gadgetsFor(a('BEATEN'), 0, ' wild goose ')).toEqual(['EYE_PATCH', 'SUN_MASK']);
+    expect(gadgetsFor(a('BEATEN'), 0, 'UHC Musterdorf')).toEqual(['EYE_PATCH']);
+    expect(gadgetsFor(a('BEATEN'), 0)).toEqual(['EYE_PATCH']);
+  });
+
+  it('the settings sum up what an achievement gives in a line', () => {
+    expect(gadgetSummary(a('DRIVER'))).toBe('');
+    expect(gadgetSummary(a('PRACTICES'))).toBe('Handtuch ★ bis ★★★ (pro Stern eines, jedes grösser)');
+    expect(gadgetSummary(a('KILOMETRES'))).toBe('Landstrasse, Autofisch ★ bis ★★ (pro Stern eines, jedes grösser)');
+    expect(gadgetSummary(a('BEATEN'))).toBe('Augenklappe, 2 für einzelne Gegner dieser Saison');
+  });
+
+  it('ERR-61: the wardrobe says which star a gadget waits for; the one of an opponent stays secret', () => {
+    const wardrobe = { points: 0, spent: 0, balance: 0, shelf: {}, items: ENTRIES };
+    const spot = (slot: string) => ({ id: slot, slot, name: slot }) as Parameters<typeof groups>[1];
+    const locked = (slot: string) => groups(wardrobe, spot(slot), { look: {}, shelf: {} }, CATALOGUE, 'FEMALE').find((g) => g.id === 'locked')!.tiles;
+    const towel = locked('NECK').find((t) => t.item.id === 'TOWEL_2')!;
+    expect(towel.note).toBe('Hallenkilometer ★★');
+    expect(towel.how).toBe('Gibt es für den 2. Stern von «Hallenkilometer»: ab 25 Trainings.');
+    const mask = locked('GLASSES').find((t) => t.item.id === 'SUN_MASK')!;
+    expect(mask.secret).toBe(true);
+    expect(mask.note).toBe('Geheim');
+  });
+
+  it('ERR-61: a gadget of a star is named after its stars and is bigger than the one before', () => {
+    for (const series of ['CONE_HAT', 'TOWEL', 'COFFEE', 'TACTICS_BOARD', 'HOBBY_HORSE', 'CAR_FISH'] as const) {
+      for (let n = 1; n <= 5; n++) {
+        const item = ITEMS[`${series}_${n}` as MascotItemId];
+        expect(item.name, `${series} ${n}`).toMatch(new RegExp(` ★{${n}}$`));
+        expect(item.shapes?.length, `${series} ${n}`).toBeGreaterThan(2);
+      }
+    }
+    expect(ITEMS.SASH_3.shapes!.length).toBe(ITEMS.SASH_1.shapes!.length + 2);
+    // What is held grows by its transform, the towel by a stripe per star
+    expect(ITEMS.HOBBY_HORSE_1.t).toBe('scale(0.5)');
+    expect(ITEMS.HOBBY_HORSE_5.t).toBe('scale(1.1)');
+    expect(ITEMS.TOWEL_4.shapes![2].d.split('M')).toHaveLength(5);
+  });
+});
+
 describe('Coaching (ERR-30)', () => {
   const settings = CATALOGUE.filter((a) => a.scope === 'TEAM').map((a) => ({ achievement: a.id, enabled: true, look: 0 }));
   const ids = (role?: 'COACH' | 'PLAYER', earned: { achievement: AchievementId; count: number; fresh: number }[] = []) =>
@@ -131,7 +232,7 @@ describe('Coaching (ERR-30)', () => {
     for (const id of ['COACH_PRACTICES', 'COACH_WINS', 'LEAD'] as const) {
       expect(INFOS.find((i) => i.id === id)?.category).toBe('coaching');
     }
-    for (const id of ['CONE_HAT', 'TACTICS_BOARD', 'BOSS_BADGE'] as const) {
+    for (const id of ['CONE_HAT_1', 'TACTICS_BOARD_1', 'BOSS_BADGE'] as const) {
       expect(ITEMS[id].shapes?.length, id).toBeGreaterThan(2);
     }
   });

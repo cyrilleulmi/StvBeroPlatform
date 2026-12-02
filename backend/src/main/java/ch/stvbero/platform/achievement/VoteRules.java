@@ -15,12 +15,13 @@ import java.util.UUID;
 
 /**
  * The vote after a match day (ERR-40 to ERR-45): everybody who was there names one MVP and hands out up to
- * three tokens, never to herself, at most one per team mate. It is open for 72 hours after the match day; until
- * then a vote can be changed. Nobody sees who voted for whom.
+ * three tokens, never to herself, at most one per team mate. It is open from the end of the match day until
+ * everybody who was there has voted, for 90 minutes at most; until then a vote can be changed. Nobody sees who
+ * voted for whom.
  */
 public final class VoteRules {
 
-    static final Duration OPEN_FOR = Duration.ofHours(72);
+    static final Duration OPEN_FOR = Duration.ofMinutes(90);
     static final int MAX_TOKENS = 3;
     /** «Level-up» tokens it takes at a match day for the MIP. */
     static final int MIP_TOKENS = 2;
@@ -28,15 +29,22 @@ public final class VoteRules {
     private VoteRules() {
     }
 
-    static VoteState state(Instant end, Instant now) {
+    /** @param everybodyVoted see {@link #everybodyVoted}: the vote closes without waiting for the time */
+    static VoteState state(Instant end, Instant now, boolean everybodyVoted) {
         if (now.isBefore(end)) {
             return VoteState.NOT_YET;
         }
-        return now.isBefore(closesAt(end)) ? VoteState.OPEN : VoteState.CLOSED;
+        return !everybodyVoted && now.isBefore(closesAt(end)) ? VoteState.OPEN : VoteState.CLOSED;
     }
 
+    /** When the vote closes at the latest. */
     static Instant closesAt(Instant end) {
         return end.plus(OPEN_FOR);
+    }
+
+    /** Everybody who was at the match day has voted. With nobody there, there is nobody to wait for but the time. */
+    static boolean everybodyVoted(Set<UUID> there, Set<UUID> voted) {
+        return !there.isEmpty() && voted.containsAll(there);
     }
 
     /**

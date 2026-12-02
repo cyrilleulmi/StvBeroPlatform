@@ -80,7 +80,7 @@ class CoachingTest {
         // Its gadget is hers (ERR-61)
         given().cookie("stv_session", login("lea")).get("/api/achievements/mascot").then().statusCode(200)
                 .body("items.find { it.item == 'BOSS_BADGE' }.owned", equalTo(true))
-                .body("items.find { it.item == 'CONE_HAT' }.owned", equalTo(false));
+                .body("items.find { it.item == 'CONE_HAT_1' }.owned", equalTo(false));
     }
 
     @Test
@@ -98,7 +98,10 @@ class CoachingTest {
         assertThat(wins.get("count"), equalTo(1));
         assertThat(news("marc"), hasItem("STAR COACH_WINS"));
         given().cookie("stv_session", login("marc")).get("/api/achievements/mascot").then().statusCode(200)
-                .body("items.find { it.item == 'TACTICS_BOARD' }.owned", equalTo(true));
+                // Every star gives a gadget of its own (ERR-61): the first one is his, the second not yet
+                .body("items.find { it.item == 'TACTICS_BOARD_1' }.owned", equalTo(true))
+                .body("items.find { it.item == 'TACTICS_BOARD_1' }.star", equalTo(1))
+                .body("items.find { it.item == 'TACTICS_BOARD_2' }.owned", equalTo(false));
 
         // Petra led the practice of 17.11. in Team 1: one of ten for the first star
         JsonPath petra = mine("petra");
@@ -113,12 +116,35 @@ class CoachingTest {
     }
 
     @Test
+    void err35ABeatenOpponentOfThisSeasonGivesItsOwnGadget() {
+        clock("2026-11-28T15:00:00+01:00");
+        put(login("marc"), "/api/events/" + E05 + "/matches/" + MATCH_03, "{\"opponent\":\"Wild Goose\","
+                + "\"startTime\":\"2026-11-28T14:00:00+01:00\",\"home\":true,\"result\":\"6:0\"}").statusCode(200);
+        clock("2026-11-28T17:00:00+01:00");
+        // Petra played: she has the banner of this opponent, and with it the gadget of this opponent only
+        assertThat(earned(mine("petra"), TEAM_2, "BEATEN").get("subject"), equalTo("Wild Goose"));
+        given().cookie("stv_session", login("petra")).get("/api/achievements/mascot").then().statusCode(200)
+                .body("items.find { it.item == 'SUN_MASK' }.owned", equalTo(true))
+                .body("items.find { it.item == 'SUN_MASK' }.subject", equalTo("Wild Goose"))
+                .body("items.find { it.item == 'SUN_MASK' }.achievement", equalTo("BEATEN"))
+                .body("items.find { it.item == 'EYE_PATCH' }.owned", equalTo(true))
+                .body("items.find { it.item == 'DEVIL_HORNS' }.owned", equalTo(false));
+        // The catalogue names the opponent of each
+        given().cookie("stv_session", login("petra")).get("/api/achievements/catalogue").then().statusCode(200)
+                .body("find { it.achievement == 'BEATEN' }.items.find { it.item == 'SUN_MASK' }.subject",
+                        equalTo("Wild Goose"))
+                .body("find { it.achievement == 'BEATEN' }.items.find { it.item == 'EYE_PATCH' }.subject", nullValue());
+    }
+
+    @Test
     void err30TheCatalogueSaysWhoCanEarnWhat() {
         given().cookie("stv_session", login("anna")).get("/api/achievements/catalogue").then().statusCode(200)
                 .body("find { it.achievement == 'COACH_PRACTICES' }.earnedBy", equalTo("COACH"))
                 .body("find { it.achievement == 'COACH_WINS' }.earnedBy", equalTo("COACH"))
                 .body("find { it.achievement == 'LEAD' }.earnedBy", equalTo("PLAYER"))
                 .body("find { it.achievement == 'PRACTICES' }.earnedBy", nullValue())
-                .body("find { it.achievement == 'COACH_WINS' }.items", equalTo(List.of("TACTICS_BOARD")));
+                .body("find { it.achievement == 'COACH_WINS' }.items.item", equalTo(List.of("TACTICS_BOARD_1",
+                        "TACTICS_BOARD_2", "TACTICS_BOARD_3", "TACTICS_BOARD_4", "TACTICS_BOARD_5")))
+                .body("find { it.achievement == 'COACH_WINS' }.items.star", equalTo(List.of(1, 2, 3, 4, 5)));
     }
 }

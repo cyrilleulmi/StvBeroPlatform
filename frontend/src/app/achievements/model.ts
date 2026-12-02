@@ -13,6 +13,8 @@ export interface Shown {
   a: Achievement;
   /** Unique among what a person sees: the achievement, and the opponent for a beaten one. */
   key: string;
+  /** The beaten opponent this banner is for (ERR-35). */
+  subject?: string;
   name: string;
   /** The name with soft hyphens, for narrow fields. */
   label: string;
@@ -147,6 +149,7 @@ export function shown(
   return {
     a,
     key: subject ? `${a.id}:${subject}` : a.id,
+    subject,
     name,
     label: SOFT.reduce((text, [whole, parts]) => text.replace(whole, parts), name),
     icon: look.icon,

@@ -218,12 +218,21 @@ public class MascotService {
 
     private Has has(UUID person) {
         Set<Achievement> earned = EnumSet.noneOf(Achievement.class);
+        Map<Achievement, Integer> stars = new java.util.EnumMap<>(Achievement.class);
+        Set<String> beaten = new java.util.HashSet<>();
         // What a coach took back gives no gadget (ERR-74)
-        for (Object name : awards.column("select distinct achievement from achievement_award where person_id = ?1"
-                + " and revoked_at is null", person)) {
-            Achievement achievement = AchievementSettings.known((String) name);
-            if (achievement != null) {
-                earned.add(achievement);
+        for (Object[] row : awards.rows("select achievement, subject, max(level) from achievement_award"
+                + " where person_id = ?1 and revoked_at is null group by achievement, subject", person)) {
+            Achievement achievement = AchievementSettings.known((String) row[0]);
+            if (achievement == null) {
+                continue;
+            }
+            earned.add(achievement);
+            if (row[2] != null) {
+                stars.merge(achievement, ((Number) row[2]).intValue(), Math::max);
+            }
+            if (achievement == Achievement.BEATEN && row[1] != null) {
+                beaten.add(MascotRules.opponent((String) row[1]));
             }
         }
         Set<MascotItem> bought = EnumSet.noneOf(MascotItem.class);
@@ -233,7 +242,8 @@ public class MascotService {
                 bought.add(item);
             }
         }
-        return new Has(evaluation.stored(person).best(), earned, bought, titles(mvpIn(person, settings.view())));
+        return new Has(evaluation.stored(person).best(), earned, stars, beaten, bought,
+                titles(mvpIn(person, settings.view())));
     }
 
     /** A gadget stored under a name the catalogue no longer has is ignored. */

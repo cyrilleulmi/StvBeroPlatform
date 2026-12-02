@@ -16,7 +16,7 @@ export const SOURCES = {
   goalies: 'Aus dem Resultat des Spiels: für die Goalies des Teams, die am Spieltag dabei waren.',
   report:
     'Aus dem Spielbericht von swiss unihockey: Tore, Assists und Strafen. Ein Name im Bericht muss zu genau einer Person im Team passen.',
-  vote: 'Aus der Abstimmung des Teams nach dem Spieltag, sobald sie nach 72 Stunden schliesst.',
+  vote: 'Aus der Abstimmung des Teams nach dem Spieltag. Sie schliesst, sobald alle abgestimmt haben, die dabei waren, spätestens nach 90 Minuten.',
   drivers: 'Aus der Fahrerliste des Spieltags: wer ein Auto fährt, und wie weit die Route ist.',
   moment: 'Aus dem Zeitpunkt, zu dem man selbst auf einen Termin antwortet.',
   setup: 'Aus dem Profil: Push eingeschaltet, Kalender abonniert und eine eigene Antwort gegeben.',
@@ -111,7 +111,6 @@ export const EVALUATED: Record<AchievementId, Source> = {
   GHOST_RETURN: 'pause',
   PENALTY_BOX: 'report',
   PENALTY_HOLDER: 'never',
-  OPEN_DOOR: 'result',
 };
 
 /** How an achievement is evaluated, in a sentence. */

@@ -22,8 +22,9 @@ import static ch.stvbero.platform.achievement.MascotSlot.TOPPER;
 /**
  * Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71) with
  * where it goes and how it is got: free, for a level of the series, for an achievement (every achievement gives at
- * least one; the rare ones also a friend or an animation where one fits), from the shop for points, or as the design
- * of a title while it is held. In the shop banal things cost little and special ones get expensive quickly. Names
+ * least one; the rare ones also a friend or an animation where one fits; one that counts gives one per star, each
+ * bigger than the one before; a beaten opponent of this season gives one of its own, ERR-35), from the shop for
+ * points, or as the design of a title while it is held. In the shop banal things cost little and special ones get expensive quickly. Names
  * and drawings are texts and pictures of the user interface and live in the frontend.
  */
 @Schema(name = "MascotItemId")
@@ -83,7 +84,6 @@ public enum MascotItem {
     STATION_CLOCK(BACKGROUND, Achievement.CLOCKWORK),
     FIREWORKS(BACKGROUND, Achievement.NEW_YEAR),
     DESERT(BACKGROUND, Achievement.NO_SHOW),
-    BARN_DOOR(BACKGROUND, Achievement.OPEN_DOOR),
     STARDUST(BACKGROUND, LEVEL, 18),
 
     // --- Hats --------------------------------------------------------------------------------------------------
@@ -106,7 +106,9 @@ public enum MascotItem {
     FLAME(HAT, Achievement.COMEBACK),
     HEADPHONES(HAT, Achievement.TURNAROUND),
     TAXI_SIGN(HAT, Achievement.DRIVER),
-    CONE_HAT(HAT, Achievement.COACH_PRACTICES),
+    CONE_HAT_1(HAT, Achievement.COACH_PRACTICES, 1), CONE_HAT_2(HAT, Achievement.COACH_PRACTICES, 2),
+    CONE_HAT_3(HAT, Achievement.COACH_PRACTICES, 3), CONE_HAT_4(HAT, Achievement.COACH_PRACTICES, 4),
+    CONE_HAT_5(HAT, Achievement.COACH_PRACTICES, 5),
     ARCHER_HAT(HAT, Achievement.GOAL_RECORD),
     WIZARD_HAT(HAT, Achievement.HATTRICK),
     PARTY_HAT(HAT, Achievement.PARTY_STARTED),
@@ -149,11 +151,14 @@ public enum MascotItem {
     TIE(NECK, LEVEL, 7),
     BOW_TIE(NECK, LEVEL, 10),
     CHAIN(NECK, LEVEL, 15),
-    TOWEL(NECK, Achievement.PRACTICES),
+    TOWEL_1(NECK, Achievement.PRACTICES, 1), TOWEL_2(NECK, Achievement.PRACTICES, 2),
+    TOWEL_3(NECK, Achievement.PRACTICES, 3), TOWEL_4(NECK, Achievement.PRACTICES, 4),
+    TOWEL_5(NECK, Achievement.PRACTICES, 5),
     BRONZE_MEDAL(NECK, Achievement.SEASON_80),
     LIFE_RING(NECK, Achievement.RESCUE),
     BOSS_BADGE(NECK, Achievement.LEAD),
-    SASH(NECK, Achievement.COLLECTOR),
+    SASH_1(NECK, Achievement.COLLECTOR, 1), SASH_2(NECK, Achievement.COLLECTOR, 2),
+    SASH_3(NECK, Achievement.COLLECTOR, 3),
     HEART_PENDANT(NECK, Achievement.TOKEN_FAIR),
     STOPWATCH(NECK, Achievement.BUZZER),
     DIAMOND(NECK, Achievement.HARD_CORE),
@@ -170,16 +175,22 @@ public enum MascotItem {
     FINISH_FLAG(HAND, Achievement.FIRST),
     DUMBBELL(HAND, Achievement.MONTH_ALL),
     HALL_KEY(HAND, Achievement.SEASON_95),
-    COFFEE(HAND, Achievement.PRE_TRAINING),
+    COFFEE_1(HAND, Achievement.PRE_TRAINING, 1), COFFEE_2(HAND, Achievement.PRE_TRAINING, 2),
+    COFFEE_3(HAND, Achievement.PRE_TRAINING, 3), COFFEE_4(HAND, Achievement.PRE_TRAINING, 4),
+    COFFEE_5(HAND, Achievement.PRE_TRAINING, 5),
     DRINK(HAND, Achievement.SOCIAL),
-    TACTICS_BOARD(HAND, Achievement.COACH_WINS),
+    TACTICS_BOARD_1(HAND, Achievement.COACH_WINS, 1), TACTICS_BOARD_2(HAND, Achievement.COACH_WINS, 2),
+    TACTICS_BOARD_3(HAND, Achievement.COACH_WINS, 3), TACTICS_BOARD_4(HAND, Achievement.COACH_WINS, 4),
+    TACTICS_BOARD_5(HAND, Achievement.COACH_WINS, 5),
     LOLLIPOP(HAND, Achievement.ASSISTS),
     BALL(HAND, Achievement.FIRST_GOAL),
     STOP_SIGN(HAND, Achievement.NO_YOU_DONT),
     CAKE(HAND, Achievement.TENTH_GOAL),
     /** The second gadget of the same achievement: a can without a label. */
     CAN(HAND, Achievement.TENTH_GOAL),
-    HOBBY_HORSE(HAND, Achievement.HOT_STICK),
+    HOBBY_HORSE_1(HAND, Achievement.HOT_STICK, 1), HOBBY_HORSE_2(HAND, Achievement.HOT_STICK, 2),
+    HOBBY_HORSE_3(HAND, Achievement.HOT_STICK, 3), HOBBY_HORSE_4(HAND, Achievement.HOT_STICK, 4),
+    HOBBY_HORSE_5(HAND, Achievement.HOT_STICK, 5),
     TROPHY(HAND, Achievement.MVP),
     WRENCH(HAND, Achievement.TOKEN_ENGINE),
     GOALIE_GLOVE(HAND, Achievement.TOKEN_ARMS),
@@ -259,6 +270,10 @@ public enum MascotItem {
     ANGLERFISH(FRIEND, Achievement.THREE_AM),
     CATSHARK(FRIEND, Achievement.FRIDAY_13),
     PIZZA_RAY(FRIEND, Achievement.HUNDRED),
+    /** A fish that is a car: it grows with every star of the kilometres driven. */
+    CAR_FISH_1(FRIEND, Achievement.KILOMETRES, 1), CAR_FISH_2(FRIEND, Achievement.KILOMETRES, 2),
+    CAR_FISH_3(FRIEND, Achievement.KILOMETRES, 3), CAR_FISH_4(FRIEND, Achievement.KILOMETRES, 4),
+    CAR_FISH_5(FRIEND, Achievement.KILOMETRES, 5),
     GUPPY(FRIEND, SHOP, 300),
     CLOWNFISH(FRIEND, SHOP, 450),
     CRAB(FRIEND, SHOP, 600),
@@ -266,6 +281,28 @@ public enum MascotItem {
     SHARK(FRIEND, SHOP, 1400),
     KOI(FRIEND, SHOP, 1800),
     NARWHAL(FRIEND, SHOP, 2500),
+
+    // --- For beating an opponent of this season (ERR-35): hers once she has the banner of that opponent ------------
+    // The opponents of «Damen KF 1. Liga» ...
+    DEFUSED_CHILI(HAND, "Chilis Rümlang-Regensdorf"),
+    PAPER_BOAT(HAT, "ESV Eschenbach"),
+    PLUSH_MARMOT(HAND, "I. M. Davos-Klosters"),
+    LAUREL_WREATH(HAT, "Legion Wasserschloss"),
+    DEVIL_HORNS(HAT, "Red Devils March-Höfe"),
+    CUP_ROSETTE(NECK, "Schatrine Bellach"),
+    SECRET_RECIPE(HAND, "UH Appenzell II"),
+    DOWN_SIGN(HAND, "UHCevi Gossau"),
+    BROKEN_CHAIN(NECK, "UHC Winterthur United"),
+    TAME_VIPER(NECK, "Vipers InnerSchwyz"),
+    SUN_MASK(GLASSES, "Wild Goose"),
+    // ... and of «Damen KF 3. Liga II», which plays ESV Eschenbach as well
+    CREEK_BUCKET(HAND, "Black Creek Schwarzenbach"),
+    GOODNIGHT_KISS(GLASSES, "HC Weggis-Küssnacht"),
+    TOW_HOOK(HAND, "UHC JW Sursee 86 II"),
+    PENGUIN(FRIEND, "UHC Pinguin Schötz"),
+    EAGLE_FEATHER(HAT, "UH Eagles Sementina"),
+    SLEDGE(HAND, "Unihockey Limmattal"),
+    HALL_BROOM(HAND, "Unihockey Ruswil"),
 
     // --- What it does when it is tapped ---------------------------------------------------------------------------
     WIGGLE(ANIMATION),
@@ -314,29 +351,46 @@ public enum MascotItem {
     public final Achievement achievement;
     /** {@link ItemSource#SHOP}: what it costs in points. */
     public final Integer price;
+    /** The star of the achievement that gives it; {@code null}: the achievement gives it the first time (ERR-61). */
+    public final Integer star;
+    /** The opponent whose beating gives it, as swiss unihockey names it; {@code null} for every other gadget (ERR-35). */
+    public final String subject;
 
     MascotItem(MascotSlot slot) {
-        this(slot, ItemSource.FREE, null, null, null);
+        this(slot, ItemSource.FREE, null, null, null, null, null);
     }
 
     MascotItem(MascotSlot slot, Achievement achievement) {
-        this(slot, ItemSource.ACHIEVEMENT, null, achievement, null);
+        this(slot, ItemSource.ACHIEVEMENT, null, achievement, null, null, null);
+    }
+
+    /** The gadget of one star of an achievement that counts. */
+    MascotItem(MascotSlot slot, Achievement achievement, int star) {
+        this(slot, ItemSource.ACHIEVEMENT, null, achievement, null, star, null);
+    }
+
+    /** The gadget of one beaten opponent. */
+    MascotItem(MascotSlot slot, String opponent) {
+        this(slot, ItemSource.ACHIEVEMENT, null, Achievement.BEATEN, null, null, opponent);
     }
 
     MascotItem(MascotSlot slot, ItemSource source, Achievement title) {
-        this(slot, source, null, title, null);
+        this(slot, source, null, title, null, null, null);
     }
 
     MascotItem(MascotSlot slot, ItemSource source, int number) {
         this(slot, source, source == LEVEL ? Integer.valueOf(number) : null, null,
-                source == SHOP ? Integer.valueOf(number) : null);
+                source == SHOP ? Integer.valueOf(number) : null, null, null);
     }
 
-    MascotItem(MascotSlot slot, ItemSource source, Integer level, Achievement achievement, Integer price) {
+    MascotItem(MascotSlot slot, ItemSource source, Integer level, Achievement achievement, Integer price, Integer star,
+               String subject) {
         this.slot = slot;
         this.source = source;
         this.level = level;
         this.achievement = achievement;
         this.price = price;
+        this.star = star;
+        this.subject = subject;
     }
 }

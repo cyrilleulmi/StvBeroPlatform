@@ -85,9 +85,6 @@ public final class FieldRules {
         if (match.own() >= MANY_GOALS) {
             achievements.add(Achievement.TEN_GOALS);
         }
-        if (match.other() >= MANY_GOALS) {
-            achievements.add(Achievement.OPEN_DOOR);
-        }
         if (match.penaltyMinutes() >= PENALTY_MINUTES) {
             achievements.add(Achievement.PENALTY_BOX);
         }

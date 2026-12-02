@@ -4,8 +4,10 @@ import { FRIENDS } from './mascot-friends';
 import { HANDS } from './mascot-hands';
 import { levelLook, Look } from './mascot-levels';
 import { BASE_MOVE, MOVES } from './mascot-moves';
+import { OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
 import { BOARDS, DECOS } from './mascot-shelf';
 import { BACKGROUNDS, SKINS } from './mascot-skins';
+import { STAR_FRIENDS, STAR_HANDS, STAR_HATS, STAR_NECKS } from './mascot-stars';
 import { BLADES, GRIPS, TOPPERS } from './mascot-stick';
 import { GLASSES, HATS, NECKS } from './mascot-wear';
 
@@ -96,14 +98,14 @@ function inSlot<T extends Record<string, Art>>(slot: MascotSlot, arts: T): { [K 
 export const ITEMS: Record<MascotItemId, Item> = {
   ...inSlot('SKIN', SKINS),
   ...inSlot('BACKGROUND', BACKGROUNDS),
-  ...inSlot('HAT', HATS),
-  ...inSlot('GLASSES', GLASSES),
-  ...inSlot('NECK', NECKS),
-  ...inSlot('HAND', HANDS),
+  ...inSlot('HAT', { ...HATS, ...STAR_HATS, ...OPPONENT_HATS }),
+  ...inSlot('GLASSES', { ...GLASSES, ...OPPONENT_GLASSES }),
+  ...inSlot('NECK', { ...NECKS, ...STAR_NECKS, ...OPPONENT_NECKS }),
+  ...inSlot('HAND', { ...HANDS, ...STAR_HANDS, ...OPPONENT_HANDS }),
   ...inSlot('BLADE', BLADES),
   ...inSlot('GRIP', GRIPS),
   ...inSlot('TOPPER', TOPPERS),
-  ...inSlot('FRIEND', FRIENDS),
+  ...inSlot('FRIEND', { ...FRIENDS, ...STAR_FRIENDS, ...OPPONENT_FRIENDS }),
   ...inSlot('ANIMATION', MOVES),
   ...inSlot('SHELF', BOARDS),
   ...inSlot('DECO', DECOS),

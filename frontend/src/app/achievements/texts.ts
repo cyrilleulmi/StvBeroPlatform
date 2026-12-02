@@ -62,6 +62,8 @@ export const TEXTS = {
     secretLevel: 'Geheim. Das wartet weiter oben in der Serie.',
     secretAchievement: 'Geheim. Finde heraus, wofür es das gibt.',
     forAchievement: (name: string, how: string) => `Gibt es für «${name}»: ${how}`,
+    star: (name: string, star: number) => `${name} ${'★'.repeat(star)}`,
+    forStar: (name: string, star: number, at: string) => `Gibt es für den ${star}. Stern von «${name}»: ab ${at}.`,
   },
   series: {
     title: 'Deine Serie',
@@ -83,12 +85,17 @@ export const TEXTS = {
     title: (count: number) => `Gadgets für Okti: ${count}`,
     hint:
       'Alle können ihr Maskottchen einkleiden und ihr Regal für die Wanderpokale einrichten. Jedes Level der Serie und ' +
-      'jede Errungenschaft gibt ein eigenes Gadget, die seltenen auch einen fischigen Freund oder eine Animation. Weitere gibt es im Shop für Punkte: Einfaches kostet wenig, Besonderes viel. Die Übersicht zeigt alle auf ' +
+      'jede Errungenschaft gibt ein eigenes Gadget, die seltenen auch einen fischigen Freund oder eine Animation, ' +
+      'jeder Stern ein grösseres und jeder besiegte Gegner dieser Saison ein eigenes. Weitere gibt es im Shop für Punkte: Einfaches kostet wenig, Besonderes viel. Die Übersicht zeigt alle auf ' +
       'einer Seite, auch die geheimen.',
     all: 'Alle Designs und Gadgets ansehen',
     free: 'Für alle',
     level: (level: number) => `Serie: Level ${level}`,
     achievement: (name: string) => `Für «${name}»`,
+    star: (name: string, star: number) => `Für «${name}» ${'★'.repeat(star)}`,
+    opponent: (opponent: string) => `Für einen Sieg gegen ${opponent}`,
+    perStar: (name: string, count: number) => `${name} ★ bis ${'★'.repeat(count)} (pro Stern eines, jedes grösser)`,
+    perOpponent: (count: number) => `${count} für einzelne Gegner dieser Saison`,
     forTitle: (name: string) => `Solange man «${name}» ist`,
     shop: (price: number) => `Shop: ${price} Punkte`,
   },
@@ -175,6 +182,8 @@ export const TEXTS = {
     evaluated: 'Auswertung:',
     gadgets: 'Gadgets',
     whileHeld: 'nur solange man den Titel hat',
+    forStar: (star: number) => `${star}. Stern`,
+    forOpponent: (opponent: string) => `Sieg gegen ${opponent}`,
     lookNames: 'Auch als:',
   },
   vote: {
@@ -190,10 +199,12 @@ export const TEXTS = {
     takeBack: (token: string, person: string) => `${token} für ${person} zurücknehmen`,
     send: 'Abschicken',
     change: 'Stimme ändern',
-    thanks: (until: string) => `Danke! Deine Stimme ist drin. Bis ${until} kannst du sie ändern.`,
+    thanks: (until: string) =>
+      `Danke! Deine Stimme ist drin. Ändern kannst du sie, bis alle abgestimmt haben, längstens bis ${until}.`,
     notThere: 'Abstimmen können alle, die am Spieltag dabei waren.',
     open: (until: string, voters: number) =>
-      `Die Abstimmung läuft bis ${until}. ${voters === 1 ? '1 Person hat' : voters + ' Personen haben'} abgestimmt.`,
+      `Die Abstimmung läuft, bis alle abgestimmt haben, die dabei waren, längstens bis ${until}. ` +
+      `${voters === 1 ? '1 Person hat' : voters + ' Personen haben'} abgestimmt.`,
     closedMvp: (names: string) => `MVP des Spieltags: ${names}`,
     closedNone: 'Die Abstimmung ist zu. Niemand wurde zum MVP gewählt.',
     closedTokens: 'Die Tokens sind verteilt: Schau bei deinen Errungenschaften nach.',

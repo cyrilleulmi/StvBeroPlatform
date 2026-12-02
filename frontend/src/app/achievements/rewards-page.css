@@ -181,7 +181,8 @@ h3 {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
-  .gadgets {
+  /* Up to three gadgets stand beside; more of them (one per star, one per opponent) keep the row below */
+  .gadgets:not(.many) {
     grid-column: auto;
     max-width: 310px;
     justify-content: flex-end;

@@ -42,7 +42,8 @@ class FieldRulesTest {
         List<Earned> earned = FieldRules.earned(fx.team(), NOW);
         assertThat(people(earned, Achievement.CLEAN_SHEET), contains(1L, 2L, 4L));
         assertThat(people(earned, Achievement.BLIND_SAVE), contains(4L));
-        assertThat(people(earned, Achievement.OPEN_DOOR), contains(1L, 2L, 4L));
+        // Eleven goals against give nothing: no «Löli» for a bad day (E-222)
+        assertThat(FieldRules.result(lost), org.hamcrest.Matchers.empty());
         // The beaten opponent is the subject of the award
         assertThat(earned, hasItem(new Earned(id(1), Achievement.BEATEN, Periods.match(won.id()), "UHC Musterdorf")));
         assertThat(earned.stream().filter(e -> e.achievement() == Achievement.BEATEN).map(Earned::period).distinct()

@@ -71,12 +71,12 @@
                   <strong>{{ t.evaluated }}</strong> {{ row.evaluation }}
                 </p>
               </div>
-              <ul class="gadgets" [attr.aria-label]="t.gadgets">
+              <ul class="gadgets" [class.many]="row.gadgets.length > 3" [attr.aria-label]="t.gadgets">
                 @for (r of row.gadgets; track r.item.id) {
                   <li [attr.data-testid]="'reward-gadget-' + r.item.id">
                     <app-achievement-gadget [item]="r.item" [size]="76" [playable]="r.item.slot === 'ANIMATION'" />
                     <span class="name">{{ r.item.name }}</span>
-                    <span class="note">{{ r.place }}{{ r.whileHeld ? ', ' + t.whileHeld : '' }}</span>
+                    <span class="note">{{ r.note }}</span>
                   </li>
                 }
               </ul>

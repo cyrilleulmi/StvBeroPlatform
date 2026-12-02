@@ -13,11 +13,11 @@ import { canBeEmpty, groups } from './wardrobe';
 const CATALOGUE = achievements(
   INFOS,
   [
-    { achievement: 'DRIVER', points: 10, items: ['TAXI_SIGN'], secret: false },
-    { achievement: 'SANTA', points: 25, items: ['SANTA_HAT'], secret: true },
-    { achievement: 'MVP', points: 50, items: ['TROPHY', 'STAR_RAIN'], secret: false },
-    { achievement: 'TOP_SCORER', points: 50, items: ['GOLDEN_BLADE', 'SLAPSHOT'], secret: false, trophy: true, kind: 'HOLDER' },
-    { achievement: 'PENALTY_HOLDER', points: -20, items: ['HOURGLASS'], secret: true, trophy: true, kind: 'HOLDER' },
+    { achievement: 'DRIVER', points: 10, items: [{ item: 'TAXI_SIGN' }], secret: false },
+    { achievement: 'SANTA', points: 25, items: [{ item: 'SANTA_HAT' }], secret: true },
+    { achievement: 'MVP', points: 50, items: [{ item: 'TROPHY' }, { item: 'STAR_RAIN' }], secret: false },
+    { achievement: 'TOP_SCORER', points: 50, items: [{ item: 'GOLDEN_BLADE' }, { item: 'SLAPSHOT' }], secret: false, trophy: true, kind: 'HOLDER' },
+    { achievement: 'PENALTY_HOLDER', points: -20, items: [{ item: 'HOURGLASS' }], secret: true, trophy: true, kind: 'HOLDER' },
   ].map(
     (e) =>
       ({

@@ -85,12 +85,27 @@ class MomentAndVoteRulesTest {
     // ------------------------------------------------------------------ ERR-40 to ERR-45
 
     @Test
-    void err40TheVoteIsOpenFor72HoursAfterTheMatchDay() {
+    void err40TheVoteIsOpenFor90MinutesAfterTheMatchDay() {
         Instant end = at("2026-11-22T13:00");
-        assertThat(VoteRules.state(end, end.minusSeconds(1)), equalTo(VoteState.NOT_YET));
-        assertThat(VoteRules.state(end, end), equalTo(VoteState.OPEN));
-        assertThat(VoteRules.state(end, at("2026-11-25T12:59")), equalTo(VoteState.OPEN));
-        assertThat(VoteRules.state(end, at("2026-11-25T13:00")), equalTo(VoteState.CLOSED));
+        assertThat(VoteRules.state(end, end.minusSeconds(1), false), equalTo(VoteState.NOT_YET));
+        assertThat(VoteRules.state(end, end, false), equalTo(VoteState.OPEN));
+        assertThat(VoteRules.state(end, at("2026-11-22T14:29"), false), equalTo(VoteState.OPEN));
+        assertThat(VoteRules.state(end, at("2026-11-22T14:30"), false), equalTo(VoteState.CLOSED));
+        assertThat(VoteRules.closesAt(end), equalTo(at("2026-11-22T14:30")));
+    }
+
+    @Test
+    void err40TheVoteClosesOnceEverybodyWhoWasThereHasVoted() {
+        Instant end = at("2026-11-22T13:00");
+        assertThat(VoteRules.state(end, end, true), equalTo(VoteState.CLOSED));
+        // Not before the match day is over
+        assertThat(VoteRules.state(end, end.minusSeconds(1), true), equalTo(VoteState.NOT_YET));
+        assertThat(VoteRules.everybodyVoted(Set.of(id(1), id(2)), Set.of(id(1))), equalTo(false));
+        assertThat(VoteRules.everybodyVoted(Set.of(id(1), id(2)), Set.of(id(2), id(1))), equalTo(true));
+        // A vote of somebody who is no longer counted as there does not keep it open
+        assertThat(VoteRules.everybodyVoted(Set.of(id(1)), Set.of(id(1), id(3))), equalTo(true));
+        // With nobody there only the time closes it
+        assertThat(VoteRules.everybodyVoted(Set.of(), Set.of()), equalTo(false));
     }
 
     private static DomainError refused(VoteState state, boolean wasThere, UUID mvp, TokenGiven... tokens) {

@@ -144,10 +144,4 @@ export const HIDDEN = [
     how: 'Die meisten Strafminuten des Teams in der laufenden Saison.',
     note: 'Der Spielbericht von swiss unihockey nennt bei Strafen nur das Team. Dafür bräuchte es den Partner-Zugang oder Coaches, die Strafen von Hand erfassen.',
   },
-  {
-    id: 'OPEN_DOOR', category: 'loeli', limit: 'MATCH', icon: 'door-open', emoji: '🚪',
-    name: 'Tag der offenen Tür', more: ['Stängeli kassiert', 'Scheunentor'],
-    how: 'Als Team zehn oder mehr Gegentore in einem Spiel kassiert.',
-    note: 'Für das ganze Team.',
-  },
 ] as const satisfies readonly Info[];

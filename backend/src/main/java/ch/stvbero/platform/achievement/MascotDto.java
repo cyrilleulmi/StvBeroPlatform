@@ -19,10 +19,14 @@ public final class MascotDto {
                        @Schema(description = "The achievement that gives it (ACHIEVEMENT), or the title it is worn "
                                + "for (TITLE)") Achievement achievement,
                        @Schema(description = "What it costs in points (SHOP)") Integer price,
+                       @Schema(description = "The star of the achievement that gives it; missing: the achievement "
+                               + "gives it the first time (ERR-61)") Integer star,
+                       @Schema(description = "The opponent whose beating gives it (BEATEN, ERR-35)") String subject,
                        boolean owned) {
 
         static Item of(MascotItem item, boolean owned) {
-            return new Item(item, item.slot, item.source, item.level, item.achievement, item.price, owned);
+            return new Item(item, item.slot, item.source, item.level, item.achievement, item.price, item.star,
+                    item.subject, owned);
         }
     }
 

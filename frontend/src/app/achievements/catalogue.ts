@@ -1,4 +1,4 @@
-import type { AchievementCatalogueEntry, AchievementId, Audience, MascotItemId } from '../api/types';
+import type { AchievementCatalogueEntry, AchievementId, Audience } from '../api/types';
 
 /**
  * The achievements («Errungenschaften», ERR) as the user interface shows them: categories, names, icons and
@@ -81,8 +81,11 @@ export interface Achievement extends Info {
   enabledByDefault: boolean;
   /** What every award of it gives; below zero for a «Löli» (ERR-36). */
   points: number;
-  /** The gadgets of the mascot it gives, at least one (ERR-61); a rare one also a friend or an animation. */
-  items: MascotItemId[];
+  /**
+   * The gadgets of the mascot it gives, at least one (ERR-61); a rare one also a friend or an animation, one that
+   * counts one per star, a beaten opponent of this season one of its own (ERR-35).
+   */
+  items: AchievementCatalogueEntry['items'];
   /** It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64). */
   trophy: boolean;
   /** The role in the team that can earn it; without one every member can (ERR-30). */

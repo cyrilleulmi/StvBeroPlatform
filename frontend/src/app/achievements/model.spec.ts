@@ -18,7 +18,7 @@ function entry(id: AchievementId, over: Partial<AchievementCatalogueEntry> = {})
     enabledByDefault: true,
     computed: true,
     points: 10,
-    items: ['TROOPER_HELMET'],
+    items: [{ item: 'TROOPER_HELMET' }],
     trophy: false,
     ...over,
   };

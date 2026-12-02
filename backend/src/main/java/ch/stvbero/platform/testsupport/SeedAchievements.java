@@ -22,7 +22,7 @@ import java.util.UUID;
 /**
  * Achievements in the club data set (ERR): switched on since the start of the season, so that what happened in it
  * counts; the junior teams marked; the women's teams with the cake instead of the beer and with names for the
- * opponents they beat; the first men's team with every «Löli» switched on; a made-up series for everybody, so
+ * opponents they beat, and answers to their match days that are over, so that somebody beat them; the first men's team with every «Löli» switched on; a made-up series for everybody, so
  * that the levels and their mascots can be seen; and a player with the special permission for every practice of
  * the last weeks that no coach came to, so that somebody led it (ERR-30). The test data set has achievements switched off, like a club
  * that has not decided yet (ERR-01).
@@ -118,6 +118,23 @@ public class SeedAchievements {
                                where r.event_id = e.id and r.status = 'ATTENDING' and m.team_id = et.team_id
                                  and m.season_id = e.season_id and m.team_role = 'COACH')
                 on conflict do nothing""", now, now.minus(Duration.ofDays(28)));
+    }
+
+    /**
+     * The match days of the two women's teams come from swiss unihockey after the start, without an answer. Eight
+     * of ten members answered «dabei» to each one that is over, a week before: so the wins give their banners and
+     * with them the gadgets of the beaten opponents (ERR-35).
+     */
+    @Transactional
+    public void wereAtTheirMatchDays() {
+        sql("""
+                insert into response (event_id, person_id, status, changed_at, late_cancellation)
+                select e.id, m.person_id, 'ATTENDING', e.starts_at - interval '7 days', false
+                from event e join event_team et on et.event_id = e.id
+                join team_membership m on m.team_id = et.team_id and m.season_id = e.season_id
+                where et.team_id in (?, ?) and e.type = 'MATCH_DAY' and e.status = 'PLANNED' and e.ends_at <= ?
+                  and mod(abs(hashtext(m.person_id::text || e.id::text)), 10) < 8
+                on conflict do nothing""", Seed.teamId(DAMEN_1), Seed.teamId(DAMEN_2), clock.now());
     }
 
     /** A series for everybody, always the same for the same person: levels 0 to 10, some of them lost again. */
