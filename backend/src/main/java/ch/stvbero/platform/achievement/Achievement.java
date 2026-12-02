@@ -1,11 +1,14 @@
 package ch.stvbero.platform.achievement;
 
+import ch.stvbero.platform.core.team.TeamRole;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import java.util.List;
 
+import static ch.stvbero.platform.achievement.Achievement.Flag.COACHES;
 import static ch.stvbero.platform.achievement.Achievement.Flag.NOT_COMPUTED;
 import static ch.stvbero.platform.achievement.Achievement.Flag.OFF;
+import static ch.stvbero.platform.achievement.Achievement.Flag.PLAYERS;
 import static ch.stvbero.platform.achievement.Achievement.Flag.SECRET;
 import static ch.stvbero.platform.achievement.AchievementKind.HOLDER;
 import static ch.stvbero.platform.achievement.AchievementKind.ONCE;
@@ -59,6 +62,11 @@ public enum Achievement {
     DRIVER(TEAM, REPEAT, COMMON, 1),
     KILOMETRES(TEAM, STARS, RARE, 2, new int[] {100, 250, 500, 1000, 2500}),
     RESCUE(TEAM, REPEAT, RARE, 1, OFF, NOT_COMPUTED),
+
+    // Coaching (ERR-30): what coaches earn, and what a player earns who leads a practice in their place
+    COACH_PRACTICES(TEAM, STARS, COMMON, 1, new int[] {10, 25, 50, 100, 250}, COACHES),
+    COACH_WINS(TEAM, STARS, RARE, 1, new int[] {1, 5, 10, 25, 50}, COACHES),
+    LEAD(TEAM, REPEAT, RARE, 1, PLAYERS),
 
     // Collecting
     READY(CLUB, ONCE, COMMON, 1),
@@ -127,7 +135,11 @@ public enum Achievement {
         /** Proposed as switched off. */
         OFF,
         /** In the catalogue, but the platform has no data to award it yet (ERR-23). */
-        NOT_COMPUTED
+        NOT_COMPUTED,
+        /** Only the coaches of a team can earn it; it is not among the banners of its players (ERR-30). */
+        COACHES,
+        /** Only the players of a team can earn it; it is not among the banners of its coaches (ERR-30). */
+        PLAYERS
     }
 
     public final AchievementScope scope;
@@ -167,6 +179,11 @@ public enum Achievement {
 
     public boolean computed() {
         return !flags.contains(NOT_COMPUTED);
+    }
+
+    /** The role in the team that can earn it, or {@code null}: every member (ERR-30). */
+    public TeamRole earnedBy() {
+        return flags.contains(COACHES) ? TeamRole.COACH : flags.contains(PLAYERS) ? TeamRole.PLAYER : null;
     }
 
     /** A challenge trophy: it stands on the shelf of trophies instead of hanging with the banners (ERR-64). */

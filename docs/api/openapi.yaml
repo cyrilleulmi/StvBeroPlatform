@@ -6812,7 +6812,7 @@ components:
         note: { type: string, maxLength: 200 }
     AchievementCatalogueEntry:
       type: object
-      description: What decides about an achievement (ERR-20)
+      description: 'What decides about an achievement (ERR-20). `earnedBy`: the role in the team that can earn it; missing: every member (ERR-30)'
       required: [achievement, scope, kind, rarity, looks, stars, secret, enabledByDefault, computed, points, items, trophy]
       properties:
         achievement: { $ref: '#/components/schemas/AchievementId' }
@@ -6845,6 +6845,7 @@ components:
         trophy:
           type: boolean
           description: 'It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64)'
+        earnedBy: { $ref: '#/components/schemas/TeamRole' }
     MascotWardrobe:
       type: object
       description: 'The points of the person, every gadget, and what her mascot wears. `balance`: points minus what was spent, below zero after a «Löli» or once something is switched off. Without `outfit` the mascot wears what belongs to her level; `forced` is what it wears by itself over that, the design of the MVP while she is one; `shelf` is how her shelf of trophies is arranged (ERR-36, ERR-60 to ERR-66)'
@@ -6866,13 +6867,13 @@ components:
          DEEP_SEA, BEACH, SPOTLIGHT, GRANDSTAND, CHECKS, SUNDAY, TARGET, ROAD, BRICKS, STATION_CLOCK,
          FIREWORKS, DESERT, BARN_DOOR, STARDUST, SEEDLING, CHECK_MARK, HARD_HAT, HEADSET, TOP_HAT, STATION_CAP,
          BERET, HALO, THIRD_EYE, WIG, KNIGHT_HELMET, SPACE_HELMET, CROWN, TROOPER_HELMET, TIARA, SWEATBAND,
-         FLAME, HEADPHONES, TAXI_SIGN, ARCHER_HAT, WIZARD_HAT, PARTY_HAT, PROPELLER_CAP, MUSHROOM, FOX_EARS,
+         FLAME, HEADPHONES, TAXI_SIGN, CONE_HAT, ARCHER_HAT, WIZARD_HAT, PARTY_HAT, PROPELLER_CAP, MUSHROOM, FOX_EARS,
          ANTENNA, ROOSTER_COMB, SANTA_HAT, JESTER_HAT, MINI_OKTI, NIGHTCAP, FLOWER, CAP, BEANIE, CHEF_HAT,
          COWBOY_HAT, PIRATE_HAT, UNICORN_HORN, FISHBOWL, ROUND_GLASSES, SUNGLASSES, MONOCLE, STAR_GLASSES,
          RACING_GOGGLES, BLINDFOLD, LASER_VISOR, EYE_BAGS, EYE_PATCH, SLEEP_MASK, NERD_GLASSES, CLOWN_NOSE,
-         MOUSTACHE, HEART_GLASSES, SKI_GOGGLES, TIE, BOW_TIE, CHAIN, TOWEL, BRONZE_MEDAL, LIFE_RING, SASH,
+         MOUSTACHE, HEART_GLASSES, SKI_GOGGLES, TIE, BOW_TIE, CHAIN, TOWEL, BRONZE_MEDAL, LIFE_RING, BOSS_BADGE, SASH,
          HEART_PENDANT, STOPWATCH, DIAMOND, SCARF, WHISTLE, LEI, PENCIL, ALARM_CLOCK, CALENDAR, CRYSTAL_BALL,
-         LIGHTNING_BOLT, FINISH_FLAG, DUMBBELL, HALL_KEY, COFFEE, DRINK, LOLLIPOP, BALL, STOP_SIGN, CAKE, CAN,
+         LIGHTNING_BOLT, FINISH_FLAG, DUMBBELL, HALL_KEY, COFFEE, DRINK, TACTICS_BOARD, LOLLIPOP, BALL, STOP_SIGN, CAKE, CAN,
          HOBBY_HORSE, TROPHY, WRENCH, GOALIE_GLOVE, MEGAPHONE, DICE, PINWHEEL, PIZZA, SIGNAL, RED_LANTERN,
          HOURGLASS, WATER_BOTTLE, BALLOON, ICE_CREAM, BOUQUET, CHEESE, POMPOM, UMBRELLA, FOAM_FINGER,
          MAGIC_WAND, CLASSIC_BLADE, BLACK_BLADE, RED_BLADE, BLUE_BLADE, PINK_BLADE, NEON_BLADE, ICE_BLADE,
@@ -6990,8 +6991,8 @@ components:
       enum:
         [WEEK_DONE, LIGHTNING, FIRST, NO_REMINDER, PLANNER, MONTH_ALL, PRACTICES, SEASON_80, SEASON_90,
          SEASON_95, PRE_TRAINING, VOLUNTARY, MATCH_DAYS, COMEBACK, HOLIDAY_RETURN, SOCIAL, FULL_HOUSE,
-         ALL_ANSWERED, CLEAN_SHEET, TURNAROUND, DOUBLE, TEN_GOALS, DRIVER, KILOMETRES, RESCUE, READY,
-         COLLECTOR, TOP_SCORER, GOAL_RECORD, ASSISTS, HATTRICK, FIRST_GOAL, PARTY_STARTED, MEEP, NO_YOU_DONT,
+         ALL_ANSWERED, CLEAN_SHEET, TURNAROUND, DOUBLE, TEN_GOALS, DRIVER, KILOMETRES, RESCUE,
+         COACH_PRACTICES, COACH_WINS, LEAD, READY, COLLECTOR, TOP_SCORER, GOAL_RECORD, ASSISTS, HATTRICK, FIRST_GOAL, PARTY_STARTED, MEEP, NO_YOU_DONT,
          TENTH_GOAL, HOT_STICK, BLIND_SAVE, MVP, MIP, TOKEN_ENGINE, TOKEN_LEVEL_UP, TOKEN_PASS, TOKEN_WALL,
          TOKEN_ARMS, TOKEN_MOOD, TOKEN_FIGHT, TOKEN_TRICK, TOKEN_FAIR, WORD_KEPT, CLOCKWORK, NIGHT_OWL,
          THREE_AM, ROOSTER, REPDIGIT, BUZZER, YES_NO, RAINBOW, FRIDAY_13, SANTA, CARNIVAL, NEW_YEAR, HARD_CORE,
@@ -7147,11 +7148,12 @@ components:
         earned: { type: array, items: { $ref: '#/components/schemas/AchievementEarned' } }
     TeamAchievements:
       type: object
-      description: The achievements of a team as a member sees them, with the names for beaten opponents (ERR-35)
-      required: [team, junior, settings, earned, opponents]
+      description: 'The achievements of a team as a member sees them, with the names for beaten opponents (ERR-35). `role`: what the person is in the team; she sees the banners her role can earn (ERR-30)'
+      required: [team, junior, role, settings, earned, opponents]
       properties:
         team: { $ref: '#/components/schemas/AchievementTeam' }
         junior: { type: boolean }
+        role: { $ref: '#/components/schemas/TeamRole' }
         settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
         earned: { type: array, items: { $ref: '#/components/schemas/AchievementEarned' } }
         opponents: { type: array, items: { $ref: '#/components/schemas/OpponentTitle' } }

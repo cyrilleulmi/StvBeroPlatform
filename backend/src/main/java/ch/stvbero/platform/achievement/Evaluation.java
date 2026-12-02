@@ -96,8 +96,10 @@ public class Evaluation {
             earned.addAll(PresenceRules.earned(team, now));
             earned.addAll(FieldRules.earned(team, now));
             earned.addAll(votes.earned(team, now));
+            earned.addAll(CoachRules.earned(team, now));
             List<Counted> counted = new ArrayList<>(PresenceRules.counted(team, now));
             counted.addAll(FieldRules.counted(team));
+            counted.addAll(CoachRules.counted(team, now));
             drives(team, now, earned, counted);
             awards.giveTeam(team.id(), earned, view, now);
             awards.count(team.id(), team.season().id(), counted, view, now);

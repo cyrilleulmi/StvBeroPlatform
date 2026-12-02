@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
@@ -30,6 +31,7 @@ final class TeamFx {
     final Map<UUID, Map<UUID, Answer>> answers = new HashMap<>();
     final List<Facts.Absence> absences = new ArrayList<>();
     final List<Facts.Match> matches = new ArrayList<>();
+    final Map<UUID, Set<UUID>> grants = new HashMap<>();
     Facts.Season season = SEASON;
     private static int next = 1;
 
@@ -45,6 +47,21 @@ final class TeamFx {
     TeamFx players(int... numbers) {
         for (int n : numbers) {
             members.add(new Facts.Member(id(n), TeamRole.PLAYER, season.start(), false));
+        }
+        return this;
+    }
+
+    TeamFx coaches(int... numbers) {
+        for (int n : numbers) {
+            members.add(new Facts.Member(id(n), TeamRole.COACH, season.start(), false));
+        }
+        return this;
+    }
+
+    /** A special permission for the event (RR-09). */
+    TeamFx grant(Ev event, int... people) {
+        for (int person : people) {
+            grants.computeIfAbsent(event.id(), k -> new java.util.HashSet<>()).add(id(person));
         }
         return this;
     }
@@ -160,7 +177,7 @@ final class TeamFx {
 
     Facts.Team team() {
         return new Facts.Team(id(500), season, List.copyOf(events), List.copyOf(members), answers, List.copyOf(absences),
-                List.copyOf(matches));
+                List.copyOf(matches), grants);
     }
 
     /** Who earned this achievement, as numbers of people, with the period: «3 2026-W45». */

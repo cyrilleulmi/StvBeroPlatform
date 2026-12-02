@@ -19,9 +19,11 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -73,7 +75,20 @@ public class FactsLoader {
             names.put((UUID) row[0], new String[] {(String) row[3], (String) row[4]});
         }
         return new Facts.Team(teamId, new Facts.Season(season.id, season.startDate, season.endDate), events, members,
-                answers(teamId, season, from), absences(members, season), matches(teamId, season, from, names, reports));
+                answers(teamId, season, from), absences(members, season), matches(teamId, season, from, names, reports),
+                grants(teamId, season, from));
+    }
+
+    /** Who has a special permission for an event of the team: for the event itself, or for its series (RR-10). */
+    private Map<UUID, Set<UUID>> grants(UUID teamId, Season season, Instant from) {
+        Map<UUID, Set<UUID>> grants = new HashMap<>();
+        for (String sql : List.of("select e.id, g.person_id from event_grant g join event e on e.id = g.event_id ",
+                "select e.id, g.person_id from series_grant g join event e on e.series_id = g.series_id ")) {
+            for (Object[] row : rows(sql + OF_TEAM, teamId, season, from)) {
+                grants.computeIfAbsent((UUID) row[0], k -> new HashSet<>()).add((UUID) row[1]);
+            }
+        }
+        return grants;
     }
 
     /** The played matches of the team in the season that swiss unihockey knows. */

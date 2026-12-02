@@ -32,7 +32,10 @@ export const HANDS = {
   DRINK: held('Sirup mit Röhrli', UP, 'l2.5 #e03131 M3 10L8-16', 'f #ff922b M-7 0h14l-1.8 13H-5.2z',
     'b2 #ffffff66 #3b1a12 M-8-8h16l-2.5 22h-11z', `o #ffd43b ${c(-8, -8, 4.5)}`),
 
-
+  // A board with the plan that won the match
+  TACTICS_BOARD: held('Taktiktafel', 'translate(-3 -16) rotate(-8)', `o #2b8a3e ${rc(-15, -13, 30, 24, 3)}`, 'l1.2 #ffffff M0-13v24 | op=0.6',
+    `l1.2 #ffffff ${c(0, -1, 4)} | op=0.6`, 'l2 #ffd43b M-11.5-9l4 4M-7.5-9l-4 4', `l2 #ffffff ${c(9.5, 5.5, 2.4)}`,
+    'l1.7 #ffd43b M-9 6q8 1 13-8', 'l1.7 #ffd43b M0.6-2.4l3.5-.2.5 3.4'),
   LOLLIPOP: held('Schleckstängel', NONE, 'l2.5 #ced4da M0 6V-12', `o #ff8fab ${c(0, -21, 10)}`,
     'l2 #ffffff M0-21a3 3 0 1 1 3 3 6 6 0 1 1-6-6 9 9 0 0 1 9-6 | fx=turn | at=0px -21px'),
   BALL: held('Unihockeyball', UP, `o #ffffff ${c(0, 0, 10)}`,

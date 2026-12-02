@@ -11,6 +11,8 @@ import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
@@ -20,8 +22,9 @@ import java.util.UUID;
 /**
  * Achievements in the club data set (ERR): switched on since the start of the season, so that what happened in it
  * counts; the junior teams marked; the women's teams with the cake instead of the beer and with names for the
- * opponents they beat; the first men's team with every «Löli» switched on; and a made-up series for everybody,
- * so that the levels and their mascots can be seen. The test data set has achievements switched off, like a club
+ * opponents they beat; the first men's team with every «Löli» switched on; a made-up series for everybody, so
+ * that the levels and their mascots can be seen; and a player with the special permission for every practice of
+ * the last weeks that no coach came to, so that somebody led it (ERR-30). The test data set has achievements switched off, like a club
  * that has not decided yet (ERR-01).
  */
 @ApplicationScoped
@@ -87,6 +90,34 @@ public class SeedAchievements {
             }
         }
         series(today);
+        leads(clock.now());
+    }
+
+    /**
+     * Where no coach of a team came to a practice of the last four weeks, a coach gave a player who was there the
+     * special permission for it two days before (RR-09): she led it. Practices with an attendance check are left out.
+     */
+    private void leads(Instant now) {
+        sql("""
+                insert into event_grant (event_id, person_id, granted_by, granted_at)
+                select e.id,
+                       (select r.person_id from response r join team_membership m on m.person_id = r.person_id
+                         where r.event_id = e.id and r.status = 'ATTENDING' and m.team_id = et.team_id
+                           and m.season_id = e.season_id and m.team_role = 'PLAYER'
+                         order by md5(r.person_id::text || e.id::text) limit 1),
+                       (select m.person_id from team_membership m where m.team_id = et.team_id
+                           and m.season_id = e.season_id and m.team_role = 'COACH' order by m.person_id limit 1),
+                       e.starts_at - interval '2 days'
+                from event e join event_team et on et.event_id = e.id
+                where e.type = 'PRACTICE' and e.status = 'PLANNED' and e.ends_at <= ? and e.starts_at >= ?
+                  and not e.attendance_check
+                  and exists (select 1 from response r join team_membership m on m.person_id = r.person_id
+                               where r.event_id = e.id and r.status = 'ATTENDING' and m.team_id = et.team_id
+                                 and m.season_id = e.season_id and m.team_role = 'PLAYER')
+                  and not exists (select 1 from response r join team_membership m on m.person_id = r.person_id
+                               where r.event_id = e.id and r.status = 'ATTENDING' and m.team_id = et.team_id
+                                 and m.season_id = e.season_id and m.team_role = 'COACH')
+                on conflict do nothing""", now, now.minus(Duration.ofDays(28)));
     }
 
     /** A series for everybody, always the same for the same person: levels 0 to 10, some of them lost again. */

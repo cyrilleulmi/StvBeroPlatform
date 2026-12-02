@@ -4,7 +4,7 @@ import { FIELD } from './catalogue-field';
 import { HIDDEN } from './catalogue-hidden';
 
 /**
- * The achievements of every day (ERR-20): answering, being there, together, driving, collecting. Texts are German,
+ * The achievements of every day (ERR-20): answering, being there, together, driving, coaching, collecting. Texts are German,
  * as the players read them. The series of answering on time is not one of them: it has its own levels (series.ts).
  */
 const EVERYDAY = [
@@ -152,6 +152,28 @@ const EVERYDAY = [
     id: 'RESCUE', category: 'driving', limit: 'MATCH_DAY', icon: 'life-buoy', emoji: '🦸',
     name: 'Rettung in der Not', more: ['Joker am Steuer', 'Platz für alle'],
     how: 'Eingesprungen und gefahren, als Plätze gefehlt haben.',
+  },
+
+  // --- Coachen (ERR-30) -----------------------------------------------------------------------------------------
+  {
+    id: 'COACH_PRACTICES', category: 'coaching', icon: 'cone', emoji: '🚧',
+    name: 'Hüetli ufgstellt', more: ['An der Seitenlinie', 'Übungsleitung'],
+    how: 'Trainings als Coach geleitet, über alle Saisons.',
+    note: 'Es zählt die Antwort «Dabei» des Coachs, die nach dem Training steht. Die Anwesenheitskontrolle führt nur, wer spielt.',
+    unit: 'Trainings',
+  },
+  {
+    id: 'COACH_WINS', category: 'coaching', icon: 'tactics', emoji: '🧠',
+    name: 'Mastermind', more: ['Taktikfuchs', 'Siegesplan'],
+    how: 'Spiele als Coach gewonnen, über alle Saisons.',
+    note: 'Zählt jeden Sieg an einem Spieltag, zu dem der Coach «Dabei» geantwortet hat.',
+    unit: 'Siege',
+  },
+  {
+    id: 'LEAD', category: 'coaching', limit: 'EVENT', icon: 'whistle', emoji: '😎',
+    name: 'Chefin vom Dienst / Chef vom Dienst', more: ['Heute pfeife ich', 'Co-Trainerin / Co-Trainer'],
+    how: 'Ein Training geleitet, weil kein Coach da war.',
+    note: 'Ein Coach gibt vorher die Sonderberechtigung für das Training oder die Serie. Es zählt, wenn man selbst dabei war und kein Coach des Teams «Dabei» geantwortet hat.',
   },
 
   // --- Sammeln -------------------------------------------------------------------------------------------------

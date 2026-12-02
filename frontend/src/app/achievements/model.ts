@@ -5,7 +5,7 @@ import type {
   AnswerSeries,
   OpponentTitle,
 } from '../api/types';
-import { Achievement, CATEGORIES, Category, form, Gender, looks, Scope } from './catalogue';
+import { Achievement, CATEGORIES, Category, form, Gender, looks, Role, Scope } from './catalogue';
 import { LEVELS, TOP_LEVEL } from './series';
 
 /** An achievement as the banners show it for a person. */
@@ -189,6 +189,7 @@ function counted(a: Achievement, earned: Partial<AchievementEarned> | undefined)
 /**
  * The banners of a team or of the club: every achievement of this scope that is switched on, in the order of the
  * catalogue. A beaten opponent is a banner of its own; before the first win one «???» stands for all of them.
+ * What only another role in the team can earn is left out, unless she has it (ERR-30).
  */
 export function board(
   catalogue: readonly Achievement[],
@@ -197,6 +198,7 @@ export function board(
   earned: readonly AchievementEarned[],
   gender: Gender,
   titles: readonly OpponentTitle[] = [],
+  role?: Role,
 ): Shown[] {
   return catalogue
     .filter((a) => a.scope === scope)
@@ -204,6 +206,7 @@ export function board(
       const setting = settings.find((s) => s.achievement === a.id);
       if (!setting?.enabled) return [];
       const mine = earned.filter((e) => e.achievement === a.id);
+      if (role && a.earnedBy && a.earnedBy !== role && mine.length === 0) return [];
       if (a.id === 'BEATEN' && mine.length > 0) {
         return mine.map((e) => shown(a, setting, e, gender, titles));
       }

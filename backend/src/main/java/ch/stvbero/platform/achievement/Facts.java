@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -83,6 +84,10 @@ public final class Facts {
         boolean player() {
             return role == TeamRole.PLAYER;
         }
+
+        boolean coach() {
+            return role == TeamRole.COACH;
+        }
     }
 
     /** @param enteredOn the day the absence was entered */
@@ -127,9 +132,11 @@ public final class Facts {
      * @param events  by start
      * @param answers by event and person; a person without an entry has not answered
      * @param matches by start
+     * @param grants  by event: who has a special permission for it, directly or through its series (RR-09, RR-10)
      */
     public record Team(UUID id, Season season, List<Ev> events, List<Member> members,
-                       Map<UUID, Map<UUID, Answer>> answers, List<Absence> absences, List<Match> matches) {
+                       Map<UUID, Map<UUID, Answer>> answers, List<Absence> absences, List<Match> matches,
+                       Map<UUID, Set<UUID>> grants) {
 
         Answer answer(Ev event, UUID person) {
             return answers.getOrDefault(event.id(), Map.of()).get(person);

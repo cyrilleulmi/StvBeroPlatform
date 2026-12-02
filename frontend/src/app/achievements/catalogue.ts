@@ -18,6 +18,9 @@ export type Rarity = AchievementCatalogueEntry['rarity'];
  */
 export type Kind = AchievementCatalogueEntry['kind'];
 
+/** What a person is in a team: some achievements are for its coaches only, some for its players only (ERR-30). */
+export type Role = NonNullable<AchievementCatalogueEntry['earnedBy']>;
+
 /** How often at most an achievement that repeats is earned: a text for the reader, the backend decides. */
 export type Limit = 'EVENT' | 'WEEK' | 'MONTH' | 'MATCH' | 'MATCH_DAY' | 'SEASON' | 'YEAR';
 
@@ -33,7 +36,7 @@ export interface Look {
 }
 
 export type CategoryId =
-  'answers' | 'presence' | 'team' | 'statistics' | 'tokens' | 'driving' | 'start' | 'secret' | 'loeli';
+  'answers' | 'presence' | 'team' | 'statistics' | 'tokens' | 'driving' | 'coaching' | 'start' | 'secret' | 'loeli';
 
 export interface Category {
   id: CategoryId;
@@ -82,6 +85,8 @@ export interface Achievement extends Info {
   items: MascotItemId[];
   /** It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64). */
   trophy: boolean;
+  /** The role in the team that can earn it; without one every member can (ERR-30). */
+  earnedBy?: Role;
 }
 
 /** Every look of an achievement, the first one first. */
@@ -102,8 +107,8 @@ export function achievements(infos: readonly Info[], entries: AchievementCatalog
   return infos.flatMap((info) => {
     const entry = byId.get(info.id);
     if (!entry) return [];
-    const { scope, kind, rarity, stars, secret, computed, enabledByDefault, points, items, trophy } = entry;
-    return [{ ...info, scope, kind, rarity, stars, secret, computed, enabledByDefault, points, items, trophy }];
+    const { scope, kind, rarity, stars, secret, computed, enabledByDefault, points, items, trophy, earnedBy } = entry;
+    return [{ ...info, scope, kind, rarity, stars, secret, computed, enabledByDefault, points, items, trophy, earnedBy }];
   });
 }
 
@@ -114,6 +119,7 @@ export const CATEGORIES: Category[] = [
   { id: 'statistics', name: 'Auf dem Feld', hint: 'Aus den Spielberichten von swiss unihockey. Ohne Tore im Bericht gibt es sie nicht.', tag: 'orange' },
   { id: 'tokens', name: 'Vom Team', hint: 'Nach dem Spieltag wählt das Team den MVP und verteilt bis zu drei Tokens.', tag: 'red' },
   { id: 'driving', name: 'Fahren', hint: 'Für alle, die das Team an die Spieltage bringen.', tag: 'violet' },
+  { id: 'coaching', name: 'Coachen', hint: 'Für alle, die ein Training oder ein Spiel leiten: die Coaches, und wer für sie einspringt.', tag: 'teal' },
   { id: 'start', name: 'Sammeln', hint: 'Der Einstieg und das grosse Ganze.', tag: 'pink' },
   { id: 'secret', name: 'Geheim', hint: 'Eastereggs. Sie zeigen sich erst, wenn du sie gefunden hast.', tag: 'yellow' },
   { id: 'loeli', name: 'Löli', hint: 'Zum Schmunzeln, wenn etwas schiefging. Immer geheim, und jeder kostet Punkte.', tag: 'grey' },
@@ -150,6 +156,9 @@ export const LIMIT_NAMES: Record<Limit, string> = {
   SEASON: '1× pro Saison',
   YEAR: '1× pro Jahr',
 };
+
+/** Who alone can earn an achievement, where not everybody can. */
+export const ROLE_NAMES: Record<Role, string> = { COACH: 'Nur für Coaches', PLAYER: 'Nur für Spielerinnen und Spieler' };
 
 export const SCOPE_NAMES: Record<Scope, string> = { TEAM: 'Pro Team', CLUB: 'Pro Verein' };
 

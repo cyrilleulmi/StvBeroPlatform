@@ -7,6 +7,7 @@ import ch.stvbero.platform.core.clock.BackendClock;
 import ch.stvbero.platform.core.error.DomainError;
 import ch.stvbero.platform.core.person.Person;
 import ch.stvbero.platform.core.person.PersonSummary;
+import ch.stvbero.platform.core.team.TeamRole;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -91,12 +92,13 @@ public class AchievementService {
                         e.count(), e.lastEarnedAt(), e.fresh())).toList());
         List<AchievementDto.TeamBoard> teams = new ArrayList<>();
         for (Object[] row : awards.rows("""
-                select m.team_id, ts.name from team_membership m join season s on s.id = m.season_id
+                select m.team_id, ts.name, m.team_role from team_membership m join season s on s.id = m.season_id
                 join team_season ts on ts.team_id = m.team_id and ts.season_id = m.season_id
                 where m.person_id = ?1 and s.is_current order by lower(ts.name), m.team_id""", person)) {
             UUID teamId = (UUID) row[0];
             teams.add(new AchievementDto.TeamBoard(new AchievementDto.TeamRef(teamId, (String) row[1]),
-                    view.junior(teamId), view.team(teamId), earned.getOrDefault(teamId, List.of()),
+                    view.junior(teamId), TeamRole.valueOf((String) row[2]), view.team(teamId),
+                    earned.getOrDefault(teamId, List.of()),
                     settings.opponents(teamId)));
         }
         return new AchievementDto.Mine(who,

@@ -146,7 +146,7 @@ export class AchievementsStore {
     if (!mine) return [];
     const team = mine.teams.find((t) => t.team.id === teamId);
     const club = board(this.catalogue(), 'CLUB', mine.club.settings, mine.club.earned, gender);
-    const own = team ? board(this.catalogue(), 'TEAM', team.settings, team.earned, gender, team.opponents) : [];
+    const own = team ? board(this.catalogue(), 'TEAM', team.settings, team.earned, gender, team.opponents, team.role) : [];
     // In the order of the catalogue, whoever they belong to
     const order = new Map(this.catalogue().map((a, i) => [a.id, i]));
     return [...club, ...own].sort((x, y) => order.get(x.a.id)! - order.get(y.a.id)!);

@@ -47,6 +47,9 @@ export const HATS = {
     `o #ff6b6b ${rc(93, 44, 14, 24, 7)}`),
   TAXI_SIGN: worn('Taxi-Schild', 'l3 #3b1a12 M48 12v5M72 12v5', `o #ffd43b ${rc(40, -4, 40, 17, 4)}`,
     'f #212529 M42 7h4v4h-4zM50 7h4v4h-4zM58 7h4v4h-4zM66 7h4v4h-4zM74 7h4v4h-4zM46 3h4v4h-4zM54 3h4v4h-4zM62 3h4v4h-4zM70 3h4v4h-4z'),
+  // A training cone, as coaches set them up by the dozen
+  CONE_HAT: worn('Hüetli', 'o #ff922b M47 23L56.5-13h7L73 23z', 'f #ffffff M51.2 7h17.6l2.35 9H48.85z',
+    `o #f76707 ${rc(38, 21, 44, 7, 3.5)}`),
   ARCHER_HAT: worn('Schützenhut', 'o #e03131 M70 12C74-6 88-14 96-12 92 0 84 10 72 14z', 'l1.5 #a51111 M72 13L92-9',
     'o #2f9e44 M26 30C34 6 66 0 96 22 80 22 54 26 26 30z', 'o #237a35 M20 32q30-9 54-8l24-3q-32 16-78 11z'),
   WIZARD_HAT: worn('Zauberhut', 'o #5f3dc4 M33 25L60-20q6-4 10 3l-5-1 21 43z', `o #4c2fa8 ${el(60, 25, 36, 7)}`,
@@ -139,6 +142,9 @@ export const NECKS = {
     'l1.5 #4dabf7 M31 98h11M31 102h11'),
   BRONZE_MEDAL: worn('Bronzemedaille', 'l4 #1c7ed6 M46 80L60 94 74 80', `o #cd7f32 ${c(60, 98, 7.5)}`, `f #f4c38b ${star(60, 98, 4)} | fx=glow`),
   LIFE_RING: worn('Rettungsring', 'l12 #3b1a12 M24 82q36 20 72 0', 'l9 #ffffff M24 82q36 20 72 0', 'l9 #e03131 M24 82q36 20 72 0 | dash=12 26'),
+  // On a lanyard: the badge of whoever is in charge today
+  BOSS_BADGE: worn('Chef-Ausweis', 'l2.5 #1c7ed6 M44 79L59 91M76 79L61 91', `o #ffffff ${rc(50, 90, 20, 16, 2.5)}`,
+    'f #1c7ed6 M51.4 91.4h17.2v4.2H51.4z', `f #fcc419 ${star(56, 101, 3)} | fx=glow`, 'l1.3 #adb5bd M61 99.5h6M61 102.5h4.5'),
   SASH: worn('Abzeichen-Schärpe', 'o #e64980 M25 70Q44 88 88 89l-2 9Q38 97 22 77z', `f #ffd43b ${c(36.5, 83.3, 3)}`,
     `f #ffffff ${star(51.4, 89, 3.4)}`, `f #74c0fc ${c(69.7, 92.4, 2.6)}`),
   HEART_PENDANT: worn('Fairplay-Herz', 'l1.8 #adb5bd M44 80q16 12 32 0', `o #2f9e44 ${heart(60, 93, 6.5)}`),

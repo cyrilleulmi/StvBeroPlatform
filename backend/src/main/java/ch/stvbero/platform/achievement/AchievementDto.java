@@ -1,6 +1,7 @@
 package ch.stvbero.platform.achievement;
 
 import ch.stvbero.platform.core.person.PersonSummary;
+import ch.stvbero.platform.core.team.TeamRole;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -21,6 +22,7 @@ public final class AchievementDto {
 
     /** What decides about an achievement; names, icons and descriptions are texts of the user interface. */
     @Schema(name = "AchievementCatalogueEntry")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Entry(Achievement achievement, AchievementScope scope, AchievementKind kind, Rarity rarity,
                         @Schema(description = "How many looks (name and icon) can be picked; the first is the default "
                                 + "of active teams, the last the one of junior teams") int looks,
@@ -35,11 +37,13 @@ public final class AchievementDto {
                         @Schema(description = "The gadgets of the mascot it gives, at least one (ERR-61); the rare "
                                 + "ones also a friend or an animation") List<MascotItem> items,
                         @Schema(description = "It wanders and stands on the shelf of trophies while it is held: the "
-                                + "challenge trophies and the MVP (ERR-64)") boolean trophy) {
+                                + "challenge trophies and the MVP (ERR-64)") boolean trophy,
+                        @Schema(description = "The role in the team that can earn it; missing: every member "
+                                + "(ERR-30)") TeamRole earnedBy) {
 
         static Entry of(Achievement a, List<MascotItem> items) {
             return new Entry(a, a.scope, a.kind, a.rarity, a.looks, a.stars(), a.secret(), a.enabledByDefault(),
-                    a.computed(), a.points(), items, a.trophy());
+                    a.computed(), a.points(), items, a.trophy(), a.earnedBy());
         }
     }
 
@@ -109,7 +113,10 @@ public final class AchievementDto {
     }
 
     @Schema(name = "TeamAchievements")
-    public record TeamBoard(TeamRef team, boolean junior, List<Setting> settings, List<Earned> earned,
+    public record TeamBoard(TeamRef team, boolean junior,
+                            @Schema(description = "What the person is in the team: she sees the banners her "
+                                    + "role can earn (ERR-30)") TeamRole role,
+                            List<Setting> settings, List<Earned> earned,
                             List<OpponentTitle> opponents) {
     }
 
