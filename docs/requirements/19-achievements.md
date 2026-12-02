@@ -110,12 +110,12 @@ Scope T = team, C = club. The names are the defaults of active teams; a second n
 
 ## Names for beaten opponents
 
-Entered in the club data set ([test-data.md](../test-data.md)). Those of «Damen KF 1. Liga» are set, those of «Damen KF 3. Liga II» are proposals the team will workshop.
+Entered in the club data set ([test-data.md](../test-data.md)). Those of «Damen KF 1. Liga» are set, those of «Damen KF 3. Liga II» are proposals the team will workshop, except the two Cyrille set (E-224): Unihockey Ruswil and UHC JW Sursee 86 II.
 
 | Team | Opponent → name |
 |---|---|
 | Damen KF 1. Liga | Set by Cyrille (E-217): Chilis Rümlang-Regensdorf → «Entschärft» · ESV Eschenbach → «Bachab» · I. M. Davos-Klosters → «Murmeli ausgestopft» · Legion Wasserschloss → «veni vidi vici» · Red Devils March-Höfe → «Exorzist» · UH Appenzell II → «Geheimrezept geknackt» · UHC Winterthur United → «Disunited» · UHCevi Gossau → «Gos-Down» · Unihockey Erfunden → «Frei erfunden» · Vipers InnerSchwyz → «Entgiftet» · Wild Goose → «Gansabhouet». Schatrine Bellach has no name of its own: a cup opponent |
-| Damen KF 3. Liga II | Black Creek Schwarzenbach → «Bach trockengelegt» · ESV Eschenbach → «Bachab» · HC Weggis-Küssnacht → «Gute Nacht, Küssnacht» · UHC JW Sursee 86 II → «Oldtimer abgeschleppt» · UHC Pinguin Schötz → «Aufs Glatteis geführt» · UH Eagles Sementina → «Flügel gestutzt» · Unihockey Limmattal → «Talfahrt» · Unihockey Ruswil → «Rus us de Halle» |
+| Damen KF 3. Liga II | Black Creek Schwarzenbach → «Bach trockengelegt» · ESV Eschenbach → «Bachab» · HC Weggis-Küssnacht → «Gute Nacht, Küssnacht» · UHC JW Sursee 86 II → «Gruess a d Nochbere» · UHC Pinguin Schötz → «Aufs Glatteis geführt» · UH Eagles Sementina → «Flügel gestutzt» · Unihockey Limmattal → «Talfahrt» · Unihockey Ruswil → «Mer hend die schönste Chüeh!» |
 
 ## Gadgets for beaten opponents
 
@@ -124,7 +124,7 @@ One per opponent of the two women's teams in the league of the season 2026/27 (E
 | Team | Opponent → gadget (place, icon of the banner) |
 |---|---|
 | Damen KF 1. Liga | Chilis Rümlang-Regensdorf → «Entschärfte Chili» (hand, chili) · ESV Eschenbach → «Papierschiffli» (hat, paper boat) · I. M. Davos-Klosters → «Stoff-Murmeli» (hand, mountain) · Legion Wasserschloss → «Lorbeerkranz» (hat, swords) · Red Devils March-Höfe → «Teufelshörnli» (hat, trident) · UH Appenzell II → «Geheimrezept» (hand, key) · UHCevi Gossau → «Abwärtspfeil» (hand, arrow down) · UHC Winterthur United → «Gesprengte Kette» (neck, broken link) · Vipers InnerSchwyz → «Zahme Viper» (neck, snake) · Wild Goose → «Sonnenmaske» (face, as big as the head; sun) |
-| Damen KF 3. Liga II | Black Creek Schwarzenbach → «Bachkessel» (hand, bucket) · ESV Eschenbach → «Papierschiffli» (as above) · HC Weggis-Küssnacht → «Gutenachtkuss» (face, moon) · UHC JW Sursee 86 II → «Abschlepphaken» (hand, car) · UHC Pinguin Schötz → «Pinguin» (friend, snowflake) · UH Eagles Sementina → «Adlerfeder» (hat, feather) · Unihockey Limmattal → «Schlitten» (hand, line going down) · Unihockey Ruswil → «Kuhfisch» (friend, fish) |
+| Damen KF 3. Liga II | Black Creek Schwarzenbach → «Bachkessel» (hand, bucket) · ESV Eschenbach → «Papierschiffli» (as above) · HC Weggis-Küssnacht → «Gutenachtkuss» (face, moon) · UHC JW Sursee 86 II → «Gartenhag» (hand, house) · UHC Pinguin Schötz → «Pinguin» (friend, snowflake) · UH Eagles Sementina → «Adlerfeder» (hat, feather) · Unihockey Limmattal → «Schlitten» (hand, line going down) · Unihockey Ruswil → «Kuhfisch» (friend, fish) |
 
 ## Gadgets of the mascot
 
