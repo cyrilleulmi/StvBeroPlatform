@@ -289,7 +289,6 @@ public enum MascotItem {
     PLUSH_MARMOT(HAND, "I. M. Davos-Klosters"),
     LAUREL_WREATH(HAT, "Legion Wasserschloss"),
     DEVIL_HORNS(HAT, "Red Devils March-Höfe"),
-    CUP_ROSETTE(NECK, "Schatrine Bellach"),
     SECRET_RECIPE(HAND, "UH Appenzell II"),
     DOWN_SIGN(HAND, "UHCevi Gossau"),
     BROKEN_CHAIN(NECK, "UHC Winterthur United"),
@@ -302,7 +301,7 @@ public enum MascotItem {
     PENGUIN(FRIEND, "UHC Pinguin Schötz"),
     EAGLE_FEATHER(HAT, "UH Eagles Sementina"),
     SLEDGE(HAND, "Unihockey Limmattal"),
-    HALL_BROOM(HAND, "Unihockey Ruswil"),
+    COW_FISH(FRIEND, "Unihockey Ruswil"),
 
     // --- What it does when it is tapped ---------------------------------------------------------------------------
     WIGGLE(ANIMATION),

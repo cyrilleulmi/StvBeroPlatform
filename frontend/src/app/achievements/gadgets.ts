@@ -1,6 +1,7 @@
 import type { MascotItemId } from '../api/types';
 import type { Achievement } from './catalogue';
 import { ITEMS } from './mascot-items';
+import { sameOpponent } from './opponents';
 import { TEXTS } from './texts';
 
 /**
@@ -19,9 +20,8 @@ function plain(name: string): string {
  */
 export function gadgetsFor(a: Achievement, stars: number, subject?: string): MascotItemId[] {
   const star = Math.max(1, stars);
-  const opponent = subject?.trim().toLowerCase();
   return a.items
-    .filter((g) => (g.star ? g.star === star : g.subject ? g.subject.trim().toLowerCase() === opponent : true))
+    .filter((g) => (g.star ? g.star === star : g.subject ? sameOpponent(g.subject, subject) : true))
     .map((g) => g.item)
     .filter((id) => ITEMS[id]);
 }

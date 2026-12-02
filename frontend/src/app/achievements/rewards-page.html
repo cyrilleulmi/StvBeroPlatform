@@ -18,7 +18,7 @@
     <p class="empty" aria-busy="true">{{ loading }}</p>
   }
   @if (!off() && store.wardrobe()) {
-    <p class="secondary-text" role="status" data-testid="rewards-count">{{ t.count(count().achievements, count().gadgets) }}</p>
+    <p class="secondary-text" role="status" data-testid="rewards-count">{{ t.count(count().achievements, count().gadgets, count().opponents) }}</p>
 
     <nav class="choice" [attr.aria-label]="t.jump">
       @for (g of groups(); track g.category.id) {
@@ -35,9 +35,9 @@
           <span class="secondary-text">{{ g.rows.length }}</span>
         </h2>
         <ul class="rewards">
-          @for (row of g.rows; track row.a.id) {
-            <li class="card reward" [attr.data-testid]="'reward-' + row.a.id">
-              <div class="banner" [attr.data-testid]="'reward-banner-' + row.a.id">
+          @for (row of g.rows; track row.key) {
+            <li class="card reward" [attr.data-testid]="'reward-' + row.key">
+              <div class="banner" [attr.data-testid]="'reward-banner-' + row.key">
                 <app-achievement-pennant [shown]="row.banner" />
               </div>
               <div class="body">
@@ -50,14 +50,19 @@
                     <span class="chip secret">{{ settingTexts.secret }}</span>
                   }
                   @if (row.a.earnedBy; as role) {
-                    <span class="chip role" [attr.data-testid]="'reward-role-' + row.a.id">{{ roleNames[role] }}</span>
+                    <span class="chip role" [attr.data-testid]="'reward-role-' + row.key">{{ roleNames[role] }}</span>
                   }
                   @if (!row.a.computed) {
                     <span class="chip needs">{{ settingTexts.notComputed }}</span>
                   }
                 </p>
-                <p class="how">{{ row.a.how }}</p>
-                @if (row.a.stars.length) {
+                <p class="how">{{ row.how }}</p>
+                @if (row.subject; as subject) {
+                  <p class="secondary-text" [attr.data-testid]="'reward-opponent-' + row.key">
+                    <strong>{{ t.opponent }}</strong> {{ t.opponentOf(subject, row.teams) }}
+                  </p>
+                }
+                @if (row.a.stars.length && !row.subject) {
                   <p class="secondary-text">
                     <strong>{{ settingTexts.stars }}</strong> {{ stars(row.a) }}
                   </p>
@@ -67,7 +72,7 @@
                     <strong>{{ t.lookNames }}</strong> {{ row.otherNames.join(', ') }}
                   </p>
                 }
-                <p class="evaluated" [attr.data-testid]="'reward-evaluated-' + row.a.id">
+                <p class="evaluated" [attr.data-testid]="'reward-evaluated-' + row.key">
                   <strong>{{ t.evaluated }}</strong> {{ row.evaluation }}
                 </p>
               </div>
@@ -81,7 +86,7 @@
                 }
               </ul>
               @if (testMode) {
-                <app-achievement-feedback class="comment" [id]="row.a.id" />
+                <app-achievement-feedback class="comment" [id]="row.comment" />
               }
             </li>
           }

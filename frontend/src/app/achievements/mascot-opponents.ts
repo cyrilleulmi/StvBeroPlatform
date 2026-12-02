@@ -12,6 +12,12 @@ const NONE = '';
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
+/** A link of a chain, turned by `degrees`: a ring of metal with a dark edge. */
+function link(x: number, y: number, degrees: number): string[] {
+  const turned = `t=rotate(${degrees} ${x} ${y})`;
+  return [`l5.6 ${INK} ${el(x, y, 5.8, 3.5)} | ${turned}`, `l2.8 #ced4da ${el(x, y, 5.8, 3.5)} | ${turned}`];
+}
+
 /** The leaves of a laurel wreath: two branches round the head that almost meet at the top. */
 function laurel(): string {
   const at = (degrees: number, r: number): string => {
@@ -42,22 +48,20 @@ export const OPPONENT_HATS = {
 } satisfies Record<string, Art>;
 
 export const OPPONENT_GLASSES = {
-  // Wild Goose, «Gansabhouet»: the golden sun of the «Gansabhauet»
-  SUN_MASK: worn('Sonnenmaske', `o #f08c00 ${star(60, 54, 37, 14, 0.74)}`, `o #ffd43b ${c(60, 54, 26)}`,
-    `f ${INK} ${el(48, 51, 4, 5)}${el(72, 51, 4, 5)}`, `l2.2 ${INK} M48 64q12 9 24 0`, `f #ff922b ${c(41, 62, 3.4)}${c(79, 62, 3.4)} | op=0.7`),
+  // Wild Goose, «Gansabhouet»: the golden sun of the «Gansabhauet», as big as the head
+  SUN_MASK: worn('Sonnenmaske', `o #f08c00 ${star(60, 49, 46, 14, 0.77)}`, `o #ffd43b ${c(60, 49, 35)}`,
+    `f ${INK} ${el(47, 45, 4.6, 5.8)}${el(73, 45, 4.6, 5.8)}`, `l2.6 ${INK} M45 60q15 11 30 0`, `f #ff922b ${c(37, 57, 4.2)}${c(83, 57, 4.2)} | op=0.7`),
   // HC Weggis-Küssnacht, «Gute Nacht, Küssnacht»
   GOODNIGHT_KISS: worn('Gutenachtkuss', 'f #e64980 M78 68q3.4-5 7-1.4 3.6-3.6 7 1.4-3.4 6.4-7 6.4T78 68z | t=rotate(-14 85 69)',
     'l1.1 #a61e4d M79.4 68.2q5.6 2.4 11.2 0 | t=rotate(-14 85 69)'),
 } satisfies Record<string, Art>;
 
 export const OPPONENT_NECKS = {
-  // Schatrine Bellach, the opponent of the cup
-  CUP_ROSETTE: worn('Cup-Rosette', 'l1.8 #adb5bd M44 80q16 10 32 0', 'o #1c7ed6 M54 95l-4.5 15 6-3.5 2.5 5.5 3-15z',
-    'o #1c7ed6 M66 95l4.5 15-6-3.5-2.5 5.5-3-15z', `o #e03131 ${star(60, 93, 10.5, 12, 0.8)}`, `o #ffffff ${c(60, 93, 5.6)}`,
-    'l1.8 #e03131 M58.6 91.4l1.9-1.6v7'),
-  // UHC Winterthur United, «Disunited»
-  BROKEN_CHAIN: worn('Gesprengte Kette', 'l4 #868e96 M32 77q9 10 21 12.5 | dash=5.5 3', 'l4 #868e96 M88 77q-9 10-21 12.5 | dash=5.5 3',
-    'l1.4 #dee2e6 M33 77.5q9 9.5 20 12M87 77.5q-9 9.5-20 12 | dash=5.5 3 | op=0.8', `f #ffd43b ${sparkle(60, 91, 4.6)} | fx=glow`),
+  // UHC Winterthur United, «Disunited»: a heavy chain, burst in the middle
+  BROKEN_CHAIN: worn('Gesprengte Kette', ...link(30, 77, 48), ...link(37.5, 84.5, 36), ...link(46.5, 90, 20), ...link(90, 77, -48),
+    ...link(82.5, 84.5, -36), ...link(73.5, 90, -20), `l5.6 ${INK} M52.5 96.5q.5-6 5.5-5.2M67.5 96.5q-.5-6-5.5-5.2`,
+    'l2.8 #ced4da M52.5 96.5q.5-6 5.5-5.2M67.5 96.5q-.5-6-5.5-5.2', `f #ffd43b ${sparkle(60, 97, 5.2)} | fx=glow`,
+    'l1.5 #ffd43b M55.5 102l-1.6 3M60 103.5v3.4M64.5 102l1.6 3'),
   // Vipers InnerSchwyz, «Entgiftet»: it only wants to cuddle
   TAME_VIPER: worn('Zahme Viper', `l2.6 #69db7c M27 79q-5-3-5.5-8`, `l9 ${INK} M26 79q34 19 68 0`, 'l6.4 #69db7c M26 79q34 19 68 0',
     'l6.4 #2f9e44 M26 79q34 19 68 0 | dash=4 9', `o #69db7c ${el(97, 77, 6.4, 4.8)}`, `f ${INK} ${c(98.6, 75.6, 1.1)}`,
@@ -88,9 +92,6 @@ export const OPPONENT_HANDS = {
   // Unihockey Limmattal, «Talfahrt»
   SLEDGE: held('Schlitten', 'translate(0 -12) rotate(-12)', 'l2.2 #a0522d M-8-3v8M7-3v8', `o #c98a5a ${rc(-12, -7, 23, 4.6, 1.6)}`,
     'l2.8 #a0522d M11 6.5h-25q-5-.5-4.5-6', 'l1.5 #e03131 M-12-5l-6.5 5.5'),
-  // Unihockey Ruswil, «Rus us de Halle»: swept out
-  HALL_BROOM: held('Hallenbesen', NONE, 'l3 #a0522d M0 8V-23', 'l1.8 #ffd43b M-9-29v-8.5M-5.5-29v-9.5M-2-29v-10M2-29v-10M5.5-29v-9.5M9-29v-8.5',
-    `o #f08c00 ${rc(-11.5, -30, 23, 6.4, 2)}`),
 } satisfies Record<string, Art>;
 
 export const OPPONENT_FRIENDS = {
@@ -100,5 +101,14 @@ export const OPPONENT_FRIENDS = {
     shapes: shapes(`o #ff922b ${el(112.6, 105.6, 3.2, 1.4)}`, `o #ff922b ${el(119.4, 105.6, 3.2, 1.4)}`, `o #343a40 ${el(116, 95, 8.4, 10.6)}`,
       `f #ffffff ${el(114.4, 97.4, 5.2, 7.4)}`, 'o #343a40 M122 91q5.5 4.5 3.5 11-3.5-3-4.5-6.5z', 'o #ff922b M109 90.4l-5.4 1.8 5.4 1.6z',
       `f #ffffff ${c(112.4, 89, 2)}`, `f ${INK} ${c(112, 89, 1)}`),
+  },
+  // Unihockey Ruswil, «Rus us de Halle»: a cow from the Rottal that learnt to swim, with its bell
+  COW_FISH: {
+    name: 'Kuhfisch',
+    shapes: shapes('o #343a40 M125 94.5l7-5.5q-2.2 5.5 0 11z', 'o #f3d9b1 M107.6 88.6l-2.8-5.2 4.8 3.2z', 'o #f3d9b1 M113.4 88.2l.6-5.6 3.2 4.8z',
+      `o #ffffff ${rc(104, 87.6, 22.4, 14.6, 6)}`, 'f #343a40 M113.5 88.6h7q1.6 3.6-1.6 5.6-4.4.8-6.2-2.2z',
+      'f #343a40 M119.5 98q3.4-2 5.8 0v2.2q-1.4 1.6-4.8 1.6z', `o #ffa8a8 ${el(105, 96.6, 3.6, 3)}`,
+      `f ${INK} ${c(103.8, 96, 0.6)}${c(105.8, 97.4, 0.6)}`, `f ${INK} ${c(109.6, 92, 1.5)}`, `f #ffffff ${c(109.2, 91.6, 0.5)}`,
+      'l1.3 #adb5bd M116.5 96.4q3 2.2 0 4.2', 'l1.3 #e03131 M107 101.6q4 2.4 8 .2', 'o #fcc419 M109 102.6h4l1 3.8h-6z'),
   },
 } satisfies Record<string, Art>;

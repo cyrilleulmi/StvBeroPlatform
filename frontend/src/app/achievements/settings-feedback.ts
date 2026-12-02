@@ -39,6 +39,9 @@ function read(): Record<string, string> {
  * workshopped: a comment per achievement and one text to copy and hand back. It shows in test mode only and is
  * not part of what coaches and admins set.
  */
+/** What the comment on the banner of one opponent is kept under, before the name of the opponent. */
+const OPPONENT = 'BEATEN:';
+
 @Component({
   selector: 'app-achievement-feedback',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,7 +137,12 @@ export class Feedback {
       .catalogue()
       .filter((a) => comments[a.id])
       .flatMap((a) => [`- ${a.id} (${a.name}):`, ...quoted(comments[a.id])]);
-    return [...(comments[GENERAL] ? ['Allgemein:', ...quoted(comments[GENERAL]), ''] : []), ...lines].join('\n');
+    // The banners of single opponents on the overview (ERR-77) are kept as «BEATEN:<Gegner>»
+    const opponents = Object.keys(comments)
+      .filter((key) => key.startsWith(OPPONENT) && comments[key])
+      .sort()
+      .flatMap((key) => [`- BEATEN (${key.slice(OPPONENT.length)}):`, ...quoted(comments[key])]);
+    return [...(comments[GENERAL] ? ['Allgemein:', ...quoted(comments[GENERAL]), ''] : []), ...lines, ...opponents].join('\n');
   });
 
   protected write(id: string, event: Event): void {

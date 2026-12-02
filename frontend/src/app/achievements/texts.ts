@@ -177,7 +177,12 @@ export const TEXTS = {
       'Jede Errungenschaft mit ihrem Banner, den Gadgets, die sie für Okti gibt, und einem Satz dazu, woraus die ' +
       'Plattform sie auswertet. Gadgets aus dem Shop und aus der Serie stehen hier nicht. Hier ist nichts geheim.',
     onlyCoaches: 'Diese Übersicht ist für Coaches und Admins.',
-    count: (achievements: number, gadgets: number) => `${achievements} Errungenschaften geben ${gadgets} Gadgets`,
+    count: (achievements: number, gadgets: number, opponents: number) =>
+      `${achievements} Errungenschaften geben ${gadgets} Gadgets` +
+      (opponents > 0 ? `, ${opponents} besiegte Gegner haben ein eigenes Banner` : ''),
+    beat: (opponent: string) => `Ein Spiel gegen ${opponent} gewonnen.`,
+    opponent: 'Gegner:',
+    opponentOf: (opponent: string, teams: string[]) => (teams.length > 0 ? `${opponent} (${teams.join(', ')})` : opponent),
     jump: 'Springen zu',
     evaluated: 'Auswertung:',
     gadgets: 'Gadgets',

@@ -3,8 +3,11 @@ import { achievements } from './catalogue';
 import { EVALUATED, evaluation, SOURCES } from './catalogue-evaluation';
 import { INFOS } from './catalogue-list';
 import { gadgetsFor, gadgetSummary, nextStarGadget } from './gadgets';
+import { GLYPHS } from './glyphs';
 import { ITEMS } from './mascot-items';
+import { OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
 import { board } from './model';
+import { OPPONENT_ICONS, opponentIcon } from './opponents';
 import { rewardCount, rewardGroups } from './rewards';
 import { groups } from './wardrobe';
 
@@ -90,7 +93,7 @@ describe('Which achievement gives which gadget (ERR-77)', () => {
     const groups = rewardGroups(CATALOGUE, ENTRIES, null);
     expect(groups.map((g) => g.category.id)).toEqual(['answers', 'presence', 'statistics', 'driving', 'coaching', 'secret']);
     expect(groups.find((g) => g.category.id === 'coaching')!.rows.map((r) => r.a.id)).toEqual(['COACH_PRACTICES', 'LEAD']);
-    expect(rewardCount(groups)).toEqual({ achievements: 10, gadgets: 18 });
+    expect(rewardCount(groups)).toEqual({ achievements: 10, gadgets: 18, opponents: 2 });
   });
 
   it('ERR-77: only the gadgets of achievements show, not those of the shop, of the series or the free ones', () => {
@@ -148,12 +151,41 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(row('MVP').gadgets.map((g) => g.note)).toEqual(['Hand', 'Farbe, nur solange man den Titel hat']);
   });
 
-  it('ERR-35: the overview names the opponent of a gadget', () => {
-    expect(row('BEATEN').gadgets.map((g) => [g.item.name, g.note])).toEqual([
-      ['Augenklappe', 'Gesicht'],
-      ['Sonnenmaske', 'Gesicht, Sieg gegen Wild Goose'],
-      ['Teufelshörnli', 'Hut, Sieg gegen Red Devils March-Höfe'],
-    ]);
+  it('ERR-35: an opponent with a gadget has a row and a banner of its own, after the plain one', () => {
+    const teams = [
+      { team: 'Damen KF 1. Liga', opponents: [{ opponent: 'Wild Goose', title: 'Gansabhouet' }, { opponent: 'Red Devils March-Höfe' }] },
+      { team: 'Damen KF 3. Liga II', opponents: [{ opponent: 'Wild Goose', title: 'Gans gerupft' }] },
+    ];
+    const beaten = rewardGroups(CATALOGUE, ENTRIES, 'FEMALE', teams)
+      .flatMap((g) => g.rows)
+      .filter((r) => r.a.id === 'BEATEN');
+    expect(beaten.map((r) => r.key)).toEqual(['BEATEN', 'BEATEN-SUN_MASK', 'BEATEN-DEVIL_HORNS']);
+    // The plain banner keeps the gadget every opponent gives
+    expect(beaten[0].gadgets.map((g) => [g.item.name, g.note])).toEqual([['Augenklappe', 'Gesicht']]);
+    expect(beaten[0].banner.icon).toBe('skull');
+    // The banner of an opponent: the name the first team gave the win, its own icon, its gadget, its own comment
+    const goose = beaten[1];
+    expect(goose.banner.name).toBe('Gansabhouet');
+    expect(goose.banner.icon).toBe('sun');
+    expect(goose.otherNames).toEqual(['Gans gerupft']);
+    expect(goose.how).toBe('Ein Spiel gegen Wild Goose gewonnen.');
+    expect(goose.teams).toEqual(['Damen KF 1. Liga', 'Damen KF 3. Liga II']);
+    expect(goose.gadgets.map((g) => [g.item.name, g.note])).toEqual([['Sonnenmaske', 'Gesicht, Sieg gegen Wild Goose']]);
+    expect(goose.comment).toBe('BEATEN:Wild Goose');
+    // Without a name of a team it is «<Gegner> besiegt»
+    expect(beaten[2].banner.name).toBe('Red Devils March-Höfe besiegt');
+    expect(beaten[2].banner.icon).toBe('trident');
+    // Without the settings of the teams the rows are there all the same
+    expect(rows().filter((r) => r.subject).map((r) => r.banner.name)).toEqual(['Wild Goose besiegt', 'Red Devils March-Höfe besiegt']);
+  });
+
+  it('ERR-35: every gadget of an opponent has an icon for its banner; any other opponent keeps the plain one', () => {
+    const gadgets = Object.keys({ ...OPPONENT_HATS, ...OPPONENT_GLASSES, ...OPPONENT_NECKS, ...OPPONENT_HANDS, ...OPPONENT_FRIENDS });
+    expect(Object.keys(OPPONENT_ICONS).sort()).toEqual(gadgets.sort());
+    for (const icon of Object.values(OPPONENT_ICONS)) expect(GLYPHS[icon!], icon).toBeTruthy();
+    expect(opponentIcon(a('BEATEN'), ' wild goose ')).toBe('sun');
+    expect(opponentIcon(a('BEATEN'), 'UHC Musterdorf')).toBeUndefined();
+    expect(opponentIcon(a('BEATEN'), undefined)).toBeUndefined();
   });
 
   it('ERR-61: a banner stands for the gadget of the last star she has, and says what the next one brings', () => {
@@ -203,7 +235,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(ITEMS.SASH_3.shapes!.length).toBe(ITEMS.SASH_1.shapes!.length + 2);
     // What is held grows by its transform, the towel by a stripe per star
     expect(ITEMS.HOBBY_HORSE_1.t).toBe('scale(0.5)');
-    expect(ITEMS.HOBBY_HORSE_5.t).toBe('scale(1.1)');
+    expect(ITEMS.HOBBY_HORSE_5.t).toBe('scale(1.05)');
     expect(ITEMS.TOWEL_4.shapes![2].d.split('M')).toHaveLength(5);
   });
 });

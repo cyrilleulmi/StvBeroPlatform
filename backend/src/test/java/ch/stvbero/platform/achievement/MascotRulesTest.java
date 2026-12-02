@@ -149,10 +149,10 @@ class MascotRulesTest {
     @Test
     void err35ABeatenOpponentGivesItsOwnGadget() {
         List<MascotItem> forOpponents = Arrays.stream(MascotItem.values()).filter(item -> item.subject != null).toList();
-        assertThat(forOpponents, hasSize(18));
+        assertThat(forOpponents, hasSize(17));
         forOpponents.forEach(item -> assertThat(item.name(), item.achievement, equalTo(Achievement.BEATEN)));
         // One opponent, one gadget
-        assertThat(forOpponents.stream().map(item -> MascotRules.opponent(item.subject)).distinct().count(), equalTo(18L));
+        assertThat(forOpponents.stream().map(item -> MascotRules.opponent(item.subject)).distinct().count(), equalTo(17L));
         Has beaten = new Has(0, Set.of(Achievement.BEATEN), Map.of(), Set.of(MascotRules.opponent(" wild goose ")),
                 Set.of(), Set.of());
         assertThat(MascotRules.owned(MascotItem.SUN_MASK, beaten), equalTo(true));

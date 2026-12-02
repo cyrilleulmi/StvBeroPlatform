@@ -6,6 +6,7 @@ import type {
   OpponentTitle,
 } from '../api/types';
 import { Achievement, CATEGORIES, Category, form, Gender, looks, Role, Scope } from './catalogue';
+import { opponentIcon } from './opponents';
 import { LEVELS, TOP_LEVEL } from './series';
 
 /** An achievement as the banners show it for a person. */
@@ -152,7 +153,8 @@ export function shown(
     subject,
     name,
     label: SOFT.reduce((text, [whole, parts]) => text.replace(whole, parts), name),
-    icon: look.icon,
+    // An opponent of this season with a gadget has a banner of its own (ERR-35)
+    icon: opponentIcon(a, subject) ?? look.icon,
     emoji: look.emoji,
     earned: has,
     hidden: a.secret && !has,

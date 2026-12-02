@@ -1,4 +1,4 @@
-import type { AchievementEarned, MascotItemEntry } from '../api/types';
+import type { AchievementEarned, MascotItemEntry, OpponentTitle } from '../api/types';
 import { Achievement, CATEGORIES, Category, form, Gender, looks } from './catalogue';
 import { evaluation } from './catalogue-evaluation';
 import { Item, ITEMS, SPOTS } from './mascot-items';
@@ -25,8 +25,24 @@ export interface Reward {
   note: string;
 }
 
+/** The opponents of a team with the names the team gave their beating (ERR-35). */
+export interface TeamOpponents {
+  team: string;
+  opponents: readonly OpponentTitle[];
+}
+
 export interface RewardRow {
   a: Achievement;
+  /** Unique on the page: the achievement, and for the banner of an opponent its gadget («BEATEN-SUN_MASK»). */
+  key: string;
+  /** What the comment of this row is kept under: the achievement, or «BEATEN:<Gegner>». */
+  comment: string;
+  /** How to get it. */
+  how: string;
+  /** The beaten opponent this row is for (ERR-35). */
+  subject?: string;
+  /** The teams that play this opponent. */
+  teams: string[];
   /** The banner as it hangs once it is earned, with all its stars. */
   banner: Shown;
   /** The names of its other looks. */
@@ -47,10 +63,14 @@ function inFull(a: Achievement): Partial<AchievementEarned> {
   return { count: 1, holding: a.kind === 'HOLDER' || undefined };
 }
 
-/** The gadgets that are got through this achievement: earned with it, or worn for its title. */
-function rewardsOf(a: Achievement, entries: readonly MascotItemEntry[]): Reward[] {
+/**
+ * The gadgets that are got through this achievement: earned with it, or worn for its title. With `subject` only the
+ * gadget of that opponent, without it everything but the gadgets of single opponents.
+ */
+function rewardsOf(a: Achievement, entries: readonly MascotItemEntry[], subject?: string): Reward[] {
   return entries
     .filter((e) => e.achievement === a.id && (e.source === 'ACHIEVEMENT' || e.source === 'TITLE') && ITEMS[e.item])
+    .filter((e) => e.subject === subject)
     .map((e) => {
       const t = TEXTS.rewards;
       const place = SPOTS.find((s) => s.slot === e.slot)?.name ?? '';
@@ -61,24 +81,64 @@ function rewardsOf(a: Achievement, entries: readonly MascotItemEntry[]): Reward[
     });
 }
 
-/** Every achievement by category, in the order of the catalogue. */
-export function rewardGroups(catalogue: readonly Achievement[], entries: readonly MascotItemEntry[], gender: Gender): RewardGroup[] {
-  const rows = catalogue.map((a) => ({
-    a,
-    banner: shown(a, undefined, inFull(a), gender),
-    otherNames: looks(a)
-      .slice(1)
-      .map((look) => form(look.name, gender)),
-    gadgets: rewardsOf(a, entries),
-    evaluation: evaluation(a.id),
-  }));
+/** The banners of the opponents of this season that give a gadget, each a row of its own (ERR-35). */
+function opponentRows(a: Achievement, entries: readonly MascotItemEntry[], gender: Gender, teams: readonly TeamOpponents[]): RewardRow[] {
+  return entries
+    .filter((e) => e.achievement === a.id && e.subject && ITEMS[e.item])
+    .map((e) => {
+      const subject = e.subject!;
+      const playing = teams.filter((t) => t.opponents.some((o) => o.opponent === subject));
+      const titles = playing.flatMap((t) => t.opponents.filter((o) => o.opponent === subject && o.title));
+      return {
+        a,
+        key: `${a.id}-${e.item}`,
+        comment: `${a.id}:${subject}`,
+        how: TEXTS.rewards.beat(subject),
+        subject,
+        teams: playing.map((t) => t.team),
+        banner: shown(a, undefined, { subject, count: 1 }, gender, titles),
+        // What another team calls the same win
+        otherNames: [...new Set(titles.slice(1).map((o) => o.title!.trim()))].filter((name) => name !== titles[0].title!.trim()),
+        gadgets: rewardsOf(a, entries, subject),
+        evaluation: evaluation(a.id),
+      };
+    });
+}
+
+/**
+ * Every achievement by category, in the order of the catalogue. A beaten opponent of this season that gives a gadget
+ * follows «Gegner besiegt» as a row of its own, with the banner of that opponent.
+ */
+export function rewardGroups(
+  catalogue: readonly Achievement[],
+  entries: readonly MascotItemEntry[],
+  gender: Gender,
+  teams: readonly TeamOpponents[] = [],
+): RewardGroup[] {
+  const rows = catalogue.flatMap((a): RewardRow[] => [
+    {
+      a,
+      key: a.id,
+      comment: a.id,
+      how: a.how,
+      teams: [],
+      banner: shown(a, undefined, inFull(a), gender),
+      otherNames: looks(a)
+        .slice(1)
+        .map((look) => form(look.name, gender)),
+      gadgets: rewardsOf(a, entries),
+      evaluation: evaluation(a.id),
+    },
+    ...opponentRows(a, entries, gender, teams),
+  ]);
   return CATEGORIES.map((category) => ({ category, rows: rows.filter((row) => row.a.category === category.id) })).filter(
     (group) => group.rows.length > 0,
   );
 }
 
-/** How many achievements the page shows, and how many gadgets they give together. */
-export function rewardCount(groups: readonly RewardGroup[]): { achievements: number; gadgets: number } {
+/** How many achievements the page shows, how many gadgets they give together, and how many opponents have a banner of their own. */
+export function rewardCount(groups: readonly RewardGroup[]): { achievements: number; gadgets: number; opponents: number } {
   const rows = groups.flatMap((g) => g.rows);
-  return { achievements: rows.length, gadgets: rows.reduce((sum, row) => sum + row.gadgets.length, 0) };
+  const opponents = rows.filter((row) => row.subject).length;
+  return { achievements: rows.length - opponents, gadgets: rows.reduce((sum, row) => sum + row.gadgets.length, 0), opponents };
 }

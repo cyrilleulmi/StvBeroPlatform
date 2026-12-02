@@ -62,13 +62,29 @@ function tactics(n: number): Art {
     'l2 #ffd43b M-11.5-9l4 4M-7.5-9l-4 4', `l2 #ffffff ${c(9.5, 5.5, 2.4)}`, 'l1.7 #ffd43b M-9 6q8 1 13-8', 'l1.7 #ffd43b M0.6-2.4l3.5-.2.5 3.4');
 }
 
-// --- «Krasses Pferd»: a hobby horse that starts small; the biggest one has a golden bridle ------------------------------
-const HORSE = [0.5, 0.65, 0.8, 0.95, 1.1];
+// --- «Krasses Pferd»: a hobby horse that starts small. Its head looks away from the octopus: a mane, a forelock, a
+// light muzzle and a red bridle; the biggest one has a golden bridle and a star ---------------------------------------
+const HORSE = [0.5, 0.64, 0.78, 0.92, 1.05];
 function hobbyHorse(n: number): Art {
-  const bridle = n === 5 ? 'l1.8 #f08c00 M-12-22q6 4 14 0' : 'l1.5 #e03131 M-12-22q6 4 14 0';
-  const lines = ['l3 #a0522d M0 8V-12', 'o #c98a5a M2-34l3-6 2 7z', 'o #c98a5a M-4-12c-8-2-12-10-10-16l-4-1 6-6c6-4 16-2 18 8l-4 15z',
-    `l3 ${INK} M8-27q5 6 2 14`, `f ${INK} ${c(-3, -24, 1.6)}`, bridle];
-  if (n === 5) lines.push(`f #ffd43b ${star(-9, -36, 4)} | fx=glow`);
+  const bridle = n === 5 ? '#fcc419' : '#e03131';
+  const lines = [
+    'l3.4 #a0522d M2 8V-13',
+    // Mane behind the neck, an ear, then the head and neck
+    'o #6b4226 M3-39C12-37 14-24 11-11.5L7-12C9-20 9-28 5-34z',
+    'o #c98a5a M-1.5-36.5l1.5-8.5 6 6.5z',
+    'o #c98a5a M-4-12C-4-16-4-19-5-21L-12-14.5C-14-12.5-18-14-18-17.5-18-19-17.5-20.5-16.5-21.5L-5-36C-2-39.5 5-38.5 7-33 9-27 9-19 8-12z',
+    'o #ecd0ad M-12-14.5C-14-12.5-18-14-18-17.5-18-19-17.5-20.5-16.5-21.5L-13.4-25.4-8.7-17.6z',
+    'o #6b4226 M-3.5-37.5C-8-36.5-10.5-33-10.5-28.5-7.5-29.5-4.5-32-2.5-36z',
+    // The bridle: a noseband on the seam of the muzzle, a strap up to the ear, and a band where the stick begins
+    `l2.2 ${bridle} M-13.4-25.4L-8.7-17.6`,
+    `l1.6 ${bridle} M-11-21.5L1.5-33.5`,
+    `o ${bridle} ${rc(-5.4, -14.6, 15, 4, 2)}`,
+    `f ${INK} ${c(-4.4, -28.4, 2)}`,
+    `f #ffffff ${c(-5, -29.1, 0.7)}`,
+    `f #8a5a36 ${c(-16, -18.3, 1)}`,
+    `l1 ${INK} M-16.6-15.3q2 .9 3.7-.7`,
+  ];
+  if (n === 5) lines.push(`f #ffd43b ${star(12, -42, 4.2)} | fx=glow`);
   return held(named('Steckenpferd', n), `scale(${HORSE[n - 1]})`, ...lines);
 }
 
