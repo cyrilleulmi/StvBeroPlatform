@@ -1979,6 +1979,7 @@ export const TEXTS = {
     achievementByHand: 'Belohnen und korrigieren',
     achievementGallery: 'Alle Designs und Gadgets',
     achievementMascot: 'Okti einkleiden',
+    achievementRewards: 'Errungenschaften und ihre Gadgets',
     achievementSettings: 'Errungenschaften einstellen',
     administration: 'Verwaltung',
     allTeams: 'Alle Teams',

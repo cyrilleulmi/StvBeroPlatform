@@ -51,6 +51,7 @@ export class SettingsPage {
   protected readonly t = TEXTS.settings;
   protected readonly gadgetTexts = TEXTS.gadgets;
   protected readonly byHandTexts = TEXTS.byHand;
+  protected readonly rewardTexts = TEXTS.rewards;
   protected readonly gadgetCount = Object.keys(ITEMS).length;
   protected readonly testMode = environment.testMode;
   protected readonly kindNames = KIND_NAMES;

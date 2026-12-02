@@ -194,6 +194,11 @@ export const routes: Routes = [
         loadComponent: () => import('./achievements/gallery-page').then((m) => m.GalleryPage),
       },
       {
+        path: 'errungenschaften/belohnungen',
+        title: title(page.achievementRewards),
+        loadComponent: () => import('./achievements/rewards-page').then((m) => m.RewardsPage),
+      },
+      {
         path: 'errungenschaften/einstellungen',
         title: title(page.achievementSettings),
         loadComponent: () => import('./achievements/settings-page').then((m) => m.SettingsPage),

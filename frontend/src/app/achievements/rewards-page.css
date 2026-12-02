@@ -1,0 +1,191 @@
+/* Which achievement gives which gadget (ERR-77) */
+:host {
+  display: grid;
+  gap: var(--section-gap);
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+[data-tag='blue'] { --tag: var(--tag-blue); }
+[data-tag='green'] { --tag: var(--tag-green); }
+[data-tag='teal'] { --tag: var(--tag-teal); }
+[data-tag='orange'] { --tag: var(--tag-orange); }
+[data-tag='violet'] { --tag: var(--tag-violet); }
+[data-tag='pink'] { --tag: var(--tag-pink); }
+[data-tag='yellow'] { --tag: var(--tag-yellow); }
+[data-tag='red'] { --tag: var(--tag-red); }
+[data-tag='grey'] { --tag: var(--tag-grey); }
+
+.head,
+.group,
+.rewards {
+  display: grid;
+  gap: 10px;
+}
+
+.back {
+  justify-self: start;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.jump {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font: 600 14px/1.2 var(--font);
+}
+
+.jump:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.group > h2 {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding-bottom: 4px;
+  border-bottom: 4px solid var(--tag);
+  /* A jump leaves some air above the heading */
+  scroll-margin-top: 20px;
+}
+
+.group > h2:focus {
+  outline: none;
+}
+
+/* The banner and what it is; below them the gadgets and the comment. From a tablet on the gadgets stand beside. */
+.reward {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: start;
+}
+
+.banner {
+  /* The cord the banner hangs from needs no room here */
+  padding-top: 2px;
+}
+
+.body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+h3 {
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chip.secret {
+  background: var(--mustard-soft);
+  color: var(--mustard);
+}
+
+.chip.needs {
+  background: var(--coral-soft);
+  color: var(--coral);
+}
+
+.chip.loeli {
+  background: var(--tag-grey-soft);
+  color: var(--tag-grey);
+}
+
+.chip.role {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.how {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.evaluated {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  padding-left: 9px;
+  border-left: 3px solid var(--tag);
+}
+
+.gadgets {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--control-border);
+}
+
+.gadgets li {
+  width: 96px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+}
+
+.name {
+  font: 600 13px/1.2 var(--font);
+  text-align: center;
+  text-wrap: balance;
+  hyphens: auto;
+}
+
+.note {
+  font: 400 12px/1.25 var(--font);
+  color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.comment {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 720px) {
+  .reward {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .gadgets {
+    grid-column: auto;
+    max-width: 310px;
+    justify-content: flex-end;
+    padding-top: 0;
+    border-top: 0;
+  }
+}

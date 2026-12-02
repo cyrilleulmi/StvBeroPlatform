@@ -71,8 +71,8 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gadgets-all').click();
   await expect(page).toHaveURL('/errungenschaften/gadgets');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
-  // The mascots of the 19 levels and the 247 gadgets, each with how it is got, nothing secret
-  await expect(page.getByTestId('gallery-count')).toHaveText('266 Bilder');
+  // The mascots of the 19 levels and the 250 gadgets, each with how it is got, nothing secret
+  await expect(page.getByTestId('gallery-count')).toHaveText('269 Bilder');
   await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
   await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
@@ -102,6 +102,69 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.goto('/errungenschaften/gadgets');
   await expect(page.getByRole('alert')).toHaveText('Diese Übersicht ist für Coaches und Admins.');
   await expect(page.getByTestId('gallery-count')).toHaveCount(0);
+});
+
+test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget and how it is evaluated', { tag: '@desktop' }, async ({ page }) => {
+  await switchOn(page);
+  await login(page, 'petra');
+  await page.goto('/errungenschaften/einstellungen');
+  await page.getByTestId('rewards-link').click();
+  await expect(page).toHaveURL('/errungenschaften/belohnungen');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Errungenschaften und ihre Gadgets');
+  await expect(page.getByTestId('rewards-count')).toHaveText('78 Errungenschaften geben 96 Gadgets');
+
+  // An achievement with its banner, its gadgets and what it is evaluated from
+  const scorer = page.getByTestId('reward-TOP_SCORER');
+  await expect(scorer.getByRole('heading', { level: 3 })).toHaveText('Torfabrik');
+  await expect(scorer.locator('app-achievement-pennant')).toBeVisible();
+  await expect(scorer.getByTestId('reward-gadget-GOLDEN_BLADE')).toContainText(/Goldene Schaufel\s*Schaufel/);
+  await expect(scorer.getByTestId('reward-gadget-SLAPSHOT')).toContainText(/Slapshot\s*Animation/);
+  await expect(page.getByTestId('reward-evaluated-TOP_SCORER')).toContainText('Aus dem Spielbericht von swiss unihockey');
+  await expect(page.getByTestId('reward-evaluated-LIGHTNING')).toContainText('Coaches geben es von Hand.');
+  // The design of a title belongs to its achievement; what the shop, the series or everybody has is not here
+  await expect(page.getByTestId('reward-MVP').getByTestId('reward-gadget-MVP_STAR')).toContainText('nur solange man den Titel hat');
+  for (const other of ['CACTUS', 'CROWN', 'CORAL']) {
+    await expect(page.getByTestId(`reward-gadget-${other}`)).toHaveCount(0);
+  }
+  // Nothing is secret here
+  await expect(page.getByTestId('reward-SANTA').getByRole('heading', { level: 3 })).toHaveText('Samichlaus');
+
+  // ERR-30: coaching has a category of its own, and each of its achievements says who can earn it
+  await page.getByTestId('rewards-jump-coaching').click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Coachen' })).toBeFocused();
+  await expect(page.getByTestId('rewards-coaching').getByRole('heading', { level: 3 })).toHaveText([
+    'Hüetli ufgstellt',
+    'Mastermind',
+    'Chefin vom Dienst',
+  ]);
+  await expect(page.getByTestId('reward-role-COACH_WINS')).toHaveText('Nur für Coaches');
+  await expect(page.getByTestId('reward-role-LEAD')).toHaveText('Nur für Spielerinnen und Spieler');
+  await expect(page.getByTestId('reward-gadget-CONE_HAT')).toContainText(/Hüetli\s*Hut/);
+  await expect(page.getByTestId('reward-evaluated-LEAD')).toContainText('Aus der Sonderberechtigung für das Training');
+  await checkAccessibility(page);
+
+  // Test mode: a comment per achievement, kept in the browser, and all of them as one text
+  await page.getByTestId('feedback-LEAD').fill('Auch ohne Sonderberechtigung?');
+  await expect(page.getByTestId('feedback-summary')).toHaveValue(
+    '- LEAD (Chefin vom Dienst / Chef vom Dienst):\n  > Auch ohne Sonderberechtigung?',
+  );
+  await page.reload();
+  await expect(page.getByTestId('feedback-LEAD')).toHaveValue('Auch ohne Sonderberechtigung?');
+
+  // ERR-30: Petra coaches Team 1 and sees what coaches earn, Anna plays in it and sees what players earn
+  await page.goto('/errungenschaften');
+  await expect(page.getByRole('heading', { level: 2, name: 'Coachen' })).toBeVisible();
+  await expect(page.getByText('Hüetli ufgstellt')).toBeVisible();
+  await expect(page.getByText('Chefin vom Dienst')).toHaveCount(0);
+  await login(page, 'anna');
+  await page.goto('/errungenschaften');
+  await expect(page.getByText('Chefin vom Dienst')).toBeVisible();
+  await expect(page.getByText('Hüetli ufgstellt')).toHaveCount(0);
+
+  // Not for players
+  await page.goto('/errungenschaften/belohnungen');
+  await expect(page.getByRole('alert')).toHaveText('Diese Übersicht ist für Coaches und Admins.');
+  await expect(page.getByTestId('rewards-count')).toHaveCount(0);
 });
 
 test('ERR-50: everybody finds her series and her banners behind the tile', { tag: '@desktop' }, async ({ page }) => {
@@ -185,7 +248,7 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await page.getByTestId('settings-junior').uncheck();
   await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
   // ERR-53: every gadget of the mascot with what gives it
-  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 247');
+  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 250');
   await expect(page.getByTestId('gadgets-all')).toHaveText('Alle Designs und Gadgets ansehen');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();

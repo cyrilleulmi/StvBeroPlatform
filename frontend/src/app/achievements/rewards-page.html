@@ -1,0 +1,96 @@
+<header class="head">
+  <a class="back" routerLink="/errungenschaften/einstellungen">{{ t.back }}</a>
+  <h1>{{ t.title }}</h1>
+  <p class="secondary-text">{{ t.intro }}</p>
+</header>
+
+@if (!auth.canManage()) {
+  <p class="message-error" role="alert">{{ t.onlyCoaches }}</p>
+} @else {
+  @if (error(); as message) {
+    <app-load-error [message]="message" (retry)="load()" />
+  }
+  @if (off()) {
+    <section class="card" data-testid="achievements-off">
+      <p>{{ offText }}</p>
+    </section>
+  } @else if (!store.wardrobe() && !error()) {
+    <p class="empty" aria-busy="true">{{ loading }}</p>
+  }
+  @if (!off() && store.wardrobe()) {
+    <p class="secondary-text" role="status" data-testid="rewards-count">{{ t.count(count().achievements, count().gadgets) }}</p>
+
+    <nav class="choice" [attr.aria-label]="t.jump">
+      @for (g of groups(); track g.category.id) {
+        <button type="button" class="jump" (click)="jump(g.category.id)" [attr.data-testid]="'rewards-jump-' + g.category.id">
+          {{ g.category.name }}
+        </button>
+      }
+    </nav>
+
+    @for (g of groups(); track g.category.id) {
+      <section class="group" [attr.data-tag]="g.category.tag" [attr.aria-labelledby]="'rewards-' + g.category.id" [attr.data-testid]="'rewards-' + g.category.id">
+        <h2 [id]="'rewards-' + g.category.id" tabindex="-1">
+          {{ g.category.name }}
+          <span class="secondary-text">{{ g.rows.length }}</span>
+        </h2>
+        <ul class="rewards">
+          @for (row of g.rows; track row.a.id) {
+            <li class="card reward" [attr.data-testid]="'reward-' + row.a.id">
+              <div class="banner">
+                <app-achievement-pennant [shown]="row.banner" />
+              </div>
+              <div class="body">
+                <h3>{{ row.banner.name }}</h3>
+                <p class="chips">
+                  <span class="chip">{{ kindNames[row.a.kind] }}{{ row.a.limit ? ', ' + limitNames[row.a.limit] : '' }}</span>
+                  <span class="chip" [class.loeli]="row.a.rarity === 'LOELI'">{{ rarityNames[row.a.rarity] }}</span>
+                  <span class="chip">{{ points(row.a) }}</span>
+                  @if (row.a.secret) {
+                    <span class="chip secret">{{ settingTexts.secret }}</span>
+                  }
+                  @if (row.a.earnedBy; as role) {
+                    <span class="chip role" [attr.data-testid]="'reward-role-' + row.a.id">{{ roleNames[role] }}</span>
+                  }
+                  @if (!row.a.computed) {
+                    <span class="chip needs">{{ settingTexts.notComputed }}</span>
+                  }
+                </p>
+                <p class="how">{{ row.a.how }}</p>
+                @if (row.a.stars.length) {
+                  <p class="secondary-text">
+                    <strong>{{ settingTexts.stars }}</strong> {{ stars(row.a) }}
+                  </p>
+                }
+                @if (row.otherNames.length) {
+                  <p class="secondary-text">
+                    <strong>{{ t.lookNames }}</strong> {{ row.otherNames.join(', ') }}
+                  </p>
+                }
+                <p class="evaluated" [attr.data-testid]="'reward-evaluated-' + row.a.id">
+                  <strong>{{ t.evaluated }}</strong> {{ row.evaluation }}
+                </p>
+              </div>
+              <ul class="gadgets" [attr.aria-label]="t.gadgets">
+                @for (r of row.gadgets; track r.item.id) {
+                  <li [attr.data-testid]="'reward-gadget-' + r.item.id">
+                    <app-achievement-gadget [item]="r.item" [size]="76" [playable]="r.item.slot === 'ANIMATION'" />
+                    <span class="name">{{ r.item.name }}</span>
+                    <span class="note">{{ r.place }}{{ r.whileHeld ? ', ' + t.whileHeld : '' }}</span>
+                  </li>
+                }
+              </ul>
+              @if (testMode) {
+                <app-achievement-feedback class="comment" [id]="row.a.id" />
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (testMode) {
+      <app-achievement-feedback [summary]="true" />
+    }
+  }
+}

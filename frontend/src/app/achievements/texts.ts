@@ -162,6 +162,21 @@ export const TEXTS = {
       DECO: 'Regal-Deko',
     },
   },
+  rewards: {
+    title: 'Errungenschaften und ihre Gadgets',
+    link: 'Was gibt welches Gadget?',
+    back: 'Zu «Errungenschaften einstellen»',
+    intro:
+      'Jede Errungenschaft mit ihrem Banner, den Gadgets, die sie für Okti gibt, und einem Satz dazu, woraus die ' +
+      'Plattform sie auswertet. Gadgets aus dem Shop und aus der Serie stehen hier nicht. Hier ist nichts geheim.',
+    onlyCoaches: 'Diese Übersicht ist für Coaches und Admins.',
+    count: (achievements: number, gadgets: number) => `${achievements} Errungenschaften geben ${gadgets} Gadgets`,
+    jump: 'Springen zu',
+    evaluated: 'Auswertung:',
+    gadgets: 'Gadgets',
+    whileHeld: 'nur solange man den Titel hat',
+    lookNames: 'Auch als:',
+  },
   vote: {
     title: 'Nach dem Spieltag',
     mvp: 'Wer war MVP?',

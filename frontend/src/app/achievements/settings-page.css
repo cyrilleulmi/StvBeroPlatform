@@ -30,6 +30,13 @@ dd {
   gap: 10px;
 }
 
+/* Two ways on from one card */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .back {
   justify-self: start;
   color: var(--primary);
