@@ -116,7 +116,7 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   // An achievement with its banner, its gadgets and what it is evaluated from
   const scorer = page.getByTestId('reward-TOP_SCORER');
   await expect(scorer.getByRole('heading', { level: 3 })).toHaveText('Torfabrik');
-  await expect(scorer.locator('app-achievement-pennant')).toBeVisible();
+  await expect(scorer.getByTestId('reward-banner-TOP_SCORER')).toBeVisible();
   await expect(scorer.getByTestId('reward-gadget-GOLDEN_BLADE')).toContainText(/Goldene Schaufel\s*Schaufel/);
   await expect(scorer.getByTestId('reward-gadget-SLAPSHOT')).toContainText(/Slapshot\s*Animation/);
   await expect(page.getByTestId('reward-evaluated-TOP_SCORER')).toContainText('Aus dem Spielbericht von swiss unihockey');

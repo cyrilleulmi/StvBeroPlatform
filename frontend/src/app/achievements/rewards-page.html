@@ -37,7 +37,7 @@
         <ul class="rewards">
           @for (row of g.rows; track row.a.id) {
             <li class="card reward" [attr.data-testid]="'reward-' + row.a.id">
-              <div class="banner">
+              <div class="banner" [attr.data-testid]="'reward-banner-' + row.a.id">
                 <app-achievement-pennant [shown]="row.banner" />
               </div>
               <div class="body">
