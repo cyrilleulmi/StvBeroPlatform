@@ -71,8 +71,8 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gadgets-all').click();
   await expect(page).toHaveURL('/errungenschaften/gadgets');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
-  // The mascots of the 19 levels and the 293 gadgets, each with how it is got, nothing secret
-  await expect(page.getByTestId('gallery-count')).toHaveText('312 Bilder');
+  // The mascots of the 19 levels and the 294 gadgets, each with how it is got, nothing secret
+  await expect(page.getByTestId('gallery-count')).toHaveText('313 Bilder');
   await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
   await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
@@ -111,7 +111,7 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   await page.getByTestId('rewards-link').click();
   await expect(page).toHaveURL('/errungenschaften/belohnungen');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Errungenschaften und ihre Gadgets');
-  await expect(page.getByTestId('rewards-count')).toHaveText('77 Errungenschaften geben 139 Gadgets, 17 besiegte Gegner haben ein eigenes Banner');
+  await expect(page.getByTestId('rewards-count')).toHaveText('77 Errungenschaften geben 140 Gadgets, 17 besiegte Gegner haben ein eigenes Banner');
 
   // An achievement with its banner, its gadgets and what it is evaluated from
   const scorer = page.getByTestId('reward-TOP_SCORER');
@@ -134,7 +134,7 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   await expect(page.getByRole('heading', { level: 2, name: 'Coachen' })).toBeFocused();
   await expect(page.getByTestId('rewards-coaching').getByRole('heading', { level: 3 })).toHaveText([
     'Hüetli ufgstellt',
-    'Mastermind',
+    'Plan ufgange',
     'Chefin vom Dienst',
   ]);
   await expect(page.getByTestId('reward-role-COACH_WINS')).toHaveText('Nur für Coaches');
@@ -151,6 +151,8 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   await expect(goose.getByRole('heading', { level: 3 })).toHaveText('Wild Goose besiegt');
   await expect(goose.getByTestId('reward-opponent-BEATEN-SUN_MASK')).toHaveText('Gegner: Wild Goose');
   await expect(goose).toContainText('Ein Spiel gegen Wild Goose gewonnen.');
+  // UH Appenzell II gives two: the recipe for the hand and the cheese as a friend
+  await expect(page.getByTestId('reward-BEATEN-SECRET_RECIPE').getByRole('listitem')).toHaveText([/Geheimrezept\s*Hand/, /Appenzeller\s*Freund/]);
   await expect(page.getByTestId('reward-gadget-COW_FISH')).toContainText(/Kuhfisch\s*Freund, Sieg gegen Unihockey Ruswil/);
   // «Tag der offenen Tür» is gone (E-222)
   await expect(page.getByTestId('reward-OPEN_DOOR')).toHaveCount(0);
@@ -262,7 +264,7 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await page.getByTestId('settings-junior').uncheck();
   await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
   // ERR-53: every gadget of the mascot with what gives it
-  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 293');
+  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 294');
   await expect(page.getByTestId('gadgets-all')).toHaveText('Alle Designs und Gadgets ansehen');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();

@@ -52,7 +52,7 @@ function coffee(n: number): Art {
     'f #a0522d M-8 4h16l-1 7h-14z', `o #495057 ${rc(-10.5, -6, 21, 4, 2)}`);
 }
 
-// --- «Mastermind»: a board with the plan that won the match ---------------------------------------------------------------
+// --- «Plan ufgange»: a board with the plan that won the match ---------------------------------------------------------------
 const BOARD = [0.6, 0.75, 0.9, 1.05, 1.2];
 function tactics(n: number): Art {
   const k = BOARD[n - 1];

@@ -12,12 +12,13 @@ export const OPPONENT_ICONS: Partial<Record<MascotItemId, string>> = {
   PLUSH_MARMOT: 'mountain',
   LAUREL_WREATH: 'swords',
   DEVIL_HORNS: 'trident',
-  SECRET_RECIPE: 'key',
+  SECRET_RECIPE: 'cheese',
+  APPENZELLER: 'cheese',
   DOWN_SIGN: 'arrow-big-down',
   BROKEN_CHAIN: 'unlink',
   TAME_VIPER: 'snake',
-  SUN_MASK: 'sun',
-  CREEK_BUCKET: 'bucket',
+  SUN_MASK: 'goose',
+  FEATHER_HEADDRESS: 'headdress',
   GOODNIGHT_KISS: 'moon-star',
   GARDEN_FENCE: 'house',
   PENGUIN: 'snowflake',
@@ -31,7 +32,7 @@ export function sameOpponent(a: string | undefined, b: string | undefined): bool
   return a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/** The gadget beating this opponent gives, if it is one of this season with a gadget of its own. */
+/** The gadget beating this opponent gives, the first of them if it gives several, if it is one of this season with gadgets of its own. */
 export function opponentGadget(a: Achievement, subject: string | undefined): MascotItemId | undefined {
   return a.items.find((g) => sameOpponent(g.subject, subject))?.item;
 }

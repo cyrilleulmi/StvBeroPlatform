@@ -43,7 +43,7 @@ public class SeedAchievements {
             Map.entry("Chilis Rümlang-Regensdorf", "Entschärft"),
             Map.entry("ESV Eschenbach", "Bachab"),
             Map.entry("I. M. Davos-Klosters", "Murmeli ausgestopft"),
-            Map.entry("Legion Wasserschloss", "veni vidi vici"),
+            Map.entry("Legion Wasserschloss", "Veni, vidi, vici"),
             Map.entry("Red Devils March-Höfe", "Exorzist"),
             Map.entry("UH Appenzell II", "Geheimrezept geknackt"),
             Map.entry("UHC Winterthur United", "Disunited"),
@@ -54,7 +54,7 @@ public class SeedAchievements {
 
     /** Proposals for the opponents of «Damen KF 3. Liga II». */
     static final Map<String, String> DAMEN_2_OPPONENTS = Map.of(
-            "Black Creek Schwarzenbach", "Bach trockengelegt",
+            "Black Creek Schwarzenbach", "Wir sind die Häuptlinge",
             "ESV Eschenbach", "Bachab",
             "HC Weggis-Küssnacht", "Gute Nacht, Küssnacht",
             "UHC JW Sursee 86 II", "Gruess a d Nochbere",

@@ -149,9 +149,9 @@ class MascotRulesTest {
     @Test
     void err35ABeatenOpponentGivesItsOwnGadget() {
         List<MascotItem> forOpponents = Arrays.stream(MascotItem.values()).filter(item -> item.subject != null).toList();
-        assertThat(forOpponents, hasSize(17));
+        assertThat(forOpponents, hasSize(18));
         forOpponents.forEach(item -> assertThat(item.name(), item.achievement, equalTo(Achievement.BEATEN)));
-        // One opponent, one gadget
+        // 17 opponents: UH Appenzell II gives two, the recipe and the cheese
         assertThat(forOpponents.stream().map(item -> MascotRules.opponent(item.subject)).distinct().count(), equalTo(17L));
         Has beaten = new Has(0, Set.of(Achievement.BEATEN), Map.of(), Set.of(MascotRules.opponent(" wild goose ")),
                 Set.of(), Set.of());

@@ -166,7 +166,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     // The banner of an opponent: the name the first team gave the win, its own icon, its gadget, its own comment
     const goose = beaten[1];
     expect(goose.banner.name).toBe('Gansabhouet');
-    expect(goose.banner.icon).toBe('sun');
+    expect(goose.banner.icon).toBe('goose');
     expect(goose.otherNames).toEqual(['Gans gerupft']);
     expect(goose.how).toBe('Ein Spiel gegen Wild Goose gewonnen.');
     expect(goose.teams).toEqual(['Damen KF 1. Liga', 'Damen KF 3. Liga II']);
@@ -175,6 +175,10 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     // Without a name of a team it is «<Gegner> besiegt»
     expect(beaten[2].banner.name).toBe('Red Devils March-Höfe besiegt');
     expect(beaten[2].banner.icon).toBe('trident');
+    // An opponent that gives two gadgets is one row with both
+    const two = rewardGroups(CATALOGUE, [...ENTRIES, gadget('SECRET_RECIPE', { achievement: 'BEATEN', subject: 'UH Appenzell II' }),
+      gadget('APPENZELLER', { achievement: 'BEATEN', subject: 'UH Appenzell II' })], 'FEMALE').flatMap((g) => g.rows).filter((r) => r.subject === 'UH Appenzell II');
+    expect(two.map((r) => [r.key, r.gadgets.map((g) => g.item.name)])).toEqual([['BEATEN-SECRET_RECIPE', ['Geheimrezept', 'Appenzeller']]]);
     // Without the settings of the teams the rows are there all the same
     expect(rows().filter((r) => r.subject).map((r) => r.banner.name)).toEqual(['Wild Goose besiegt', 'Red Devils March-Höfe besiegt']);
   });
@@ -183,7 +187,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     const gadgets = Object.keys({ ...OPPONENT_HATS, ...OPPONENT_GLASSES, ...OPPONENT_NECKS, ...OPPONENT_HANDS, ...OPPONENT_FRIENDS });
     expect(Object.keys(OPPONENT_ICONS).sort()).toEqual(gadgets.sort());
     for (const icon of Object.values(OPPONENT_ICONS)) expect(GLYPHS[icon!], icon).toBeTruthy();
-    expect(opponentIcon(a('BEATEN'), ' wild goose ')).toBe('sun');
+    expect(opponentIcon(a('BEATEN'), ' wild goose ')).toBe('goose');
     expect(opponentIcon(a('BEATEN'), 'UHC Musterdorf')).toBeUndefined();
     expect(opponentIcon(a('BEATEN'), undefined)).toBeUndefined();
   });

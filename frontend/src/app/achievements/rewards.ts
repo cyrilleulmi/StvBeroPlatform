@@ -83,8 +83,10 @@ function rewardsOf(a: Achievement, entries: readonly MascotItemEntry[], subject?
 
 /** The banners of the opponents of this season that give a gadget, each a row of its own (ERR-35). */
 function opponentRows(a: Achievement, entries: readonly MascotItemEntry[], gender: Gender, teams: readonly TeamOpponents[]): RewardRow[] {
-  return entries
-    .filter((e) => e.achievement === a.id && e.subject && ITEMS[e.item])
+  const first = entries.filter((e) => e.achievement === a.id && e.subject && ITEMS[e.item]);
+  return first
+    // One row per opponent, also if it gives more than one gadget
+    .filter((e, i) => first.findIndex((other) => other.subject === e.subject) === i)
     .map((e) => {
       const subject = e.subject!;
       const playing = teams.filter((t) => t.opponents.some((o) => o.opponent === subject));

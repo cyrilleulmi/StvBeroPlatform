@@ -12,6 +12,23 @@ const NONE = '';
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
+/** The feathers of a headdress: a fan over the head, the middle ones the longest, white with a coloured tip. */
+function feathers(): string[] {
+  const at = (degrees: number, r: number, aside = 0): string => {
+    const a = (degrees * Math.PI) / 180;
+    return `${round(60 + r * Math.sin(a) + aside * Math.cos(a))} ${round(52 - r * Math.cos(a) + aside * Math.sin(a))}`;
+  };
+  const lines: string[] = [];
+  // From the outside in, so that the middle ones lie on top
+  for (const turn of [-72, 72, -48, 48, -24, 24, 0]) {
+    const tip = 68 - Math.abs(turn) * 0.16;
+    const leaf = (from: number, wide: number): string =>
+      `M${at(turn, from)}Q${at(turn, (from + tip) / 2, wide)} ${at(turn, tip)}Q${at(turn, (from + tip) / 2, -wide)} ${at(turn, from)}z`;
+    lines.push(`o #f8f9fa ${leaf(30, 6.4)}`, `f ${Math.abs(turn) % 48 === 0 ? '#e03131' : '#1c7ed6'} ${leaf(tip - 13, 3.4)}`, `l1 #adb5bd M${at(turn, 34)}L${at(turn, tip - 12)}`);
+  }
+  return lines;
+}
+
 /** A link of a chain, turned by `degrees`: a ring of metal with a dark edge. */
 function link(x: number, y: number, degrees: number): string[] {
   const turned = `t=rotate(${degrees} ${x} ${y})`;
@@ -37,7 +54,7 @@ export const OPPONENT_HATS = {
   // ESV Eschenbach, «Bachab»: what goes down the creek
   PAPER_BOAT: worn('Papierschiffli', 'o #f1f3f5 M47 19L60-7 73 19z', 'l1.2 #adb5bd M60-7v26', 'o #ffffff M33 18h54L76 31H44z',
     'l2.2 #4dabf7 M28 33q5-4 10 0t10 0 10 0 10 0 10 0 10 0 4-1'),
-  // Legion Wasserschloss, «veni vidi vici»
+  // Legion Wasserschloss, «Veni, vidi, vici»
   LAUREL_WREATH: worn('Lorbeerkranz', `o #51cf66 ${laurel()}`, `f #ffd43b ${c(60, 6, 2.6)} | fx=glow`),
   // Red Devils March-Höfe, «Exorzist»: the horns stay as a souvenir
   DEVIL_HORNS: worn('Teufelshörnli', 'o #e03131 M35 27c-7-10-5-23 4-30 0 11 4 17 13 21z', 'o #e03131 M85 27c7-10 5-23-4-30 0 11-4 17-13 21z',
@@ -45,6 +62,10 @@ export const OPPONENT_HATS = {
   // UH Eagles Sementina, «Flügel gestutzt»
   EAGLE_FEATHER: worn('Adlerfeder', 'o #f8f9fa M80 30q-11-22 3-44 11 22 3 44z', 'f #3b1a12 M83-14q7 9 6.6 18.6l-12.6.4q-1-10 6-19z',
     'l1.2 #868e96 M83 30V-8', 'l5.5 #a0522d M25 39q35-17 70 0', `f #e03131 ${c(42, 31.6, 2)}${c(60, 29.6, 2)}${c(78, 31.6, 2)}`),
+  // Black Creek Schwarzenbach, «Wir sind die Häuptlinge»: a headdress of feathers over a band of beads
+  FEATHER_HEADDRESS: worn('Federschmuck', ...feathers(), 'o #a0522d M24 40q36-19 72 0l1.5 8q-37.5-19-75 0z',
+    `f #ffd43b ${c(36, 36.4, 2.2)}${c(60, 32.4, 2.2)}${c(84, 36.4, 2.2)}`, `f #1c7ed6 ${c(48, 33.6, 2.2)}${c(72, 33.6, 2.2)}`,
+    `o #e03131 ${c(25.5, 46, 4.4)}`, `o #e03131 ${c(94.5, 46, 4.4)}`),
 } satisfies Record<string, Art>;
 
 export const OPPONENT_GLASSES = {
@@ -76,16 +97,13 @@ export const OPPONENT_HANDS = {
   PLUSH_MARMOT: held('Stoff-Murmeli', UP, `o #a9744f ${c(-5, -15, 2.6)}`, `o #a9744f ${c(5, -15, 2.6)}`, `o #a9744f ${el(0, 5, 8.5, 10)}`,
     `f #f3d9b1 ${el(0, 6, 4.8, 6.4)}`, `l1 ${INK} M0 1v10 | dash=1.5 1.5`, `o #c98a5a ${c(0, -9, 7.4)}`, `f ${INK} ${c(-2.8, -10.4, 1.2)}${c(2.8, -10.4, 1.2)}`,
     `f ${INK} ${el(0, -7.4, 1.4, 1)}`, `f #ffffff ${rc(-1.6, -6, 3.2, 3.2, 0.6)}`, `l0.8 ${INK} M0-6v3.2`),
-  // UH Appenzell II, «Geheimrezept geknackt»: the seal is broken
+  // UH Appenzell II, «Geheimrezept geknackt»: the recipe with its seal broken; the cheese swims along as a friend
   SECRET_RECIPE: held('Geheimrezept', 'translate(-2 -16) rotate(-8)', `o #fff3bf ${rc(-9, -13, 18, 25, 1.5)}`,
     'l1.2 #adb5bd M-5.5-7h11M-5.5-3h11M-5.5 1h7', `o #f3d9b1 ${rc(-11, -16, 22, 4.4, 2.2)}`, `o #f3d9b1 ${rc(-11, 10, 22, 4.4, 2.2)}`,
     `o #e03131 ${c(4.4, 6, 3.6)}`, 'l1 #ffffff M3 3.6l1.6 2.4-1.2 2.4'),
   // UHCevi Gossau, «Gos-Down»
   DOWN_SIGN: held('Abwärtspfeil', NONE, 'l3 #868e96 M0 6V-12', `o #1c7ed6 ${rc(-11.5, -35, 23, 23, 3.5)}`,
     'f #ffffff M-3.4-31.5h6.8v8.5h4.6L0-15.5l-8-7.5h4.6z'),
-  // Black Creek Schwarzenbach, «Bach trockengelegt»: all of the creek in a bucket
-  CREEK_BUCKET: held('Bachkessel', UP, 'l2 #868e96 M-9.5-8q9.5-13 19 0', 'o #ced4da M-10.5-8h21l-3 18.5h-15z',
-    `o #343a40 ${el(0, -8, 10.5, 2.8)}`, 'l1.5 #868e96 M-9.5-1.5h19', 'l1.2 #74c0fc M-6-8.4q3-1.4 6-.2 | op=0.9'),
   // UHC JW Sursee 86 II, «Gruess a d Nochbere»: a piece of the fence between neighbours, with a flower on their side
   GARDEN_FENCE: held('Gartenhag', UP, `o #c98a5a ${rc(-14, -5, 28, 3.6, 1.2)}`, `o #c98a5a ${rc(-14, 4, 28, 3.6, 1.2)}`,
     'o #fff3bf M-12 11V-9l3-4.5 3 4.5v20z', 'o #fff3bf M-3 11V-9l3-4.5 3 4.5v20z', 'o #fff3bf M6 11V-9l3-4.5 3 4.5v20z',
@@ -102,6 +120,14 @@ export const OPPONENT_FRIENDS = {
     shapes: shapes(`o #ff922b ${el(112.6, 105.6, 3.2, 1.4)}`, `o #ff922b ${el(119.4, 105.6, 3.2, 1.4)}`, `o #343a40 ${el(116, 95, 8.4, 10.6)}`,
       `f #ffffff ${el(114.4, 97.4, 5.2, 7.4)}`, 'o #343a40 M122 91q5.5 4.5 3.5 11-3.5-3-4.5-6.5z', 'o #ff922b M109 90.4l-5.4 1.8 5.4 1.6z',
       `f #ffffff ${c(112.4, 89, 2)}`, `f ${INK} ${c(112, 89, 1)}`),
+  },
+  // UH Appenzell II, «Geheimrezept geknackt»: a piece of the cheese itself, with its brown rind and a wink
+  APPENZELLER: {
+    name: 'Appenzeller',
+    shapes: shapes('o #ffe066 M103.5 102.5V97l19.5-9.6q6 1.6 6 7.6v7.5z', 'f #fff3bf M103.5 97l19.5-9.6q3.4.8 5 3.6L108 100.6z | op=0.8',
+      'o #b5651d M123.5 87.6q5.5 1.8 5.5 7.4v7.5h-3.6V94q0-2.8-2.700-4.6z', `f #f08c00 ${c(120.4, 97.6, 1.3)}${c(118, 100.6, 0.9)}${c(106.4, 100.8, 0.8)} | op=0.75`,
+      `f #ffffff ${c(109.6, 97.2, 2)}${c(115, 94.6, 2)}`, `f ${INK} ${c(109.2, 97.2, 1)}${c(114.6, 94.6, 1)}`,
+      `l1.1 ${INK} M110.6 100q2.6 1 4.6-1.4`, 'l1.2 #fff3bf M104.6 97.6l17.6-8.6 | op=0.9'),
   },
   // Unihockey Ruswil, «Mer hend die schönste Chüeh!»: a cow from the Rottal that learnt to swim, with its bell
   COW_FISH: {
