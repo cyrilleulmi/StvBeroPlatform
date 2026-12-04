@@ -1,0 +1,145 @@
+:host {
+  display: grid;
+  gap: var(--section-gap);
+  min-width: 0;
+}
+
+.head {
+  display: grid;
+  gap: 4px;
+}
+
+.head h1,
+.head p {
+  margin: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+/* The hall is an illustration: its colours are outside the tokens on purpose, the same in both themes. */
+.hall {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: 18px;
+  /* The wall with its wall bars, the white boards, the floor */
+  background:
+    repeating-linear-gradient(to right, transparent 0 46px, rgb(255 255 255 / 35%) 46px 49px) top / 100% 24% no-repeat,
+    linear-gradient(to bottom, #d9e8f2 0, #c3d8e7 24%, #f7f9fa 24%, #e3e9ee 27.5%, #3f8fc2 27.5%, #2b6f9f 100%);
+  isolation: isolate;
+}
+
+/* The centre line and the centre circle of the floor, seen from the stand */
+.hall::before,
+.hall::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.hall::before {
+  left: 50%;
+  top: 27.5%;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: rgb(255 255 255 / 45%);
+}
+
+.hall::after {
+  left: 50%;
+  top: 64%;
+  width: min(46%, 300px);
+  aspect-ratio: 2.8 / 1;
+  transform: translate(-50%, -50%);
+  border: 3px solid rgb(255 255 255 / 45%);
+  border-radius: 50%;
+}
+
+/* A mascot stands with its feet on its spot: the spot is the middle of its lower edge */
+.member {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, -100%) scale(var(--scale, 1));
+  transform-origin: 50% 100%;
+  transition:
+    left var(--ms, 0ms) linear,
+    top var(--ms, 0ms) linear;
+}
+
+.lined .member {
+  transition-timing-function: ease-in-out;
+}
+
+.okti {
+  all: unset;
+  display: block;
+  line-height: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.okti:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.body {
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+/* On the way it waddles from one side to the other */
+.walking .body {
+  animation: waddle 0.56s ease-in-out infinite;
+}
+
+@keyframes waddle {
+  0%,
+  100% {
+    transform: rotate(-5deg) translateY(0);
+  }
+
+  25%,
+  75% {
+    transform: rotate(0deg) translateY(-3px);
+  }
+
+  50% {
+    transform: rotate(5deg) translateY(0);
+  }
+}
+
+.name {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 2px);
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 90%);
+  color: #17303f;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .member {
+    transition: none;
+  }
+
+  .walking .body {
+    animation: none;
+  }
+}

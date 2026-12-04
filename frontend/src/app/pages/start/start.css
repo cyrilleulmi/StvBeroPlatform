@@ -75,6 +75,7 @@
 }
 
 .tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -87,7 +88,22 @@
   text-decoration: none;
 }
 
+/* Something new behind the tile (ERR-54) */
+.tile-new {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--coral);
+  color: var(--on-coral);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .tile-title {
+  /* A long title breaks between its syllables, not in the middle of one */
+  hyphens: auto;
   font-size: 18px;
   font-weight: 600;
   overflow-wrap: anywhere;

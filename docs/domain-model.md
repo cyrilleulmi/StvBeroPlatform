@@ -44,6 +44,15 @@ The terms of the app and how they relate. This is a domain model, not a database
 | **Push device** | A browser on a device where the person allowed push (push subscription). A person can have several (F-19). |
 | **Delivery** | One e-mail or one push of a notification, with state and attempts. Recorded with the change and sent after it; failed ones are retried (F-19). |
 | **Tile** | Self-contained feature module of the platform, appears on the dashboard. |
+| **Achievement** | Something a person earns (ERR): once, again and again (at most once per period), as stars over thresholds, or as a challenge trophy for whoever leads. Belongs to a team or to the club; each switches it on or off, picks its look and can name it. |
+| **Award** | The fact that a person earned an achievement for a period (a week, a month, an event, a match). Never twice for the same period. It knows when the banner at the edge told of it and when she first looked at her achievements after it; until then it is new (ERR-54). A coach can give one by hand, with a note, and take one back: what was taken back stays stored and counts for nothing (ERR-73, ERR-74). |
+| **Answer series** | Per person: the level (0 to 18) reached by weeks in which every response deadline was met, the highest level ever reached and the weeks on time in total (ERR-10 to ERR-14). |
+| **Junior team** | Mark on a team: tamer default looks (ERR-03). |
+| **Points** | Per person, worked out from her awards: the points of the rarity of each, minus for a «Löli»; only what is switched on counts (ERR-36). |
+| **Mascot** | Per person: what her octopus wears (an outfit of at most one gadget per place, and the side on which it holds its stick), or «automatic», the gadgets of her level (ERR-60, ERR-69). |
+| **Gadget** | Something the mascot wears, a part of its stick, its friend or its animation (ERR-69 to ERR-71): free, given by a level of the series, given by an achievement, or bought in the shop for points (ERR-61, ERR-62). A purchase stores the price that was paid. The design of a title is worn only while the title is held and is never stored (ERR-66). |
+| **Shelf of trophies** | Per person: the board and the decoration at each end she arranged (ERR-65). What stands on it is not stored: the challenge trophies she holds or held in the team she looks at (ERR-64). |
+| **Vote** | After a match day, per person who was there: one MVP and up to three tokens for team mates (ERR-40 to ERR-45). |
 
 ## Relationships
 
@@ -84,6 +93,12 @@ erDiagram
     NOTIFICATION ||--o{ DELIVERY : "sent as e-mail or push"
     PERSON ||--o{ PUSH_DEVICE : "allows push on"
     PUSH_DEVICE ||--o{ DELIVERY : receives
+    PERSON ||--o{ AWARD : earns
+    TEAM |o--o{ AWARD : "in (team achievements)"
+    PERSON ||--o| ANSWER_SERIES : has
+    TEAM ||--o{ ACHIEVEMENT_SETTING : "sets (on, look, name)"
+    EVENT ||--o{ VOTE : "has (match day only)"
+    PERSON ||--o{ VOTE : gives
 ```
 
 `GROUP` stands for a line or the goalie group of a team.

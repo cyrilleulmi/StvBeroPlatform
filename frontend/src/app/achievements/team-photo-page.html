@@ -1,0 +1,61 @@
+<div class="head">
+  <a class="back" [routerLink]="['/teams', teamId()]">{{ t.back }}</a>
+  <h1>{{ t.title }}</h1>
+  @if (photo(); as p) {
+    <p class="secondary-text" data-testid="teamphoto-count">{{ t.count(p.team.name, p.members.length) }}</p>
+  }
+</div>
+
+@if (error(); as message) {
+  <app-load-error [message]="message" (retry)="load(teamId())" />
+}
+@if (off()) {
+  <section class="card" data-testid="teamphoto-off">
+    <p>{{ t.off }}</p>
+  </section>
+} @else if (loading() && !photo()) {
+  <p class="empty" aria-busy="true">{{ t.loading }}</p>
+}
+
+@if (photo(); as p) {
+  @if (p.members.length === 0) {
+    <p class="empty">{{ t.nobody }}</p>
+  } @else {
+    <div class="bar">
+      @if (!calm) {
+        <button
+          type="button"
+          class="button button-secondary button-small"
+          [attr.aria-pressed]="lined()"
+          (click)="toggle()"
+          data-testid="teamphoto-mode"
+        >
+          {{ lined() ? t.walk : t.lineUp }}
+        </button>
+      }
+      <span class="secondary-text">{{ t.hint }}</span>
+    </div>
+
+    <!-- The hall: a wall, the boards and the floor. Everybody stands with her feet on her spot. -->
+    <ul class="hall" [class.lined]="lined()" [style.height.px]="height()" [attr.aria-label]="t.hall(p.team.name)" data-testid="teamphoto-hall">
+      @for (m of members(); track m.id) {
+        <li
+          class="member"
+          [class.walking]="m.walking"
+          [style.left.%]="m.spot.x"
+          [style.top.%]="m.spot.y"
+          [style.z-index]="m.z"
+          [style.--ms]="m.ms + 'ms'"
+          [style.--scale]="m.scale"
+        >
+          <button type="button" class="okti" (click)="tap(m.id)" [attr.aria-label]="m.name" [attr.data-testid]="'teamphoto-member-' + m.id">
+            <span class="body">
+              <app-achievement-mascot [size]="size()" [look]="m.look" [level]="m.level" [decor]="true" [bare]="true" [replay]="m.taps" />
+            </span>
+          </button>
+          <span class="name" aria-hidden="true">{{ m.label }}</span>
+        </li>
+      }
+    </ul>
+  }
+}

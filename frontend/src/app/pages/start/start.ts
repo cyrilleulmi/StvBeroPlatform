@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
 import { Icon } from '../../core/icon';
 import { LoadError } from '../../core/load-error';
+import { AchievementsStore } from '../../achievements/store';
 import { NotificationsService } from '../../core/notifications.service';
 import { Scoreboard } from '../../core/scoreboard';
 import { SuStatusNotice } from '../../core/su-status-notice';
@@ -34,6 +35,7 @@ import { startEvents, unanswered, unansweredIds } from './start-events';
 export class Start implements OnInit {
   private readonly http = inject(HttpClient);
   protected readonly auth = inject(AuthService);
+  protected readonly achievements = inject(AchievementsStore);
   protected readonly texts = TEXTS;
 
   /** Unread notifications for the bell next to the greeting (E-204); the shell keeps the number fresh. */

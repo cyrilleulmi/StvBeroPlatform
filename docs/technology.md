@@ -7,7 +7,7 @@ Technology decisions and guardrails for the architecture. The foundation (F-00) 
 | Topic | Convention |
 |---|---|
 | Versions | Quarkus 3.40 (Maven), Angular 22, Playwright 1.65 |
-| Backend packages | One package per module directly below `ch.stvbero.platform`: `core` (clock, person, season, team, line, sign-in, tile, errors), `notification`, `attendance`, `swissunihockey`, `driver`, `statistics`, `testsupport`. [modules.json](../modules.json) says what may depend on what, `ModulesTest` enforces it ([architecture.md](architecture.md), E-106) |
+| Backend packages | One package per module directly below `ch.stvbero.platform`: `core` (clock, person, season, team, line, sign-in, tile, errors), `notification`, `attendance`, `swissunihockey`, `driver`, `statistics`, `achievement`, `testsupport`. [modules.json](../modules.json) says what may depend on what, `ModulesTest` enforces it ([architecture.md](architecture.md), E-106) |
 | Registering a tile | Backend: CDI bean that implements `TileDefinition` (metadata, `visibleFor`). Frontend: route `loadChildren` in `app.routes.ts`, icon in `core/icon.ts` |
 | «Now» | Inject `java.time.Clock`. In the dev/test profile controllable via `PUT /api/test/clock` |
 | Test helpers | Build property `stv.test-support` (`true` only in `%dev`/`%test`). Resources with `@IfBuildProperty`, not present in the prod profile |
@@ -19,7 +19,7 @@ Technology decisions and guardrails for the architecture. The foundation (F-00) 
 | Contract | `OpenApiContractTest` compares `/q/openapi` with `docs/api/openapi.yaml` (paths, methods, operationId, status codes, schemas) |
 | Frontend types | `npm run api-types` generates `src/app/api/schema.d.ts` from the contract (runs before `start` and `build`) |
 | Texts | `frontend/src/app/core/texts.ts` |
-| Frontend folders | One folder per module under `frontend/src/app` (`attendance`, `drivers`, `statistics`, `notifications`, `swissunihockey`), shared code in `core`, `api`, `shell`; `pages` composes the modules. ESLint enforces the imports from [modules.json](../modules.json) ([architecture.md](architecture.md)) |
+| Frontend folders | One folder per module under `frontend/src/app` (`attendance`, `drivers`, `statistics`, `notifications`, `swissunihockey`, `achievements`), shared code in `core`, `api`, `shell`; `pages` composes the modules. ESLint enforces the imports from [modules.json](../modules.json) ([architecture.md](architecture.md)) |
 | Frontend unit tests | Vitest through `ng test` (`npm test`, `npm run test:watch`), spec files next to the code (`*.spec.ts`) |
 | Font | Plus Jakarta Sans served locally via `@fontsource` (no requests to Google Fonts) |
 | PWA | `public/manifest.webmanifest`, own lean service worker `public/sw.js` (offline page, no data caches) |

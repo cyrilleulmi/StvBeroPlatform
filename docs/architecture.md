@@ -14,6 +14,7 @@ A module is a part of the platform with a name, an owner in the code (one backen
 | `swissunihockey` | Match days, matches and league tables from swiss unihockey | `swissunihockey` | `swissunihockey` |
 | `driver` | Tile «Fahrerliste»: driver list, driver plan, routes, timeline | `driver` | `drivers` |
 | `statistics` | Attendance statistics | `statistics` | `statistics` |
+| `achievement` | Achievements: the series of answering on time, awards and points, settings per team and club, the vote after a match day, the mascot with its gadgets, the shelf of trophies and the shop | `achievement` | `achievements` |
 | `testsupport` | Seed and test endpoints, only in dev, test and preview | `testsupport` | – |
 | `app` | Composition in the frontend: pages that combine several modules (start, profile, teams, administration, assistants), routes | – | `pages`, `app.*.ts` |
 
@@ -33,11 +34,14 @@ flowchart BT
   driver --> notification
   statistics[statistics] --> attendance
   testsupport[testsupport] -.-> driver
+  achievement[achievement] --> attendance
+  achievement --> swissunihockey
+  testsupport -.-> achievement
   testsupport -.-> swissunihockey
   testsupport -.-> statistics
 ```
 
-Frontend. The pages of `app` compose the modules; the modules never import pages. The page of an event embeds the sections of the driver list, so here `attendance` uses `driver`.
+Frontend. The pages of `app` compose the modules; the modules never import pages. The page of an event embeds the sections of the driver list, so here `attendance` uses `driver`. It also embeds the vote after a match day and marks the MVP, so `attendance` uses `achievement` too; the root component (`app.ts`) shows the banner that tells of a new achievement. In the backend `achievement` reads the tables of the driver list (cars, routes) for the kilometres without using the module `driver`.
 
 ```mermaid
 flowchart BT
@@ -49,6 +53,9 @@ flowchart BT
   attendance --> core
   statistics[statistics] --> attendance
   app[pages · routes] -.-> attendance
+  achievement[achievements] --> core
+  attendance --> achievement
+  app -.-> achievement
   app -.-> statistics
   app -.-> swissunihockey
   app -.-> notification
@@ -72,8 +79,19 @@ Extension points that exist:
 | `notification.EventLookup` | `attendance.event.NotifiedEvents` | Title and start of an event for the subject of e-mails and pushes (BEN-10) |
 | `attendance.event.Standings.Source` | `swissunihockey.league.LeagueStandings` | Ranks of the league table on a match day (AUF-34) and the opponents the team analysis can open (SUH-17) |
 | `attendance.event.MatchDayTravel` | `driver.DriverTravel` | «Ich reise individuell an» with a response (ANM-13), automatic departure (TML-09) |
+| `attendance.event.ResponseListener` | `achievement.AnswerMoments` | The secrets of the moment a person answers herself (ERR-31) |
 
 Not modules of their own, on purpose: there is one Maven module, one Angular application and one repository. Contract, backend, frontend and tests of a feature change in one pull request and ship as one container; separate builds or repositories would add versioning between them and no speed. The boundaries are enforced by tests instead. When a module must be deployed on its own, or the backend build passes five minutes, this is decided again.
+
+### Extending the achievements
+
+The module `achievement` is made to grow (ERR-72): what is added in one place shows everywhere else by itself.
+
+- **A new achievement.** Backend: a constant of `Achievement` (who switches it, how often it is earned, its rarity, its stars) and the rule that earns it in the `…Rules` class it belongs to, with a unit test; `Evaluation` gives what the rules return. Without a rule it is in the catalogue as «Wird noch nicht vergeben» and a coach can give it by hand (ERR-23, ERR-73). Contract: the enum `AchievementId` in `openapi.yaml`, then `npm run api-types`. Frontend: its texts in `achievements/catalogue-list.ts` and what it is evaluated from in `catalogue-evaluation.ts` (the build fails without). What only coaches or only players can earn says so with a flag of `Achievement` (`earnedBy` in the contract). Requirements: the catalogue in [19-achievements.md](requirements/19-achievements.md).
+- **A new gadget.** Backend: a constant of `MascotItem` with its place and what gives it (a level, an achievement, a price). Contract: the enum `MascotItemId`. Frontend: its drawing in the file of its place (`mascot-skins.ts`, `mascot-wear.ts`, `mascot-hands.ts`, `mascot-stick.ts`, `mascot-friends.ts`, `mascot-moves.ts`, `mascot-shelf.ts`). `wardrobe.spec.ts` fails while a gadget of the contract has no drawing; the wardrobe, the shop and the overview of all gadgets list it by themselves.
+- **A new challenge trophy.** An achievement of the kind `HOLDER` and its leaders in `FieldRules.leaders`. It stands on the shelf from that day as a plain cup; a drawing of its own goes into `TROPHIES` in `mascot-shelf.ts`.
+- **A new way to move.** A name in `Fx` (`mascot-art.ts`) and its rule in `mascot-fx.css`, which the octopus and the shelf share; the list in `wardrobe.spec.ts` knows it.
+- **A new place on the octopus** is the one change that goes through everything: `MascotSlot`, a column of `mascot` (migration), `MascotDto.Outfit`, `MascotRules.worn`, `PLACES` in `mascot-items.ts` and the template of the mascot.
 
 ## Tests
 

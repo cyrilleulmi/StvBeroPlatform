@@ -34,7 +34,9 @@ test('E-109: the hub says who Petra is in the club and shows the state of each r
   await expect(page.getByTestId('profile-absences-state')).toHaveText('Keine Abwesenheit eingetragen');
 
   const settings = page.getByRole('region', { name: 'Einstellungen' });
-  await expect(settings.getByRole('link')).toHaveText([/Benachrichtigungen/, /Kalender abonnieren/, /Fahren/]);
+  // Her picture comes first (ERR-81); without achievements it is her initials
+  await expect(settings.getByRole('link')).toHaveText([/Mein Bild/, /Benachrichtigungen/, /Kalender abonnieren/, /Fahren/]);
+  await expect(page.getByTestId('profile-picture-state')).toHaveText('Initialen');
   await expect(page.getByTestId('profile-notifications-state')).toHaveText('E-Mail an · Push auf diesem Gerät aus');
   await expect(page.getByTestId('profile-calendar-state')).toHaveText('Deine Termine im Kalender deines Handys');
   await expect(page.getByTestId('profile-driving-state')).toHaveText('Kann fahren · 5 Plätze');

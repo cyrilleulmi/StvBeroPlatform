@@ -1,0 +1,308 @@
+/* What «Okti» does when it is tapped (ERR-71): one animation per move of mascot-moves.ts, and the particles. */
+@media (prefers-reduced-motion: no-preference) {
+  /* --- What it does when it is tapped (ERR-71, mascot-moves.ts) ------------------------------------------- */
+  :host([data-tickled][data-move='wiggle']) .okti {
+    animation: wiggle 0.45s ease-in-out;
+  }
+  :host([data-tickled][data-move='hop']) .body {
+    animation: m-hop 0.75s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  :host([data-tickled][data-move='pirouette']) .okti {
+    animation: m-pirouette 0.85s ease-in-out;
+  }
+  :host([data-tickled][data-move='ola']) .arm {
+    animation: m-ola 0.55s ease-in-out both;
+    animation-delay: calc(var(--i) * 0.16s);
+  }
+  :host([data-tickled][data-move='swoon']) .okti {
+    animation: m-swoon 1.5s ease-in-out;
+  }
+  :host([data-tickled][data-move='hide']) .okti {
+    animation: m-hide 1.6s ease-in-out;
+  }
+  :host([data-tickled][data-move='somersault']) .okti {
+    animation: m-somersault 0.95s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  :host([data-tickled][data-move='disco']) .okti {
+    animation: m-disco 2.2s linear;
+  }
+  :host([data-tickled][data-move='disco']) .body {
+    animation: m-step 0.55s ease-in-out 4;
+  }
+  :host([data-tickled][data-move='cheer']) .body {
+    animation: jump 0.6s cubic-bezier(0.3, 0, 0.3, 1) 3;
+  }
+  :host([data-tickled][data-move='shot']) .hold {
+    transform-origin: 11px 78px;
+    animation: m-shot 0.8s ease-in-out;
+  }
+  :host([data-tickled][data-move='shots']) .hold {
+    transform-origin: 11px 78px;
+    animation: m-shot 0.52s ease-in-out 3;
+  }
+  :host([data-tickled][data-move='dash']) .okti {
+    animation: m-dash 0.95s ease-in;
+  }
+  :host([data-tickled][data-move='rocket']) .okti {
+    animation: m-rocket 1.8s ease-in-out;
+  }
+  :host([data-tickled][data-move='ticktock']) .okti {
+    animation: m-ticktock 1.9s steps(12);
+  }
+  :host([data-tickled][data-move='nova']) .okti {
+    animation: m-nova 2.2s ease-in-out;
+  }
+
+  /* The particles: each sets off after its own delay, a burst flies in its own direction */
+  [data-kind='rise'] .part {
+    animation: p-rise 1.1s ease-out var(--d) both;
+  }
+  [data-kind='fall'] .part {
+    animation: p-fall 1.5s ease-in var(--d) both;
+  }
+  [data-kind='burst'] .part {
+    animation: p-burst 1.1s ease-out var(--d) both;
+  }
+  [data-kind='shot'] .part {
+    animation: p-shot 0.5s cubic-bezier(0.1, 0.6, 0.3, 1) var(--d) both;
+  }
+  [data-kind='cloud'] .part {
+    animation: p-cloud 1.3s ease-out var(--d) both;
+  }
+  [data-kind='flash'] .part {
+    animation: p-flash 1.2s ease-out 0.5s both;
+  }
+}
+
+/* Without movement nothing flies either */
+@media (prefers-reduced-motion: reduce) {
+  .fx {
+    display: none;
+  }
+}
+
+@keyframes m-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.05, 0.93);
+  }
+  30% {
+    transform: translateY(-24px) scale(0.96, 1.05);
+  }
+  55% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  78% {
+    transform: translateY(-11px);
+  }
+}
+
+@keyframes m-pirouette {
+  25% {
+    transform: scaleX(0.05) translateY(-6px);
+  }
+  50% {
+    transform: scaleX(-1) translateY(-10px);
+  }
+  75% {
+    transform: scaleX(-0.05) translateY(-6px);
+  }
+}
+
+@keyframes m-ola {
+  50% {
+    transform: rotate(-32deg);
+  }
+}
+
+@keyframes m-swoon {
+  20% {
+    transform: rotate(-9deg) scale(1.05);
+  }
+  50% {
+    transform: rotate(8deg) scale(1.08);
+  }
+  80% {
+    transform: rotate(-5deg) scale(1.04);
+  }
+}
+
+@keyframes m-hide {
+  25%,
+  70% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes m-somersault {
+  50% {
+    transform: translateY(-36px) rotate(180deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes m-disco {
+  0% {
+    filter: hue-rotate(0deg) saturate(1.4);
+  }
+  100% {
+    filter: hue-rotate(720deg) saturate(1.4);
+  }
+}
+
+@keyframes m-step {
+  25% {
+    transform: translateX(-7px) rotate(-5deg);
+  }
+  75% {
+    transform: translateX(7px) rotate(5deg);
+  }
+}
+
+@keyframes m-shot {
+  30% {
+    transform: rotate(30deg);
+  }
+  55% {
+    transform: rotate(-42deg);
+  }
+}
+
+@keyframes m-dash {
+  12% {
+    transform: translateX(-12px) skewX(10deg);
+  }
+  45% {
+    transform: translateX(260px) skewX(-20deg);
+    opacity: 1;
+  }
+  46%,
+  54% {
+    transform: translateX(260px) skewX(-20deg);
+    opacity: 0;
+  }
+  55% {
+    transform: translateX(-260px) skewX(-20deg);
+    opacity: 1;
+  }
+}
+
+@keyframes m-rocket {
+  18% {
+    transform: translateY(7px) scale(1.14, 0.82);
+  }
+  45%,
+  62% {
+    transform: translateY(-340px) scale(0.9, 1.16);
+  }
+  86% {
+    transform: translateY(6px) scale(1.12, 0.86);
+  }
+}
+
+@keyframes m-ticktock {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes m-nova {
+  22% {
+    transform: scale(0.78);
+    filter: brightness(0.6);
+  }
+  34% {
+    transform: scale(1.3);
+    filter: brightness(2.4) drop-shadow(0 0 14px #fff3bf);
+  }
+  60% {
+    transform: scale(1.06);
+    filter: brightness(1.2) drop-shadow(0 0 8px #b197fc);
+  }
+}
+
+@keyframes p-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-78px) scale(1.15);
+  }
+}
+
+@keyframes p-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(170px) rotate(300deg);
+  }
+}
+
+@keyframes p-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scale(0.2);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-74px) scale(1.1);
+  }
+}
+
+@keyframes p-shot {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(200px, -66px);
+  }
+}
+
+@keyframes p-cloud {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes p-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(9);
+  }
+}

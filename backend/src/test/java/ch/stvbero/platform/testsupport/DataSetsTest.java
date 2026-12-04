@@ -31,6 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DataSetsTest {
 
     @Inject
+    SeedAchievements achievements;
+
+    @Inject
     ClubSeed club;
 
     @Inject
@@ -155,6 +158,37 @@ class DataSetsTest {
         given().cookie("stv_session", reto).get("/api/events/" + SeedPins.CLUB_TEAM_DINNER).then().statusCode(200)
                 .body("pinned", equalTo(true)).body("canEdit", equalTo(true));
         practicesOfTheWomen();
+    }
+
+    /** ERR: achievements are on in the club data set, with junior teams, looks, names for opponents and a series. */
+    @Test
+    void clubDataSetHasAchievementsSwitchedOn() {
+        club.reset();
+        achievements.club();
+
+        String alex = login("alex");
+        JsonPath json = given().cookie("stv_session", alex).get("/api/achievements/settings").then().statusCode(200)
+                .extract().jsonPath();
+        assertThat(json.getBoolean("enabled"), equalTo(true));
+        assertThat(json.getList("teams.findAll { it.junior }.team.name"), containsInAnyOrder("Junioren A", "Junioren B",
+                "Junioren C", "Junioren D", "Junioren E", "Juniorinnen B"));
+        Map<String, Object> damen = json.getMap("teams.find { it.team.name == 'Damen KF 1. Liga' }");
+        assertThat(json.getInt("teams.find { it.team.name == 'Damen KF 1. Liga' }.settings"
+                + ".find { it.achievement == 'TENTH_GOAL' }.look"), equalTo(1));
+        assertThat(damen.get("junior"), equalTo(false));
+        assertThat(json.getString("teams.find { it.team.name == 'Damen KF 1. Liga' }.opponents"
+                + ".find { it.opponent == 'Red Devils March-Höfe' }.title"), equalTo("Exorzist"));
+        assertThat(json.getList("teams.find { it.team.name == 'Damen KF 3. Liga II' }.opponents.title"), hasSize(8));
+        // The first men's team has the «Löli» switched on, the junior teams never have one
+        assertThat(json.getBoolean("teams.find { it.team.name == 'Herren KF 3. Liga' }.settings"
+                + ".find { it.achievement == 'NO_SHOW' }.enabled"), equalTo(true));
+        assertThat(json.getBoolean("teams.find { it.team.name == 'Junioren A' }.settings"
+                + ".find { it.achievement == 'NO_SHOW' }.enabled"), equalTo(false));
+        // Everybody has a series; the awards come with the first visit
+        JsonPath mine = given().cookie("stv_session", login("petra")).get("/api/achievements/me").then().statusCode(200)
+                .extract().jsonPath();
+        assertTrue(mine.getInt("series.best") >= mine.getInt("series.level"));
+        assertThat(mine.getString("audience"), equalTo("ACTIVE"));
     }
 
     @Test

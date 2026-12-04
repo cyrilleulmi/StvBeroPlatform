@@ -53,6 +53,10 @@ public class ResponseService {
     @Inject
     Instance<MatchDayTravel> travel;
 
+    /** Modules that want to know about a response a person gave herself. */
+    @Inject
+    Instance<ResponseListener> listeners;
+
     /** Stored response, as it is in the table. */
     record Stored(ResponseStatus status, String comment, Instant changedAt, UUID enteredBy,
                        boolean lateCancellation, ResponseStatus preTraining, TeamRole attendingAs) {
@@ -120,24 +124,31 @@ public class ResponseService {
         // A response given by hand no longer belongs to an absence (ABS-04)
         em.createNativeQuery("""
                         insert into response (event_id, person_id, status, comment, changed_at, entered_by, late_cancellation,
-                                              pre_training_status, attending_as)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                              pre_training_status, attending_as, first_answered_at)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         on conflict (event_id, person_id) do update
                         set status = excluded.status, comment = excluded.comment, changed_at = excluded.changed_at,
                             entered_by = excluded.entered_by, late_cancellation = excluded.late_cancellation,
                             absence_id = null, pre_training_status = excluded.pre_training_status,
-                            attending_as = excluded.attending_as
+                            attending_as = excluded.attending_as,
+                            first_answered_at = coalesce(response.first_answered_at, response.changed_at)
                         """)
                 .setParameter(1, event.id).setParameter(2, respondent).setParameter(3, newStatus.name()).setParameter(4, comment)
                 .setParameter(5, now).setParameter(6, enteredBy).setParameter(7, lateCancellation)
                 .setParameter(8, preTraining == null ? null : preTraining.name())
                 .setParameter(9, attendingAs == null ? null : attendingAs.name())
+                // When the first answer came stays, whatever changes later (ERR-10)
+                .setParameter(10, now)
                 .executeUpdate();
         notifications.responseChanged(user, event, members, respondent,
                 previous == null ? ResponseStatus.PENDING : previous.status(), newStatus, lateCancellation, comment);
         // «Ich reise individuell an» comes with «dabei» and goes with every other response (ANM-13)
         travel().individualFromResponse(user, event, respondent, newStatus == ResponseStatus.ATTENDING,
                 input.travelsIndividually());
+        if (enteredBy == null) {
+            ResponseStatus before = previous == null ? ResponseStatus.PENDING : previous.status();
+            listeners.forEach(listener -> listener.responded(respondent, event, before, newStatus, now));
+        }
         return new ResponseDto(newStatus, comment, EventReader.time(now),
                 enteredBy == null ? null : PersonSummary.of(Person.findById(enteredBy)), lateCancellation,
                 travel().individual(event.id).contains(respondent) ? Boolean.TRUE : null,

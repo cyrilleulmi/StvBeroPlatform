@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -13,6 +14,8 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { PersonSummary, Season, TeamDetail, WarningMinimums } from '../../api/types';
+import { Avatar } from '../../achievements/avatar';
+import { Mascots } from '../../achievements/mascots';
 import { AuthService } from '../../core/auth.service';
 import { errorStatus, errorText, fieldErrorsOf } from '../../core/error-text';
 import { teamRoleText, name } from '../../core/format';
@@ -27,13 +30,43 @@ import { TEXTS } from '../../core/texts';
 @Component({
   selector: 'app-team',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LoadError, SavedLabel],
+  imports: [RouterLink, NgTemplateOutlet, LoadError, SavedLabel, Avatar],
   template: `
+    <!--
+      The picture of a person (ERR-81): her mascot (ERR-67), her photo or her initials. For coaches and admins it
+      leads to her achievements while she takes part (ERR-55).
+    -->
+    <ng-template #mascotTpl let-p>
+      @if (mascots.any()) {
+        @if (auth.canManage() && mascots.of(p.id)) {
+          <a
+            class="mascot-link"
+            [routerLink]="['/errungenschaften/person', p.id]"
+            [attr.aria-label]="texts.achievements.of(name(p))"
+            [attr.data-testid]="'team-achievements-' + p.id"
+          >
+            <app-achievement-avatar [person]="p" [size]="34" />
+          </a>
+        } @else {
+          <app-achievement-avatar [person]="p" [size]="34" [attr.data-testid]="'team-mascot-' + p.id" />
+        }
+      }
+    </ng-template>
+
     <div class="header">
       <a class="back" routerLink="/teams">{{ texts.teams.allTeams }}</a>
       <h1>{{ team()?.name ?? texts.teams.title }}</h1>
       @if (team()?.myTeamRole; as f) {
         <p class="secondary-text">{{ teamRole(f) }}</p>
+      }
+      @if (photoLink()) {
+        <!-- The mascots of the team strolling in a hall (ERR-80) -->
+        <a
+          class="button button-secondary button-small photo-link"
+          [routerLink]="['/errungenschaften/teamfoto', teamId()]"
+          data-testid="team-photo-link"
+          >{{ texts.achievements.teamPhoto }}</a
+        >
       }
     </div>
     @if (seasonData(); as s) {
@@ -63,7 +96,10 @@ import { TEXTS } from '../../core/texts';
           } @else {
             <ul class="list" [attr.aria-label]="texts.teams.coaches">
               @for (p of t.coaches; track p.id) {
-                <li class="row" [attr.data-testid]="'team-person-' + p.id">{{ name(p) }}</li>
+                <li class="row person-row" [attr.data-testid]="'team-person-' + p.id">
+                  <ng-container *ngTemplateOutlet="mascotTpl; context: { $implicit: p }" />
+                  {{ name(p) }}
+                </li>
               }
             </ul>
           }
@@ -102,7 +138,10 @@ import { TEXTS } from '../../core/texts';
               <h3 class="group-title" [id]="'team-group-' + g.key">{{ g.name }}</h3>
               <ul class="list" [attr.aria-labelledby]="'team-group-' + g.key">
                 @for (p of g.players; track p.id) {
-                  <li class="row" [attr.data-testid]="'team-person-' + p.id">{{ name(p) }}</li>
+                  <li class="row person-row" [attr.data-testid]="'team-person-' + p.id">
+                  <ng-container *ngTemplateOutlet="mascotTpl; context: { $implicit: p }" />
+                  {{ name(p) }}
+                </li>
                 }
               </ul>
             }
@@ -206,11 +245,28 @@ import { TEXTS } from '../../core/texts';
     </div>
   `,
   styles: `
+    .person-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mascot-link {
+      display: inline-flex;
+      border-radius: 50%;
+    }
+    .mascot-link:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
     :host,
     .sections {
       display: grid;
       gap: var(--section-gap);
     }
+    .photo-link {
+      justify-self: start;
+    }
+
     .players-header {
       display: flex;
       flex-wrap: wrap;
@@ -247,10 +303,23 @@ import { TEXTS } from '../../core/texts';
   `,
 })
 export class Team {
+  /**
+   * The «Teamfoto» (ERR-80) is for the members of the team, coaches and admins, in the current season, while
+   * somebody of the team has a mascot to show and she takes part herself.
+   */
+  protected readonly photoLink = computed(() => {
+    const team = this.team();
+    const me = this.auth.me()?.id;
+    if (!team || this.seasonData()?.archived || !(this.auth.canManage() || (team.myTeamRole && me && this.mascots.of(me)))) {
+      return false;
+    }
+    return [...team.coaches, ...this.players()].some((p) => this.mascots.of(p.id));
+  });
   private readonly http = inject(HttpClient);
   /** The browser title names the loaded one (F14). */
   private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
+  protected readonly mascots = inject(Mascots);
   protected readonly texts = TEXTS;
   protected readonly name = name;
   protected readonly teamRole = teamRoleText;
@@ -372,6 +441,7 @@ export class Team {
   }
 
   constructor() {
+    this.mascots.refresh();
     effect(() => {
       const teamId = this.teamId();
       const season = this.season();
