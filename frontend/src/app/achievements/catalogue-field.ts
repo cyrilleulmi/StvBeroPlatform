@@ -117,7 +117,7 @@ export const FIELD = [
     how: 'Keinen Ball verloren gegeben.',
   },
   {
-    id: 'TOKEN_TRICK', category: 'tokens', icon: 'glasses', emoji: '🦊',
+    id: 'TOKEN_TRICK', category: 'tokens', icon: 'fox', emoji: '🦊',
     name: 'Schlitzohr', more: ['Zaubertrick', 'Frech gewinnt'],
     how: 'Für den frechsten Trick des Spieltags.',
   },
