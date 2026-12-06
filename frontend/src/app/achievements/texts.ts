@@ -121,6 +121,10 @@ export const TEXTS = {
     lineUp: 'Aufstellen',
     walk: 'Herumlaufen',
     hint: 'Tippe einen Okti an, dann zeigt er, was er kann.',
+    goal: 'Tor!',
+    coaches: 'Coaches',
+    coach: 'Coach',
+    noLine: 'Ohne Linie',
   },
   byHand: {
     title: 'Team-Übersicht',
@@ -256,13 +260,12 @@ export const TEXTS = {
   },
   rewards: {
     title: 'Errungenschaften und ihre Gadgets',
-    link: 'Was gibt welches Gadget?',
     back: 'Zu «Errungenschaften einstellen»',
     intro:
       'Jede Errungenschaft mit ihrem Banner, den Gadgets, die sie für Okti gibt, ihrem Wanderpokal fürs Regal und ' +
       'einem Satz dazu, woraus die Plattform sie auswertet. Gadgets aus dem Shop und aus der Serie stehen hier ' +
       'nicht. Hier ist nichts geheim.',
-    onlyCoaches: 'Diese Übersicht ist für Coaches und Admins.',
+    onlyAdmins: 'Diese Übersicht ist für Admins.',
     count: (achievements: number, gadgets: number, trophies: number, opponents: number) =>
       `${achievements} Errungenschaften geben ${gadgets} Gadgets` +
       (trophies > 0 ? ` und ${trophies} ${trophies === 1 ? 'Wanderpokal' : 'Wanderpokale'}` : '') +

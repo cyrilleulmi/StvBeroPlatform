@@ -36,26 +36,138 @@
       <span class="secondary-text">{{ t.hint }}</span>
     </div>
 
-    <!-- The hall: a wall, the boards and the floor. Everybody stands with her feet on her spot. -->
-    <ul class="hall" [class.lined]="lined()" [style.height.px]="height()" [attr.aria-label]="t.hall(p.team.name)" data-testid="teamphoto-hall">
-      @for (m of members(); track m.id) {
-        <li
-          class="member"
-          [class.walking]="m.walking"
-          [style.left.%]="m.spot.x"
-          [style.top.%]="m.spot.y"
-          [style.z-index]="m.z"
-          [style.--ms]="m.ms + 'ms'"
-          [style.--scale]="m.scale"
-        >
-          <button type="button" class="okti" (click)="tap(m.id)" [attr.aria-label]="m.name" [attr.data-testid]="'teamphoto-member-' + m.id">
-            <span class="body">
-              <app-achievement-mascot [size]="size()" [look]="m.look" [level]="m.level" [decor]="true" [bare]="true" [replay]="m.taps" />
+    <!-- The hall: a wall, and below it the field. Everybody stands with her feet on her spot of the field. -->
+    <div class="hall" [class.lined]="lined()" [style.--size.px]="size()">
+      <div class="wall" aria-hidden="true"></div>
+      <div class="field" [style.height.px]="height()">
+        <!-- The rink: boards with round corners, the centre line, the goal areas with the areas of the goalies -->
+        <svg class="rink" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <rect
+            class="boards-shade"
+            [attr.x]="field.boards.left"
+            [attr.y]="field.boards.top + 1.2"
+            [attr.width]="field.boards.right - field.boards.left"
+            [attr.height]="field.boards.bottom - field.boards.top"
+            rx="6"
+            ry="13"
+          />
+          <rect
+            class="boards"
+            [attr.x]="field.boards.left"
+            [attr.y]="field.boards.top"
+            [attr.width]="field.boards.right - field.boards.left"
+            [attr.height]="field.boards.bottom - field.boards.top"
+            rx="6"
+            ry="13"
+          />
+          <line class="line" x1="50" x2="50" [attr.y1]="field.boards.top" [attr.y2]="field.boards.bottom" />
+          @for (side of sides; track side) {
+            <rect
+              class="line area"
+              [attr.x]="side === 'left' ? field.area.inset : 100 - field.area.inset - field.area.depth"
+              [attr.y]="field.area.top"
+              [attr.width]="field.area.depth"
+              [attr.height]="field.area.bottom - field.area.top"
+            />
+            <rect
+              class="line keeper"
+              [attr.x]="side === 'left' ? field.keeper.inset : 100 - field.keeper.inset - field.keeper.depth"
+              [attr.y]="field.keeper.top"
+              [attr.width]="field.keeper.depth"
+              [attr.height]="field.keeper.bottom - field.keeper.top"
+            />
+          }
+        </svg>
+        <span class="mark spot" [style.left.%]="field.centre.x" [style.top.%]="field.centre.y" aria-hidden="true"></span>
+        @for (mark of field.marks; track $index) {
+          <span class="mark" [style.left.%]="mark.x" [style.top.%]="mark.y" aria-hidden="true"></span>
+        }
+
+        <!-- A goal at each end; a goal that takes a ball shakes its net and calls it -->
+        @for (side of sides; track side) {
+          <div
+            class="goal"
+            [class.right]="side === 'right'"
+            [style.left.%]="field.goals[side].x"
+            [style.top.%]="field.goals[side].y"
+            [style.z-index]="field.goals[side].y * 10"
+            [attr.data-goals]="goals()[side]"
+            [attr.data-testid]="'teamphoto-goal-' + side"
+            aria-hidden="true"
+          >
+            @let count = goals()[side];
+            <!-- Every goal shakes the net anew: the animation has two names that take turns -->
+            <svg class="frame" [class.hit]="count % 2 === 1" [class.hit-again]="count > 0 && count % 2 === 0" viewBox="0 0 40 46" focusable="false">
+              <path class="net" d="M14 44L20 17L18 3.5L12 30.5z" />
+              <path class="net" d="M30 16L28 2.5L18 3.5L20 17z" />
+              <path class="net near" d="M30 44V16L20 17L14 44z" />
+              <path class="mesh" d="M26.7 16.3L23.5 44M23.4 16.6L18.8 44M17 30.5L30 30M15.5 37.2L30 37M18.5 23.8L30 23M27 9.5L19 10.2M25 2.8L26.6 16.4M21.6 3.2L23.4 16.6" />
+              <path class="post back" d="M28 2.5V30.5M28 30.5L12 30.5L14 44M18 3.5L12 30.5" />
+              <path class="post" d="M30 44V16L28 2.5M30 16L20 17L18 3.5L28 2.5M20 17L14 44H30" />
+            </svg>
+            @if (count > 0) {
+              <span class="cheer" [class.again]="count % 2 === 0">{{ t.goal }}</span>
+            }
+          </div>
+        }
+
+        <!-- Lined up: the name of every group on the floor above it -->
+        @if (lined()) {
+          @for (band of rows().bands; track band.key) {
+            <span
+              class="band"
+              [class.coaches]="band.kind === 'COACHES'"
+              [style.left.%]="band.x"
+              [style.top.%]="band.y"
+              [style.width.%]="band.width"
+              [attr.data-testid]="'teamphoto-group-' + band.key"
+              aria-hidden="true"
+            >
+              <span class="band-name">{{ band.name }}</span>
             </span>
-          </button>
-          <span class="name" aria-hidden="true">{{ m.label }}</span>
-        </li>
-      }
-    </ul>
+          }
+        }
+
+        <ul class="team" [attr.aria-label]="t.hall(p.team.name)" data-testid="teamphoto-hall">
+          @for (m of members(); track m.id) {
+            <li
+              class="member"
+              [class.walking]="m.gait === 'walk'"
+              [class.sprinting]="m.gait === 'sprint'"
+              [style.left.%]="m.spot.x"
+              [style.top.%]="m.spot.y"
+              [style.z-index]="m.z"
+              [style.--ms]="m.ms + 'ms'"
+              [style.--scale]="m.scale"
+              [style.--lean]="m.lean"
+            >
+              <button type="button" class="okti" (click)="tap(m.id)" [attr.aria-label]="m.name" [attr.data-testid]="'teamphoto-member-' + m.id">
+                <span class="body">
+                  <app-achievement-mascot [size]="size()" [look]="m.look" [level]="m.level" [decor]="true" [bare]="true" [replay]="m.plays" />
+                </span>
+              </button>
+              <span class="name" [class.coach]="m.coach" aria-hidden="true">{{ m.label }}</span>
+            </li>
+          }
+        </ul>
+
+        @if (!lined()) {
+          @for (ball of balls(); track ball.id) {
+            <span
+              class="ball"
+              [style.left.%]="ball.spot.x"
+              [style.top.%]="ball.spot.y"
+              [style.z-index]="ball.z"
+              [style.--ms]="ball.ms + 'ms'"
+              [style.--scale]="ball.scale"
+              [style.--shift.px]="ball.shift"
+              [attr.data-state]="ball.state"
+              [attr.data-testid]="'teamphoto-ball-' + ball.id"
+              aria-hidden="true"
+            ></span>
+          }
+        }
+      </div>
+    </div>
   }
 }

@@ -1,6 +1,9 @@
 package ch.stvbero.platform.testsupport;
 
 import ch.stvbero.platform.achievement.Achievement;
+import ch.stvbero.platform.achievement.ItemSource;
+import ch.stvbero.platform.achievement.MascotItem;
+import ch.stvbero.platform.achievement.MascotSlot;
 import ch.stvbero.platform.achievement.SeriesRules;
 import ch.stvbero.platform.core.clock.BackendClock;
 import ch.stvbero.platform.core.person.PictureRules;
@@ -20,6 +23,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,8 +32,9 @@ import java.util.UUID;
 /**
  * Achievements in the club data set (ERR): switched on since the start of the season, so that what happened in it
  * counts; the junior teams marked; the women's teams with the cake instead of the beer and with names for the
- * opponents they beat, and answers to their match days that are over, so that somebody beat them; the first men's team with every «Löli» switched on; a made-up series for everybody, so
- * that the levels and their mascots can be seen; and a player with the special permission for every practice of
+ * opponents they beat, and answers to their match days that are over, so that somebody beat them; the first men's team with every «Löli» switched on; a made-up series for everybody on the
+ * short steps and a few cheap gadgets of the shop for two of three, so that mascots can be seen but nothing that is
+ * hard to get (E-246: the previews are for people); and a player with the special permission for every practice of
  * the last weeks that no coach came to, so that somebody led it (ERR-30); «Junioren E» takes no part, Livia Zemp has
  * switched the achievements off for herself, Julia Suter shows her initials and Chiara Steiner a photo (ERR-78, ERR-79,
  * ERR-81). The test data set has achievements switched off, like a club
@@ -42,6 +48,15 @@ public class SeedAchievements {
     private static final int DAMEN_1 = 3;
     private static final int DAMEN_2 = 4;
     private static final int JUNIOREN_E = 9;
+
+    /** The made-up series stays on the short steps: at most nine weeks on time, nothing of the long steps (E-246). */
+    static final int EASY_LEVEL = 6;
+    /** What a gadget of the shop costs at most to be given and worn in this data set (E-246). */
+    static final int CHEAP = 50;
+    /** The places a given gadget is worn in. A colour and the parts of the stick always, the others now and then. */
+    private static final List<MascotSlot> DRESSED = List.of(MascotSlot.SKIN, MascotSlot.HAT, MascotSlot.GLASSES,
+            MascotSlot.NECK, MascotSlot.HAND, MascotSlot.BLADE, MascotSlot.GRIP, MascotSlot.TOPPER);
+    private static final List<MascotSlot> ALWAYS = List.of(MascotSlot.SKIN, MascotSlot.BLADE, MascotSlot.GRIP);
 
     /**
      * The names for the opponents of «Damen KF 1. Liga», as Cyrille set them (E-217). «Schatrine Bellach» has none:
@@ -188,8 +203,8 @@ public class SeedAchievements {
         List<UUID> persons = em.createNativeQuery("select id from person order by id").getResultList();
         for (UUID person : persons) {
             int roll = Math.floorMod(person.hashCode() * 31 + 7, 1000);
-            int level = roll % 11;
-            int best = Math.min(SeriesRules.TOP, level + roll % 3);
+            int level = roll % (EASY_LEVEL + 1);
+            int best = Math.min(EASY_LEVEL, level + roll % 3);
             int weeks = roll % SeriesRules.weeksToNext(level);
             int total = weeks + roll % 5;
             for (int reached = 0; reached < best; reached++) {
@@ -197,7 +212,39 @@ public class SeedAchievements {
             }
             sql("insert into answer_series (person_id, level, weeks, best, total, counted_to) values (?, ?, ?, ?, ?, ?)",
                     person, level, weeks, best, total, thisWeek);
+            if (roll % 3 != 0) {
+                dress(person, roll);
+            }
         }
+    }
+
+    /**
+     * A few cheap gadgets of the shop, given (bought for nothing) and worn instead of what the level gives (E-246):
+     * always the same for the same person.
+     */
+    private void dress(UUID person, int roll) {
+        List<MascotItem> worn = new ArrayList<>();
+        for (MascotSlot slot : DRESSED) {
+            List<MascotItem> cheap = cheap(slot);
+            int dice = Math.floorMod((person.hashCode() >>> 3) * (slot.ordinal() + 3) + roll, 1009);
+            if (!cheap.isEmpty() && (ALWAYS.contains(slot) || dice % 2 == 0)) {
+                worn.add(cheap.get(dice / 2 % cheap.size()));
+            }
+        }
+        String columns = String.join(", ", worn.stream().map(item -> item.slot.name().toLowerCase(java.util.Locale.ROOT)).toList());
+        String marks = String.join(", ", worn.stream().map(item -> "?").toList());
+        List<Object> values = new ArrayList<>(List.of(person));
+        worn.forEach(item -> values.add(item.name()));
+        sql("insert into mascot (person_id, automatic, " + columns + ") values (?, false, " + marks + ")", values.toArray());
+        Instant now = clock.now();
+        worn.forEach(item -> sql("insert into mascot_purchase (person_id, item, price, bought_at) values (?, ?, 0, ?)",
+                person, item.name(), now));
+    }
+
+    /** What the shop sells for little in a place. */
+    static List<MascotItem> cheap(MascotSlot slot) {
+        return Arrays.stream(MascotItem.values())
+                .filter(item -> item.slot == slot && item.source == ItemSource.SHOP && item.price <= CHEAP).toList();
     }
 
     private void setting(int team, Achievement achievement, boolean enabled, int look) {

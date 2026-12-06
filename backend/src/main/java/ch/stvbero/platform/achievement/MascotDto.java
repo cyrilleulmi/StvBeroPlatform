@@ -71,7 +71,10 @@ public final class MascotDto {
     /** A member of a team on its «Teamfoto» (ERR-80). */
     @Schema(name = "TeamPhotoMember")
     public record PhotoMember(ch.stvbero.platform.core.person.PersonSummary person,
-                              ch.stvbero.platform.core.team.TeamRole role, PersonMascot mascot) {
+                              ch.stvbero.platform.core.team.TeamRole role,
+                              @Schema(description = "The line or the goalie group of the team she is in, to line the team "
+                                      + "up by groups. Missing without a group («Ohne Linie»)")
+                              ch.stvbero.platform.core.line.GroupDto group, PersonMascot mascot) {
     }
 
     /** The «Teamfoto»: everybody in the team who takes part, with her mascot (ERR-80). */

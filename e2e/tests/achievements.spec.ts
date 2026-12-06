@@ -104,12 +104,13 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await expect(page.getByTestId('gallery-count')).toHaveCount(0);
 });
 
-test('ERR-77: coaches and admins see which achievement gives which gadget and how it is evaluated', { tag: '@desktop' }, async ({ page }) => {
+test('ERR-77: admins see which achievement gives which gadget and how it is evaluated', { tag: '@desktop' }, async ({ page }) => {
   await switchOn(page);
-  await login(page, 'petra');
+  // No page links to it (E-245): the settings lead to the gallery only
   await page.goto('/errungenschaften/einstellungen');
-  await page.getByTestId('rewards-link').click();
-  await expect(page).toHaveURL('/errungenschaften/belohnungen');
+  await expect(page.getByTestId('gadgets-all')).toBeVisible();
+  await expect(page.locator('a[href="/errungenschaften/belohnungen"]')).toHaveCount(0);
+  await page.goto('/errungenschaften/belohnungen');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Errungenschaften und ihre Gadgets');
   await expect(page.getByTestId('rewards-count')).toHaveText('77 Errungenschaften geben 147 Gadgets und 13 Wanderpokale, 17 besiegte Gegner haben ein eigenes Banner');
 
@@ -176,7 +177,7 @@ test('ERR-77: coaches and admins see which achievement gives which gadget and ho
   await expect(page.getByTestId('feedback-LEAD')).toHaveValue('Auch ohne Sonderberechtigung?');
 });
 
-test('ERR-30 ERR-77: coaches see what coaches earn, players what players earn, and the rewards are not for players', { tag: '@desktop' }, async ({ page }) => {
+test('ERR-30 ERR-77: coaches see what coaches earn, players what players earn, and the rewards are for admins only', { tag: '@desktop' }, async ({ page }) => {
   await switchOn(page);
   await login(page, 'petra');
   // Petra coaches Team 1 and sees what coaches earn, Anna plays in it and sees what players earn
@@ -184,6 +185,10 @@ test('ERR-30 ERR-77: coaches see what coaches earn, players what players earn, a
   await expect(page.getByRole('heading', { level: 2, name: 'Coachen' })).toBeVisible();
   await expect(page.getByText('Hüetli ufgstellt')).toBeVisible();
   await expect(page.getByText('Chefin vom Dienst')).toHaveCount(0);
+  // Not for coaches
+  await page.goto('/errungenschaften/belohnungen');
+  await expect(page.getByRole('alert')).toHaveText('Diese Übersicht ist für Admins.');
+  await expect(page.getByTestId('rewards-count')).toHaveCount(0);
   await login(page, 'anna');
   await page.goto('/errungenschaften');
   await expect(page.getByText('Chefin vom Dienst')).toBeVisible();
@@ -191,7 +196,7 @@ test('ERR-30 ERR-77: coaches see what coaches earn, players what players earn, a
 
   // Not for players
   await page.goto('/errungenschaften/belohnungen');
-  await expect(page.getByRole('alert')).toHaveText('Diese Übersicht ist für Coaches und Admins.');
+  await expect(page.getByRole('alert')).toHaveText('Diese Übersicht ist für Admins.');
   await expect(page.getByTestId('rewards-count')).toHaveCount(0);
 });
 

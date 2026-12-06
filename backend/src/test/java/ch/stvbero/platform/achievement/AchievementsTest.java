@@ -1,14 +1,19 @@
 package ch.stvbero.platform.achievement;
 
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.ValidatableResponse;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static ch.stvbero.platform.core.auth.AuthTest.login;
 import static io.restassured.RestAssured.given;
@@ -41,6 +46,9 @@ class AchievementsTest {
     static final String E04 = "40000000-0000-4000-8000-000000000004";
     static final String E05 = "40000000-0000-4000-8000-000000000005";
     static final String MATCH_03 = "50000000-0000-4000-8000-000000000003";
+
+    @Inject
+    EntityManager em;
 
     @BeforeEach
     void reset() {
@@ -510,6 +518,41 @@ class AchievementsTest {
         assertThat(earned(sara, TEAM_1, "KILOMETRES").get("value"), equalTo(46));
         assertThat(earned(sara, TEAM_1, "KILOMETRES").get("count"), equalTo(0));
         assertThat(earned(mine("anna"), TEAM_1, "DRIVER"), nullValue());
+    }
+
+    /** Moves the day somebody joined a team (STA-07). */
+    private void joined(String person, String team, String day) {
+        QuarkusTransaction.requiringNew().run(() -> em
+                .createNativeQuery("update team_membership set joined_on = ?1 where person_id = ?2 and team_id = ?3")
+                .setParameter(1, LocalDate.parse(day)).setParameter(2, UUID.fromString(person))
+                .setParameter(3, UUID.fromString(team)).executeUpdate());
+    }
+
+    @Test
+    void err06WhatHappenedBeforeTheDayOfJoiningDoesNotCount() {
+        on();
+        get(login("petra"), "/api/events/" + E04 + "/driver-list").statusCode(200);
+        String path = "/api/events/" + E04 + "/vote";
+        clock("2026-11-22T14:00:00+01:00");
+        put(login("anna"), path, vote(LEA, token(LEA, "LEVEL_UP"), token(SARA, "WALL"))).statusCode(200);
+        put(login("sara"), path, vote(LEA, token(LEA, "LEVEL_UP"), token(ANNA, "MOOD"))).statusCode(200);
+        // Lea and Sara joined Team 1 the day after the match day: it was before their time
+        joined(LEA, TEAM_1, "2026-11-23");
+        joined(SARA, TEAM_1, "2026-11-23");
+
+        clock("2026-11-25T13:00:00+01:00");
+        JsonPath lea = mine("lea");
+        for (String achievement : List.of("MVP", "TOKEN_LEVEL_UP", "MIP")) {
+            assertThat(achievement, earned(lea, TEAM_1, achievement), nullValue());
+        }
+        JsonPath sara = mine("sara");
+        for (String achievement : List.of("TOKEN_WALL", "DRIVER")) {
+            assertThat(achievement, earned(sara, TEAM_1, achievement), nullValue());
+        }
+        Map<String, Object> kilometres = earned(sara, TEAM_1, "KILOMETRES");
+        assertThat(kilometres == null ? 0 : kilometres.get("value"), equalTo(0));
+        // Who was in the team then keeps what she got
+        assertThat(earned(mine("anna"), TEAM_1, "TOKEN_MOOD").get("count"), equalTo(1));
     }
 
     @Test

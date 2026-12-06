@@ -4,8 +4,8 @@
   <p class="secondary-text">{{ t.intro }}</p>
 </header>
 
-@if (!auth.canManage()) {
-  <p class="message-error" role="alert">{{ t.onlyCoaches }}</p>
+@if (!auth.isAdmin()) {
+  <p class="message-error" role="alert">{{ t.onlyAdmins }}</p>
 } @else {
   @if (error(); as message) {
     <app-load-error [message]="message" (retry)="load()" />

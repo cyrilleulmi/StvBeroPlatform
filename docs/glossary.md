@@ -136,7 +136,7 @@ If a term is missing, add it here in the same style before using it.
 | Seltenheit | rarity | «Alltag», «Selten», «Episch», «Legendär» (or «Löli»): decides the points and shows on the banner as a hem of bronze, silver or gold; one with stars has a rarity per star (ERR-20, E-235) |
 | «Okti einkleiden» | wardrobe | the page where the mascot is dressed (ERR-63); the look it wears is its outfit |
 | mitmachen | take part | a team and a person take part in the achievements unless they switched them off (ERR-78, ERR-79) |
-| Teamfoto | team photo | the page where the mascots of a team stroll in a hall and line up (ERR-80) |
+| Teamfoto | team photo | the page where the mascots of a team play on a floorball field in a hall and line up by groups (ERR-80) |
 | Bild, «Mein Bild» | picture | what stands beside the name of a person: her mascot, a photo of her own or her initials (ERR-81) |
 | Zusagequote | attending rate | share of «dabei» of the events that count (STA-03) |
 | Präsenzquote | attendance rate | share of «anwesend» of the recorded values (STA-04) |

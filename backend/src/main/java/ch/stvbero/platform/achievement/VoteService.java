@@ -131,7 +131,8 @@ public class VoteService {
                         + " order by event_id, receiver_id, token, voter_id", events)
                 .forEach(row -> tokens.computeIfAbsent((UUID) row[0], k -> new ArrayList<>()).add(row));
         List<Earned> earned = new ArrayList<>();
-        mvpVotes.forEach((event, votes) -> VoteRules.mvps(votes).stream().filter(p -> team.member(p) != null)
+        // Only for who was in the team on that match day (ERR-06)
+        mvpVotes.forEach((event, votes) -> VoteRules.mvps(votes).stream().filter(p -> team.counts(event, p))
                 .forEach(p -> earned.add(new Earned(p, Achievement.MVP, Periods.event(event)))));
         tokens.forEach((event, given) -> {
             Map<String, Integer> nth = new HashMap<>();
@@ -142,12 +143,12 @@ public class VoteService {
                 if (token == Token.LEVEL_UP) {
                     levelUps.add(receiver);
                 }
-                if (team.member(receiver) != null) {
+                if (team.counts(event, receiver)) {
                     int n = nth.merge(receiver + "|" + token, 1, Integer::sum);
                     earned.add(new Earned(receiver, token.achievement, Periods.event(event) + ":" + n));
                 }
             }
-            VoteRules.mips(levelUps).stream().filter(p -> team.member(p) != null)
+            VoteRules.mips(levelUps).stream().filter(p -> team.counts(event, p))
                     .forEach(p -> earned.add(new Earned(p, Achievement.MIP, Periods.event(event))));
         });
         return earned;

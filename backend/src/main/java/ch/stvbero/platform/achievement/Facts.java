@@ -98,7 +98,8 @@ public final class Facts {
     /**
      * A goal as the match report tells it (SUH-17), seen from the own team.
      *
-     * @param scorer the member who scored, or {@code null}: the other team, or a name that fits nobody or several
+     * @param scorer the member who scored, or {@code null}: the other team, a name that fits nobody or several, or
+     *               a member who joined the team after the day of the match (ERR-06)
      * @param own    the own team scored
      */
     public record Goal(int minute, UUID scorer, UUID assist, boolean own, int ownAfter, int otherAfter) {
@@ -142,9 +143,16 @@ public final class Facts {
             return answers.getOrDefault(event.id(), Map.of()).get(person);
         }
 
-        /** The member was in the team on the day of the event (STA-07). */
+        /** The member was in the team on the day of the event (STA-07): only then it counts for her (ERR-06). */
         boolean counts(Ev event, Member member) {
             return !event.day().isBefore(member.joinedOn());
+        }
+
+        /** The person is a member and was in the team on the day of the event; nothing counts without the event. */
+        boolean counts(UUID eventId, UUID person) {
+            Ev event = event(eventId);
+            Member member = member(person);
+            return event != null && member != null && counts(event, member);
         }
 
         boolean onTime(Ev event, UUID person) {

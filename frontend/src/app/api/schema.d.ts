@@ -5976,6 +5976,8 @@ export interface components {
         TeamPhotoMember: {
             person: components["schemas"]["PersonSummary"];
             role: components["schemas"]["TeamRole"];
+            /** @description The line or the goalie group of the team she is in, to line the team up by groups. Missing without a group («Ohne Linie») */
+            group?: components["schemas"]["Group"];
             mascot: components["schemas"]["PersonMascot"];
         };
         /** @description The «Teamfoto»: everybody in the team who takes part, with her mascot (ERR-80) */

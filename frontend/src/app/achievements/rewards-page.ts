@@ -21,8 +21,8 @@ import { TEXTS } from './texts';
  * `/errungenschaften/belohnungen` (ERR-77): which achievement gives which gadget. Every achievement with its banner,
  * its gadgets, its challenge trophy as it stands on the shelf, and a sentence on how the platform evaluates it; gadgets that are not got through an achievement are
  * not here. An opponent of this season that gives a gadget has a row of its own, with its banner under the name
- * the team gave the win (ERR-35). For coaches and admins: nothing is secret. In test mode every row has a line for
- * a comment.
+ * the team gave the win (ERR-35). For admins only, and no page links to it (E-245): nothing is secret here. In test
+ * mode every row has a line for a comment.
  */
 @Component({
   selector: 'app-achievement-rewards',
@@ -58,7 +58,7 @@ export class RewardsPage {
   protected readonly count = computed(() => rewardCount(this.groups()));
 
   constructor() {
-    if (this.auth.canManage()) void this.load();
+    if (this.auth.isAdmin()) void this.load();
   }
 
   protected async load(): Promise<void> {

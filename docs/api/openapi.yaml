@@ -7221,6 +7221,9 @@ components:
       properties:
         person: { $ref: '#/components/schemas/PersonSummary' }
         role: { $ref: '#/components/schemas/TeamRole' }
+        group:
+          $ref: '#/components/schemas/Group'
+          description: 'The line or the goalie group of the team she is in, to line the team up by groups. Missing without a group («Ohne Linie»)'
         mascot: { $ref: '#/components/schemas/PersonMascot' }
     TeamPhoto:
       type: object

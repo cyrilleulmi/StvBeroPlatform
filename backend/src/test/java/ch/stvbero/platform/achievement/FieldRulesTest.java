@@ -7,6 +7,7 @@ import ch.stvbero.platform.swissunihockey.SuMatchReport;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -204,6 +205,22 @@ class FieldRulesTest {
         assertThat(FactsLoader.penaltyMinutes(report, "UHC Musterdorf"), equalTo(9));
         assertThat(FactsLoader.penaltyMinutes(report, null), equalTo(0));
         assertThat(earnedNothing(), not(hasItem(Achievement.PENALTY_BOX)));
+    }
+
+    @Test
+    void err06AGoalBeforeTheDayOfJoiningIsNobodys() {
+        Map<UUID, String[]> names = new LinkedHashMap<>();
+        names.put(id(1), new String[] {"Anna", "Muster"});
+        names.put(id(3), new String[] {"Lea", "Graf"});
+        List<Facts.Member> members = List.of(new Facts.Member(id(1), TeamRole.PLAYER, LocalDate.parse("2026-07-01"), false),
+                new Facts.Member(id(3), TeamRole.PLAYER, LocalDate.parse("2026-11-10"), false));
+        // The day before she joined Lea is not looked for, on the day itself she is
+        assertThat(FactsLoader.joined(names, members, LocalDate.parse("2026-11-09")).keySet(), contains(id(1)));
+        assertThat(FactsLoader.joined(names, members, LocalDate.parse("2026-11-10")).keySet(), contains(id(1), id(3)));
+        SuMatchReport report = new SuMatchReport(7, "1:0", List.of(),
+                List.of(new SuMatchReport.Goal(3, "L. Graf", "A. Muster", 1, 0, true)), List.of());
+        assertThat(FactsLoader.goals(report, true, FactsLoader.joined(names, members, LocalDate.parse("2026-11-09"))),
+                contains(new Facts.Goal(3, null, id(1), true, 1, 0)));
     }
 
     private static List<Achievement> earnedNothing() {

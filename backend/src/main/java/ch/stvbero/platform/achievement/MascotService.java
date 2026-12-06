@@ -5,7 +5,9 @@ import ch.stvbero.platform.achievement.MascotRules.Has;
 import ch.stvbero.platform.core.auth.CurrentUser;
 import ch.stvbero.platform.core.clock.BackendClock;
 import ch.stvbero.platform.core.error.DomainError;
+import ch.stvbero.platform.core.line.GroupDto;
 import ch.stvbero.platform.core.person.PersonSummary;
+import ch.stvbero.platform.core.team.GroupType;
 import ch.stvbero.platform.core.team.TeamRole;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -211,14 +213,21 @@ public class MascotService {
         }
         Set<UUID> mvps = mvps();
         List<MascotDto.PhotoMember> members = awards.rows(WORN + """
-                , p.first_name, p.last_name, tm.team_role
+                , p.first_name, p.last_name, tm.team_role, g.id as group_id, g.type, g.name, g.sort_order
                 from team_membership tm join season se on se.id = tm.season_id join person p on p.id = tm.person_id
                 left join answer_series s on s.person_id = p.id left join mascot m on m.person_id = p.id
+                left join group_assignment ga on ga.team_membership_id = tm.id left join line_group g on g.id = ga.group_id
                 where tm.team_id = ?1 and se.is_current and not p.achievements_off
                 order by lower(p.last_name), lower(p.first_name), p.id""", teamId).stream()
                 .map(row -> new MascotDto.PhotoMember(new PersonSummary((UUID) row[0], (String) row[15], (String) row[16]),
-                        TeamRole.valueOf((String) row[17]), mascot(row, mvps))).toList();
+                        TeamRole.valueOf((String) row[17]), group(row, 18), mascot(row, mvps))).toList();
         return new MascotDto.TeamPhoto(new AchievementDto.TeamRef(teamId, (String) name.get(0)), members);
+    }
+
+    /** The line or the goalie group of a member, from the four columns of it; null without one. */
+    private static GroupDto group(Object[] row, int at) {
+        return row[at] == null ? null : new GroupDto((UUID) row[at], GroupType.valueOf((String) row[at + 1]),
+                (String) row[at + 2], row[at + 3] == null ? null : ((Number) row[at + 3]).intValue());
     }
 
     /** Everybody who is the MVP of a team right now and wears its design (ERR-66). */

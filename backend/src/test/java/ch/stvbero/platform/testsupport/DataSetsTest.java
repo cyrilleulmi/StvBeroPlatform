@@ -1,5 +1,7 @@
 package ch.stvbero.platform.testsupport;
 
+import ch.stvbero.platform.achievement.ItemSource;
+import ch.stvbero.platform.achievement.MascotItem;
 import ch.stvbero.platform.core.mode.Simulation;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.path.json.JsonPath;
@@ -189,6 +191,39 @@ class DataSetsTest {
                 .extract().jsonPath();
         assertTrue(mine.getInt("series.best") >= mine.getInt("series.level"));
         assertThat(mine.getString("audience"), equalTo("ACTIVE"));
+        nothingHardToGetShows();
+    }
+
+    /** E-246: the previews are for people. Nobody is beyond the short steps, and what is worn is cheap in the shop. */
+    private void nothingHardToGetShows() {
+        Object[] top = (Object[]) em.createNativeQuery("select max(level), max(best), count(*) from answer_series")
+                .getSingleResult();
+        assertTrue(((Number) top[0]).intValue() <= SeedAchievements.EASY_LEVEL);
+        assertEquals(SeedAchievements.EASY_LEVEL, ((Number) top[1]).intValue());
+        @SuppressWarnings("unchecked")
+        List<Object[]> bought = em.createNativeQuery("select item, price from mascot_purchase").getResultList();
+        assertTrue(bought.size() > 20);
+        for (Object[] row : bought) {
+            MascotItem item = MascotItem.valueOf((String) row[0]);
+            assertEquals(ItemSource.SHOP, item.source, item.name());
+            assertTrue(item.price <= SeedAchievements.CHEAP, item.name());
+            assertEquals(0, ((Number) row[1]).intValue());
+        }
+        // Two of three wear what they were given, and nothing else: every gadget of an outfit was given to its person
+        Number dressed = (Number) em.createNativeQuery("select count(*) from mascot where not automatic").getSingleResult();
+        Number all = (Number) top[2];
+        assertTrue(dressed.intValue() * 2 > all.intValue() && dressed.intValue() < all.intValue());
+        Number foreign = (Number) em.createNativeQuery("""
+                select count(*) from mascot m cross join lateral (values (m.skin), (m.background), (m.hat), (m.glasses),
+                    (m.neck), (m.hand), (m.blade), (m.grip), (m.topper), (m.friend), (m.animation)) as worn(item)
+                where worn.item is not null and not exists (
+                    select 1 from mascot_purchase p where p.person_id = m.person_id and p.item = worn.item)""")
+                .getSingleResult();
+        assertEquals(0, foreign.intValue());
+        // The mascot of somebody who was dressed shows on the lists as she wears it
+        JsonPath mascots = given().cookie("stv_session", login("alex")).get("/api/achievements/mascots").then()
+                .statusCode(200).extract().jsonPath();
+        assertTrue(mascots.getList("findAll { it.outfit != null }").size() > 20);
     }
 
     @Test

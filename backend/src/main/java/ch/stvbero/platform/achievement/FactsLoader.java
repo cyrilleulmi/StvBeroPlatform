@@ -75,8 +75,8 @@ public class FactsLoader {
             names.put((UUID) row[0], new String[] {(String) row[3], (String) row[4]});
         }
         return new Facts.Team(teamId, new Facts.Season(season.id, season.startDate, season.endDate), events, members,
-                answers(teamId, season, from), absences(members, season), matches(teamId, season, from, names, reports),
-                grants(teamId, season, from));
+                answers(teamId, season, from), absences(members, season),
+                matches(teamId, season, from, names, members, reports), grants(teamId, season, from));
     }
 
     /** Who has a special permission for an event of the team: for the event itself, or for its series (RR-10). */
@@ -150,7 +150,7 @@ public class FactsLoader {
     }
 
     private List<Facts.Match> matches(UUID teamId, Season season, Instant from, Map<UUID, String[]> names,
-                                      Map<Integer, SuMatchReport> reports) {
+                                      List<Facts.Member> members, Map<Integer, SuMatchReport> reports) {
         List<Facts.Match> matches = new ArrayList<>();
         for (Object[] row : rows("""
                 select m.id, m.event_id, m.opponent, m.start_time, m.home, m.result, m.su_match_id
@@ -161,12 +161,23 @@ public class FactsLoader {
             int[] goals = FieldRules.goals((String) row[5], home);
             SuMatchReport report = row[6] == null ? null : reports.get(((Number) row[6]).intValue());
             String opponent = (String) row[2];
-            matches.add(new Facts.Match((UUID) row[0], (UUID) row[1], opponent, instant(row[3]),
+            Instant start = instant(row[3]);
+            matches.add(new Facts.Match((UUID) row[0], (UUID) row[1], opponent, start,
                     goals == null ? null : goals[0], goals == null ? null : goals[1],
-                    report == null ? List.of() : goals(report, home, names),
+                    report == null ? List.of() : goals(report, home, joined(names, members, Periods.day(start))),
                     report == null ? 0 : penaltyMinutes(report, opponent)));
         }
         return matches;
+    }
+
+    /**
+     * The names of the members who were in the team on a day (ERR-06): a goal of a match before somebody joined is
+     * not hers, whatever name the report gives.
+     */
+    static Map<UUID, String[]> joined(Map<UUID, String[]> names, List<Facts.Member> members, LocalDate day) {
+        Map<UUID, String[]> joined = new LinkedHashMap<>(names);
+        members.stream().filter(m -> day.isBefore(m.joinedOn())).forEach(m -> joined.remove(m.person()));
+        return joined;
     }
 
     /** The goals of the report, seen from the own team, with the members the names stand for. */

@@ -205,6 +205,13 @@ class ParticipationTest {
         assertThat(photo.getList("members.person.firstName"), hasItem("Petra"));
         assertThat(photo.getList("members.person.id"), hasItem(SARA));
         assertThat(photo.getString("members.find { it.person.firstName == 'Petra' }.role"), equalTo("COACH"));
+        // E-244: the group of the team she is in, to line them up by lines; Kim has none
+        assertThat(photo.getString("members.find { it.person.id == '" + ANNA + "' }.group.name"), equalTo("Linie 1"));
+        assertThat(photo.getString("members.find { it.person.id == '" + ANNA + "' }.group.type"), equalTo("LINE"));
+        assertThat(photo.getInt("members.find { it.person.id == '" + ANNA + "' }.group.sortOrder"), equalTo(1));
+        assertThat(photo.getList("members.findAll { it.group?.type == 'GOALIES' }.group.name"), hasItem("Goalies"));
+        assertThat(photo.getString("members.find { it.person.firstName == 'Kim' }.group"), nullValue());
+        assertThat(photo.getString("members.find { it.person.firstName == 'Petra' }.group"), nullValue());
         assertThat(photo.getInt("members.find { it.person.id == '" + ANNA + "' }.mascot.level"), equalTo(0));
         assertThat(photo.getString("members.find { it.person.id == '" + ANNA + "' }.mascot.personId"), equalTo(ANNA));
         // Not in the team: only coaches and admins

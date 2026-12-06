@@ -144,7 +144,8 @@ public class Evaluation {
                 team.events().stream().filter(e -> !e.end().isAfter(now)).map(Facts.Ev::id)
                         .collect(java.util.stream.Collectors.toCollection(() -> new ArrayList<>(List.of(new UUID(0, 0))))))) {
             UUID driver = (UUID) row[1];
-            if (team.member(driver) != null) {
+            // A drive before she joined the team does not count (ERR-06)
+            if (team.counts((UUID) row[0], driver)) {
                 earned.add(new Earned(driver, Achievement.DRIVER, Periods.event((UUID) row[0])));
                 meters.merge(driver, ((Number) row[2]).intValue() * 2, Integer::sum);
             }

@@ -23,44 +23,280 @@
 
 /* The hall is an illustration: its colours are outside the tokens on purpose, the same in both themes. */
 .hall {
-  position: relative;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   overflow: hidden;
   border-radius: 18px;
-  /* The wall with its wall bars, the white boards, the floor */
-  background:
-    repeating-linear-gradient(to right, transparent 0 46px, rgb(255 255 255 / 35%) 46px 49px) top / 100% 24% no-repeat,
-    linear-gradient(to bottom, #d9e8f2 0, #c3d8e7 24%, #f7f9fa 24%, #e3e9ee 27.5%, #3f8fc2 27.5%, #2b6f9f 100%);
-  isolation: isolate;
+  background: #2b6f9f;
 }
 
-/* The centre line and the centre circle of the floor, seen from the stand */
-.hall::before,
-.hall::after {
-  content: '';
+/* The wall with its wall bars */
+.wall {
+  height: calc(var(--size) * 1.05);
+  background:
+    repeating-linear-gradient(to right, transparent 0 46px, rgb(255 255 255 / 35%) 46px 49px),
+    linear-gradient(to bottom, #d9e8f2 0, #c3d8e7 100%);
+}
+
+/* The floor of the hall with the field on it, seen from the stand */
+.field {
+  position: relative;
+  background: linear-gradient(to bottom, #3f8fc2 0, #2b6f9f 100%);
+  isolation: isolate;
+  transition: height 0.6s ease-in-out;
+}
+
+.rink {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-.hall::before {
-  left: 50%;
-  top: 27.5%;
-  bottom: 0;
-  width: 3px;
-  margin-left: -1.5px;
-  background: rgb(255 255 255 / 45%);
+.rink * {
+  vector-effect: non-scaling-stroke;
+  fill: none;
 }
 
-.hall::after {
-  left: 50%;
-  top: 64%;
-  width: min(46%, 300px);
-  aspect-ratio: 2.8 / 1;
+/* The boards: white, with their shadow on the floor */
+.boards-shade {
+  stroke: rgb(12 48 74 / 55%);
+  stroke-width: 7px;
+}
+
+.boards {
+  fill: rgb(255 255 255 / 9%);
+  stroke: #f4f7f9;
+  stroke-width: 5px;
+}
+
+.line {
+  stroke: rgb(255 255 255 / 62%);
+  stroke-width: 2.5px;
+}
+
+.keeper {
+  fill: rgb(255 255 255 / 20%);
+}
+
+/* The face-off marks are crosses, the centre spot is a dot */
+.mark {
+  position: absolute;
+  width: 11px;
+  height: 11px;
   transform: translate(-50%, -50%);
-  border: 3px solid rgb(255 255 255 / 45%);
+  background:
+    linear-gradient(rgb(255 255 255 / 70%), rgb(255 255 255 / 70%)) center / 100% 2.5px no-repeat,
+    linear-gradient(rgb(255 255 255 / 70%), rgb(255 255 255 / 70%)) center / 2.5px 100% no-repeat;
+  pointer-events: none;
+}
+
+.mark.spot {
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
+  background: rgb(255 255 255 / 80%);
+}
+
+/* A goal stands with its near post on its spot and opens to the middle of the field */
+.goal {
+  position: absolute;
+  /* As wide as the field has room for behind the goal line, at most as big as the mascots */
+  width: clamp(30px, 9.5%, calc(var(--size) * 0.86));
+  transform: translate(-75%, -96%);
+  pointer-events: none;
+}
+
+.goal.right {
+  transform: translate(-25%, -96%);
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.goal.right .frame {
+  scale: -1 1;
+}
+
+.net {
+  fill: rgb(255 255 255 / 30%);
+}
+
+.net.near {
+  fill: rgb(255 255 255 / 42%);
+}
+
+.mesh {
+  fill: none;
+  stroke: rgb(23 48 63 / 28%);
+  stroke-width: 0.7;
+}
+
+.post {
+  fill: none;
+  stroke: #e03131;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.post.back {
+  stroke: #a61e1e;
+  stroke-width: 1.5;
+}
+
+/* A goal: the net shakes, and the goal calls it */
+.frame.hit {
+  animation: net 0.6s ease-out;
+}
+
+.frame.hit-again {
+  animation: net-again 0.6s ease-out;
+}
+
+.cheer {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #c92a2a;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: cheer 1.5s ease-out;
+}
+
+.cheer.again {
+  animation-name: cheer-again;
+}
+
+.lined .cheer {
+  visibility: hidden;
+}
+
+/* Each animation twice under two names: the next goal starts it anew */
+@keyframes net {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-2.5px) rotate(-2deg);
+  }
+
+  45% {
+    transform: translateX(2px) rotate(1.5deg);
+  }
+
+  70% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes net-again {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-2.5px) rotate(-2deg);
+  }
+
+  45% {
+    transform: translateX(2px) rotate(1.5deg);
+  }
+
+  70% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes cheer {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.6);
+  }
+
+  18%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(1);
+  }
+}
+
+@keyframes cheer-again {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.6);
+  }
+
+  18%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(1);
+  }
+}
+
+/* Lined up for the photo: the field steps back, the names of the groups are on the floor */
+.lined .rink,
+.lined .mark,
+.lined .goal {
+  opacity: 0.4;
+}
+
+.band {
+  position: absolute;
+  height: 0;
+  margin-top: 10px;
+  border-top: 2px solid rgb(255 255 255 / 60%);
+  pointer-events: none;
+}
+
+.band-name {
+  position: absolute;
+  left: 0;
+  top: -11px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #17303f;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.band.coaches .band-name {
+  background: #17303f;
+  color: #ffffff;
+}
+
+/* The list of the mascots lies over the field; the goals and the balls stand among them by their depth */
+.team {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* A mascot stands with its feet on its spot: the spot is the middle of its lower edge */
@@ -103,6 +339,11 @@
   animation: waddle 0.56s ease-in-out infinite;
 }
 
+/* In a sprint it leans the way it runs and hops fast */
+.sprinting .body {
+  animation: sprint 0.26s ease-in-out infinite;
+}
+
 @keyframes waddle {
   0%,
   100% {
@@ -116,6 +357,17 @@
 
   50% {
     transform: rotate(5deg) translateY(0);
+  }
+}
+
+@keyframes sprint {
+  0%,
+  100% {
+    transform: rotate(calc(var(--lean, 1) * 11deg)) translateY(0);
+  }
+
+  50% {
+    transform: rotate(calc(var(--lean, 1) * 15deg)) translateY(-5px);
   }
 }
 
@@ -134,12 +386,46 @@
   white-space: nowrap;
 }
 
+/* A coach: her name stands on a dark plate */
+.name.coach {
+  background: #17303f;
+  color: #ffffff;
+}
+
+/* A floorball ball: white, with its holes. With somebody it lies at the blade of her stick. */
+.ball {
+  position: absolute;
+  width: calc(var(--size) * 0.18);
+  aspect-ratio: 1;
+  border: 1.5px solid #17303f;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 34%, #8a9aa5 0 11%, transparent 13%), radial-gradient(circle at 62% 26%, #8a9aa5 0 11%, transparent 13%),
+    radial-gradient(circle at 70% 62%, #8a9aa5 0 11%, transparent 13%), radial-gradient(circle at 38% 70%, #8a9aa5 0 11%, transparent 13%), #ffffff;
+  box-shadow: 0 3px 3px -1px rgb(12 48 74 / 55%);
+  transform: translate(calc(-50% + var(--shift, 0px)), -70%) scale(var(--scale, 1));
+  transition:
+    left var(--ms, 0ms) linear,
+    top var(--ms, 0ms) linear,
+    transform 220ms ease-out;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .member {
+  .field,
+  .member,
+  .ball {
     transition: none;
   }
 
-  .walking .body {
+  .walking .body,
+  .sprinting .body,
+  .frame.hit,
+  .frame.hit-again {
     animation: none;
+  }
+
+  .cheer {
+    display: none;
   }
 }

@@ -11,6 +11,10 @@ const TEAM_1 = '10000000-0000-4000-8000-000000000001';
 const ANNA = '20000000-0000-4000-8000-000000000005';
 const LEA = '20000000-0000-4000-8000-000000000006';
 const SARA = '20000000-0000-4000-8000-000000000008';
+/** The groups of Team 1 (docs/test-data.md) */
+const LINE_1 = '30000000-0000-4000-8000-000000000001';
+const LINE_2 = '30000000-0000-4000-8000-000000000002';
+const GOALIES = '30000000-0000-4000-8000-000000000003';
 
 /** The club switches achievements on (ERR-01). */
 async function switchOn(page: Page): Promise<void> {
@@ -117,7 +121,7 @@ test('ERR-79: everybody switches the achievements off for herself', { tag: '@des
   await expect(page.getByTestId('tile-errungenschaften')).toBeVisible();
 });
 
-test('ERR-80: the mascots of a team walk around on its «Teamfoto» and line up', { tag: '@desktop' }, async ({ page }) => {
+test('ERR-80: the mascots of a team play on the field of its «Teamfoto» and line up by groups', { tag: '@desktop' }, async ({ page }) => {
   await switchOn(page);
   await login(page, 'anna');
   // The mascots move unless the device asks for less movement
@@ -134,25 +138,46 @@ test('ERR-80: the mascots of a team walk around on its «Teamfoto» and line up'
   await expect(hall).toContainText('Lea');
   await expect(hall).toContainText('Petra');
 
-  // They stroll around; «Aufstellen» lines them up for the photo
+  // E-244: they play on a floorball field with a goal at each end; eight of them have two balls, and who is
+  // nearest runs to a free ball and takes it
+  await expect(page.getByTestId('teamphoto-goal-left')).toBeVisible();
+  await expect(page.getByTestId('teamphoto-goal-right')).toBeVisible();
+  await expect(page.getByTestId('teamphoto-ball-1')).toBeVisible();
+  await expect(page.getByTestId('teamphoto-ball-2')).toHaveCount(0);
+  await expect(page.getByTestId('teamphoto-ball-0')).toHaveAttribute('data-state', /held|pass|shot|net/);
+  await expect(page.getByTestId('teamphoto-group-COACHES')).toHaveCount(0);
+
+  // «Aufstellen» lines them up for the photo, group by group: the coaches, the lines, the goalies, who has no line
   const mode = page.getByTestId('teamphoto-mode');
   await expect(mode).toHaveText('Aufstellen');
   await expect(mode).toHaveAttribute('aria-pressed', 'false');
   await mode.click();
   await expect(mode).toHaveText('Herumlaufen');
   await expect(mode).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('teamphoto-group-COACHES')).toHaveText('Coaches');
+  await expect(page.getByTestId(`teamphoto-group-${LINE_1}`)).toHaveText('Linie 1');
+  await expect(page.getByTestId(`teamphoto-group-${LINE_2}`)).toHaveText('Linie 2');
+  await expect(page.getByTestId(`teamphoto-group-${GOALIES}`)).toHaveText('Goalies');
+  await expect(page.getByTestId('teamphoto-group-NONE')).toHaveText('Ohne Linie');
+  // The balls rest; a mascot says in which group it is
+  await expect(page.getByTestId('teamphoto-ball-0')).toHaveCount(0);
+  await expect(hall.getByRole('button', { name: 'Petra Keller, Coach' })).toBeVisible();
+  await expect(hall.getByRole('button', { name: 'Kim Baumann', exact: true })).toBeVisible();
   // A tap lets a mascot do its animation; nothing else happens
-  await hall.getByRole('button', { name: 'Lea Graf' }).click();
+  await hall.getByRole('button', { name: 'Lea Graf, Linie 1' }).click();
   await expect(page).toHaveURL(`/errungenschaften/teamfoto/${TEAM_1}`);
   await checkAccessibility(page);
   await mode.click();
   await expect(mode).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('teamphoto-ball-0')).toBeVisible();
 
-  // Where less movement is asked for they stand lined up, and there is nothing to switch
+  // Where less movement is asked for they stand lined up by groups, without balls, and there is nothing to switch
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await expect(page.getByTestId('teamphoto-hall')).toBeVisible();
   await expect(page.getByTestId('teamphoto-mode')).toHaveCount(0);
+  await expect(page.getByTestId(`teamphoto-group-${LINE_1}`)).toHaveText('Linie 1');
+  await expect(page.getByTestId('teamphoto-ball-0')).toHaveCount(0);
   await page.getByRole('link', { name: 'Zum Team' }).click();
   await expect(page).toHaveURL(`/teams/${TEAM_1}`);
 
