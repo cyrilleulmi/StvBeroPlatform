@@ -5,7 +5,7 @@ import { HANDS } from './mascot-hands';
 import { levelLook, Look } from './mascot-levels';
 import { BASE_MOVE, MOVES } from './mascot-moves';
 import { OPPONENT_BACKGROUNDS, OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
-import { BOARDS, DECOS } from './mascot-shelf';
+import { BOARDS } from './mascot-shelf';
 import { BACKGROUNDS, SKINS } from './mascot-skins';
 import { STAR_FRIENDS, STAR_HANDS, STAR_HATS, STAR_NECKS } from './mascot-stars';
 import { BLADES, GRIPS, TOPPERS } from './mascot-stick';
@@ -32,7 +32,7 @@ export type Side = NonNullable<Look['stick']>;
 /** Where the stick is without a choice. */
 export const BASE_SIDE: Side = 'RIGHT';
 
-/** How the shelf of trophies is arranged: its board and a decoration at each end. The same as the API has it. */
+/** How the shelf of trophies looks: its board, which brings what stands at its ends. The same as the API has it. */
 export type Shelf = TrophyShelf;
 
 /** Everything a person arranges: what her mascot wears and how her shelf stands. */
@@ -70,8 +70,6 @@ export const PLACES: { place: Place; slot: MascotSlot; name: string }[] = [
 export const SPOTS: Spot[] = [
   ...PLACES.map((p) => ({ id: p.place, slot: p.slot, name: p.name, place: p.place })),
   { id: 'board', slot: 'SHELF', name: 'Regal', shelf: 'board' },
-  { id: 'decoLeft', slot: 'DECO', name: 'Deko links', shelf: 'left' },
-  { id: 'decoRight', slot: 'DECO', name: 'Deko rechts', shelf: 'right' },
 ];
 
 /** What stands or is worn at a spot. */
@@ -108,7 +106,6 @@ export const ITEMS: Record<MascotItemId, Item> = {
   ...inSlot('FRIEND', { ...FRIENDS, ...STAR_FRIENDS, ...OPPONENT_FRIENDS }),
   ...inSlot('ANIMATION', MOVES),
   ...inSlot('SHELF', BOARDS),
-  ...inSlot('DECO', DECOS),
 };
 
 /** The board the shelf has without a choice. */
@@ -118,12 +115,6 @@ export const BASE_BOARD: MascotItemId = 'OAK';
 export function boardOf(shelf: Shelf): Board {
   const item = shelf.board ? ITEMS[shelf.board] : undefined;
   return item?.board ?? ITEMS[BASE_BOARD].board!;
-}
-
-/** The drawing of what decorates an end of the shelf, or nothing. */
-export function decoOf(id: MascotItemId | undefined): Shape[] {
-  const item = id ? ITEMS[id] : undefined;
-  return item?.slot === 'DECO' ? (item.shapes ?? []) : [];
 }
 
 /** The colour the mascot has without a choice. */

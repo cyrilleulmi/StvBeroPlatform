@@ -3753,7 +3753,7 @@ paths:
     put:
       tags: [Achievements]
       operationId: setTrophyShelf
-      summary: 'Arrange the shelf of trophies: its board and a decoration at each end; what is left out is taken away (ERR-65)'
+      summary: Pick the look of the shelf of trophies; without a board it is the plain one (ERR-65)
       requestBody:
         required: true
         content:
@@ -7180,8 +7180,7 @@ components:
          BROKEN_CHAIN, TAME_VIPER, SUN_MASK, FEATHER_HEADDRESS, GOODNIGHT_KISS, LAKE_LUCERNE, GARDEN_FENCE, PENGUIN,
          EAGLE_FEATHER, SLEDGE, COW_FISH, WIGGLE, HOP, PIROUETTE, OLA, BUBBLES, LOVE, INK_CLOUD, SOMERSAULT, DISCO_FEVER, GOAL_FIREWORK,
          SLAPSHOT, HAT_TRICK, DASH, STAR_RAIN, ROCKET, TICK_TOCK, CONFETTI, SUPERNOVA, OAK, WALNUT, WHITE_BOARD,
-         ROSE_BOARD, GLASS_BOARD, GOLD_BOARD, PLANT, CACTUS, FLOWER_POT, BOOKS, RUBBER_DUCK, TEAM_PHOTO, MATCH_BALL,
-         LAVA_LAMP, BONSAI, SNOW_GLOBE, GNOME]
+         ROSE_BOARD, JUNGLE_BOARD, GLASS_BOARD, LAVA_BOARD, GOLD_BOARD]
       description: Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71). Names and drawings are texts and pictures of the frontend
     MascotOutfit:
       type: object
@@ -7203,11 +7202,9 @@ components:
         animation: { $ref: '#/components/schemas/MascotItemId' }
     TrophyShelf:
       type: object
-      description: 'How the shelf of trophies is arranged: its board (slot SHELF) and a decoration at each end (slot DECO); without a board it is the plain one (ERR-65)'
+      description: 'How the shelf of trophies looks: its board (slot SHELF), which brings what stands at its ends; without a board it is the plain one (ERR-65, E-242)'
       properties:
         board: { $ref: '#/components/schemas/MascotItemId' }
-        left: { $ref: '#/components/schemas/MascotItemId' }
-        right: { $ref: '#/components/schemas/MascotItemId' }
     PersonMascot:
       type: object
       description: 'The mascot of a person as everybody sees it: without `outfit` it wears what belongs to her `level` of the series; `forced` lies over that (ERR-67)'
@@ -7580,8 +7577,8 @@ components:
     MascotSlot:
       type: string
       enum:
-        [SKIN, BACKGROUND, HAT, GLASSES, NECK, HAND, BLADE, GRIP, TOPPER, FRIEND, ANIMATION, SHELF, DECO]
-      description: 'Where a gadget goes. On the mascot: HAND is the hand without the stick, GLASSES is whatever sits in the face (ERR-60). BLADE, GRIP (the shaft with its grip tape) and TOPPER (what sits on the upper end) are the parts of the stick it always holds (ERR-69). FRIEND is a fishy friend at its side (ERR-70), ANIMATION what it does when it is tapped (ERR-71). On the shelf of trophies: SHELF is its board, DECO fits both ends (ERR-65)'
+        [SKIN, BACKGROUND, HAT, GLASSES, NECK, HAND, BLADE, GRIP, TOPPER, FRIEND, ANIMATION, SHELF]
+      description: 'Where a gadget goes. On the mascot: HAND is the hand without the stick, GLASSES is whatever sits in the face (ERR-60). BLADE, GRIP (the shaft with its grip tape) and TOPPER (what sits on the upper end) are the parts of the stick it always holds (ERR-69). FRIEND is a fishy friend at its side (ERR-70), ANIMATION what it does when it is tapped (ERR-71). On the shelf of trophies: SHELF is the look of the shelf of trophies (ERR-65)'
     MascotItemSource:
       type: string
       enum: [FREE, LEVEL, ACHIEVEMENT, SHOP, TITLE]
@@ -7599,6 +7596,9 @@ components:
         value: { type: integer }
         holding: { type: boolean }
         held: { type: integer }
+        days:
+          type: integer
+          description: The days she has had a challenge trophy in the current season, a day that has begun counted (ERR-64); missing for what is none
         lastEarnedAt: { type: string, format: date-time }
         fresh: { type: integer }
     AchievementTeam:

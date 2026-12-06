@@ -48,12 +48,12 @@ public final class MascotDto {
         }
     }
 
-    /** How the shelf of trophies is arranged: its board (slot SHELF) and a decoration at each end (slot DECO). */
+    /** How the shelf of trophies looks: its board (slot SHELF), which brings what stands at its ends (E-242). */
     @Schema(name = "TrophyShelf")
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Shelf(MascotItem board, MascotItem left, MascotItem right) {
+    public record Shelf(MascotItem board) {
 
-        static final Shelf EMPTY = new Shelf(null, null, null);
+        static final Shelf EMPTY = new Shelf(null);
     }
 
     /**

@@ -8,7 +8,6 @@ import static ch.stvbero.platform.achievement.ItemSource.TITLE;
 import static ch.stvbero.platform.achievement.MascotSlot.ANIMATION;
 import static ch.stvbero.platform.achievement.MascotSlot.BACKGROUND;
 import static ch.stvbero.platform.achievement.MascotSlot.BLADE;
-import static ch.stvbero.platform.achievement.MascotSlot.DECO;
 import static ch.stvbero.platform.achievement.MascotSlot.FRIEND;
 import static ch.stvbero.platform.achievement.MascotSlot.GLASSES;
 import static ch.stvbero.platform.achievement.MascotSlot.GRIP;
@@ -327,24 +326,15 @@ public enum MascotItem {
     CONFETTI(ANIMATION, Achievement.CARNIVAL),
     SUPERNOVA(ANIMATION, LEVEL, 18),
 
-    // --- The shelf of trophies: its board and what decorates it -----------------------------------------------
+    // --- The shelf of trophies: its looks; the dear ones bring what stands at its ends (ERR-65, E-242) --------------
     OAK(SHELF),
     WALNUT(SHELF, SHOP, 20),
     WHITE_BOARD(SHELF, SHOP, 20),
     ROSE_BOARD(SHELF, SHOP, 20),
+    JUNGLE_BOARD(SHELF, SHOP, 150),
     GLASS_BOARD(SHELF, SHOP, 200),
-    GOLD_BOARD(SHELF, SHOP, 800),
-    PLANT(DECO),
-    CACTUS(DECO, SHOP, 10),
-    FLOWER_POT(DECO, SHOP, 10),
-    BOOKS(DECO, SHOP, 20),
-    RUBBER_DUCK(DECO, SHOP, 30),
-    TEAM_PHOTO(DECO, SHOP, 50),
-    MATCH_BALL(DECO, SHOP, 70),
-    LAVA_LAMP(DECO, SHOP, 250),
-    BONSAI(DECO, SHOP, 350),
-    SNOW_GLOBE(DECO, SHOP, 500),
-    GNOME(DECO, SHOP, 150);
+    LAVA_BOARD(SHELF, SHOP, 400),
+    GOLD_BOARD(SHELF, SHOP, 800);
 
     public final MascotSlot slot;
     public final ItemSource source;

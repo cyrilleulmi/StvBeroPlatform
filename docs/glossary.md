@@ -126,7 +126,7 @@ If a term is missing, add it here in the same style before using it.
 | Animation | animation, move | what the mascot does when it is tapped (ERR-71) |
 | Design | design | a gadget of the place «Farbe» that is more than a colour; the long steps of the series give them |
 | Shop | shop | where gadgets are bought with points (ERR-62) |
-| Regal | shelf (of trophies) | where the challenge trophies stand (ERR-64); everybody arranges her own with a board and decorations (ERR-65) |
+| Regal | shelf (of trophies) | where the challenge trophies stand (ERR-64); everybody picks the look of her own (ERR-65) |
 | MVP-Stern | design of the MVP | the black and yellow design the mascot wears by itself while the person is the MVP (ERR-66); a gadget of the source `TITLE` |
 | «Neu» | new, fresh | an award the person has not looked at yet: bubble on the tile, mark on the banner (ERR-54) |
 | von Hand | by hand | what coaches and admins do themselves: give an achievement, remove one, reset one, take an award back, excuse a missed week (ERR-73 to ERR-76, ERR-83, ERR-84) |

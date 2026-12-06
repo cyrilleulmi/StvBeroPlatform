@@ -25,17 +25,17 @@ export const TEXTS = {
   shelf: {
     title: 'Dein Regal',
     titleOf: 'Regal',
-    hint: 'Hier stehen die Wanderpokale des Teams. Im Licht steht, was gerade bei dir ist. Die Tokens vom Team sind auch Wanderpokale: sie stehen bei der Person, die sie in dieser Saison am häufigsten bekommen hat.',
+    hint:
+      'Hier stehen die Wanderpokale des Teams. Im Licht steht, was gerade bei dir ist. Auf dem Schild steht, wie viele ' +
+      'Tage du den Pokal in dieser Saison schon hattest. Die Tokens vom Team sind auch Wanderpokale: sie stehen bei ' +
+      'der Person, die sie in dieser Saison am häufigsten bekommen hat.',
     count: (held: number, had: number, all: number) =>
       `${held} von ${all} ${all === 1 ? 'steht' : 'stehen'} gerade bei dir` + (had > held ? `, ${had} hattest du schon.` : '.'),
     countOf: (held: number, had: number, all: number) => `${held} von ${all} gerade hier` + (had > held ? `, ${had} schon gehabt.` : '.'),
-    empty: 'In diesem Team gibt es keine Wanderpokale. Dekorieren kannst du dein Regal trotzdem.',
+    empty: 'In diesem Team gibt es keine Wanderpokale. Dein Regal kannst du trotzdem einrichten.',
     arrange: 'Regal einrichten',
-    held: 'Bei dir',
-    had: (count: number) => `${count}× gehabt`,
+    days: (days: number) => `${days} ${days === 1 ? 'Tag' : 'Tage'}`,
     season: (count: number) => `${count}× diese Saison`,
-    got: (count: number) => `${count}× bekommen`,
-    never: 'Noch nie',
   },
   mascot: {
     title: 'Okti einkleiden',
@@ -44,7 +44,7 @@ export const TEXTS = {
     off: 'Die Errungenschaften sind in deinem Verein ausgeschaltet.',
     stage: 'So sieht Okti aus',
     shelfStage: 'So sieht dein Regal aus',
-    shelfHint: 'Wähle das Brett und stell an beide Enden etwas hin. Die Wanderpokale kommen von selbst dazu.',
+    shelfHint: 'Wähle, wie dein Regal aussieht. Die teureren bringen Pflanzen, Lampen und anderes gleich mit. Die Wanderpokale kommen von selbst dazu.',
     forcedSkin: 'Du bist MVP: Okti trägt den MVP-Stern, bis jemand anderes MVP wird. Danach kommt deine Farbe zurück.',
     whileTitle: 'Nur solange du MVP bist',
     titleHow: 'Den MVP-Stern trägt Okti von selbst, solange du MVP des letzten Spieltags bist.',
@@ -252,7 +252,6 @@ export const TEXTS = {
       FRIEND: 'Fischige Freunde',
       ANIMATION: 'Animationen',
       SHELF: 'Regale',
-      DECO: 'Regal-Deko',
     },
   },
   rewards: {

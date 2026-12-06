@@ -288,26 +288,22 @@ class MascotRulesTest {
     }
 
     @Test
-    void err65TheShelfHoldsABoardAndADecorationAtEachEnd() {
-        Has has = has(0, Set.of(), Set.of(MascotItem.CACTUS, MascotItem.WALNUT));
-        // The plain board and the first plant are everybody's
+    void err65TheShelfHasALookThePersonHas() {
+        Has has = has(0, Set.of(), Set.of(MascotItem.JUNGLE_BOARD, MascotItem.WALNUT));
+        // The plain board is everybody's
         assertThat(MascotRules.owned(MascotItem.OAK, NOTHING), equalTo(true));
-        assertThat(MascotRules.owned(MascotItem.PLANT, NOTHING), equalTo(true));
-        assertDoesNotThrow(() -> MascotRules.checkShelf(new Shelf(null, null, null), has));
-        assertDoesNotThrow(() -> MascotRules.checkShelf(new Shelf(MascotItem.WALNUT, MascotItem.PLANT, MascotItem.CACTUS), has));
-        assertDoesNotThrow(() -> MascotRules.checkShelf(new Shelf(MascotItem.OAK, MascotItem.CACTUS, MascotItem.CACTUS), has));
+        assertDoesNotThrow(() -> MascotRules.checkShelf(new Shelf(null), has));
+        assertDoesNotThrow(() -> MascotRules.checkShelf(new Shelf(MascotItem.WALNUT), has));
+        assertDoesNotThrow(() -> MascotRules.checkShelf(new Shelf(MascotItem.JUNGLE_BOARD), has));
+        assertDoesNotThrow(() -> MascotRules.checkShelf(new Shelf(MascotItem.OAK), has));
 
-        assertThat(assertThrows(DomainError.class, () -> MascotRules.checkShelf(
-                new Shelf(MascotItem.PLANT, null, null), has)).status(), equalTo(400));
-        assertThat(assertThrows(DomainError.class, () -> MascotRules.checkShelf(
-                new Shelf(null, MascotItem.WALNUT, null), has)).status(), equalTo(400));
-        assertThat(assertThrows(DomainError.class, () -> MascotRules.checkShelf(
-                new Shelf(null, null, MascotItem.CAP), has)).status(), equalTo(400));
-        DomainError notHers = assertThrows(DomainError.class, () -> MascotRules.checkShelf(
-                new Shelf(MascotItem.GOLD_BOARD, null, null), has));
+        // What is no look of the shelf does not fit
+        assertThat(assertThrows(DomainError.class, () -> MascotRules.checkShelf(new Shelf(MascotItem.CAP), has)).status(),
+                equalTo(400));
+        DomainError notHers = assertThrows(DomainError.class, () -> MascotRules.checkShelf(new Shelf(MascotItem.GOLD_BOARD), has));
         assertThat(notHers.status(), equalTo(409));
-        // A decoration is nothing the mascot wears
+        // A look of the shelf is nothing the mascot wears
         assertThat(assertThrows(DomainError.class, () -> MascotRules.checkOutfit(
-                outfit(null, MascotItem.PLANT, null), has)).status(), equalTo(400));
+                outfit(null, MascotItem.WALNUT, null), has)).status(), equalTo(400));
     }
 }

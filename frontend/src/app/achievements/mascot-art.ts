@@ -69,8 +69,11 @@ export interface Board {
   wood: string;
   /** Its lower edge and the brackets. */
   shade: string;
-  /** A light wanders over the cabinet: glass, gold. */
+  /** A light wanders over the cabinet: glass, lava, gold. */
   shine?: boolean;
+  /** What the look brings to stand at the two ends of the shelf (ERR-65, E-242). */
+  left?: Shape[];
+  right?: Shape[];
 }
 
 /** What flies around while the octopus moves, by the way it flies (mascot-moves.ts). */

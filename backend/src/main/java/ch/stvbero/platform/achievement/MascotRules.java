@@ -109,12 +109,10 @@ public final class MascotRules {
         return worn;
     }
 
-    /** What stands on the shelf by where it stands; both ends take things of {@link MascotSlot#DECO}. */
+    /** What the shelf is made of, by its field. */
     static Map<String, MascotItem> placed(MascotDto.Shelf shelf) {
         Map<String, MascotItem> placed = new LinkedHashMap<>();
         placed.put("board", shelf.board());
-        placed.put("left", shelf.left());
-        placed.put("right", shelf.right());
         return placed;
     }
 
@@ -127,10 +125,9 @@ public final class MascotRules {
                 MascotSlot.valueOf(field.toUpperCase(java.util.Locale.ROOT)), has));
     }
 
-    /** The shelf holds only what the person has: a board, and a decoration at each end (ERR-65). */
+    /** The shelf has only a look the person has (ERR-65). */
     static void checkShelf(MascotDto.Shelf shelf, Has has) {
-        placed(shelf).forEach((field, item) -> check(field, item,
-                "board".equals(field) ? MascotSlot.SHELF : MascotSlot.DECO, has));
+        placed(shelf).forEach((field, item) -> check(field, item, MascotSlot.SHELF, has));
     }
 
     private static void check(String field, MascotItem item, MascotSlot slot, Has has) {

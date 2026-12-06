@@ -89,7 +89,7 @@ public class AchievementService {
         // The MVP holds her title until the next match day has its own (ERR-44): her banner shows it
         earned.replaceAll((team, list) -> list.stream().map(e -> e.achievement() != Achievement.MVP ? e
                 : new AchievementDto.Earned(e.achievement(), e.subject(), e.count(), e.value(), mvpIn.contains(team),
-                        e.count(), e.lastEarnedAt(), e.fresh())).toList());
+                        e.count(), null, e.lastEarnedAt(), e.fresh())).toList());
         List<AchievementDto.TeamBoard> teams = new ArrayList<>();
         for (Object[] row : awards.rows("""
                 select m.team_id, ts.name, m.team_role from team_membership m join season s on s.id = m.season_id

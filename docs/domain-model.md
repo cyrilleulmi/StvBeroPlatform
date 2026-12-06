@@ -51,7 +51,7 @@ The terms of the app and how they relate. This is a domain model, not a database
 | **Points** | Per person, worked out from her awards: the points of the rarity of each, minus for a «Löli»; only what is switched on counts (ERR-36). |
 | **Mascot** | Per person: what her octopus wears (an outfit of at most one gadget per place, and the side on which it holds its stick), or «automatic», the gadgets of her level (ERR-60, ERR-69). |
 | **Gadget** | Something the mascot wears, a part of its stick, its friend or its animation (ERR-69 to ERR-71): free, given by a level of the series, given by an achievement, or bought in the shop for points (ERR-61, ERR-62). A purchase stores the price that was paid. The design of a title is worn only while the title is held and is never stored (ERR-66). |
-| **Shelf of trophies** | Per person: the board and the decoration at each end she arranged (ERR-65). What stands on it is not stored: the challenge trophies she holds or held in the team she looks at (ERR-64). |
+| **Shelf of trophies** | Per person: the look she picked (ERR-65). What stands on it is not stored: the challenge trophies she holds or held in the team she looks at (ERR-64). |
 | **Vote** | After a match day, per person who was there: one MVP and up to three tokens for team mates (ERR-40 to ERR-45). |
 
 ## Relationships

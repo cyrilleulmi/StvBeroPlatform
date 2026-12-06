@@ -97,7 +97,7 @@ public class MascotResource {
     @Path("/shelf")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(operationId = "setTrophyShelf",
-            summary = "Arrange the shelf of trophies: its board and a decoration at each end; what is left out is taken away (ERR-65)")
+            summary = "Pick the look of the shelf of trophies; without a board it is the plain one (ERR-65)")
     @APIResponse(responseCode = "200", description = "OK", content = @Content(mediaType = MediaType.APPLICATION_JSON,
             schema = @Schema(implementation = MascotDto.Wardrobe.class)))
     @APIResponse(responseCode = "400", description = "Invalid request, or a gadget in the wrong place",

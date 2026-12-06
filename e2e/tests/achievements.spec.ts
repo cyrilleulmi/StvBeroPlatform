@@ -71,13 +71,13 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gadgets-all').click();
   await expect(page).toHaveURL('/errungenschaften/gadgets');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
-  // The mascots of the 19 levels and the 301 gadgets, each with how it is got, nothing secret
-  await expect(page.getByTestId('gallery-count')).toHaveText('320 Bilder');
+  // The mascots of the 19 levels and the 292 gadgets, each with how it is got, nothing secret
+  await expect(page.getByTestId('gallery-count')).toHaveText('311 Bilder');
   await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
   await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
   await expect(page.getByTestId('gadget-TAXI_SIGN')).toContainText('Für «');
-  await expect(page.getByTestId('gadget-PLANT')).toContainText('Für alle');
+  await expect(page.getByTestId('gadget-OAK')).toContainText('Für alle');
   // ERR-69 to ERR-71: the parts of the stick, the fishy friends and the animations have sections of their own
   await expect(page.getByTestId('gadget-CLASSIC_BLADE')).toContainText('Für alle');
   await expect(page.getByTestId('gadget-SPACE_WHALE')).toContainText('Serie: Level 18');
@@ -91,7 +91,7 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gallery-from-SHOP').click();
   await expect(page.getByTestId('gallery-LEVELS')).toHaveCount(0);
   await expect(page.getByTestId('gadget-CROWN')).toHaveCount(0);
-  await expect(page.getByTestId('gadget-CACTUS')).toContainText(/^Kaktus\s*Shop: \d+ Punkte$/);
+  await expect(page.getByTestId('gadget-LAVA_BOARD')).toContainText(/^Lava-Lounge\s*Shop: \d+ Punkte$/);
   // Checked with what the series gives, the mascots of the levels among it: with everything shown the check takes too long
   await page.getByTestId('gallery-from-LEVEL').click();
   await expect(page.getByTestId('gallery-count')).toHaveText('68 Bilder');
@@ -104,7 +104,7 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await expect(page.getByTestId('gallery-count')).toHaveCount(0);
 });
 
-test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget and how it is evaluated', { tag: '@desktop' }, async ({ page }) => {
+test('ERR-77: coaches and admins see which achievement gives which gadget and how it is evaluated', { tag: '@desktop' }, async ({ page }) => {
   await switchOn(page);
   await login(page, 'petra');
   await page.goto('/errungenschaften/einstellungen');
@@ -129,7 +129,7 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   await expect(page.getByTestId('reward-evaluated-LIGHTNING')).toContainText('Coaches geben es von Hand.');
   // The design of a title belongs to its achievement; what the shop, the series or everybody has is not here
   await expect(page.getByTestId('reward-MVP').getByTestId('reward-gadget-MVP_STAR')).toContainText('nur solange man den Titel hat');
-  for (const other of ['CACTUS', 'CROWN', 'CORAL']) {
+  for (const other of ['WALNUT', 'CROWN', 'CORAL']) {
     await expect(page.getByTestId(`reward-gadget-${other}`)).toHaveCount(0);
   }
   // Nothing is secret here
@@ -163,7 +163,9 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   // «Tag der offenen Tür» is gone (E-222)
   await expect(page.getByTestId('reward-OPEN_DOOR')).toHaveCount(0);
   await expect(page.getByTestId('reward-evaluated-LEAD')).toContainText('Aus der Sonderberechtigung für das Training');
-  await checkAccessibility(page);
+  // Checked with the head of the page and two groups, the one with the challenge trophies among them: the page
+  // draws every banner, gadget and trophy, with all of them the check takes too long
+  await checkAccessibility(page, 'rewards-count', 'rewards-tokens', 'rewards-coaching');
 
   // Test mode: a comment per achievement, kept in the browser, and all of them as one text
   await page.getByTestId('feedback-LEAD').fill('Auch ohne Sonderberechtigung?');
@@ -172,8 +174,12 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   );
   await page.reload();
   await expect(page.getByTestId('feedback-LEAD')).toHaveValue('Auch ohne Sonderberechtigung?');
+});
 
-  // ERR-30: Petra coaches Team 1 and sees what coaches earn, Anna plays in it and sees what players earn
+test('ERR-30 ERR-77: coaches see what coaches earn, players what players earn, and the rewards are not for players', { tag: '@desktop' }, async ({ page }) => {
+  await switchOn(page);
+  await login(page, 'petra');
+  // Petra coaches Team 1 and sees what coaches earn, Anna plays in it and sees what players earn
   await page.goto('/errungenschaften');
   await expect(page.getByRole('heading', { level: 2, name: 'Coachen' })).toBeVisible();
   await expect(page.getByText('Hüetli ufgstellt')).toBeVisible();
@@ -270,7 +276,7 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await page.getByTestId('settings-junior').uncheck();
   await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
   // ERR-53: every gadget of the mascot with what gives it
-  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 301');
+  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 292');
   await expect(page.getByTestId('gadgets-all')).toHaveText('Alle Designs und Gadgets ansehen');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();
@@ -447,9 +453,12 @@ test('ERR-64 ERR-65: the trophies stand on a shelf everybody arranges', { tag: '
   // What wanders stands here and no longer hangs with the banners; she never had any of it
   const scorer = shelf.getByTestId('achievement-TOP_SCORER');
   await expect(scorer).toHaveAttribute('data-held', 'false');
-  await expect(scorer).toContainText('Noch nie');
+  // E-242: the plate says the name and the days she has had it in the season
+  await expect(scorer).toContainText('Torfabrik');
+  await expect(shelf.getByTestId('shelf-days-TOP_SCORER')).toHaveText('0 Tage');
   await expect(page.getByTestId('achievement-TOP_SCORER')).toHaveCount(1);
-  await expect(shelf.getByTestId('shelf-deco-left')).not.toHaveAttribute('data-item');
+  // The plain oak brings nothing to its ends
+  await expect(shelf.getByTestId('shelf-deco-left')).toHaveCount(0);
   // ERR-72: a line says how many stand with her, and every trophy has its name plate
   await expect(page.getByTestId('shelf-count')).toContainText(/0 von \d+ stehen gerade bei dir\./);
   await expect(shelf.getByTestId('achievement-ASSISTS')).toContainText('Zuckerpass');
@@ -463,18 +472,22 @@ test('ERR-64 ERR-65: the trophies stand on a shelf everybody arranges', { tag: '
   await expect(page).toHaveURL('/errungenschaften/maskottchen?platz=board');
   await expect(page.getByTestId('mascot-place-board')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('mascot-item-OAK')).toHaveAttribute('data-worn', 'true');
-  // A board of the shop is tried on; the plant is everybody's
+  // There is nothing to place at the ends any more (E-242): the shelf has one spot, its look
+  await expect(page.getByTestId('mascot-place-decoLeft')).toHaveCount(0);
+  // A look of the shop is tried on; a dear one brings what stands at the ends
   await page.getByTestId('mascot-item-WALNUT').click();
   await expect(page.getByTestId('mascot-info')).toContainText('Nussbaum');
-  await page.getByTestId('mascot-place-decoLeft').click();
-  await page.getByTestId('mascot-item-PLANT').click();
-  await expect(page.getByTestId('mascot-item-PLANT')).toHaveAttribute('data-worn', 'true');
-  await expect(page.getByTestId('shelf-preview').getByTestId('shelf-deco-left')).toHaveAttribute('data-item', 'PLANT');
+  await expect(page.getByTestId('shelf-preview').getByTestId('shelf-deco-left')).toHaveCount(0);
+  await page.getByTestId('mascot-item-LAVA_BOARD').click();
+  await expect(page.getByTestId('mascot-info')).toContainText('Lava-Lounge');
+  await expect(page.getByTestId('shelf-preview').getByTestId('shelf-deco-left')).toBeVisible();
+  await expect(page.getByTestId('shelf-preview').getByTestId('shelf-deco-right')).toBeVisible();
   await checkAccessibility(page);
 
+  // Tried on is not bought: her shelf is still the plain oak
   await page.goto('/errungenschaften');
-  await expect(page.getByTestId('achievements-shelf').getByTestId('shelf-deco-left')).toHaveAttribute('data-item', 'PLANT');
-  await expect(page.getByTestId('achievements-shelf').getByTestId('shelf-deco-right')).not.toHaveAttribute('data-item');
+  await expect(page.getByTestId('achievements-shelf').getByTestId('achievement-TOP_SCORER')).toBeVisible();
+  await expect(page.getByTestId('achievements-shelf').getByTestId('shelf-deco-left')).toHaveCount(0);
 });
 
 test('ERR-54: what is new is marked and has a bubble on the tile until she has looked at it', async ({ page, request }) => {

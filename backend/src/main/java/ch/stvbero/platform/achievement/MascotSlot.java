@@ -2,7 +2,7 @@ package ch.stvbero.platform.achievement;
 
 /**
  * Where a gadget goes: on the mascot (ERR-60), on its stick (ERR-69), at its side as a friend (ERR-70), into what it
- * does when it is tapped (ERR-71), or on the shelf of trophies (ERR-65), where a decoration fits both ends.
+ * does when it is tapped (ERR-71), or it is the look of the shelf of trophies (ERR-65).
  */
 public enum MascotSlot {
     /** Its colour or a whole design. */
@@ -24,8 +24,6 @@ public enum MascotSlot {
     FRIEND,
     /** What it does when it is tapped. */
     ANIMATION,
-    /** The board of the shelf of trophies. */
-    SHELF,
-    /** A decoration on the shelf. */
-    DECO
+    /** The look of the shelf of trophies; a dear one brings what stands at its ends (E-242). */
+    SHELF
 }

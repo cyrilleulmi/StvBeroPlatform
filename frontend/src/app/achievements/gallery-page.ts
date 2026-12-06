@@ -28,7 +28,7 @@ interface Tile {
 }
 
 const FILTERS: Filter[] = ['ALL', 'FREE', 'LEVEL', 'ACHIEVEMENT', 'SHOP'];
-const KINDS: MascotSlot[] = ['SKIN', 'BACKGROUND', 'HAT', 'GLASSES', 'NECK', 'HAND', 'BLADE', 'GRIP', 'TOPPER', 'FRIEND', 'ANIMATION', 'SHELF', 'DECO'];
+const KINDS: MascotSlot[] = ['SKIN', 'BACKGROUND', 'HAT', 'GLASSES', 'NECK', 'HAND', 'BLADE', 'GRIP', 'TOPPER', 'FRIEND', 'ANIMATION', 'SHELF'];
 
 /**
  * `/errungenschaften/gadgets` (ERR-68): everything the mascot can look like, on one page. The mascot of every level

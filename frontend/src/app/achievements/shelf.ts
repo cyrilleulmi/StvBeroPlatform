@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { MascotItemId } from '../api/types';
 import { Shape } from './mascot-art';
 import { Mascot } from './mascot';
-import { BASE_BLADE, BASE_GRIP, boardOf, decoOf, Item, ITEMS, Look, PLACES, Shelf } from './mascot-items';
+import { BASE_BLADE, BASE_GRIP, boardOf, Item, ITEMS, Look, PLACES, Shelf } from './mascot-items';
 import { trophyOf } from './mascot-shelf';
 import { STICK_TOP } from './mascot-stick';
 import { byState, freshText, Shown } from './model';
@@ -193,7 +193,7 @@ export class Gadget {
   /** Shown without the mascot: what stands on the shelf, the parts of the stick, and a friend that fits a picture. */
   private alone(item: Item): boolean {
     if (item.slot === 'FRIEND') return (item.back ?? []).length === 0;
-    return ['SHELF', 'DECO', 'BLADE', 'GRIP', 'TOPPER'].includes(item.slot);
+    return ['SHELF', 'BLADE', 'GRIP', 'TOPPER'].includes(item.slot);
   }
 }
 
@@ -211,9 +211,12 @@ export class Gadget {
   template: `
     <div class="cabinet" [style.--wood]="board().wood" [style.--shade]="board().shade" [attr.data-shine]="board().shine ? '' : null">
       <ul class="boards">
-        <li class="end" data-testid="shelf-deco-left" [attr.data-item]="shelf().left ?? null">
-          <app-achievement-thing [picture]="left()" />
-        </li>
+        <!-- What the look of the shelf brings stands at its two ends (E-242) -->
+        @if (left(); as picture) {
+          <li class="end" data-testid="shelf-deco-left" aria-hidden="true">
+            <app-achievement-thing [picture]="picture" />
+          </li>
+        }
         @for (s of sorted(); track s.key) {
           <li>
             <button
@@ -232,24 +235,27 @@ export class Gadget {
               }
               <span class="plate">
                 <span class="name">{{ s.hidden ? '???' : s.label }}</span>
-                <span class="state">{{ state(s) }}</span>
+                <span class="state" [attr.data-testid]="'shelf-days-' + s.key">{{ days(s) }}</span>
               </span>
             </button>
           </li>
         }
-        <li class="end" data-testid="shelf-deco-right" [attr.data-item]="shelf().right ?? null">
-          <app-achievement-thing [picture]="right()" />
-        </li>
+        @if (right(); as picture) {
+          <li class="end" data-testid="shelf-deco-right" aria-hidden="true">
+            <app-achievement-thing [picture]="picture" />
+          </li>
+        }
       </ul>
     </div>
   `,
   styles: `
     :host {
       display: block;
-      /* A compartment: room for what stands (70), the board (12), the rail with the name plates (48) */
+      /* A compartment: room for what stands (70), the board (12), the rail with the name plates: a name of three
+         lines and the days below it have room (E-242) */
       --room: 70px;
       --plank: 12px;
-      --rail: 54px;
+      --rail: 72px;
       --row: calc(var(--room) + var(--plank) + var(--rail));
     }
     /* The cabinet: side walls and a top of the wood she picked, a back wall in its lightest shade */
@@ -300,14 +306,11 @@ export class Gadget {
       justify-items: center;
       min-width: 0;
     }
-    /* What decorates the shelf stands on the board like a trophy, in a narrower place */
+    /* What the look brings stands on the board like a trophy, in a narrower place */
     .end {
       flex-basis: 52px;
       grid-template-rows: var(--room);
       align-items: end;
-    }
-    .end:not([data-item]) {
-      flex-basis: 0;
     }
     button {
       all: unset;
@@ -383,7 +386,7 @@ export class Gadget {
       hyphens: manual;
       overflow-wrap: break-word;
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -434,8 +437,9 @@ export class TrophyShelf {
   private readonly t = TEXTS.shelf;
 
   protected readonly board = computed(() => boardOf(this.shelf()));
-  protected readonly left = computed(() => standing(decoOf(this.shelf().left)));
-  protected readonly right = computed(() => standing(decoOf(this.shelf().right)));
+  /** What the look brings to stand at the ends; a plain look brings nothing. */
+  protected readonly left = computed(() => (this.board().left ? standing(this.board().left!) : null));
+  protected readonly right = computed(() => (this.board().right ? standing(this.board().right!) : null));
   /** What she holds first, then what she held before, then what she never had; else as the catalogue has them. */
   protected readonly sorted = computed(() => byState(this.trophies()));
 
@@ -447,13 +451,8 @@ export class TrophyShelf {
     return freshText(s.fresh);
   }
 
-  /** «Bei dir», «3× gehabt», «Noch nie»; for a token of the team what she got of it this season (ERR-46). */
-  protected state(s: Shown): string {
-    if (s.a.category === 'tokens' && s.earned) {
-      const got = s.value > 0 ? this.t.season(s.value) : this.t.got(s.count);
-      return s.held ? `${this.t.held} · ${got}` : got;
-    }
-    if (s.held) return this.t.held;
-    return s.earned ? this.t.had(s.count) : this.t.never;
+  /** «12 Tage»: how many days she has had it in the current season (ERR-64). */
+  protected days(s: Shown): string {
+    return this.t.days(s.days);
   }
 }

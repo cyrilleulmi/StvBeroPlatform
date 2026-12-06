@@ -92,6 +92,8 @@ public final class AchievementDto {
      * @param holding      holds it right now (a challenge trophy, or the title of the MVP), {@code null} for
      *                     what does not wander
      * @param held         how often the trophy came to her, {@code null} for what does not wander
+     * @param days         the days she has had a challenge trophy in the current season, a day that has begun
+     *                     counted (ERR-64); {@code null} for what is none
      * @param lastEarnedAt {@code null} if never
      * @param fresh        how many of these awards she has not looked at yet (ERR-54)
      */
@@ -99,8 +101,8 @@ public final class AchievementDto {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Earned(Achievement achievement,
                          @Schema(description = "The beaten opponent (BEATEN only)") String subject,
-                         int count, Integer value, Boolean holding, Integer held, OffsetDateTime lastEarnedAt,
-                         int fresh) {
+                         int count, Integer value, Boolean holding, Integer held, Integer days,
+                         OffsetDateTime lastEarnedAt, int fresh) {
     }
 
     @Schema(name = "OpponentTitle")

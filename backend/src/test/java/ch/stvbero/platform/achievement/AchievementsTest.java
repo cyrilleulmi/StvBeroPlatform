@@ -734,30 +734,29 @@ class AchievementsTest {
         given().contentType(ContentType.JSON).body("{}").put(shelf).then().statusCode(401);
         put(anna, shelf, "{}").statusCode(404);
         on();
-        assertThat(mine("anna").getString("shelf.left"), nullValue());
+        assertThat(mine("anna").getString("shelf.board"), nullValue());
         JsonPath wardrobe = get(anna, "/api/achievements/mascot").statusCode(200).extract().jsonPath();
-        assertThat(item(wardrobe, "PLANT").get("owned"), equalTo(true));
-        assertThat(item(wardrobe, "PLANT").get("slot"), equalTo("DECO"));
+        assertThat(item(wardrobe, "OAK").get("owned"), equalTo(true));
         assertThat(item(wardrobe, "OAK").get("slot"), equalTo("SHELF"));
-        assertThat(item(wardrobe, "CACTUS").get("price"), equalTo(10));
+        // The dear looks bring what stands at the ends (E-242): there is nothing to place
+        assertThat(item(wardrobe, "JUNGLE_BOARD").get("price"), equalTo(150));
+        assertThat(item(wardrobe, "LAVA_BOARD").get("price"), equalTo(400));
+        assertThat(wardrobe.getList("items.findAll { it.slot == 'DECO' }"), empty());
 
-        put(anna, shelf, "{\"board\":\"OAK\",\"left\":\"PLANT\",\"right\":\"PLANT\"}").statusCode(200)
-                .body("shelf.board", equalTo("OAK")).body("shelf.left", equalTo("PLANT")).body("shelf.right", equalTo("PLANT"));
-        assertThat(mine("anna").getString("shelf.left"), equalTo("PLANT"));
-        // Arranging the shelf does not dress the mascot, and the other way round
+        put(anna, shelf, "{\"board\":\"OAK\"}").statusCode(200).body("shelf.board", equalTo("OAK"));
+        assertThat(mine("anna").getString("shelf.board"), equalTo("OAK"));
+        // Picking the look of the shelf does not dress the mascot, and the other way round
         assertThat(mine("anna").getString("outfit"), nullValue());
         put(anna, "/api/achievements/mascot/outfit", "{\"hat\":\"SEEDLING\"}").statusCode(200)
-                .body("shelf.left", equalTo("PLANT"));
+                .body("shelf.board", equalTo("OAK"));
         given().cookie("stv_session", anna).delete("/api/achievements/mascot/outfit").then().statusCode(200)
-                .body("shelf.right", equalTo("PLANT"));
-        // What is left out is taken away
-        put(anna, shelf, "{\"right\":\"PLANT\"}").statusCode(200).body("shelf.left", nullValue())
-                .body("shelf.board", nullValue());
-        put(anna, shelf, "{\"left\":\"CACTUS\"}").statusCode(409).body("rule", equalTo("ERR-60"));
-        put(anna, shelf, "{\"board\":\"PLANT\"}").statusCode(400);
-        put(anna, shelf, "{\"left\":\"SEEDLING\"}").statusCode(400);
-        put(anna, shelf, "{\"left\":\"NOTHING\"}").statusCode(400);
-        assertThat(mine("lea").getString("shelf.right"), nullValue());
+                .body("shelf.board", equalTo("OAK"));
+        // Without a board it is the plain one again
+        put(anna, shelf, "{}").statusCode(200).body("shelf.board", nullValue());
+        put(anna, shelf, "{\"board\":\"LAVA_BOARD\"}").statusCode(409).body("rule", equalTo("ERR-60"));
+        put(anna, shelf, "{\"board\":\"SEEDLING\"}").statusCode(400);
+        put(anna, shelf, "{\"board\":\"NOTHING\"}").statusCode(400);
+        assertThat(mine("lea").getString("shelf.board"), nullValue());
     }
 
     // ------------------------------------------------------------------ ERR-54, ERR-55, ERR-67: new, coaches, mascots

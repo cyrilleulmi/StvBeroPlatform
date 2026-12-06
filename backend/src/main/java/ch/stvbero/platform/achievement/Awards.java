@@ -36,6 +36,9 @@ public class Awards {
     @Inject
     EntityManager em;
 
+    @Inject
+    HeldDays heldDays;
+
     // ------------------------------------------------------------------ Give
 
     /**
@@ -298,6 +301,7 @@ public class Awards {
                 holding.add(new Key((UUID) row[0], achievement, null));
             }
         }
+        Map<UUID, Map<Achievement, Integer>> days = heldDays.of(person, season);
         Set<Key> keys = new java.util.LinkedHashSet<>(sums.keySet());
         keys.addAll(values.keySet());
         Map<UUID, List<AchievementDto.Earned>> earned = new HashMap<>();
@@ -315,6 +319,7 @@ public class Awards {
                     key.achievement(), key.subject(), count, value,
                     kind == AchievementKind.HOLDER ? holding.contains(key) : null,
                     kind == AchievementKind.HOLDER ? Integer.valueOf(sum == null ? 0 : sum.trophies()) : null,
+                    kind != AchievementKind.HOLDER ? null : days.getOrDefault(key.team(), Map.of()).getOrDefault(key.achievement(), 0),
                     sum == null ? null : OffsetDateTime.ofInstant(sum.last(), BackendClock.ZONE),
                     sum == null ? 0 : sum.fresh()));
         }

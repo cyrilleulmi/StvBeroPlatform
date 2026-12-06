@@ -2,7 +2,7 @@ import type { AchievementCatalogueEntry, MascotItemEntry, MascotItemId, MascotWa
 import { achievements } from './catalogue';
 import { INFOS } from './catalogue-list';
 import { c, el, heart, rc, Shape, shape, sparkle, star } from './mascot-art';
-import { at, boardOf, decoOf, dress, ITEMS, levelGadgets, levelLook, LEVEL_LOOKS, PLACES, put, Setup, Spot, SPOTS } from './mascot-items';
+import { at, boardOf, dress, ITEMS, levelGadgets, levelLook, LEVEL_LOOKS, PLACES, put, Setup, Spot, SPOTS } from './mascot-items';
 import { wornLook } from './mascot-levels';
 import { CUP, TROPHIES, trophyOf } from './mascot-shelf';
 import { STICK_HAND, STICK_TOP } from './mascot-stick';
@@ -73,8 +73,6 @@ const WARDROBE: MascotWardrobe = {
     entry('HOP', { source: 'SHOP', price: 200, owned: true }),
     entry('OAK', { owned: true }),
     entry('WALNUT', { source: 'SHOP', price: 50 }),
-    entry('PLANT', { owned: true }),
-    entry('CACTUS', { source: 'SHOP', price: 40 }),
   ],
 };
 
@@ -133,9 +131,13 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
       }
     }
     expect(moving).toBeGreaterThan(150);
-    // What stands on the shelf moves too (ERR-65): most decorations and every trophy
-    const decos = Object.values(ITEMS).filter((item) => item.slot === 'DECO');
-    expect(decos.filter((item) => shapesOf(item).some((s) => s.fx)).length).toBeGreaterThanOrEqual(decos.length - 1);
+    // What stands on the shelf moves too (ERR-65): what a look brings to its ends, and every trophy
+    const bringing = Object.values(ITEMS).filter((item) => item.board?.left);
+    expect(bringing.map((item) => item.id)).toEqual(['JUNGLE_BOARD', 'GLASS_BOARD', 'LAVA_BOARD', 'GOLD_BOARD']);
+    for (const item of bringing) {
+      expect(item.board!.left!.some((s) => s.fx), item.id).toBe(true);
+      expect(item.board!.right!.some((s) => s.fx), item.id).toBe(true);
+    }
     expect(Object.values(TROPHIES).every((shapes) => shapes.some((s) => s.fx))).toBe(true);
     expect(CUP.some((s) => s.fx)).toBe(true);
   });
@@ -200,7 +202,7 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
     expect(dressed.hand?.t).toContain('rotate');
     expect(dress({ hand: 'LOLLIPOP' }).hand?.t).toBeNull();
     // A hat is no glasses, a hand holds only what is made for it, and the mascot wears nothing of the shelf
-    expect(dress({ glasses: 'CAP', hand: 'CAP', hat: 'PLANT' })).toMatchObject({ glasses: [], hand: null, hat: [] });
+    expect(dress({ glasses: 'CAP', hand: 'CAP', hat: 'WALNUT' })).toMatchObject({ glasses: [], hand: null, hat: [] });
   });
 
   it('ERR-69: it holds the stick outwards: the shaft leans out to the floor, the blade points away from it', () => {
@@ -275,14 +277,23 @@ describe('The shelf of trophies (ERR-64, ERR-65)', () => {
     for (const s of onShelf([scorer])) expect(TROPHIES[s.a.id]?.length).toBeGreaterThan(0);
   });
 
-  it('has the oak board and nothing at its ends until she arranges it', () => {
+  it('ERR-65, E-242: the shelf is plain oak until she picks a look; the dear looks bring what stands at the ends', () => {
     expect(boardOf({})).toEqual(ITEMS.OAK.board);
     expect(boardOf({ board: 'WALNUT' })).toEqual({ wood: '#7a4a2a', shade: '#4f2e18' });
-    // What is no board is no board
-    expect(boardOf({ board: 'PLANT' })).toEqual(ITEMS.OAK.board);
-    expect(decoOf(undefined)).toEqual([]);
-    expect(decoOf('PLANT').length).toBeGreaterThan(0);
-    expect(decoOf('CAP')).toEqual([]);
+    // What is no look of the shelf is none
+    expect(boardOf({ board: 'CAP' })).toEqual(ITEMS.OAK.board);
+    // The cheap looks are the plain wood
+    for (const plain of ['OAK', 'WALNUT', 'WHITE_BOARD', 'ROSE_BOARD'] as const) {
+      expect(ITEMS[plain].board!.left, plain).toBeUndefined();
+      expect(ITEMS[plain].board!.right, plain).toBeUndefined();
+    }
+    // The two lamps of the lounge do not move in step
+    const lounge = boardOf({ board: 'LAVA_BOARD' });
+    expect(lounge.shine).toBe(true);
+    expect(lounge.left!.filter((s) => s.fx === 'float').map((s) => s.wait)).not.toEqual(lounge.right!.filter((s) => s.fx === 'float').map((s) => s.wait));
+    // On the picture of its look an ornament is small and stands still
+    expect(ITEMS.JUNGLE_BOARD.shapes!.filter((s) => s.t).every((s) => s.fx === undefined)).toBe(true);
+    expect(ITEMS.OAK.shapes!.some((s) => s.t)).toBe(false);
   });
 });
 
@@ -348,26 +359,24 @@ describe('The wardrobe (ERR-63)', () => {
     expect(groups(WARDROBE, spot('neck'), setup(), CATALOGUE, null).map((g) => [g.id, g.tiles.length])).toEqual([['mine', 0]]);
   });
 
-  it('ERR-65: the shelf has a board and a spot at each end', () => {
+  it('ERR-65: the shelf has one spot, its look', () => {
     const boards = groups(WARDROBE, spot('board'), setup(), CATALOGUE, null);
     expect(boards[0].tiles.map((t) => [t.item.id, t.worn])).toEqual([['OAK', true]]);
     expect(boards[1].tiles.map((t) => [t.item.id, t.note])).toEqual([['WALNUT', '50 Punkte']]);
-    const right = groups(WARDROBE, spot('decoRight'), setup({}, { left: 'PLANT' }), CATALOGUE, null);
-    expect(right[0].tiles.map((t) => [t.item.id, t.worn])).toEqual([['PLANT', false]]);
-    expect(groups(WARDROBE, spot('decoLeft'), setup({}, { left: 'PLANT' }), CATALOGUE, null)[0].tiles[0].worn).toBe(true);
+    expect(SPOTS.filter((s) => s.shelf).map((s) => s.id)).toEqual(['board']);
     // A colour and a board are only changed, everything else can be taken away
     expect(SPOTS.filter((s) => !canBeEmpty(s)).map((s) => s.id)).toEqual(['skin', 'blade', 'grip', 'animation', 'board']);
   });
 
   it('a gadget is put at a spot or taken away, on the mascot or on the shelf', () => {
-    const start = setup({ hat: 'CAP' }, { left: 'PLANT' });
-    expect(put(start, spot('hand'), 'PENCIL')).toEqual({ look: { hat: 'CAP', hand: 'PENCIL' }, shelf: { left: 'PLANT' } });
+    const start = setup({ hat: 'CAP' }, { board: 'WALNUT' });
+    expect(put(start, spot('hand'), 'PENCIL')).toEqual({ look: { hat: 'CAP', hand: 'PENCIL' }, shelf: { board: 'WALNUT' } });
     expect(put(setup({ stick: 'LEFT' }), spot('friend'), 'GUPPY').look).toEqual({ stick: 'LEFT', friend: 'GUPPY' });
-    expect(put(start, spot('decoRight'), 'CACTUS')).toEqual({ look: { hat: 'CAP' }, shelf: { left: 'PLANT', right: 'CACTUS' } });
+    expect(put(start, spot('board'), 'OAK')).toEqual({ look: { hat: 'CAP' }, shelf: { board: 'OAK' } });
     expect(JSON.stringify(put(start, spot('hat'), null).look)).toBe('{}');
-    expect(JSON.stringify(put(start, spot('decoLeft'), null).shelf)).toBe('{}');
+    expect(JSON.stringify(put(start, spot('board'), null).shelf)).toBe('{}');
     expect(at(start, spot('hat'))).toBe('CAP');
-    expect(at(start, spot('decoLeft'))).toBe('PLANT');
-    expect(at(start, spot('board'))).toBeUndefined();
+    expect(at(start, spot('board'))).toBe('WALNUT');
+    expect(at(setup(), spot('board'))).toBeUndefined();
   });
 });

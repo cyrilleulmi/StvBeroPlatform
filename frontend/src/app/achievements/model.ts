@@ -33,6 +33,8 @@ export interface Shown {
   count: number;
   /** `STARS`: what was counted and how many stars that gives. A token: the tokens of this season (ERR-46). */
   value: number;
+  /** A challenge trophy: the days she has had it in the current season (ERR-64). */
+  days: number;
   stars: number;
   /** She holds it right now: a challenge trophy, or the title of the MVP. */
   held: boolean;
@@ -187,6 +189,7 @@ export function shown(
     hidden: a.secret && !has,
     count,
     value,
+    days: earned?.days ?? 0,
     stars,
     held: earned?.holding === true,
     fresh: has ? (earned?.fresh ?? 0) : 0,

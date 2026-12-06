@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 public class MascotService {
 
     private static final String OUTFIT = "skin, background, hat, glasses, neck, hand, blade, grip, topper, friend, animation";
-    private static final String SHELF = "shelf_board, deco_left, deco_right";
+    private static final String SHELF = "shelf_board";
 
     @Inject
     EntityManager em;
@@ -85,7 +85,7 @@ public class MascotService {
         return read(user);
     }
 
-    /** Arranges the shelf of trophies (ERR-65). What is left out is taken away; without a board it is the plain one. */
+    /** Picks the look of the shelf of trophies (ERR-65); without a board it is the plain one. */
     @Transactional
     public MascotDto.Wardrobe arrange(CurrentUser user, MascotDto.Shelf shelf) {
         checkOn(user);
@@ -149,12 +149,11 @@ public class MascotService {
 
     /** How the shelf of the person is arranged; nothing chosen without a row. */
     MascotDto.Shelf shelf(UUID person) {
-        List<Object[]> rows = awards.rows("select " + SHELF + " from mascot where person_id = ?1", person);
+        List<Object> rows = awards.column("select " + SHELF + " from mascot where person_id = ?1", person);
         if (rows.isEmpty()) {
             return MascotDto.Shelf.EMPTY;
         }
-        Object[] row = rows.get(0);
-        return new MascotDto.Shelf(item(row[0]), item(row[1]), item(row[2]));
+        return new MascotDto.Shelf(item(rows.get(0)));
     }
 
     /** The teams in which the person is the MVP of the last match day right now (ERR-44). */

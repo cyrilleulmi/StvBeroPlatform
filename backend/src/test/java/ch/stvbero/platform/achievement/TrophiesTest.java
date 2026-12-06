@@ -131,6 +131,28 @@ class TrophiesTest {
     }
 
     @Test
+    void err64TheDaysSheHadATrophyInTheSeasonAreCounted() {
+        sync(FIRST_MATCH);
+        // The day that has begun counts; what is no challenge trophy has no days
+        assertThat(earned("anna", "ASSISTS").get("days"), equalTo(1));
+        assertThat(earned("anna", "HATTRICK").get("days"), nullValue());
+        clock("2026-11-18T20:00:00+01:00");
+        assertThat(earned("anna", "ASSISTS").get("days"), equalTo(3));
+        // She gives it back: her days stay, and no more come; Sara has had it all along
+        sync(FIRST_MATCH, SECOND_MATCH, THIRD_MATCH);
+        assertThat(earned("anna", "ASSISTS").get("holding"), equalTo(false));
+        assertThat(earned("anna", "ASSISTS").get("days"), equalTo(3));
+        clock("2026-11-30T08:00:00+01:00");
+        assertThat(earned("anna", "ASSISTS").get("days"), equalTo(3));
+        assertThat(earned("sara", "ASSISTS").get("days"), equalTo(14));
+
+        assertThat(HeldDays.days(0), equalTo(0));
+        assertThat(HeldDays.days(1), equalTo(1));
+        assertThat(HeldDays.days(86_400), equalTo(1));
+        assertThat(HeldDays.days(86_401), equalTo(2));
+    }
+
+    @Test
     void err84ATrophyACoachRemovesIsNotHandedBackWhileSheLeads() {
         sync(FIRST_MATCH);
         earned("anna", "TOP_SCORER");
