@@ -109,7 +109,8 @@ test('ERR-77: admins see which achievement gives which gadget and how it is eval
   // No page links to it (E-245): the settings lead to the gallery only
   await page.goto('/errungenschaften/einstellungen');
   await expect(page.getByTestId('gadgets-all')).toBeVisible();
-  await expect(page.locator('a[href="/errungenschaften/belohnungen"]')).toHaveCount(0);
+  await expect(page.getByTestId('rewards-link')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Was gibt welches Gadget|Errungenschaften und ihre Gadgets/ })).toHaveCount(0);
   await page.goto('/errungenschaften/belohnungen');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Errungenschaften und ihre Gadgets');
   await expect(page.getByTestId('rewards-count')).toHaveText('77 Errungenschaften geben 147 Gadgets und 13 Wanderpokale, 17 besiegte Gegner haben ein eigenes Banner');
@@ -142,7 +143,7 @@ test('ERR-77: admins see which achievement gives which gadget and how it is eval
   await expect(page.getByTestId('rewards-coaching').getByRole('heading', { level: 3 })).toHaveText([
     'Hüetli ufgstellt',
     'Plan uufgange',
-    'Chefin vom Dienst',
+    'Chefin vom Dienst / Chef vom Dienst',
   ]);
   await expect(page.getByTestId('reward-role-COACH_WINS')).toHaveText('Nur für Coaches');
   await expect(page.getByTestId('reward-role-LEAD')).toHaveText('Nur für Spielerinnen und Spieler');
