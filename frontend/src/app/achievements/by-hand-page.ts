@@ -2,27 +2,46 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { AchievementSettings, GivenAward, TeamMemberAwards } from '../api/types';
+import type { AchievementId, AchievementSettings, GivenAward, TeamMemberAwards } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
 import { date } from '../core/format';
 import { LoadError } from '../core/load-error';
 import { Avatar } from './avatar';
-import { choiceOf, choicesFor, Sort, sortedBy } from './by-hand';
+import {
+  Action,
+  actionHints,
+  applying,
+  Choice,
+  choiceOf,
+  choicesFor,
+  earnedOf,
+  feed,
+  hasText,
+  lately,
+  removable,
+  resettable,
+  Sort,
+  sortedBy,
+  trophies,
+  workingOn,
+} from './by-hand';
 import { Mascots } from './mascots';
+import { Pennant } from './pennant';
 import { AchievementsStore } from './store';
 import { TEXTS } from './texts';
 
 /**
- * `/errungenschaften/von-hand` (ERR-73 to ERR-76): what coaches and admins do with achievements by hand. For every
- * member of a team they see her level, her points and what she got last, give her an achievement (a token like
- * «Kampfsau», a «Fata Morgana» for who did not show up), take an award back, and excuse a week with a missed
- * deadline. So nobody comes off badly, and nobody is punished for what she could not help.
+ * `/errungenschaften/team` (ERR-73 to ERR-76, ERR-82 to ERR-85): the overview of a team for coaches and admins.
+ * They see what the team earned lately, who holds the challenge trophies, how many awards everybody got in the
+ * last four weeks, and for every member her level, her points and what she works on. By hand they give any achievement (a token like «Kampfsau», a «Fata Morgana» for
+ * who did not show up, a star, a trophy), remove one, reset one, take a single award back, and excuse a week with
+ * a missed deadline. So nobody comes off badly, and nobody is punished for what she could not help.
  */
 @Component({
   selector: 'app-achievement-by-hand',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LoadError, Avatar],
+  imports: [RouterLink, LoadError, Avatar, Pennant],
   templateUrl: './by-hand-page.html',
   styleUrl: './by-hand-page.css',
 })
@@ -48,14 +67,44 @@ export class ByHandPage {
   protected readonly busy = signal(false);
   /** The member who was given something last, for «Gegeben». */
   protected readonly done = signal<string | null>(null);
-  /** The award whose «Zurücknehmen» was tapped once: the second tap takes it back. */
+  /** What was tapped once and asks «Wirklich?»: an award to take back, or removing or resetting for a member. */
   protected readonly armed = signal<string | null>(null);
+  /** The achievement that is picked for each member. */
+  protected readonly picked = signal<Record<string, AchievementId | undefined>>({});
 
   /** As the backend sorts them, or who has the fewest points first: nobody should come off badly. */
   protected readonly sorted = computed(() => sortedBy(this.members() ?? [], this.sort()));
 
   /** What can be given in the team that is picked (by-hand.ts). */
   protected readonly choices = computed(() => choicesFor(this.store.catalogue(), this.settings(), this.teamId()));
+  /** The settings that apply in the team that is picked. */
+  private readonly apply = computed(() => applying(this.store.catalogue(), this.settings(), this.teamId()));
+  /** What the team earned lately, newest first (ERR-82). */
+  protected readonly feed = computed(() => feed(this.store.catalogue(), this.apply(), this.members() ?? []));
+  /** The challenge trophies of the team with who holds them (ERR-82). */
+  protected readonly trophies = computed(() => trophies(this.store.catalogue(), this.apply(), this.members() ?? []));
+  /** How many awards everybody got in the last four weeks, and who stands out (ERR-85). */
+  protected readonly lately = computed(() => lately(this.store.catalogue(), this.apply(), this.members() ?? []));
+  /** Every member with what she works on, what she has of each choice, and what is picked for her. */
+  protected readonly cards = computed(() =>
+    this.sorted().map((m) => {
+      const groups = this.choices().map((group) => ({
+        name: group.name,
+        items: group.items.map((c) => ({ ...c, has: hasText(c, earnedOf(m, c.id)) })),
+      }));
+      const choice = this.choice(this.picked()[m.person.id]);
+      const earned = choice ? earnedOf(m, choice.id) : [];
+      return {
+        m,
+        groups,
+        working: m.takesPart ? workingOn(this.store.catalogue(), this.apply(), m) : [],
+        choice,
+        hints: choice ? actionHints(choice) : null,
+        canRemove: !!choice && removable(earned),
+        canReset: !!choice && resettable(choice, earned),
+      };
+    }),
+  );
   /** The team that is picked takes no part (ERR-78): nothing can be given in it. */
   protected readonly teamOff = computed(() => this.settings()?.teams.find((t) => t.team.id === this.teamId())?.enabled === false);
 
@@ -86,7 +135,25 @@ export class ByHandPage {
     this.teamId.set(id);
     this.members.set(null);
     this.done.set(null);
+    this.picked.set({});
     await this.reload();
+  }
+
+  private choice(id: AchievementId | undefined): Choice | null {
+    return (id && this.choices().flatMap((g) => g.items).find((c) => c.id === id)) || null;
+  }
+
+  /** The achievement a coach picked for a member: the hints and the buttons follow it. */
+  protected pick(personId: string, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value as AchievementId | '';
+    this.picked.update((all) => ({ ...all, [personId]: value || undefined }));
+    this.armed.set(null);
+    this.done.set(null);
+  }
+
+  /** «Kim Bossert». */
+  protected fullName(person: { firstName: string; lastName: string }): string {
+    return `${person.firstName} ${person.lastName}`;
   }
 
   /** The day of a date or of a time stamp, as «23.11.2026». */
@@ -110,13 +177,47 @@ export class ByHandPage {
     const id = member.person.id;
     const achievement = (formElement.elements.namedItem(`achievement-${id}`) as HTMLSelectElement).value;
     const note = (formElement.elements.namedItem(`note-${id}`) as HTMLInputElement).value.trim();
+    const subject = this.subjectOf(formElement, id);
     if (!achievement) return;
     await this.run(async () => {
-      const body = { personId: id, achievement, ...(note ? { note } : {}) };
-      const updated = await firstValueFrom(this.http.post<TeamMemberAwards>(`/api/achievements/by-hand/teams/${this.teamId()}`, body));
-      this.members.update((list) => (list ?? []).map((m) => (m.person.id === id ? updated : m)));
+      const body = { personId: id, achievement, ...(subject ? { subject } : {}), ...(note ? { note } : {}) };
+      await firstValueFrom(this.http.post<TeamMemberAwards>(`/api/achievements/by-hand/teams/${this.teamId()}`, body));
+      // A token moves its trophy, also away from somebody else: everybody is read again
+      await this.reload();
       formElement.reset();
-      this.done.set(id);
+      this.picked.update((all) => ({ ...all, [id]: undefined }));
+      this.done.set(`give:${id}`);
+    });
+  }
+
+  /** The opponent a coach wrote, for a beaten one (ERR-83). */
+  private subjectOf(formElement: HTMLFormElement, personId: string): string {
+    return (formElement.elements.namedItem(`subject-${personId}`) as HTMLInputElement | null)?.value.trim() ?? '';
+  }
+
+  /**
+   * Removes the newest award of the achievement that is picked, or resets it (ERR-84). The first tap asks, the
+   * second does it.
+   */
+  protected async change(action: Exclude<Action, 'give'>, member: TeamMemberAwards, button: HTMLButtonElement): Promise<void> {
+    const id = member.person.id;
+    const achievement = this.picked()[id];
+    if (!achievement) return;
+    const key = `${action}:${id}`;
+    if (this.armed() !== key) {
+      this.armed.set(key);
+      return;
+    }
+    const subject = button.form ? this.subjectOf(button.form, id) : '';
+    const path = `/api/achievements/by-hand/teams/${this.teamId()}/persons/${id}/achievements/${achievement}`;
+    await this.run(async () => {
+      if (action === 'remove') {
+        await firstValueFrom(this.http.delete(path, { params: subject ? { subject } : {} }));
+      } else {
+        await firstValueFrom(this.http.post(`${path}/reset`, null));
+      }
+      await this.reload();
+      this.done.set(key);
     });
   }
 

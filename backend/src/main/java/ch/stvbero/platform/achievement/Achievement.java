@@ -39,14 +39,14 @@ public enum Achievement {
 
     // Presence
     MONTH_ALL(TEAM, REPEAT, COMMON, 1),
-    PRACTICES(TEAM, STARS, COMMON, 1, new int[] {10, 25, 50, 100, 250}),
+    PRACTICES(TEAM, STARS, 1, new int[] {10, 25, 50, 100, 250}),
     SEASON_80(TEAM, REPEAT, RARE, 1),
     SEASON_90(TEAM, REPEAT, EPIC, 1),
     SEASON_95(TEAM, REPEAT, LEGENDARY, 2, SECRET),
-    PRE_TRAINING(TEAM, STARS, RARE, 1, new int[] {5, 10, 20, 40, 80}),
+    PRE_TRAINING(TEAM, STARS, 1, new int[] {5, 10, 20, 40, 80}),
     VOLUNTARY(TEAM, REPEAT, COMMON, 1),
     MATCH_DAYS(TEAM, REPEAT, EPIC, 1),
-    COMEBACK(TEAM, REPEAT, COMMON, 1),
+    COMEBACK(TEAM, REPEAT, LEGENDARY, 1),
     HOLIDAY_RETURN(TEAM, REPEAT, COMMON, 1),
     SOCIAL(TEAM, REPEAT, COMMON, 2),
 
@@ -60,17 +60,17 @@ public enum Achievement {
 
     // Driving
     DRIVER(TEAM, REPEAT, COMMON, 1),
-    KILOMETRES(TEAM, STARS, RARE, 2, new int[] {100, 250, 500, 1000, 2500}),
+    KILOMETRES(TEAM, STARS, 2, new int[] {100, 250, 500, 1000, 2500}),
     RESCUE(TEAM, REPEAT, RARE, 1, OFF, NOT_COMPUTED),
 
     // Coaching (ERR-30): what coaches earn, and what a player earns who leads a practice in their place
-    COACH_PRACTICES(TEAM, STARS, COMMON, 1, new int[] {10, 25, 50, 100, 250}, COACHES),
-    COACH_WINS(TEAM, STARS, RARE, 1, new int[] {1, 5, 10, 25, 50}, COACHES),
+    COACH_PRACTICES(TEAM, STARS, 1, new int[] {10, 25, 50, 100, 250}, COACHES),
+    COACH_WINS(TEAM, STARS, 1, new int[] {1, 5, 10, 25, 50}, COACHES),
     LEAD(TEAM, REPEAT, RARE, 1, PLAYERS),
 
     // Collecting
     READY(CLUB, ONCE, COMMON, 1),
-    COLLECTOR(CLUB, STARS, RARE, 1, new int[] {10, 25, 40}, OFF),
+    COLLECTOR(CLUB, STARS, 1, new int[] {10, 25, 40}, OFF),
 
     // On the field
     TOP_SCORER(TEAM, HOLDER, EPIC, 1),
@@ -82,21 +82,22 @@ public enum Achievement {
     MEEP(TEAM, REPEAT, EPIC, 2),
     NO_YOU_DONT(TEAM, REPEAT, EPIC, 1),
     TENTH_GOAL(TEAM, REPEAT, EPIC, 2),
-    HOT_STICK(TEAM, STARS, RARE, 1, new int[] {2, 3, 5, 10, 20}),
+    /** Its stars are rarer than the rule says: one rare, two epic, two legendary (E-238). */
+    HOT_STICK(TEAM, STARS, 1, new int[] {2, 3, 5, 10, 20}, new Rarity[] {RARE, EPIC, EPIC, LEGENDARY, LEGENDARY}),
     BLIND_SAVE(TEAM, REPEAT, EPIC, 1),
     MVP(TEAM, REPEAT, EPIC, 1),
     MIP(TEAM, REPEAT, LEGENDARY, 1),
 
-    // Tokens from the team
-    TOKEN_ENGINE(TEAM, REPEAT, COMMON, 1),
-    TOKEN_LEVEL_UP(TEAM, REPEAT, COMMON, 1),
-    TOKEN_PASS(TEAM, REPEAT, COMMON, 1),
-    TOKEN_WALL(TEAM, REPEAT, COMMON, 1),
-    TOKEN_ARMS(TEAM, REPEAT, COMMON, 1),
-    TOKEN_MOOD(TEAM, REPEAT, COMMON, 1),
-    TOKEN_FIGHT(TEAM, REPEAT, COMMON, 2),
-    TOKEN_TRICK(TEAM, REPEAT, COMMON, 1),
-    TOKEN_FAIR(TEAM, REPEAT, COMMON, 1),
+    // Tokens from the team: each is a challenge trophy too, for whoever got the most of it in the season (ERR-46)
+    TOKEN_ENGINE(TEAM, HOLDER, COMMON, 1),
+    TOKEN_LEVEL_UP(TEAM, HOLDER, COMMON, 1),
+    TOKEN_PASS(TEAM, HOLDER, COMMON, 1),
+    TOKEN_WALL(TEAM, HOLDER, COMMON, 1),
+    TOKEN_ARMS(TEAM, HOLDER, COMMON, 1),
+    TOKEN_MOOD(TEAM, HOLDER, COMMON, 1),
+    TOKEN_FIGHT(TEAM, HOLDER, COMMON, 2),
+    TOKEN_TRICK(TEAM, HOLDER, COMMON, 1),
+    TOKEN_FAIR(TEAM, HOLDER, COMMON, 1),
 
     // Secret
     WORD_KEPT(CLUB, REPEAT, EPIC, 2, SECRET),
@@ -147,19 +148,56 @@ public enum Achievement {
     /** How many looks (name and icon) a team can pick from; the first is the default of active teams. */
     public final int looks;
     private final int[] stars;
+    /** The rarity of each star where it is not the one of {@link #starRarity}; otherwise {@code null}. */
+    private final Rarity[] ownStarRarities;
     private final List<Flag> flags;
 
     Achievement(AchievementScope scope, AchievementKind kind, Rarity rarity, int looks, Flag... flags) {
-        this(scope, kind, rarity, looks, new int[0], flags);
+        this(scope, kind, rarity, looks, new int[0], null, flags);
     }
 
-    Achievement(AchievementScope scope, AchievementKind kind, Rarity rarity, int looks, int[] stars, Flag... flags) {
+    /** One that counts: its rarity follows its stars (E-235). */
+    Achievement(AchievementScope scope, AchievementKind kind, int looks, int[] stars, Flag... flags) {
+        this(scope, kind, starRarity(1, stars.length), looks, stars, null, flags);
+    }
+
+    /** One that counts, with a rarity of its own for every star (E-238). */
+    Achievement(AchievementScope scope, AchievementKind kind, int looks, int[] stars, Rarity[] starRarities) {
+        this(scope, kind, starRarities[0], looks, stars, starRarities);
+    }
+
+    private Achievement(AchievementScope scope, AchievementKind kind, Rarity rarity, int looks, int[] stars,
+                        Rarity[] ownStarRarities, Flag... flags) {
         this.scope = scope;
         this.kind = kind;
         this.rarity = rarity;
         this.looks = looks;
         this.stars = stars;
+        this.ownStarRarities = ownStarRarities;
         this.flags = List.of(flags);
+    }
+
+    /**
+     * The rarity of a star of an achievement with {@code of} stars (E-235): all of them is always legendary, the
+     * one before epic; the first of four or more is «Alltag», what lies between is rare.
+     */
+    static Rarity starRarity(int star, int of) {
+        if (star >= of) {
+            return LEGENDARY;
+        }
+        if (star == of - 1) {
+            return EPIC;
+        }
+        return star <= 1 && of > 3 ? COMMON : RARE;
+    }
+
+    /** The rarity of each star, the first one first; empty unless it counts. For such a one {@link #rarity} is the first. */
+    public List<Rarity> starRarities() {
+        if (ownStarRarities != null) {
+            return List.of(ownStarRarities);
+        }
+        return java.util.stream.IntStream.rangeClosed(1, stars.length).mapToObj(star -> starRarity(star, stars.length))
+                .toList();
     }
 
     /** A «Löli» is always secret (ERR-04). */
@@ -185,14 +223,33 @@ public enum Achievement {
         return flags.contains(COACHES) ? TeamRole.COACH : flags.contains(PLAYERS) ? TeamRole.PLAYER : null;
     }
 
+    /**
+     * A token team mates hand each other after a match day (ERR-42). Every token she gets is an award of its own;
+     * the trophy is with whoever got the most of them in the season (ERR-46).
+     */
+    public boolean token() {
+        return name().startsWith("TOKEN_");
+    }
+
     /** A challenge trophy: it stands on the shelf of trophies instead of hanging with the banners (ERR-64). */
     public boolean trophy() {
         return kind == HOLDER;
     }
 
-    /** The points every award of it gives; a «Löli» takes points away (ERR-36). */
+    /** The points every award of it gives; a «Löli» takes points away (ERR-36). One that counts: its first star. */
     public int points() {
         return rarity.points;
+    }
+
+    /**
+     * The points of {@code count} awards of it (ERR-36). One that counts gives for every star the points of the
+     * rarity of that star (E-235).
+     */
+    public int points(int count) {
+        if (kind != AchievementKind.STARS) {
+            return rarity.points * count;
+        }
+        return starRarities().stream().limit(Math.max(0, count)).mapToInt(r -> r.points).sum();
     }
 
     /** The look a team of this kind gets without a choice: junior teams the last one, the tamer. */

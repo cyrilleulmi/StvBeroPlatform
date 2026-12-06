@@ -5,12 +5,18 @@
       t.page.own
     }}</a>
   } @else if (auth.canManage() && !off()) {
-    <a
-      class="button button-secondary button-small"
-      routerLink="/errungenschaften/einstellungen"
-      data-testid="achievements-settings-link"
-      >{{ t.page.settings }}</a
-    >
+    <span class="head-links">
+      <!-- What the team earned and works on, for coaches (ERR-82) -->
+      <a class="button button-secondary button-small" routerLink="/errungenschaften/team" data-testid="achievements-team-link">{{
+        t.page.teamOverview
+      }}</a>
+      <a
+        class="button button-secondary button-small"
+        routerLink="/errungenschaften/einstellungen"
+        data-testid="achievements-settings-link"
+        >{{ t.page.settings }}</a
+      >
+    </span>
   }
 </div>
 
@@ -146,6 +152,24 @@
     }
     <app-achievement-shelf [trophies]="trophies()" [shelf]="shelf()" (picked)="picked.set($event)" />
   </section>
+
+  @if (groups().length) {
+    <section class="rarities" aria-labelledby="rarities-title" data-testid="rarity-legend">
+      <h2 id="rarities-title" class="visually-hidden">{{ t.page.rarities }}</h2>
+      <p class="secondary-text">{{ t.page.raritiesHint }}</p>
+      <ul>
+        @for (r of rarities; track r.id) {
+          <li>
+            <app-achievement-pennant [shown]="r.sample" aria-hidden="true" />
+            <span>
+              <strong>{{ r.name }}</strong>
+              <span class="secondary-text">{{ r.sign }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 
   @for (group of groups(); track group.category.id) {
     <section class="card" [attr.data-tag]="group.category.tag" [attr.aria-labelledby]="'category-' + group.category.id">

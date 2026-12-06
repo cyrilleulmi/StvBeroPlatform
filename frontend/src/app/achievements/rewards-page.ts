@@ -2,23 +2,24 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { AchievementSettings } from '../api/types';
+import type { AchievementId, AchievementSettings } from '../api/types';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
 import { LoadError } from '../core/load-error';
-import { Achievement, KIND_NAMES, LIMIT_NAMES, RARITY_NAMES, ROLE_NAMES } from './catalogue';
-import { pointsText } from './model';
+import { Achievement, KIND_NAMES, LIMIT_NAMES, ROLE_NAMES } from './catalogue';
+import type { Shape } from './mascot-art';
+import { pointsRange, rarityText } from './model';
 import { Pennant } from './pennant';
 import { rewardCount, rewardGroups, TeamOpponents } from './rewards';
 import { Feedback } from './settings-feedback';
-import { Gadget } from './shelf';
+import { Gadget, Picture, standing, Thing } from './shelf';
 import { AchievementsStore } from './store';
 import { TEXTS } from './texts';
 
 /**
  * `/errungenschaften/belohnungen` (ERR-77): which achievement gives which gadget. Every achievement with its banner,
- * its gadgets and a sentence on how the platform evaluates it; gadgets that are not got through an achievement are
+ * its gadgets, its challenge trophy as it stands on the shelf, and a sentence on how the platform evaluates it; gadgets that are not got through an achievement are
  * not here. An opponent of this season that gives a gadget has a row of its own, with its banner under the name
  * the team gave the win (ERR-35). For coaches and admins: nothing is secret. In test mode every row has a line for
  * a comment.
@@ -26,7 +27,7 @@ import { TEXTS } from './texts';
 @Component({
   selector: 'app-achievement-rewards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LoadError, Pennant, Gadget, Feedback],
+  imports: [RouterLink, LoadError, Pennant, Gadget, Thing, Feedback],
   templateUrl: './rewards-page.html',
   styleUrl: './rewards-page.css',
 })
@@ -42,7 +43,6 @@ export class RewardsPage {
   protected readonly testMode = environment.testMode;
   protected readonly kindNames = KIND_NAMES;
   protected readonly limitNames = LIMIT_NAMES;
-  protected readonly rarityNames = RARITY_NAMES;
   protected readonly roleNames = ROLE_NAMES;
 
   protected readonly error = signal<string | null>(null);
@@ -81,9 +81,27 @@ export class RewardsPage {
     heading?.focus({ preventScroll: true });
   }
 
-  /** «+25 Punkte» for every award of it. */
+  /** The pictures of the trophies, one per achievement: the same picture every time the page is drawn. */
+  private readonly pictures = new Map<AchievementId, Picture>();
+
+  /** A challenge trophy as it stands on the shelf (ERR-64). */
+  protected picture(id: AchievementId, trophy: Shape[]): Picture {
+    let picture = this.pictures.get(id);
+    if (!picture) {
+      picture = standing(trophy);
+      this.pictures.set(id, picture);
+    }
+    return picture;
+  }
+
+  /** «+25 Punkte» for every award of it; with stars from the first star to the last. */
   protected points(a: Achievement): string {
-    return pointsText(a.points);
+    return pointsRange(a);
+  }
+
+  /** «Selten», with stars «Alltag bis Legendär» (E-235). */
+  protected rarityText(a: Achievement): string {
+    return rarityText(a);
   }
 
   /** The stars with their thresholds. */

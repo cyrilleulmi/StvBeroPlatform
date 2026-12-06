@@ -21,7 +21,8 @@ import { LoadError } from '../core/load-error';
 import { Detail } from './detail';
 import { Mascot } from './mascot';
 import { wornLook } from './mascot-levels';
-import { byCategory, levelTitle, levelView, onShelf, shelfCount, Shown } from './model';
+import { RARITIES, RARITY_NAMES, RARITY_SIGNS } from './catalogue';
+import { byCategory, levelTitle, levelView, onShelf, raritySample, shelfCount, Shown } from './model';
 import { Pennant } from './pennant';
 import { LEVELS, TOP_LEVEL, weeksTo } from './series';
 import { TrophyShelf } from './shelf';
@@ -52,6 +53,8 @@ export class AchievementsPage {
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
   protected readonly t = TEXTS;
+  /** What the banners show for each rarity (E-235). */
+  protected readonly rarities = RARITIES.map((id) => ({ id, name: RARITY_NAMES[id], sign: RARITY_SIGNS[id], sample: raritySample(id) }));
 
   /** The team whose banners show; without it the first team of the person. */
   readonly team = input<string>();

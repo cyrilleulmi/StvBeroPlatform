@@ -89,6 +89,26 @@ public final class VoteRules {
         }
     }
 
+    /**
+     * Who holds the trophy of each token (ERR-46): whoever got the most of it in the season, from one token on.
+     * Several people with the same number share it. Who is {@code out} holds none, the next one does (ERR-79).
+     *
+     * @param tokens per token the members with the number they got in the season
+     * @return every token, also one nobody leads: so a trophy is given back when its tokens are gone
+     */
+    static Map<Achievement, Map<UUID, Integer>> leaders(Map<Achievement, Map<UUID, Integer>> tokens,
+                                                        java.util.function.Predicate<UUID> out) {
+        Map<Achievement, Map<UUID, Integer>> leaders = new java.util.LinkedHashMap<>();
+        for (Token token : Token.values()) {
+            Map<UUID, Integer> got = new java.util.HashMap<>(tokens.getOrDefault(token.achievement, Map.of()));
+            got.keySet().removeIf(out);
+            int best = got.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+            got.values().removeIf(n -> n < best);
+            leaders.put(token.achievement, got);
+        }
+        return leaders;
+    }
+
     /** The MVP: whoever got the most votes; several with the same number share it. Nobody without a vote. */
     static List<UUID> mvps(Collection<UUID> votes) {
         return most(votes, 1);

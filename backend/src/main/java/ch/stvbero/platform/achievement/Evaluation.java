@@ -109,6 +109,9 @@ public class Evaluation {
             awards.count(team.id(), team.season().id(), counted, view, now);
             if (scope.season().current) {
                 awards.holders(team.id(), FieldRules.leaders(team, view::out), view, now);
+                // After the tokens of this run are stored: the trophy of a token follows them (ERR-46)
+                Instant season = scope.season().startDate.atStartOfDay(BackendClock.ZONE).toInstant();
+                awards.holders(team.id(), VoteRules.leaders(awards.tokens(team.id(), season), view::out), view, now);
             }
         }
         Audience audience = audience(person);
@@ -124,7 +127,7 @@ public class Evaluation {
             earned.add(new Earned(person, Achievement.READY, Periods.ONCE));
         }
         awards.givePerson(person, audience, earned, view, now);
-        int stars = Achievement.COLLECTOR.starsFor(awards.different(person));
+        int stars = Achievement.COLLECTOR.starsFor(awards.collected(person));
         List<Earned> collected = new ArrayList<>();
         for (int star = 1; star <= stars; star++) {
             collected.add(new Earned(person, Achievement.COLLECTOR, "star:" + star));

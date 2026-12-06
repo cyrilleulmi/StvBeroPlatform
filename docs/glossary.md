@@ -129,7 +129,11 @@ If a term is missing, add it here in the same style before using it.
 | Regal | shelf (of trophies) | where the challenge trophies stand (ERR-64); everybody arranges her own with a board and decorations (ERR-65) |
 | MVP-Stern | design of the MVP | the black and yellow design the mascot wears by itself while the person is the MVP (ERR-66); a gadget of the source `TITLE` |
 | «Neu» | new, fresh | an award the person has not looked at yet: bubble on the tile, mark on the banner (ERR-54) |
-| «Belohnen und korrigieren», von Hand | by hand | what coaches and admins do themselves: give an achievement, take an award back, excuse a missed week (ERR-73 to ERR-76) |
+| von Hand | by hand | what coaches and admins do themselves: give an achievement, remove one, reset one, take an award back, excuse a missed week (ERR-73 to ERR-76, ERR-83, ERR-84) |
+| «Team-Übersicht» | overview of a team | the page for coaches: what the team earned lately, who holds the challenge trophies, what every member works on, how many awards everybody got in the last four weeks (ERR-85), and what is done by hand (ERR-82) |
+| entfernen | remove | take the newest award a member has of an achievement back (ERR-84) |
+| zurücksetzen | reset | set an achievement of a member back to the start: everything she has of it is gone, what counts starts at zero (ERR-84) |
+| Seltenheit | rarity | «Alltag», «Selten», «Episch», «Legendär» (or «Löli»): decides the points and shows on the banner as a hem of bronze, silver or gold; one with stars has a rarity per star (ERR-20, E-235) |
 | «Okti einkleiden» | wardrobe | the page where the mascot is dressed (ERR-63); the look it wears is its outfit |
 | mitmachen | take part | a team and a person take part in the achievements unless they switched them off (ERR-78, ERR-79) |
 | Teamfoto | team photo | the page where the mascots of a team stroll in a hall and line up (ERR-80) |

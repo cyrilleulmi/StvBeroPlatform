@@ -2024,7 +2024,7 @@ export const TEXTS = {
     of: (page: string) => `${page} · STV Bero`,
     absences: 'Abwesenheiten',
     achievements: 'Errungenschaften',
-    achievementByHand: 'Belohnen und korrigieren',
+    achievementByHand: 'Team-Übersicht',
     achievementGallery: 'Alle Designs und Gadgets',
     achievementMascot: 'Okti einkleiden',
     achievementRewards: 'Errungenschaften und ihre Gadgets',

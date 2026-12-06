@@ -3517,6 +3517,10 @@ paths:
       tags: [Achievements]
       operationId: revokeAward
       summary: Take an award back, given by hand or by the rules (ERR-74, coach or admin)
+      description: >-
+        It no longer counts for anything and is not given again for the same period. With a star go the stars
+        above it; with the award of a challenge trophy she gives the trophy back. Taking back what was taken
+        back changes nothing.
       parameters:
         - name: awardId
           in: path
@@ -3527,7 +3531,6 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
   /api/achievements/by-hand/persons/{personId}/excuse:
     post:
       tags: [Achievements]
@@ -3548,7 +3551,7 @@ paths:
     get:
       tags: [Achievements]
       operationId: listTeamMemberAwards
-      summary: The members of a team with their level, points and newest awards (ERR-73, coach or admin)
+      summary: The members of a team with their level, points, what they have and their newest awards (ERR-73, ERR-82, coach or admin)
       parameters:
         - name: teamId
           in: path
@@ -3566,7 +3569,12 @@ paths:
     post:
       tags: [Achievements]
       operationId: giveAchievement
-      summary: Give an achievement to a member of the team by hand (ERR-73, coach or admin)
+      summary: Give an achievement to a member of the team by hand (ERR-73, ERR-83, coach or admin)
+      description: >-
+        Any achievement the team (or the club, for her kind of team) has switched on. Earned again and again:
+        one more. One that counts: its next star. A challenge trophy: she holds it until a coach removes it; the
+        trophy of a token follows the tokens. A beaten opponent needs `subject`: 422 without. An achievement that
+        is switched off, one there is only once and that she has, all stars, or a trophy she holds: 409.
       parameters:
         - name: teamId
           in: path
@@ -3588,6 +3596,74 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/by-hand/teams/{teamId}/persons/{personId}/achievements/{achievement}:
+    delete:
+      tags: [Achievements]
+      operationId: removeNewestAward
+      summary: Remove the newest award a member has of an achievement (ERR-84, coach or admin)
+      description: >-
+        Of what is earned again and again one award, of one that counts the highest star, of a token a token, of
+        a challenge trophy the trophy she holds. `subject` picks the banner of one beaten opponent. What is
+        removed is not given again for the same period.
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: achievement
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/AchievementId' }
+        - name: subject
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Removed; the member with what she has now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamMemberAwards' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/by-hand/teams/{teamId}/persons/{personId}/achievements/{achievement}/reset:
+    post:
+      tags: [Achievements]
+      operationId: resetAchievement
+      summary: Set an achievement of a member back to the start (ERR-84, coach or admin)
+      description: >-
+        Everything she has of it is taken back. One that counts loses its stars and counts from zero: what was
+        counted until now no longer counts, and the stars can be earned again. Resetting what she has nothing of
+        changes nothing.
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: achievement
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/AchievementId' }
+      responses:
+        '200':
+          description: Reset; the member with what she has now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamMemberAwards' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/RuleViolation' }
   /api/achievements/catalogue:
     get:
@@ -4394,11 +4470,11 @@ components:
       properties:
         id: { type: string, examples: [anwesenheit] }
         title: { type: string, examples: [Anwesenheit] }
-        icon: { type: string, description: Lucide icon name, examples: [calendar-check] }
+        icon: { type: string, description: 'Name of an icon of the app (Lucide style)', examples: [calendar-check] }
         route: { type: string, examples: [/termine] }
         color:
           type: string
-          enum: [primary, blue, mustard, coral]
+          enum: [primary, blue, mustard, coral, teal]
         hint: { type: [string, 'null'], description: 'Short status, e.g. «2 offen»' }
 
     TestPerson:
@@ -6950,31 +7026,65 @@ components:
         sentAt: { type: [string, 'null'], format: date-time }
     TeamMemberAwards:
       type: object
-      description: A member of a team with her level of the series, her points, how many awards she has in this team and for the club, the newest of them, and the missed week that can be excused (ERR-73 to ERR-75)
-      required: [person, takesPart, level, points, awards, recent]
+      description: A member of a team with her level of the series, her points, how many awards she has in this team and for the club, what she has of every achievement, the newest of her awards, what she got in the last four weeks, and the missed week that can be excused (ERR-73 to ERR-75, ERR-82, ERR-85)
+      required: [person, takesPart, level, points, awards, earned, recent]
       properties:
         person: { $ref: '#/components/schemas/PersonSummary' }
         takesPart:
           type: boolean
           description: 'false: she has switched the achievements off for herself, or the team takes no part: nothing of her shows and nothing can be given to her (ERR-78, ERR-79)'
         level: { type: integer }
+        series:
+          $ref: '#/components/schemas/AnswerSeries'
+          description: Her series of answering on time; missing if she takes no part
         points: { type: integer }
         awards: { type: integer }
         lastEarnedAt: { type: string, format: date-time }
-        recent: { type: array, items: { $ref: '#/components/schemas/GivenAward' } }
+        earned:
+          type: array
+          description: What she has of every achievement in this team and for the club, with what counts towards the next star and whether she holds a challenge trophy (ERR-82)
+          items: { $ref: '#/components/schemas/AchievementEarned' }
+        recent:
+          type: array
+          description: The newest of her awards; the trophy of a token is told with its token and is not among them (ERR-46)
+          items: { $ref: '#/components/schemas/GivenAward' }
+        lately:
+          $ref: '#/components/schemas/AwardsLately'
+          description: What she got in the last four weeks; missing if she takes no part (ERR-85)
         miss: { $ref: '#/components/schemas/SeriesMiss' }
+    AwardsLately:
+      type: object
+      description: The awards a member got in the last 28 days in this team and for the club, without what was taken back and what tells of the series; the trophy of a token is not counted beside its token (ERR-85)
+      required: [awards, byHand, by]
+      properties:
+        awards: { type: integer, description: How many awards }
+        byHand: { type: integer, description: How many of them a coach or admin gave by hand }
+        by:
+          type: array
+          description: The same awards by achievement, the most frequent first
+          items: { $ref: '#/components/schemas/AwardsLatelyOf' }
+    AwardsLatelyOf:
+      type: object
+      required: [achievement, count]
+      properties:
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        count: { type: integer }
     GiveAwardInput:
       type: object
-      description: An achievement to give to a member of the team by hand, with an optional note (ERR-73)
+      description: An achievement to give to a member of the team by hand, with an optional note (ERR-73, ERR-83)
       required: [personId, achievement]
       properties:
         personId: { type: string, format: uuid }
         achievement: { $ref: '#/components/schemas/AchievementId' }
+        subject:
+          type: string
+          maxLength: 120
+          description: 'The beaten opponent: required for BEATEN, ignored otherwise'
         note: { type: string, maxLength: 200 }
     AchievementCatalogueEntry:
       type: object
       description: 'What decides about an achievement (ERR-20). `earnedBy`: the role in the team that can earn it; missing: every member (ERR-30)'
-      required: [achievement, scope, kind, rarity, looks, stars, secret, enabledByDefault, computed, points, items, trophy]
+      required: [achievement, scope, kind, rarity, looks, stars, starRarities, starPoints, secret, enabledByDefault, computed, points, items, trophy]
       properties:
         achievement: { $ref: '#/components/schemas/AchievementId' }
         scope: { $ref: '#/components/schemas/AchievementScope' }
@@ -6987,6 +7097,14 @@ components:
           type: array
           items: { type: integer }
           description: What it takes for each star, ascending; empty unless the kind is STARS
+        starRarities:
+          type: array
+          items: { $ref: '#/components/schemas/Rarity' }
+          description: 'The rarity of each star, like `stars`: all stars is always legendary (E-235). `rarity` is the one of the first star'
+        starPoints:
+          type: array
+          items: { type: integer }
+          description: The points each star gives, like `stars` (ERR-36)
         secret:
           type: boolean
           description: Shown only once it is earned
@@ -6998,7 +7116,7 @@ components:
           description: 'false: in the catalogue, but the platform cannot award it yet (ERR-23)'
         points:
           type: integer
-          description: 'The points every award of it gives; below zero for a «Löli» (ERR-36)'
+          description: 'The points every award of it gives; below zero for a «Löli» (ERR-36). With stars: see `starPoints`'
         items:
           type: array
           items: { $ref: '#/components/schemas/AchievementGadget' }
@@ -7039,7 +7157,7 @@ components:
          STEEL, HOLOGRAM, COSMOS, MVP_STAR, SUNSET, OCEAN, MEADOW, HEARTS, HALL, DISCO, AURORA, DEEP_SEA, BEACH,
          SPOTLIGHT, GRANDSTAND, CHECKS, SUNDAY, TARGET, ROAD, BRICKS, STATION_CLOCK, FIREWORKS, DESERT, STARDUST,
          SEEDLING, CHECK_MARK, HARD_HAT, HEADSET, TOP_HAT, STATION_CAP, BERET, HALO, THIRD_EYE, WIG, KNIGHT_HELMET,
-         SPACE_HELMET, CROWN, TROOPER_HELMET, TIARA, SWEATBAND, FLAME, HEADPHONES, TAXI_SIGN, CONE_HAT_1,
+         SPACE_HELMET, CROWN, TROOPER_HELMET, TIARA, SWEATBAND, FLAME, BURNING_HELMET, GOALIE_HELMET, HEADPHONES, TAXI_SIGN, CONE_HAT_1,
          CONE_HAT_2, CONE_HAT_3, CONE_HAT_4, CONE_HAT_5, ARCHER_HAT, WIZARD_HAT, PARTY_HAT, PROPELLER_CAP, MUSHROOM,
          FOX_EARS, ANTENNA, ROOSTER_COMB, SANTA_HAT, JESTER_HAT, MINI_OKTI, NIGHTCAP, FLOWER, CAP, BEANIE, CHEF_HAT,
          COWBOY_HAT, PIRATE_HAT, UNICORN_HORN, FISHBOWL, ROUND_GLASSES, SUNGLASSES, MONOCLE, STAR_GLASSES,
@@ -7050,13 +7168,13 @@ components:
          COFFEE_1, COFFEE_2, COFFEE_3, COFFEE_4, COFFEE_5, DRINK, TACTICS_BOARD_1, TACTICS_BOARD_2, TACTICS_BOARD_3,
          TACTICS_BOARD_4, TACTICS_BOARD_5, LOLLIPOP, BALL, STOP_SIGN, CAKE, CAN, HOBBY_HORSE_1, HOBBY_HORSE_2,
          HOBBY_HORSE_3, HOBBY_HORSE_4, HOBBY_HORSE_5, TROPHY, WRENCH, GOALIE_GLOVE, MEGAPHONE, DICE, PINWHEEL,
-         PIZZA, SIGNAL, RED_LANTERN, HOURGLASS, WATER_BOTTLE, BALLOON, ICE_CREAM, BOUQUET, CHEESE, POMPOM, UMBRELLA,
+         PIZZA, SIGNAL, RED_LANTERN, HOURGLASS, BURNING_SHIELD, WATER_BOTTLE, BALLOON, ICE_CREAM, BOUQUET, CHEESE, POMPOM, UMBRELLA,
          FOAM_FINGER, MAGIC_WAND, CLASSIC_BLADE, BLACK_BLADE, RED_BLADE, BLUE_BLADE, PINK_BLADE, NEON_BLADE,
-         ICE_BLADE, FLAME_BLADE, RAINBOW_BLADE, GOLDEN_BLADE, SWORD_BLADE, LASER_BLADE, CLASSIC_GRIP, WHITE_GRIP,
+         ICE_BLADE, FLAME_BLADE, RAINBOW_BLADE, GOLDEN_BLADE, EMBER_BLADE, SWORD_BLADE, LASER_BLADE, CLASSIC_GRIP, WHITE_GRIP,
          RED_GRIP, BLUE_GRIP, GREEN_GRIP, PINK_GRIP, WOOD_GRIP, CARBON_GRIP, CANDY_GRIP, GOLD_GRIP, FRESH_GRIP,
-         SWISS_GRIP, SCEPTRE, LASER_GRIP, RIBBON, FEATHER, PENNANT, BELL, STAR_TOPPER, PROPELLER, TORCH, DISCO_BALL,
+         BURNING_GRIP, SWISS_GRIP, SCEPTRE, LASER_GRIP, RIBBON, FEATHER, PENNANT, BELL, STAR_TOPPER, PROPELLER, TORCH, DISCO_BALL,
          SWISS_FLAG, ORB, COMET, GOLDFISH, SEAHORSE, ANGELFISH, JELLYFISH, SWORDFISH, UFO_SQUID, SPACE_WHALE,
-         HERMIT_CRAB, ARCHERFISH, PILOT_FISH, PUFFERFISH, BLIND_FISH, ANGLERFISH, CATSHARK, PIZZA_RAY, CAR_FISH_1,
+         HERMIT_CRAB, ARCHERFISH, PILOT_FISH, PUFFERFISH, BLIND_FISH, ANGLERFISH, CATSHARK, PIZZA_RAY, PHOENIX, CAR_FISH_1,
          CAR_FISH_2, CAR_FISH_3, CAR_FISH_4, CAR_FISH_5, GUPPY, CLOWNFISH, CRAB, TURTLE, SHARK, KOI, NARWHAL,
          DEFUSED_CHILI, PAPER_BOAT, PLUSH_MARMOT, LAUREL_WREATH, DEVIL_HORNS, SECRET_RECIPE, APPENZELLER, DOWN_SIGN,
          BROKEN_CHAIN, TAME_VIPER, SUN_MASK, FEATHER_HEADDRESS, GOODNIGHT_KISS, LAKE_LUCERNE, GARDEN_FENCE, PENGUIN,
@@ -7285,7 +7403,7 @@ components:
     GivenAward:
       type: object
       description: 'An award a member has, as coaches and admins see it: given by the rules or by hand (ERR-73, ERR-74)'
-      required: [id, achievement, earnedAt, byHand, revocable]
+      required: [id, achievement, trophy, earnedAt, byHand]
       properties:
         id: { type: string, format: uuid }
         achievement: { $ref: '#/components/schemas/AchievementId' }
@@ -7294,6 +7412,12 @@ components:
           format: uuid
           description: The team it was earned in; missing for what belongs to the club
         subject: { type: string }
+        level:
+          type: integer
+          description: The star it is, for an achievement that counts
+        trophy:
+          type: boolean
+          description: It tells of a challenge trophy that came to her
         earnedAt: { type: string, format: date-time }
         byHand:
           type: boolean
@@ -7301,9 +7425,6 @@ components:
         note:
           type: string
           description: What the coach wrote when giving it
-        revocable:
-          type: boolean
-          description: 'It can be taken back: not a star and not a challenge trophy'
     SeriesMiss:
       type: object
       description: The last week with a missed deadline that changed the series of a person and is not excused (ERR-75)
@@ -7467,7 +7588,7 @@ components:
       description: 'FREE: everybody has it. LEVEL: for a level of the series, once reached. ACHIEVEMENT: for an achievement, once earned. SHOP: bought with points. TITLE: the design of a title, worn by itself while the person holds it (ERR-61, ERR-62, ERR-66)'
     AchievementEarned:
       type: object
-      description: 'What a person has of an achievement. `count`: how often earned, for STARS the number of stars. `value`: what counts towards the stars. `holding`, `held`: challenge trophies only'
+      description: 'What a person has of an achievement. `count`: how often earned, for STARS the number of stars, for a token (`TOKEN_…`) the tokens she got. `value`: what counts towards the stars; for a token the tokens of the current season, which decide who holds its trophy (ERR-46). `holding`, `held`: challenge trophies only, held right now and how often it came to her'
       required: [achievement, count, fresh]
       properties:
         achievement: { $ref: '#/components/schemas/AchievementId' }

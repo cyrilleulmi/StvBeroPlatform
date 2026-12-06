@@ -100,7 +100,9 @@ test('ERR-79: everybody switches the achievements off for herself', { tag: '@des
   await expect(page.getByTestId(`team-mascot-${ANNA}`)).toHaveText('AM');
   await expect(page.getByTestId(`team-mascot-${SARA}`)).toHaveAttribute('data-picture', 'MASCOT');
   await login(page, 'petra');
+  // The address the page had before still leads to it (ERR-82)
   await page.goto('/errungenschaften/von-hand');
+  await expect(page).toHaveURL('/errungenschaften/team');
   await expect(page.getByTestId(`byhand-out-${ANNA}`)).toHaveText('Macht nicht mit');
   await expect(page.getByTestId(`byhand-give-${ANNA}`)).toHaveCount(0);
   await expect(page.getByTestId(`byhand-give-${SARA}`)).toBeVisible();

@@ -127,7 +127,8 @@ class CoachingTest {
                 .body("items.find { it.item == 'SUN_MASK' }.owned", equalTo(true))
                 .body("items.find { it.item == 'SUN_MASK' }.subject", equalTo("Wild Goose"))
                 .body("items.find { it.item == 'SUN_MASK' }.achievement", equalTo("BEATEN"))
-                .body("items.find { it.item == 'EYE_PATCH' }.owned", equalTo(true))
+                // The eye patch is for an opponent without a gadget of its own (E-232)
+                .body("items.find { it.item == 'EYE_PATCH' }.owned", equalTo(false))
                 .body("items.find { it.item == 'DEVIL_HORNS' }.owned", equalTo(false));
         // The catalogue names the opponent of each
         given().cookie("stv_session", login("petra")).get("/api/achievements/catalogue").then().statusCode(200)

@@ -74,6 +74,9 @@ export interface Achievement extends Info {
   rarity: Rarity;
   /** `STARS`: the thresholds, one star each. */
   stars: number[];
+  /** `STARS`: the rarity and the points of each star; all stars are always legendary (E-235). */
+  starRarities: Rarity[];
+  starPoints: number[];
   /** Hidden until found. Every «Löli» is hidden. */
   secret: boolean;
   /** `false`: in the catalogue, but the platform cannot award it yet. */
@@ -110,8 +113,8 @@ export function achievements(infos: readonly Info[], entries: AchievementCatalog
   return infos.flatMap((info) => {
     const entry = byId.get(info.id);
     if (!entry) return [];
-    const { scope, kind, rarity, stars, secret, computed, enabledByDefault, points, items, trophy, earnedBy } = entry;
-    return [{ ...info, scope, kind, rarity, stars, secret, computed, enabledByDefault, points, items, trophy, earnedBy }];
+    const { scope, kind, rarity, stars, starRarities, starPoints, secret, computed, enabledByDefault, points, items, trophy, earnedBy } = entry;
+    return [{ ...info, scope, kind, rarity, stars, starRarities, starPoints, secret, computed, enabledByDefault, points, items, trophy, earnedBy }];
   });
 }
 
@@ -120,7 +123,7 @@ export const CATEGORIES: Category[] = [
   { id: 'presence', name: 'Präsenz', hint: 'Für alle, die in der Halle stehen. Es zählt die Antwort «Dabei»; wo die Anwesenheit erfasst wird, zählt diese.', tag: 'green' },
   { id: 'team', name: 'Gemeinsam', hint: 'Das ganze Team holt sie zusammen. Alle, die dabei waren, bekommen sie.', tag: 'teal' },
   { id: 'statistics', name: 'Auf dem Feld', hint: 'Aus den Spielberichten von swiss unihockey. Ohne Tore im Bericht gibt es sie nicht.', tag: 'orange' },
-  { id: 'tokens', name: 'Vom Team', hint: 'Nach dem Spieltag wählt das Team den MVP und verteilt bis zu drei Tokens.', tag: 'red' },
+  { id: 'tokens', name: 'Vom Team', hint: 'Nach dem Spieltag wählt das Team den MVP und verteilt bis zu drei Tokens. Jedes Token ist auch ein Wanderpokal: er steht bei der Person, die es in dieser Saison am häufigsten bekommen hat.', tag: 'red' },
   { id: 'driving', name: 'Fahren', hint: 'Für alle, die das Team an die Spieltage bringen.', tag: 'violet' },
   { id: 'coaching', name: 'Coachen', hint: 'Für alle, die ein Training oder ein Spiel leiten: die Coaches, und wer für sie einspringt.', tag: 'teal' },
   { id: 'start', name: 'Sammeln', hint: 'Der Einstieg und das grosse Ganze.', tag: 'pink' },
@@ -136,6 +139,27 @@ export const RARITY_NAMES: Record<Rarity, string> = {
   LOELI: 'Löli',
 };
 
+/** How the banner shows the rarity beside its colour: the metal of hem and frame, and the dots in the hem (E-235). */
+export const RARITY_SIGNS: Partial<Record<Rarity, string>> = {
+  COMMON: 'Stoffsaum',
+  RARE: 'Saum in Bronze, ein Punkt',
+  EPIC: 'Saum und Rand in Silber, zwei Punkte',
+  LEGENDARY: 'Saum und Rand in Gold, drei Punkte, es glänzt',
+};
+
+/** The rarities a banner can have, the most common first. */
+export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'];
+
+/** «Alltag» for the first star … «Legendär» for all of them: the rarity of a banner with stars (E-235). */
+export function rarityOf(a: Pick<Achievement, 'kind' | 'rarity' | 'starRarities'>, stars: number): Rarity {
+  return a.kind === 'STARS' ? (a.starRarities[Math.max(1, stars) - 1] ?? a.rarity) : a.rarity;
+}
+
+/** The points of the last star she has, or of the first one before that; of any other kind what every award gives. */
+export function pointsOf(a: Pick<Achievement, 'kind' | 'points' | 'starPoints'>, stars: number): number {
+  return a.kind === 'STARS' ? (a.starPoints[Math.max(1, stars) - 1] ?? a.points) : a.points;
+}
+
 export const KIND_NAMES: Record<Kind, string> = {
   ONCE: 'Einmalig',
   REPEAT: 'Zählt mit',
@@ -147,7 +171,7 @@ export const KIND_HINTS: Record<Kind, string> = {
   ONCE: 'Das gibt es nur einmal: man holt es und behält es.',
   REPEAT: 'Ohne Ende sammelbar. Das Banner zählt mit: ×2, ×3 … Wie oft höchstens, steht bei jeder Errungenschaft.',
   STARS: 'Zählt ebenfalls ohne Ende. Bei jeder Schwelle kommt ein Stern dazu, der Balken zeigt den Weg zum nächsten.',
-  HOLDER: 'Im Team hat ihn, wer gerade vorne liegt. Das Banner zeigt, ob man ihn jetzt hat und wie oft man ihn schon hatte.',
+  HOLDER: 'Im Team hat ihn, wer gerade vorne liegt. Er steht im Pokalregal: dort sieht man, ob man ihn jetzt hat und wie oft man ihn schon hatte.',
 };
 
 export const LIMIT_NAMES: Record<Limit, string> = {

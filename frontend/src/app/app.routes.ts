@@ -194,10 +194,12 @@ export const routes: Routes = [
         loadComponent: () => import('./achievements/wardrobe-page').then((m) => m.WardrobePage),
       },
       {
-        path: 'errungenschaften/von-hand',
+        path: 'errungenschaften/team',
         title: title(page.achievementByHand),
         loadComponent: () => import('./achievements/by-hand-page').then((m) => m.ByHandPage),
       },
+      // The page was «Belohnen und korrigieren» before it became the overview of the team (ERR-82)
+      { path: 'errungenschaften/von-hand', pathMatch: 'full', redirectTo: 'errungenschaften/team' },
       {
         path: 'errungenschaften/gadgets',
         title: title(page.achievementGallery),

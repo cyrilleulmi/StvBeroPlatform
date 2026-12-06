@@ -1,5 +1,5 @@
 import type { AchievementId } from '../api/types';
-import { Art, Board, c, el, rc, Shape, shapes, sparkle, star } from './mascot-art';
+import { Art, Board, c, el, heart, rc, Shape, shapes, sparkle, star } from './mascot-art';
 
 /**
  * The shelf of trophies (ERR-64, ERR-65): its boards, what decorates it, and the trophies that stand on it. Every
@@ -113,6 +113,39 @@ export const TROPHIES: Partial<Record<AchievementId, Shape[]>> = {
   // «Strafbank-Stammgast»: a block of ice that drips
   PENALTY_HOLDER: shapes(`f #868e96 ${rc(22, 34, 4, 17)}`, 'f #a8e4ff M30 35q2.2 3.2 0 4.4q-2.2-1.2 0-4.4z | fx=fall',
     `o #a8e4ff ${rc(11, 8, 26, 26, 5)}`, 'l2 #ffffff M17 15l6 6M30 13l-9 16 | op=0.8', ...FOOT),
+  // The tokens of the team (ERR-46): what the token stands for, on the foot of a trophy
+  // «Maschine»: a cog that turns
+  TOKEN_ENGINE: shapes(STEM, `o #adb5bd ${star(24, 21, 16, 9, 0.72)} | fx=turn | at=24px 21px`, `o #dee2e6 ${c(24, 21, 9)}`,
+    `f #495057 ${c(24, 21, 3.6)}`, 'l1.4 #ffffff M18 16q3-3 7-3 | op=0.8', ...FOOT),
+  // «Level-up»: the mushroom that gives a life
+  TOKEN_LEVEL_UP: shapes(STEM, ...together('bob', '24px 30px', `o #fff3bf ${rc(16, 20, 16, 15, 5)}`, 'o #2f9e44 M7 23a17 15 0 0 1 34 0z',
+    `f #ffffff ${c(24, 13, 4)}${c(13, 19, 2.6)}${c(35, 19, 2.6)}`, `f #3b1a12 ${el(21, 27, 1.1, 2)}${el(27, 27, 1.1, 2)}`),
+    `f #ffffff ${sparkle(41, 6, 3)} | fx=glow`, ...FOOT),
+  // «Laserpass»: a ball on a beam of light
+  TOKEN_PASS: shapes(STEM, 'l5 #ff6b6b M5 33L43 7 | op=0.45 | fx=glow', 'l1.8 #ff2e2e M5 33L43 7', `o #ffffff ${c(29, 16.5, 8)}`,
+    `f #adb5bd ${c(26, 14, 1.5)}${c(31.5, 13, 1.5)}${c(32.5, 18.5, 1.5)}${c(27.5, 20, 1.5)}`, `f #ffffff ${sparkle(41, 9, 3)} | fx=glow`, ...FOOT),
+  // «Betonwand»: a wall nothing gets through
+  TOKEN_WALL: shapes(STEM, `o #ced4da ${rc(7, 7, 34, 28, 2)}`,
+    'l1.6 #868e96 M7 16.3h34M7 25.6h34M18.3 7v9.3M29.7 7v9.3M12.6 16.3v9.3M24 16.3v9.3M35.4 16.3v9.3M18.3 25.6V35M29.7 25.6V35',
+    'l1.4 #ffffff M10 10.4h5 | op=0.8', `f #ffffff ${sparkle(41, 6, 3)} | fx=glow`, ...FOOT),
+  // «Krakenarm»: an arm of an octopus with the ball in its curl
+  TOKEN_ARMS: shapes(STEM, ...together('nod', '24px 36px', 'l10 #3b1a12 M24 37C10 32 8 14 21 9c9-3 16 5 12 12', 'l6.6 #ff7a59 M24 37C10 32 8 14 21 9c9-3 16 5 12 12',
+    `f #ffd0c2 ${c(14.5, 27, 1.5)}${c(13.4, 20.5, 1.4)}${c(17, 14, 1.3)}`, `o #ffffff ${c(24.5, 19, 5.6)}`, `f #adb5bd ${c(23, 17.5, 1.1)}${c(26.5, 19, 1.1)}${c(23.5, 21.3, 1.1)}`), ...FOOT),
+  // «Stimmungskanone»: a megaphone in a rain of confetti
+  TOKEN_MOOD: shapes(STEM, 'l3 #3b1a12 M17 27v8', 'o #e03131 M9 15l20-9v30l-20-9z', `o #ffffff ${rc(28, 4, 5.5, 34, 2.4)}`,
+    'l2 #ffd43b M38 14q4 7 0 14 | fx=glow', `f #4dabf7 ${rc(37, 3, 3.4, 3.4, 0.7)} | fx=fall`, `f #69db7c ${rc(5, 5, 3.4, 2.4, 0.6)} | fx=fall | wait=-0.7`,
+    `f #ff8fab ${c(43, 22, 1.6)} | fx=fall | wait=-1.2`, `f #b197fc ${c(14, 3, 1.6)} | fx=fall | wait=-0.4`, `f #ffd43b ${c(3, 26, 1.5)}`, ...FOOT),
+  // «Kampfsau»: two crossed blades, a spark where they meet
+  TOKEN_FIGHT: shapes(STEM, 'l6 #3b1a12 M8 5L36 33M40 5L12 33', 'l3.2 #dee2e6 M8 5L36 33M40 5L12 33', 'l6.4 #3b1a12 M27 34l10-10M21 34L11 24',
+    'l3.6 #f08c00 M27 34l10-10M21 34L11 24', `f #ffd43b ${sparkle(24, 19, 6)} | fx=glow`, ...FOOT),
+  // «Schlitzohr»: a fox that winks
+  TOKEN_TRICK: shapes(STEM, 'o #ff922b M8 4l10 9h12l10-9 1 16-5 5-12 13-12-13-5-5z', 'f #ffffff M11.5 25.5l5-1.5 7.5 7.5 7.5-7.5 5 1.5L24 37z',
+    'f #3b1a12 M10.5 8l5 4.6-4.6 1.4zM37.5 8l-5 4.6 4.6 1.4z | op=0.55', `f #3b1a12 ${c(18, 20.5, 1.8)}`, 'l1.8 #3b1a12 M27 21q3-2.6 5.6 0',
+    `f #ffd43b ${sparkle(41, 7, 3)} | fx=glow`,
+    `f #3b1a12 ${c(24, 36, 2)}`, ...FOOT),
+  // «Sportsgeist»: two hands that shake, a heart above them
+  TOKEN_FAIR: shapes(STEM, `o #e03131 ${heart(24, 9, 5.4)} | fx=glow`, `o #1c7ed6 ${rc(3, 19, 11, 12, 2)}`, `o #2f9e44 ${rc(34, 19, 11, 12, 2)}`,
+    'o #ffd9b3 M13 20h10q6 0 6 5t-6 5H13z', 'o #f3c9a0 M35 20H25q-5.6 0-5.6 5t5.6 5h10z', 'l1.3 #3b1a12 M23.4 22.4v5.2M26.6 22.4v5.2 | op=0.55', ...FOOT),
 };
 
 /** A plain golden cup with a star: for a trophy that has no drawing of its own yet. */

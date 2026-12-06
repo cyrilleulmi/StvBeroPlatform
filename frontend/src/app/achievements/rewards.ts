@@ -1,13 +1,15 @@
 import type { AchievementEarned, MascotItemEntry, OpponentTitle } from '../api/types';
 import { Achievement, CATEGORIES, Category, form, Gender, looks } from './catalogue';
 import { evaluation } from './catalogue-evaluation';
+import type { Shape } from './mascot-art';
 import { Item, ITEMS, SPOTS } from './mascot-items';
+import { trophyOf } from './mascot-shelf';
 import { Shown, shown } from './model';
 import { TEXTS } from './texts';
 
 /**
  * Which achievement gives which gadget (ERR-77), without the page: every achievement with its banner, the gadgets it
- * gives and how it is evaluated. Gadgets of the shop, of the series and the ones everybody has are not part of it.
+ * gives, the challenge trophy it is, and how it is evaluated. Gadgets of the shop, of the series and the ones everybody has are not part of it.
  */
 
 /** A gadget an achievement gives. */
@@ -47,6 +49,8 @@ export interface RewardRow {
   banner: Shown;
   /** The names of its other looks. */
   otherNames: string[];
+  /** The challenge trophy as it stands on the shelf (ERR-64), for an achievement that is one. */
+  trophy: Shape[] | null;
   gadgets: Reward[];
   /** How the platform evaluates it, in a sentence. */
   evaluation: string;
@@ -58,7 +62,7 @@ export interface RewardGroup {
 }
 
 /** What she would have of it with everything earned: every star, the trophy in her hands. */
-function inFull(a: Achievement): Partial<AchievementEarned> {
+export function inFull(a: Achievement): Partial<AchievementEarned> {
   if (a.kind === 'STARS') return { count: a.stars.length, value: a.stars[a.stars.length - 1] ?? 0 };
   return { count: 1, holding: a.kind === 'HOLDER' || undefined };
 }
@@ -68,6 +72,8 @@ function inFull(a: Achievement): Partial<AchievementEarned> {
  * gadget of that opponent, without it everything but the gadgets of single opponents.
  */
 function rewardsOf(a: Achievement, entries: readonly MascotItemEntry[], subject?: string): Reward[] {
+  // The plain gadget of a beaten opponent is for the opponents without one of their own (E-232)
+  const someOwn = entries.some((e) => e.achievement === a.id && e.subject);
   return entries
     .filter((e) => e.achievement === a.id && (e.source === 'ACHIEVEMENT' || e.source === 'TITLE') && ITEMS[e.item])
     .filter((e) => e.subject === subject)
@@ -75,7 +81,7 @@ function rewardsOf(a: Achievement, entries: readonly MascotItemEntry[], subject?
       const t = TEXTS.rewards;
       const place = SPOTS.find((s) => s.slot === e.slot)?.name ?? '';
       const whileHeld = e.source === 'TITLE';
-      const needs = [whileHeld ? t.whileHeld : '', e.star ? t.forStar(e.star) : '', e.subject ? t.forOpponent(e.subject) : ''];
+      const needs = [whileHeld ? t.whileHeld : '', e.star ? t.forStar(e.star) : '', e.subject ? t.forOpponent(e.subject) : someOwn && !e.star ? t.forOtherOpponent : ''];
       const note = [place, ...needs].filter((part) => part !== '').join(', ');
       return { item: ITEMS[e.item], place, whileHeld, star: e.star, subject: e.subject, note };
     });
@@ -101,6 +107,7 @@ function opponentRows(a: Achievement, entries: readonly MascotItemEntry[], gende
         banner: shown(a, undefined, { subject, count: 1 }, gender, titles),
         // What another team calls the same win
         otherNames: [...new Set(titles.slice(1).map((o) => o.title!.trim()))].filter((name) => name !== titles[0].title!.trim()),
+        trophy: null,
         gadgets: rewardsOf(a, entries, subject),
         evaluation: evaluation(a.id),
       };
@@ -128,6 +135,7 @@ export function rewardGroups(
       otherNames: looks(a)
         .slice(1)
         .map((look) => form(look.name, gender)),
+      trophy: a.trophy ? trophyOf(a.id) : null,
       gadgets: rewardsOf(a, entries),
       evaluation: evaluation(a.id),
     },
@@ -138,9 +146,17 @@ export function rewardGroups(
   );
 }
 
-/** How many achievements the page shows, how many gadgets they give together, and how many opponents have a banner of their own. */
-export function rewardCount(groups: readonly RewardGroup[]): { achievements: number; gadgets: number; opponents: number } {
+/**
+ * How many achievements the page shows, how many gadgets and challenge trophies they give together, and how many
+ * opponents have a banner of their own.
+ */
+export function rewardCount(groups: readonly RewardGroup[]): { achievements: number; gadgets: number; trophies: number; opponents: number } {
   const rows = groups.flatMap((g) => g.rows);
   const opponents = rows.filter((row) => row.subject).length;
-  return { achievements: rows.length - opponents, gadgets: rows.reduce((sum, row) => sum + row.gadgets.length, 0), opponents };
+  return {
+    achievements: rows.length - opponents,
+    gadgets: rows.reduce((sum, row) => sum + row.gadgets.length, 0),
+    trophies: rows.filter((row) => row.trophy).length,
+    opponents,
+  };
 }

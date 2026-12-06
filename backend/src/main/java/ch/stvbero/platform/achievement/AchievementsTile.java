@@ -8,7 +8,8 @@ import jakarta.inject.Inject;
 
 /**
  * Tile «Errungenschaften» (ERR-50): while the club has achievements switched on (ERR-01), for everybody who takes
- * part (ERR-78, ERR-79), and for coaches and admins, who set them up.
+ * part (ERR-78, ERR-79), and for coaches and admins, who set them up. It shows the outline of the octopus in a colour
+ * no other tile has (E-231).
  */
 @ApplicationScoped
 public class AchievementsTile implements TileDefinition {
@@ -32,7 +33,7 @@ public class AchievementsTile implements TileDefinition {
 
     @Override
     public String icon() {
-        return "trophy";
+        return "okti";
     }
 
     @Override
@@ -42,7 +43,7 @@ public class AchievementsTile implements TileDefinition {
 
     @Override
     public TileColor color() {
-        return TileColor.mustard;
+        return TileColor.coral;
     }
 
     @Override

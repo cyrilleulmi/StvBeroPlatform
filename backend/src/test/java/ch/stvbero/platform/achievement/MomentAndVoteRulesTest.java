@@ -195,4 +195,30 @@ class MomentAndVoteRulesTest {
         assertThat(assertThrows(DomainError.class, () -> SettingRules.checked(Achievement.FIRST,
                 AchievementScope.TEAM, true, 1, null)).status(), equalTo(400));
     }
+
+    @Test
+    void err46TheTrophyOfATokenIsWithWhoGotTheMostOfItInTheSeason() {
+        UUID anna = id(2);
+        UUID lea = id(3);
+        UUID sara = id(4);
+        java.util.Map<Achievement, java.util.Map<UUID, Integer>> tokens = java.util.Map.of(
+                Achievement.TOKEN_FIGHT, java.util.Map.of(anna, 3, lea, 1),
+                Achievement.TOKEN_PASS, java.util.Map.of(anna, 2, lea, 2, sara, 1));
+        java.util.Map<Achievement, java.util.Map<UUID, Integer>> leaders = VoteRules.leaders(tokens, person -> false);
+        assertThat(leaders.get(Achievement.TOKEN_FIGHT), equalTo(java.util.Map.of(anna, 3)));
+        // Several with the same number share it
+        assertThat(leaders.get(Achievement.TOKEN_PASS), equalTo(java.util.Map.of(anna, 2, lea, 2)));
+        // Every token is there, also one nobody got: its trophy is given back
+        assertThat(leaders.keySet().size(), equalTo(Token.values().length));
+        assertThat(leaders.get(Achievement.TOKEN_FAIR), equalTo(java.util.Map.of()));
+        // Who takes no part holds none: the next one does (ERR-79)
+        assertThat(VoteRules.leaders(tokens, anna::equals).get(Achievement.TOKEN_FIGHT), equalTo(java.util.Map.of(lea, 1)));
+        // A token is a trophy, and still an award of its own every time
+        for (Token token : Token.values()) {
+            assertThat(token.name(), token.achievement.kind, equalTo(AchievementKind.HOLDER));
+            assertThat(token.name(), token.achievement.token(), equalTo(true));
+            assertThat(token.name(), token.achievement.points(3), equalTo(30));
+        }
+        assertThat(Achievement.TOP_SCORER.token(), equalTo(false));
+    }
 }

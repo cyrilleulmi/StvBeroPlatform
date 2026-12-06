@@ -8,6 +8,7 @@ import { ITEMS } from './mascot-items';
 import { OPPONENT_BACKGROUNDS, OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
 import { board } from './model';
 import { OPPONENT_ICONS, opponentIcon } from './opponents';
+import { CUP, TROPHIES, trophyOf } from './mascot-shelf';
 import { rewardCount, rewardGroups } from './rewards';
 import { groups } from './wardrobe';
 
@@ -19,6 +20,8 @@ function entry(achievement: AchievementId, more: Partial<AchievementCatalogueEnt
     rarity: 'COMMON',
     looks: 1,
     stars: [],
+    starRarities: [],
+    starPoints: [],
     enabledByDefault: true,
     computed: true,
     points: 10,
@@ -93,7 +96,18 @@ describe('Which achievement gives which gadget (ERR-77)', () => {
     const groups = rewardGroups(CATALOGUE, ENTRIES, null);
     expect(groups.map((g) => g.category.id)).toEqual(['answers', 'presence', 'statistics', 'driving', 'coaching', 'secret']);
     expect(groups.find((g) => g.category.id === 'coaching')!.rows.map((r) => r.a.id)).toEqual(['COACH_PRACTICES', 'LEAD']);
-    expect(rewardCount(groups)).toEqual({ achievements: 10, gadgets: 18, opponents: 2 });
+    expect(rewardCount(groups)).toEqual({ achievements: 10, gadgets: 18, trophies: 1, opponents: 2 });
+  });
+
+  it('ERR-77, E-240: a challenge trophy shows as it stands on the shelf, with its own drawing or the plain cup', () => {
+    expect(row('TOP_SCORER').trophy).toBe(trophyOf('TOP_SCORER'));
+    expect(row('TOP_SCORER').trophy).toBe(TROPHIES.TOP_SCORER);
+    // What is not a challenge trophy has none, and neither has the banner of an opponent
+    expect(row('PRACTICES').trophy).toBeNull();
+    expect(rows().filter((r) => r.subject).every((r) => r.trophy === null)).toBe(true);
+    // A trophy without a drawing of its own gets the plain cup
+    const plain = rewardGroups(achievements(INFOS, [entry('DRIVER', { kind: 'HOLDER', trophy: true })]), [], null)[0].rows[0];
+    expect(plain.trophy).toBe(CUP);
   });
 
   it('ERR-77: only the gadgets of achievements show, not those of the shop, of the series or the free ones', () => {
@@ -160,8 +174,8 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
       .flatMap((g) => g.rows)
       .filter((r) => r.a.id === 'BEATEN');
     expect(beaten.map((r) => r.key)).toEqual(['BEATEN', 'BEATEN-SUN_MASK', 'BEATEN-DEVIL_HORNS']);
-    // The plain banner keeps the gadget every opponent gives
-    expect(beaten[0].gadgets.map((g) => [g.item.name, g.note])).toEqual([['Augenklappe', 'Gesicht']]);
+    // The plain banner keeps the gadget of the opponents without one of their own (E-232)
+    expect(beaten[0].gadgets.map((g) => [g.item.name, g.note])).toEqual([['Augenklappe', 'Gesicht, Sieg gegen einen Gegner ohne eigenes Gadget']]);
     expect(beaten[0].banner.icon).toBe('skull');
     // The banner of an opponent: the name the first team gave the win, its own icon, its gadget, its own comment
     const goose = beaten[1];
@@ -202,9 +216,9 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(nextStarGadget(a('PRACTICES'), 0)).toBeNull();
   });
 
-  it('ERR-35: the banner of an opponent stands for the gadget of that opponent', () => {
-    expect(gadgetsFor(a('BEATEN'), 0, 'Wild Goose')).toEqual(['EYE_PATCH', 'SUN_MASK']);
-    expect(gadgetsFor(a('BEATEN'), 0, ' wild goose ')).toEqual(['EYE_PATCH', 'SUN_MASK']);
+  it('ERR-35: the banner of an opponent stands for the gadget of that opponent, without the eye patch (E-232)', () => {
+    expect(gadgetsFor(a('BEATEN'), 0, 'Wild Goose')).toEqual(['SUN_MASK']);
+    expect(gadgetsFor(a('BEATEN'), 0, ' wild goose ')).toEqual(['SUN_MASK']);
     expect(gadgetsFor(a('BEATEN'), 0, 'UHC Musterdorf')).toEqual(['EYE_PATCH']);
     expect(gadgetsFor(a('BEATEN'), 0)).toEqual(['EYE_PATCH']);
   });
@@ -213,7 +227,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(gadgetSummary(a('DRIVER'))).toBe('');
     expect(gadgetSummary(a('PRACTICES'))).toBe('Handtuch ★ bis ★★★ (pro Stern eines, jedes grösser)');
     expect(gadgetSummary(a('KILOMETRES'))).toBe('Landstrasse, Autofisch ★ bis ★★ (pro Stern eines, jedes grösser)');
-    expect(gadgetSummary(a('BEATEN'))).toBe('Augenklappe, 2 für einzelne Gegner dieser Saison');
+    expect(gadgetSummary(a('BEATEN'))).toBe('Augenklappe für die anderen Gegner, 2 für einzelne Gegner dieser Saison');
   });
 
   it('ERR-61: the wardrobe says which star a gadget waits for; the one of an opponent stays secret', () => {

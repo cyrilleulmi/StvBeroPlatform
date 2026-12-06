@@ -132,7 +132,7 @@ export class Profile {
           {
             key: 'achievements',
             route: '/profil/errungenschaften',
-            icon: 'trophy',
+            icon: 'okti',
             title: TEXTS.achievementParticipation.title,
             testId: 'my-achievements-link',
             state: this.achievementState(),

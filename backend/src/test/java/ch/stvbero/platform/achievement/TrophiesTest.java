@@ -131,18 +131,37 @@ class TrophiesTest {
     }
 
     @Test
-    void err74ATrophyIsCountedAndCannotBeTakenBackByHand() {
+    void err84ATrophyACoachRemovesIsNotHandedBackWhileSheLeads() {
         sync(FIRST_MATCH);
         earned("anna", "TOP_SCORER");
         String petra = login("petra");
-        List<Map<String, Object>> recent = given().cookie("stv_session", petra)
-                .get("/api/achievements/by-hand/teams/" + TEAM_1).then().statusCode(200).extract().jsonPath()
-                .getList("find { it.person.id == '" + ANNA + "' }.recent");
+        String team = "/api/achievements/by-hand/teams/" + TEAM_1;
+        List<Map<String, Object>> recent = given().cookie("stv_session", petra).get(team).then().statusCode(200)
+                .extract().jsonPath().getList("find { it.person.id == '" + ANNA + "' }.recent");
         Map<String, Object> trophy = recent.stream().filter(r -> "TOP_SCORER".equals(r.get("achievement"))).findFirst()
                 .orElseThrow();
+        assertThat(trophy.get("trophy"), equalTo(true));
+        // Taking the award back takes the trophy from her (ERR-74), though she leads
         given().cookie("stv_session", petra).delete("/api/achievements/by-hand/awards/" + trophy.get("id")).then()
-                .statusCode(409).body("rule", equalTo("ERR-74"));
+                .statusCode(204);
+        assertThat(earned("anna", "TOP_SCORER"), nullValue());
+        // The rules do not hand it straight back: she still leads after the next match
+        sync(FIRST_MATCH, SECOND_MATCH);
+        assertThat(earned("anna", "TOP_SCORER"), nullValue());
+        assertThat(told("anna", "TOP_SCORER"), equalTo(0L));
+        // The other trophies are untouched
+        assertThat(earned("anna", "GOAL_RECORD").get("holding"), equalTo(true));
+
+        // A coach hands it back by hand (ERR-83)
+        given().cookie("stv_session", petra).contentType(ContentType.JSON)
+                .body("{\"personId\":\"" + ANNA + "\",\"achievement\":\"TOP_SCORER\"}").post(team).then().statusCode(200);
         assertThat(earned("anna", "TOP_SCORER").get("holding"), equalTo(true));
+        assertThat(earned("anna", "TOP_SCORER").get("held"), equalTo(1));
+
+        // Resetting takes the trophy and the memory of it (ERR-84)
+        given().cookie("stv_session", petra).post(team + "/persons/" + ANNA + "/achievements/GOAL_RECORD/reset").then()
+                .statusCode(200);
+        assertThat(earned("anna", "GOAL_RECORD"), nullValue());
     }
 
     @Test

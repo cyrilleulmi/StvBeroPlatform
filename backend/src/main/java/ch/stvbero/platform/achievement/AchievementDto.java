@@ -28,11 +28,17 @@ public final class AchievementDto {
                                 + "of active teams, the last the one of junior teams") int looks,
                         @Schema(description = "What it takes for each star, ascending; empty unless the kind is STARS")
                         List<Integer> stars,
+                        @Schema(description = "The rarity of each star, like `stars`: all stars is always legendary "
+                                + "(E-235). `rarity` is the one of the first star")
+                        List<Rarity> starRarities,
+                        @Schema(description = "The points each star gives, like `stars` (ERR-36)")
+                        List<Integer> starPoints,
                         @Schema(description = "Shown only once it is earned") boolean secret,
                         @Schema(description = "Switched on unless a team or the club says otherwise") boolean enabledByDefault,
                         @Schema(description = "false: in the catalogue, but the platform cannot award it yet (ERR-23)")
                         boolean computed,
-                        @Schema(description = "The points every award of it gives; below zero for a «Löli» (ERR-36)")
+                        @Schema(description = "The points every award of it gives; below zero for a «Löli» (ERR-36). "
+                                + "With stars: see `starPoints`")
                         int points,
                         @Schema(description = "The gadgets of the mascot it gives, at least one (ERR-61); the rare "
                                 + "ones also a friend or an animation, one that counts one per star, a beaten "
@@ -43,7 +49,8 @@ public final class AchievementDto {
                                 + "(ERR-30)") TeamRole earnedBy) {
 
         static Entry of(Achievement a, List<MascotItem> items) {
-            return new Entry(a, a.scope, a.kind, a.rarity, a.looks, a.stars(), a.secret(), a.enabledByDefault(),
+            return new Entry(a, a.scope, a.kind, a.rarity, a.looks, a.stars(), a.starRarities(),
+                    a.starRarities().stream().map(r -> r.points).toList(), a.secret(), a.enabledByDefault(),
                     a.computed(), a.points(), items.stream().map(Gadget::of).toList(), a.trophy(), a.earnedBy());
         }
     }
@@ -79,11 +86,12 @@ public final class AchievementDto {
     /**
      * What a person has of an achievement.
      *
-     * @param count        how often it was earned; for stars the number of stars
-     * @param value        what counts towards the stars, {@code null} for other kinds
+     * @param count        how often it was earned; for stars the number of stars, for a token the tokens she got
+     * @param value        what counts towards the stars; for a token the tokens of the current season, which
+     *                     decide who holds its trophy (ERR-46); {@code null} for other kinds
      * @param holding      holds it right now (a challenge trophy, or the title of the MVP), {@code null} for
      *                     what does not wander
-     * @param held         how often she got the trophy, {@code null} for what does not wander
+     * @param held         how often the trophy came to her, {@code null} for what does not wander
      * @param lastEarnedAt {@code null} if never
      * @param fresh        how many of these awards she has not looked at yet (ERR-54)
      */

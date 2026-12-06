@@ -135,6 +135,12 @@
   color: var(--coral);
 }
 
+/* A fifth colour, from the palette of the event kinds, so that every tile has its own (E-231) */
+.icon-field[data-color='teal'] {
+  background: var(--tag-teal-soft);
+  color: var(--tag-teal);
+}
+
 /* F-04: next event with response buttons */
 .next {
   display: grid;

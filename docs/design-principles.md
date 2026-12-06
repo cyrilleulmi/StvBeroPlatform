@@ -55,6 +55,10 @@ The event list tells the kinds of events apart by colour (TER-14). There is a pa
 
 Each pair reaches at least 4.5:1 for the full colour on its soft background, on `surface` and on `bg`. The colour is never the only sign: the name of the variant is always next to it. Elements pick their pair with `data-tag="<NAME>"`. «Rot» and «Gelb» of the palette are for kinds of events only; cancellations stay `coral`, «vielleicht» and warnings `mustard`.
 
+The icon box of a tile on the start page takes `primary`, `blue`, `mustard`, `coral` or `teal` (the pair `tag-teal` of this palette), every tile another one (E-231): «Anwesenheit» `primary`, «Fahrerliste» `teal`, «swiss unihockey» `mustard`, «Teamanalyse» `blue`, «Errungenschaften» `coral`.
+
+The rarity of an achievement has a metal of its own (E-235): `rarity-common` `#9AA3AD`, `rarity-rare` (bronze) `#B9753A` / dark `#C98A4B`, `rarity-epic` (silver) `#AAB3C0` / dark `#EEF1F5`, `rarity-legendary` (gold) `#EEB01C` / dark `#FFC93C`. They colour the hem and the frame of a banner and the dot in front of the chip of a rarity, never text: the word («Selten», «Episch», «Legendär») and the number of dots on the hem (one, two, three) say the same.
+
 ## The scoreboard
 
 - Component `app-scoreboard` (`core/scoreboard.ts`) inside an element with the class `scoreboard`; the panel around it has the class `board`.

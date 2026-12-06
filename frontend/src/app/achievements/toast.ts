@@ -186,7 +186,7 @@ export class Toast {
   /** What comes with it: the points of an achievement, the gadgets of a new level. */
   protected readonly gain = computed(() => {
     const n = this.news();
-    if (n.kind === 'achievement') return pointsText(n.shown.a.points);
+    if (n.kind === 'achievement') return pointsText(n.shown.points);
     if (n.kind === 'many') return n.points === 0 ? null : pointsText(n.points);
     return n.change === 'up' ? `Neu für Okti: ${levelGadgets(n.level).join(', ')}` : null;
   });
@@ -206,7 +206,8 @@ export class Toast {
     }
     if (this.loeli()) return 'Ou, ein Löli!';
     if (n.shown.a.secret) return 'Geheimes Banner gefunden';
-    if (n.shown.a.kind === 'HOLDER') return 'Der Wanderpokal ist bei dir';
+    if (n.shown.held) return 'Der Wanderpokal ist bei dir';
+    if (n.shown.a.category === 'tokens') return 'Vom Team für dich';
     return n.shown.a.kind === 'STARS' ? 'Neuer Stern' : 'Neue Errungenschaft';
   });
 

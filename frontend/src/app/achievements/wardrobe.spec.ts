@@ -26,6 +26,8 @@ const CATALOGUE = achievements(
         rarity: 'COMMON',
         looks: 1,
         stars: [],
+        starRarities: [],
+        starPoints: [],
         enabledByDefault: true,
         computed: true,
         trophy: false,

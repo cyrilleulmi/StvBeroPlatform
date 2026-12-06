@@ -40,6 +40,12 @@
   --page-margin: 20px;
   --section-gap: 18px;
   --touch: 44px;
+  /* How rare an achievement is: the metal of the hem and the frame of its banner (E-235) */
+  --rarity-common: #9aa3ad;
+  --rarity-rare: #b9753a;
+  --rarity-epic: #aab3c0;
+  --rarity-legendary: #eeb01c;
+  --rarity-ink: rgb(30 20 5 / 0.75);
   /* Colours of the event variants (VAR-04): text colour and soft background, at least 4.5:1 */
   --tag-green: #1b7045;
   --tag-green-soft: #dcf1e4;
@@ -84,6 +90,10 @@
   /* The scoreboard: a raised panel of the same night colours */
   --board: #232a35;
   --board-border: #3b4658;
+  /* How rare an achievement is: the metal of the hem and the frame of its banner (E-235) */
+  --rarity-rare: #c98a4b;
+  --rarity-epic: #eef1f5;
+  --rarity-legendary: #ffc93c;
   /* Colours of the event variants (VAR-04): text colour and soft background, at least 4.5:1 */
   --tag-green: #86bf96;
   --tag-green-soft: #1c2a22;
@@ -128,6 +138,10 @@
     /* The scoreboard: a raised panel of the same night colours */
     --board: #232a35;
     --board-border: #3b4658;
+    /* How rare an achievement is: the metal of the hem and the frame of its banner (E-235) */
+    --rarity-rare: #c98a4b;
+    --rarity-epic: #eef1f5;
+    --rarity-legendary: #ffc93c;
     /* Colours of the event variants (VAR-04): text colour and soft background, at least 4.5:1 */
     --tag-green: #86bf96;
     --tag-green-soft: #1c2a22;
@@ -709,6 +723,34 @@ button:disabled,
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* How rare an achievement is, as the banners show it: the metal of hem and frame (E-235) */
+.chip.rarity::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  border-radius: 2px;
+  background: var(--rarity-common);
+  box-shadow: 0 0 0 1px var(--rarity-ink);
+}
+
+.chip.rarity[data-rarity='RARE']::before {
+  background: var(--rarity-rare);
+}
+
+.chip.rarity[data-rarity='EPIC']::before {
+  background: var(--rarity-epic);
+}
+
+.chip.rarity[data-rarity='LEGENDARY']::before {
+  background: var(--rarity-legendary);
+}
+
+.chip.rarity[data-rarity='LOELI']::before {
+  display: none;
 }
 
 .chip[data-kind='coach'],

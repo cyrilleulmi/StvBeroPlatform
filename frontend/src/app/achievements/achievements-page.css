@@ -258,3 +258,47 @@ h2 {
     transition: transform 160ms var(--ease-out, ease-out);
   }
 }
+
+/* What the banners show for each rarity (E-235): a small banner of each beside its name */
+.rarities {
+  display: grid;
+  gap: 8px;
+}
+
+.rarities p {
+  margin: 0;
+}
+
+.rarities ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 14px;
+}
+
+.rarities li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rarities li > span {
+  display: grid;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.rarities app-achievement-pennant {
+  flex: none;
+  zoom: 0.5;
+  animation: none;
+}
+
+/* Two ways on for coaches: the overview of the team and the settings */
+.head-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

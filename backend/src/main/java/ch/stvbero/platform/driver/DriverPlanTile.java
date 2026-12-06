@@ -30,7 +30,7 @@ public class DriverPlanTile implements TileDefinition {
 
     @Override
     public TileColor color() {
-        return TileColor.blue;
+        return TileColor.teal;
     }
 
     @Override

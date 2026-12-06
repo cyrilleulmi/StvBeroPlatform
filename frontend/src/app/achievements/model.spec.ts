@@ -2,7 +2,7 @@ import type { AchievementCatalogueEntry, AchievementId, AchievementSetting } fro
 import { Achievement, achievements, CATEGORIES, form, looks } from './catalogue';
 import { INFOS } from './catalogue-list';
 import { GLYPHS } from './glyphs';
-import { beatenName, board, byCategory, idsOf, levelTitle, levelView, News, pointsText, shown, toNews, toTell } from './model';
+import { beatenName, board, byCategory, idsOf, levelTitle, levelView, News, pointsRange, pointsText, rarityText, shown, toNews, toTell } from './model';
 import { LEVELS, TOP_LEVEL, weeksTo } from './series';
 
 /** What the backend says about an achievement, as far as the frontend needs it here. */
@@ -14,6 +14,8 @@ function entry(id: AchievementId, over: Partial<AchievementCatalogueEntry> = {})
     rarity: 'COMMON',
     looks: 1,
     stars: [],
+    starRarities: [],
+    starPoints: [],
     secret: false,
     enabledByDefault: true,
     computed: true,
@@ -26,7 +28,8 @@ function entry(id: AchievementId, over: Partial<AchievementCatalogueEntry> = {})
 
 const CATALOGUE = achievements(INFOS, [
   entry('WEEK_DONE', { scope: 'CLUB', looks: 2 }),
-  entry('PRACTICES', { kind: 'STARS', stars: [10, 25, 50, 100, 250] }),
+  entry('PRACTICES', { kind: 'STARS', stars: [10, 25, 50, 100, 250], starRarities: ['COMMON', 'RARE', 'RARE', 'EPIC', 'LEGENDARY'], starPoints: [10, 25, 25, 50, 100] }),
+  entry('TOKEN_FIGHT', { kind: 'HOLDER', trophy: true }),
   entry('SEASON_90', { rarity: 'EPIC' }),
   entry('TOP_SCORER', { kind: 'HOLDER', trophy: true }),
   entry('TENTH_GOAL', { looks: 2 }),
@@ -62,6 +65,7 @@ describe('catalogue of the achievements', () => {
       'SEASON_90',
       'TOP_SCORER',
       'TENTH_GOAL',
+      'TOKEN_FIGHT',
       'BEATEN',
       'NO_SHOW',
     ]);
@@ -249,5 +253,29 @@ describe('news', () => {
     expect(shown(of('WEEK_DONE'), setting('WEEK_DONE'), { count: 3, fresh: 2 }, null).fresh).toBe(2);
     expect(shown(of('WEEK_DONE'), setting('WEEK_DONE'), { count: 3, fresh: 0 }, null).fresh).toBe(0);
     expect(shown(of('WEEK_DONE'), setting('WEEK_DONE'), undefined, null).fresh).toBe(0);
+  });
+
+  it('E-235: a banner with stars is as rare as its last star, and all stars are legendary', () => {
+    const practices = of('PRACTICES');
+    // Before the first star it shows what the first one is worth
+    expect(shown(practices, undefined, undefined, null)).toMatchObject({ rarity: 'COMMON', points: 10, earned: false });
+    expect(shown(practices, undefined, { count: 1, value: 12 }, null)).toMatchObject({ rarity: 'COMMON', points: 10 });
+    expect(shown(practices, undefined, { count: 2, value: 30 }, null)).toMatchObject({ rarity: 'RARE', points: 25 });
+    expect(shown(practices, undefined, { count: 4, value: 120 }, null)).toMatchObject({ rarity: 'EPIC', points: 50 });
+    expect(shown(practices, undefined, { count: 5, value: 300 }, null)).toMatchObject({ rarity: 'LEGENDARY', points: 100 });
+    expect(rarityText(practices)).toBe('Alltag bis Legendär');
+    expect(pointsRange(practices)).toBe('+10 bis +100 Punkte');
+    // Everything else keeps its one rarity
+    const epic = of('SEASON_90');
+    expect(shown(epic, undefined, { count: 3 }, null)).toMatchObject({ rarity: 'EPIC', points: 10 });
+    expect(rarityText(epic)).toBe('Episch');
+    expect(pointsRange(epic)).toBe('+10 Punkte');
+  });
+
+  it('ERR-46: a token counts the tokens, the tokens of the season, and whether its trophy is with her', () => {
+    const token = shown(of('TOKEN_FIGHT'), undefined, { count: 4, value: 3, holding: true, held: 2 }, null);
+    expect(token).toMatchObject({ earned: true, count: 4, value: 3, held: true, badge: '×4' });
+    const before = shown(of('TOKEN_FIGHT'), undefined, { count: 1, value: 0, holding: false }, null);
+    expect(before).toMatchObject({ earned: true, count: 1, value: 0, held: false });
   });
 });

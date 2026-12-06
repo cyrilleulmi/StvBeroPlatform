@@ -5,7 +5,7 @@ import type {
   AnswerSeries,
   OpponentTitle,
 } from '../api/types';
-import { Achievement, CATEGORIES, Category, form, Gender, looks, Role, Scope } from './catalogue';
+import { Achievement, CATEGORIES, Category, form, Gender, looks, pointsOf, Rarity, RARITY_NAMES, rarityOf, Role, Scope } from './catalogue';
 import { opponentIcon } from './opponents';
 import { LEVELS, TOP_LEVEL } from './series';
 
@@ -22,12 +22,16 @@ export interface Shown {
   /** The picture of the look that applies. */
   icon: string;
   emoji: string;
+  /** How rare it is as it hangs: with stars the rarity of the last star she has (E-235). */
+  rarity: Rarity;
+  /** The points of that: what an award of it gives, with stars what the last star gave. */
+  points: number;
   earned: boolean;
   /** A secret one that is not found yet: shown as «???». */
   hidden: boolean;
-  /** How often it was earned; a trophy: how often she got it. */
+  /** How often it was earned; a trophy: how often she got it; a token: how many tokens she got. */
   count: number;
-  /** `STARS`: what was counted and how many stars that gives. */
+  /** `STARS`: what was counted and how many stars that gives. A token: the tokens of this season (ERR-46). */
   value: number;
   stars: number;
   /** She holds it right now: a challenge trophy, or the title of the MVP. */
@@ -67,7 +71,7 @@ export function toTell(news: readonly News[]): News[] {
     id: `many:${earned[0].id}`,
     ids: earned.map((n) => n.id),
     count: earned.length,
-    points: earned.reduce((sum, n) => sum + n.shown.a.points, 0),
+    points: earned.reduce((sum, n) => sum + n.shown.points, 0),
   };
   return [...news.filter((n) => n.kind !== 'achievement'), many];
 }
@@ -90,6 +94,27 @@ const LEVEL_CHANGES: Partial<Record<AchievementNews['kind'], LevelChange>> = {
   LEVEL_DOWN: 'down',
   WEEKS_LOST: 'back',
 };
+
+/** «Selten», and for one with stars «Alltag bis Legendär» (E-235). */
+export function rarityText(a: Achievement): string {
+  const [first, last] = [a.starRarities[0], a.starRarities[a.starRarities.length - 1]];
+  return a.kind === 'STARS' && first && first !== last ? `${RARITY_NAMES[first]} bis ${RARITY_NAMES[last]}` : RARITY_NAMES[a.rarity];
+}
+
+/** «+25 Punkte» for every award, and for one with stars «+10 bis +100 Punkte» from the first star to the last. */
+export function pointsRange(a: Achievement): string {
+  const [first, last] = [a.starPoints[0], a.starPoints[a.starPoints.length - 1]];
+  return a.kind === 'STARS' && first !== undefined && first !== last ? `+${first} bis ${pointsText(last)}` : pointsText(a.points);
+}
+
+/** A banner that shows nothing but a rarity, for the legend above the banners (E-235). */
+export function raritySample(rarity: Rarity): Shown {
+  const a = {
+    id: 'READY', category: CATEGORIES[0].id, name: RARITY_NAMES[rarity], how: '', icon: 'star', emoji: '', scope: 'CLUB', kind: 'ONCE',
+    rarity, stars: [], starRarities: [], starPoints: [], secret: false, computed: true, enabledByDefault: true, points: 0, items: [], trophy: false,
+  } as Achievement;
+  return shown(a, undefined, { count: 1 }, null);
+}
 
 /** «+25 Punkte», «−20 Punkte», «+1 Punkt». */
 export function pointsText(points: number): string {
@@ -156,6 +181,8 @@ export function shown(
     // An opponent of this season with a gadget has a banner of its own (ERR-35)
     icon: opponentIcon(a, subject) ?? look.icon,
     emoji: look.emoji,
+    rarity: rarityOf(a, stars),
+    points: pointsOf(a, stars),
     earned: has,
     hidden: a.secret && !has,
     count,

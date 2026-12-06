@@ -48,7 +48,12 @@ export const HANDS = {
   GOALIE_GLOVE: held('Goaliehandschuh', 'translate(0 -10)', 'o #4dabf7 M-9 6v-22a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8l4-4a3 3 0 0 1 4.5 4L7 4v2z',
     'l1.5 #1c7ed6 M-4-20v10M1-20v10', `o #1c7ed6 ${rc(-10, 4, 18, 6, 2)}`),
   MEGAPHONE: held('Megafon', 'translate(-8 -6) scale(-1 1)', 'l3 #3b1a12 M-8-9v9', 'o #e03131 M-12-18l18-8v24l-18-8z', `o #ffffff ${rc(5, -28, 5, 28, 2)}`,
-    'l2 #ffd43b M14-22q5 8 0 16 | fx=glow', 'l2 #ffd43b M19-26q8 12 0 24 | fx=glow | wait=-0.6'),
+    'l2 #ffd43b M14-22q5 8 0 16 | fx=glow', 'l2 #ffd43b M19-26q8 12 0 24 | fx=glow | wait=-0.6',
+    // Confetti all around it
+    `f #4dabf7 ${rc(12, -38, 3.4, 3.4, 0.7)} | fx=fall`, `f #69db7c ${rc(27, -30, 3.6, 2.4, 0.6)} | fx=fall | wait=-0.7`,
+    `f #ff8fab ${c(24, -40, 1.7)} | fx=fall | wait=-1.3`, `f #ffd43b ${c(-14, -32, 1.7)} | fx=fall | wait=-0.4`,
+    `f #b197fc ${rc(-6, -40, 3.2, 3.2, 0.7)} | fx=fall | wait=-1`, `f #ff922b ${c(29, -8, 1.5)}`, `f #4dabf7 ${c(-16, -4, 1.4)}`,
+    'l1.6 #69db7c M-17-20l3 2', 'l1.6 #ff8fab M22 2l3-2', 'l1.6 #b197fc M30-20q2-2 4 0'),
   DICE: held('Würfel', 'translate(0 -14) rotate(12)', `o #ffffff ${rc(-10, -10, 20, 20, 4)}`, `f #e03131 ${c(-5, -5, 1.9)}`,
     `f #e03131 ${c(5, 5, 1.9)}`, `f #e03131 ${c(0, 0, 1.9)}`, `f #e03131 ${c(5, -5, 1.9)}`, `f #e03131 ${c(-5, 5, 1.9)}`),
   PINWHEEL: held('Windrädli', NONE, 'l2.5 #a0522d M0 6V-16', 'o #ff6b6b M0-18L0-30 9-27z | fx=spin | at=0px -18px',
@@ -63,6 +68,13 @@ export const HANDS = {
     `o #ff6b6b ${rc(-7, -22, 14, 16, 3)}`, 'f #ffe066 M0-19q4 5 0 10-4-5 0-10z | fx=glow', `o #343a40 ${rc(-8, -6, 16, 4, 1.5)}`),
   HOURGLASS: held('Sanduhr', 'translate(0 4)', 'o #fff3bf M-8-30h16v3L2-17 8-7v3H-8v-3l6-10-6-10z', 'f #f08c00 M-4-8h8l-4-6z',
     'f #f08c00 M-3-25h6l-3 5z', `f #f08c00 ${c(0, -18.5, 0.9)} | fx=fall`, 'l3 #a0522d M-9-30h18M-9-4h18'),
+  // A shield that stands in flames, with a flame as its coat of arms (E-234)
+  BURNING_SHIELD: held('Brennender Schild', UP,
+    'o #ff6b00 M-15-2Q-22-14-15-25q2 6 6 7Q-10-27-2-34q2 8 6 11 2-5 6-8 6 9 3 17 3-2 4-6 6 10-2 20z | fx=glow',
+    'f #ffd43b M-9-6q-5-7-1-14 1 4 4 5 0-7 5-11 1 6 4 8 1-3 3-4 3 7-1 15z | fx=glow | wait=-0.9',
+    'o #c92a2a M-12-12h24v9q0 13-12 19-12-6-12-19z', 'l1.6 #ffd43b M-8.6-8.6h17.2v5.8q0 9.6-8.6 14.4-8.6-4.8-8.6-14.4z',
+    'f #ffd43b M0-6q5 5 3.6 9.4a3.6 3.6 0 0 1-7.2 0Q-5-1 0-6z | fx=glow', 'f #ff6b00 M0 0q2.2 2.4 1.5 4.2a1.5 1.5 0 0 1-3 0Q-2.2 2.4 0 0z',
+    `f #ffd43b ${c(-17, -24, 1.3)} | fx=rise`, `f #ff922b ${c(15, -28, 1.2)} | fx=rise | wait=-0.9`),
 
   // --- From the shop ---------------------------------------------------------------------------------------------
   WATER_BOTTLE: held('Trinkflasche', 'translate(0 2)', `o #1c7ed6 ${rc(-4, -29, 8, 5, 1.5)}`,

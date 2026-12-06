@@ -43,6 +43,18 @@ export const HATS = {
   SWEATBAND: worn('Stirnband', 'o #ff6b6b M27 34q33-12 66 0v9q-33-12-66 0z', 'l2.5 #ffffff M28 38.5q32-11.5 64 0'),
   FLAME: worn('Feuerschopf', 'o #ff922b M46 18c-8-10 0-18-2-28 10 6 11 13 13 18 2-9-1-16 6-25 9 11 12 22 6 35z | fx=glow',
     'f #ffe066 M55 17c-3-6 1-10 2-15 5 5 6 10 4 15z | fx=glow | wait=-0.9'),
+  // The dome hides the foot of the flames: they come out of the helmet (E-234)
+  BURNING_HELMET: worn('Brennender Helm',
+    'o #ff6b00 M34 22Q25 8 34-8q4 9 11 12Q43-12 54-25q4 14 10 20 2-8 9-14 8 12 5 23 4-4 6-10 9 14 1 36z | fx=glow',
+    'f #ffd43b M45 22q-5-10 2-21 2 6 6 8 0-12 7-21 4 10 8 16 2-4 5-7 5 11 1 25z | fx=glow | wait=-0.9',
+    'o #495057 M27 37C27 6 93 6 93 37z', 'l2.4 #868e96 M39 21q8-8 19-9 | op=0.8', `o #343a40 ${rc(24, 34, 72, 7, 3.5)}`,
+    'l2 #ff922b M30 37.5h60 | fx=glow', `f #ffd43b ${c(27, 4, 1.5)} | fx=rise`, `f #ff922b ${c(92, 0, 1.3)} | fx=rise | wait=-0.8`,
+    `f #ffd43b ${c(60, -30, 1.2)} | fx=rise | wait=-1.5`),
+  // A floorball goalie helmet (E-241): the cage in front of the face first, then the chin guard and the shell over it
+  GOALIE_HELMET: worn('Goalihelm', 'l4.6 #3b1a12 M30 45h60M30 66h60M34 77h52M40 32v48M60 32v52M80 32v48',
+    'l2.4 #e9ecef M30 45h60M30 66h60M34 77h52M40 32v48M60 32v52M80 32v48', 'o #1864ab M21 66q0 26 39 26t39-26h-9q0 17-30 17t-30-17z',
+    'o #1c7ed6 M21 70C15-18 105-18 99 70H90V46C90 34 76 31 60 31S30 34 30 46V70z', 'l4.5 #ffffff M60 6v23',
+    'l2.4 #a5d8ff M35 22q7-10 17-14 | op=0.85', 'l2.2 #1864ab M25.5 50v12M94.5 50v12'),
   HEADPHONES: worn('Kopfhörer', 'l5.5 #212529 M24 52C22 4 98 4 96 52', `o #ff6b6b ${rc(13, 44, 14, 24, 7)}`,
     `o #ff6b6b ${rc(93, 44, 14, 24, 7)}`),
   TAXI_SIGN: worn('Taxi-Schild', 'l3 #3b1a12 M48 12v5M72 12v5', `o #ffd43b ${rc(40, -4, 40, 17, 4)}`,

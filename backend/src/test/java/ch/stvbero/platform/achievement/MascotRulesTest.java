@@ -40,11 +40,40 @@ class MascotRulesTest {
         assertThat(MascotRules.points(List.of()), equalTo(0));
         assertThat(MascotRules.points(List.of(new Had(Achievement.WEEK_DONE, 3, true),
                 new Had(Achievement.FIRST, 2, true), new Had(Achievement.MVP, 1, true))), equalTo(30 + 50 + 50));
-        // Stars and trophies count like awards
+        // A trophy counts like an award; every star gives the points of the rarity of that star (E-235)
         assertThat(MascotRules.points(List.of(new Had(Achievement.PRACTICES, 2, true),
-                new Had(Achievement.GOAL_RECORD, 1, true))), equalTo(20 + 100));
+                new Had(Achievement.GOAL_RECORD, 1, true))), equalTo(10 + 25 + 100));
+        assertThat(MascotRules.points(List.of(new Had(Achievement.PRACTICES, 5, true))), equalTo(10 + 25 + 25 + 50 + 100));
+        assertThat(MascotRules.points(List.of(new Had(Achievement.COLLECTOR, 3, true))), equalTo(25 + 50 + 100));
         assertThat(MascotRules.points(List.of(new Had(Achievement.WEEK_DONE, 1, true),
                 new Had(Achievement.NO_SHOW, 2, true))), equalTo(10 - 40));
+    }
+
+    @Test
+    void e235AllStarsAreLegendaryAndTheRarityClimbsWithEveryStar() {
+        assertThat(Achievement.PRACTICES.starRarities(), equalTo(List.of(Rarity.COMMON, Rarity.RARE, Rarity.RARE,
+                Rarity.EPIC, Rarity.LEGENDARY)));
+        // With three stars there is no everyday one
+        assertThat(Achievement.COLLECTOR.starRarities(), equalTo(List.of(Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY)));
+        // «Krasses Pferd» is rarer from the start: one rare, two epic, two legendary (E-238)
+        assertThat(Achievement.HOT_STICK.starRarities(), equalTo(List.of(Rarity.RARE, Rarity.EPIC, Rarity.EPIC,
+                Rarity.LEGENDARY, Rarity.LEGENDARY)));
+        assertThat(Achievement.HOT_STICK.points(5), equalTo(25 + 50 + 50 + 100 + 100));
+        assertThat(Achievement.HOT_STICK.points(2), equalTo(25 + 50));
+        for (Achievement achievement : Achievement.values()) {
+            List<Rarity> rarities = achievement.starRarities();
+            if (achievement.kind != AchievementKind.STARS) {
+                assertThat(achievement.name(), rarities, hasSize(0));
+                continue;
+            }
+            assertThat(achievement.name(), rarities, hasSize(achievement.stars().size()));
+            assertThat(achievement.name(), rarities.get(rarities.size() - 1), equalTo(Rarity.LEGENDARY));
+            // Before the first star it shows the rarity of the first
+            assertThat(achievement.name(), achievement.rarity, equalTo(rarities.get(0)));
+            for (int i = 1; i < rarities.size(); i++) {
+                assertThat(achievement.name(), rarities.get(i).points >= rarities.get(i - 1).points, equalTo(true));
+            }
+        }
     }
 
     @Test
@@ -61,8 +90,10 @@ class MascotRulesTest {
                     .filter(item -> item.source == ItemSource.ACHIEVEMENT && item.achievement == achievement
                             && item.subject == null && (item.star == null || item.star == 1)).toList();
             List<MascotItem> gadgets = items.stream().filter(item -> !EXTRAS.contains(item.slot)).toList();
-            // One gadget each; the tenth goal pays the cake and the can
-            assertThat(achievement.name(), gadgets, hasSize(achievement == Achievement.TENTH_GOAL ? 2 : 1));
+            // One gadget each; the tenth goal pays the cake and the can, the «Phönix» gives a burning set (E-234),
+            // «Krakenarm» the glove and the helmet of a goalie (E-241)
+            assertThat(achievement.name(), gadgets, hasSize(achievement == Achievement.COMEBACK ? 5
+                    : achievement == Achievement.TENTH_GOAL || achievement == Achievement.TOKEN_ARMS ? 2 : 1));
             // The friend that grows with the stars of the kilometres is no extra: it is what the stars give
             List<MascotItem> extras = items.stream().filter(item -> EXTRAS.contains(item.slot) && item.star == null)
                     .toList();
@@ -157,8 +188,12 @@ class MascotRulesTest {
                 Set.of(), Set.of());
         assertThat(MascotRules.owned(MascotItem.SUN_MASK, beaten), equalTo(true));
         assertThat(MascotRules.owned(MascotItem.DEVIL_HORNS, beaten), equalTo(false));
-        // The eye patch is for the first opponent, whoever it is
-        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, beaten), equalTo(true));
+        // The eye patch is only for an opponent without a gadget of its own (E-232)
+        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, beaten), equalTo(false));
+        Has plain = new Has(0, Set.of(Achievement.BEATEN), Map.of(),
+                Set.of(MascotRules.opponent("wild goose"), MascotRules.opponent("UHC Musterdorf")), Set.of(), Set.of());
+        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, plain), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.SUN_MASK, plain), equalTo(true));
         assertThat(MascotRules.owned(MascotItem.SUN_MASK, has(0, Set.of(Achievement.BEATEN), Set.of())), equalTo(false));
     }
 

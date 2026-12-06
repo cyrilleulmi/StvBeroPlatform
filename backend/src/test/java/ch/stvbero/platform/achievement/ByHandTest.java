@@ -7,12 +7,14 @@ import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
 import static ch.stvbero.platform.core.auth.AuthTest.login;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -20,8 +22,9 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 /**
- * ERR-73 to ERR-75: what coaches and admins do with achievements by hand. They give one, take one back and excuse a
- * missed week. Seed: docs/test-data.md; Petra coaches Team 1, Anna and Lea play in it.
+ * ERR-73 to ERR-75, ERR-82 to ERR-84: what coaches and admins see of a team and do with achievements by hand. They
+ * give any achievement, remove one, reset one, take a single award back and excuse a missed week. Seed:
+ * docs/test-data.md; Petra coaches Team 1, Anna and Lea play in it.
  */
 @QuarkusTest
 class ByHandTest {
@@ -33,6 +36,8 @@ class ByHandTest {
     static final String E01 = AchievementsTest.E01;
     static final String BY_HAND = "/api/achievements/by-hand";
     static final String TEAM = BY_HAND + "/teams/" + TEAM_1;
+    /** What Anna has of an achievement in Team 1, for removing ({@code DELETE}) and resetting ({@code /reset}). */
+    static final String OF_ANNA = TEAM + "/persons/" + ANNA + "/achievements/";
 
     @BeforeEach
     void reset() {
@@ -127,7 +132,13 @@ class ByHandTest {
         assertThat(token.get("byHand"), equalTo(true));
         assertThat(token.get("note"), equalTo("Hat bis zum Schluss gekämpft"));
         assertThat(token.get("teamId"), equalTo(TEAM_1));
-        assertThat(token.get("revocable"), equalTo(true));
+        assertThat(token.get("trophy"), equalTo(false));
+        // The coach sees what she has of it (ERR-82): one token of this season, and with it the trophy (ERR-46)
+        Map<String, Object> has = given.getMap("earned.find { it.achievement == 'TOKEN_FIGHT' }");
+        assertThat(has.get("count"), equalTo(1));
+        assertThat(has.get("value"), equalTo(1));
+        assertThat(has.get("holding"), equalTo(true));
+        assertThat(given.getInt("series.level"), equalTo(0));
 
         // She has it like any other, with its points and its gadget, and is told
         JsonPath anna = mine("anna");
@@ -147,10 +158,6 @@ class ByHandTest {
         String petra = login("petra");
         post(petra, TEAM, "{}").statusCode(400);
         post(petra, TEAM, give(ANNA, "NOTHING", null)).statusCode(400);
-        // Stars, challenge trophies and beaten opponents are counted
-        post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(422).body("rule", equalTo("ERR-73"));
-        post(petra, TEAM, give(ANNA, "TOP_SCORER", null)).statusCode(422);
-        post(petra, TEAM, give(ANNA, "BEATEN", null)).statusCode(422);
         // Only members of the team
         post(petra, TEAM, give(ALEX, "TOKEN_FIGHT", null)).statusCode(422).body("rule", equalTo("ERR-73"));
 
@@ -170,6 +177,44 @@ class ByHandTest {
     }
 
     @Test
+    void err83ACoachGivesStarsTrophiesAndBeatenOpponentsToo() {
+        on();
+        String petra = login("petra");
+        int before = mine("anna").getInt("points");
+        // One that counts: the next star, with the points of the rarity of that star (E-235)
+        JsonPath one = post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(200).extract().jsonPath();
+        assertThat(one.getMap("recent.find { it.achievement == 'PRACTICES' }").get("level"), equalTo(1));
+        assertThat(one.getInt("points"), equalTo(before + 10));
+        post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(200).body("points", equalTo(before + 10 + 25));
+        assertThat(earned(mine("anna"), false, "PRACTICES").get("count"), equalTo(2));
+        // The next evaluation leaves the stars a coach gave
+        assertThat(earned(mine("anna"), false, "PRACTICES").get("count"), equalTo(2));
+        for (int star = 3; star <= 5; star++) {
+            post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(200);
+        }
+        assertThat(earned(mine("anna"), false, "PRACTICES").get("count"), equalTo(5));
+        post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(409).body("rule", equalTo("ERR-83"));
+
+        // A challenge trophy: she holds it until a coach removes it, whatever the rules count
+        JsonPath trophy = post(petra, TEAM, give(ANNA, "TOP_SCORER", "Topskorerin am Turnier")).statusCode(200).extract()
+                .jsonPath();
+        assertThat(trophy.getMap("recent.find { it.achievement == 'TOP_SCORER' }").get("trophy"), equalTo(true));
+        assertThat(trophy.getMap("earned.find { it.achievement == 'TOP_SCORER' }").get("holding"), equalTo(true));
+        Map<String, Object> held = earned(mine("anna"), false, "TOP_SCORER");
+        assertThat(held.get("holding"), equalTo(true));
+        assertThat(held.get("held"), equalTo(1));
+        assertThat(news("anna"), hasItem("TROPHY TOP_SCORER"));
+        assertThat(earned(mine("anna"), false, "TOP_SCORER").get("holding"), equalTo(true));
+        post(petra, TEAM, give(ANNA, "TOP_SCORER", null)).statusCode(409).body("rule", equalTo("ERR-83"));
+
+        // A beaten opponent needs its name
+        post(petra, TEAM, give(ANNA, "BEATEN", null)).statusCode(422).body("rule", equalTo("ERR-83"));
+        post(petra, TEAM, "{\"personId\":\"" + ANNA + "\",\"achievement\":\"BEATEN\",\"subject\":\" Red Devils \"}")
+                .statusCode(200);
+        assertThat(earned(mine("anna"), false, "BEATEN").get("subject"), equalTo("Red Devils"));
+    }
+
+    @Test
     void err74ACoachTakesAnAwardBackAndItIsNotGivenAgain() {
         on();
         String petra = login("petra");
@@ -180,7 +225,9 @@ class ByHandTest {
         given().delete(BY_HAND + "/awards/" + token).then().statusCode(401);
         delete(petra, BY_HAND + "/awards/" + token).statusCode(204);
         JsonPath anna = mine("anna");
-        assertThat(earned(anna, false, "TOKEN_FIGHT"), nullValue());
+        // No token is left, and the trophy that came with it went back (ERR-46)
+        assertThat(earned(anna, false, "TOKEN_FIGHT").get("count"), equalTo(0));
+        assertThat(earned(anna, false, "TOKEN_FIGHT").get("holding"), equalTo(false));
         assertThat(anna.getInt("points"), equalTo(before));
         assertThat(news("anna"), not(hasItem("ACHIEVEMENT TOKEN_FIGHT")));
         // Taking it back twice changes nothing; what does not exist is not found
@@ -233,15 +280,141 @@ class ByHandTest {
     }
 
     @Test
-    void err74OnlyWhatIsNotCountedCanBeTakenBack() {
-        assertThat(ByHandService.revocable(Achievement.TOKEN_FIGHT), equalTo(true));
-        assertThat(ByHandService.revocable(Achievement.NO_SHOW), equalTo(true));
-        assertThat(ByHandService.revocable(Achievement.MASCOT), equalTo(true));
-        assertThat(ByHandService.revocable(Achievement.PRACTICES), equalTo(false));
-        assertThat(ByHandService.revocable(Achievement.TOP_SCORER), equalTo(false));
-        assertThat(ByHandService.givable(Achievement.TOKEN_FIGHT), equalTo(true));
-        assertThat(ByHandService.givable(Achievement.BEATEN), equalTo(false));
-        assertThat(ByHandService.givable(Achievement.PRACTICES), equalTo(false));
+    void err84ACoachRemovesTheNewestAwardOfAnAchievement() {
+        on();
+        String petra = login("petra");
+        given().delete(OF_ANNA + "TOKEN_FIGHT").then().statusCode(401);
+        delete(login("anna"), OF_ANNA + "TOKEN_FIGHT").statusCode(403);
+        // She has none; who is not in the team has nothing here
+        delete(petra, OF_ANNA + "TOKEN_FIGHT").statusCode(409).body("rule", equalTo("ERR-84"));
+        delete(petra, TEAM + "/persons/" + ALEX + "/achievements/TOKEN_FIGHT").statusCode(422);
+        delete(petra, OF_ANNA + "NOTHING").statusCode(404);
+
+        // Of what is earned again and again: one at a time
+        int before = mine("anna").getInt("points");
+        post(petra, TEAM, give(ANNA, "TOKEN_FIGHT", null)).statusCode(200);
+        post(petra, TEAM, give(ANNA, "TOKEN_FIGHT", null)).statusCode(200);
+        delete(petra, OF_ANNA + "TOKEN_FIGHT").statusCode(200).body("points", equalTo(before + 10))
+                .body("earned.find { it.achievement == 'TOKEN_FIGHT' }.count", equalTo(1))
+                .body("earned.find { it.achievement == 'TOKEN_FIGHT' }.holding", equalTo(true));
+        delete(petra, OF_ANNA + "TOKEN_FIGHT").statusCode(200).body("points", equalTo(before))
+                .body("earned.find { it.achievement == 'TOKEN_FIGHT' }.holding", equalTo(false));
+        delete(petra, OF_ANNA + "TOKEN_FIGHT").statusCode(409);
+
+        // Of one that counts: the highest star
+        post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(200);
+        JsonPath two = post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(200).extract().jsonPath();
+        delete(petra, OF_ANNA + "PRACTICES").statusCode(200)
+                .body("earned.find { it.achievement == 'PRACTICES' }.count", equalTo(1));
+        post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(200)
+                .body("earned.find { it.achievement == 'PRACTICES' }.count", equalTo(2));
+        // Taking the first star back takes the stars above it along (ERR-74)
+        List<Map<String, Object>> recent = two.getList("recent");
+        String first = recent.stream().filter(r -> "PRACTICES".equals(r.get("achievement"))
+                && Integer.valueOf(1).equals(r.get("level"))).findFirst().orElseThrow().get("id").toString();
+        delete(petra, BY_HAND + "/awards/" + first).statusCode(204);
+        assertThat(earned(mine("anna"), false, "PRACTICES"), nullValue());
+
+        // Of a challenge trophy: the trophy she holds
+        post(petra, TEAM, give(ANNA, "TOP_SCORER", null)).statusCode(200);
+        delete(petra, OF_ANNA + "TOP_SCORER").statusCode(200);
+        assertThat(earned(mine("anna"), false, "TOP_SCORER"), nullValue());
+
+        // Of the beaten opponents: the one that is named
+        String beaten = "{\"personId\":\"" + ANNA + "\",\"achievement\":\"BEATEN\",\"subject\":\"%s\"}";
+        post(petra, TEAM, beaten.formatted("Red Devils")).statusCode(200);
+        post(petra, TEAM, beaten.formatted("Wild Goose")).statusCode(200);
+        given().cookie("stv_session", petra).queryParam("subject", "Red Devils").delete(OF_ANNA + "BEATEN").then()
+                .statusCode(200);
+        assertThat(earned(mine("anna"), false, "BEATEN").get("subject"), equalTo("Wild Goose"));
+    }
+
+    @Test
+    void err84ACoachResetsAnAchievement() {
+        on();
+        String petra = login("petra");
+        given().post(OF_ANNA + "TOKEN_FIGHT/reset").then().statusCode(401);
+        post(login("anna"), OF_ANNA + "TOKEN_FIGHT/reset", "").statusCode(403);
+        post(petra, TEAM + "/persons/" + ALEX + "/achievements/TOKEN_FIGHT/reset", "").statusCode(422);
+        // Resetting what she has nothing of changes nothing
+        int before = mine("anna").getInt("points");
+        post(petra, OF_ANNA + "TOKEN_FIGHT/reset", "").statusCode(200).body("points", equalTo(before));
+
+        // Everything she has of it is gone at once, and its trophy with it
+        for (int i = 0; i < 3; i++) {
+            post(petra, TEAM, give(ANNA, "TOKEN_FIGHT", null)).statusCode(200);
+        }
+        post(petra, OF_ANNA + "TOKEN_FIGHT/reset", "").statusCode(200).body("points", equalTo(before));
+        JsonPath anna = mine("anna");
+        assertThat(earned(anna, false, "TOKEN_FIGHT"), nullValue());
+        assertThat(anna.getInt("points"), equalTo(before));
+        // She can get it again
+        post(petra, TEAM, give(ANNA, "TOKEN_FIGHT", null)).statusCode(200)
+                .body("earned.find { it.achievement == 'TOKEN_FIGHT' }.count", equalTo(1));
+
+        // One that counts starts at zero: two practices are counted, a coach gave the first star
+        respond("anna", E01);
+        clock("2026-11-23T06:00:00+01:00");
+        assertThat(earned(mine("anna"), false, "PRACTICES").get("value"), equalTo(2));
+        post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(200);
+        post(petra, OF_ANNA + "PRACTICES/reset", "").statusCode(200)
+                .body("earned.find { it.achievement == 'PRACTICES' }.count", equalTo(0))
+                .body("earned.find { it.achievement == 'PRACTICES' }.value", equalTo(0));
+        // The next evaluation does not bring back what was counted before
+        assertThat(earned(mine("anna"), false, "PRACTICES").get("value"), equalTo(0));
+        assertThat(earned(mine("anna"), false, "PRACTICES").get("count"), equalTo(0));
+        // The stars can be earned again
+        post(petra, TEAM, give(ANNA, "PRACTICES", null)).statusCode(200)
+                .body("earned.find { it.achievement == 'PRACTICES' }.count", equalTo(1));
+    }
+
+    @Test
+    void err85ACoachSeesWhatEverybodyGotInTheLastFourWeeks() {
+        on();
+        String petra = login("petra");
+        String anna = "find { it.person.id == '" + ANNA + "' }.";
+        // Before anything is given she has nothing of the tokens
+        assertThat(get(petra, TEAM).statusCode(200).extract().jsonPath().getMap(anna + "lately.by.find { it.achievement == 'TOKEN_FIGHT' }"),
+                nullValue());
+        post(petra, TEAM, give(ANNA, "TOKEN_FIGHT", null)).statusCode(200);
+        post(petra, TEAM, give(ANNA, "TOKEN_MOOD", null)).statusCode(200);
+        JsonPath given = post(petra, TEAM, give(ANNA, "TOKEN_FIGHT", null)).statusCode(200).extract().jsonPath();
+        // Every token counts once, the most frequent first; the trophies that came with them are not counted again
+        // and have no line of their own (ERR-46)
+        assertThat(given.getInt("lately.by.find { it.achievement == 'TOKEN_FIGHT' }.count"), equalTo(2));
+        assertThat(given.getInt("lately.by.find { it.achievement == 'TOKEN_MOOD' }.count"), equalTo(1));
+        assertThat(given.getString("lately.by[0].achievement"), equalTo("TOKEN_FIGHT"));
+        int awards = given.getInt("lately.awards");
+        assertThat(given.getInt("lately.byHand"), equalTo(3));
+        assertThat(awards, equalTo(given.getList("lately.by.count", Integer.class).stream().mapToInt(Integer::intValue).sum()));
+        assertThat(given.getList("recent.findAll { it.trophy }"), empty());
+        assertThat(given.getMap("earned.find { it.achievement == 'TOKEN_FIGHT' }").get("holding"), equalTo(true));
+        // What a coach takes back no longer counts
+        delete(petra, OF_ANNA + "TOKEN_MOOD").statusCode(200).body("lately.awards", equalTo(awards - 1))
+                .body("lately.byHand", equalTo(2));
+
+        // Four weeks later they are no longer of the last four weeks, but still hers
+        clock(OffsetDateTime.parse(now()).plus(ByHandService.LATELY).plusHours(1).toString());
+        JsonPath later = get(petra, TEAM).statusCode(200).extract().jsonPath();
+        assertThat(later.getMap(anna + "lately.by.find { it.achievement == 'TOKEN_FIGHT' }"), nullValue());
+        assertThat(later.getInt(anna + "lately.byHand"), equalTo(0));
+        assertThat(later.getInt(anna + "earned.find { it.achievement == 'TOKEN_FIGHT' }.count"), equalTo(2));
+    }
+
+    /** The time of the backend right now. */
+    private static String now() {
+        return given().get("/api/test/clock").then().statusCode(200).extract().jsonPath().getString("now");
+    }
+
+    @Test
+    void err84WhatWasCountedBeforeAResetNoLongerCounts() {
+        assertThat(Awards.since(Achievement.PRACTICES, 60, null), equalTo(60));
+        assertThat(Awards.since(Achievement.PRACTICES, 60, 60), equalTo(0));
+        assertThat(Awards.since(Achievement.PRACTICES, 72, 60), equalTo(12));
+        // The longest run is no sum: it counts again once it is longer than it was
+        assertThat(Awards.since(Achievement.HOT_STICK, 5, 5), equalTo(0));
+        assertThat(Awards.since(Achievement.HOT_STICK, 4, 5), equalTo(0));
+        assertThat(Awards.since(Achievement.HOT_STICK, 6, 5), equalTo(6));
     }
 
     @Test

@@ -16,13 +16,14 @@ import {
   LIMIT_NAMES,
   Look,
   looks,
-  RARITY_NAMES,
   SCOPE_NAMES,
 } from './catalogue';
 import { Mascot } from './mascot';
 import { gadgetSummary } from './gadgets';
 import { ITEMS, levelGadgets } from './mascot-items';
-import { pointsText } from './model';
+import { pointsRange, rarityText, shown } from './model';
+import { Pennant } from './pennant';
+import { inFull } from './rewards';
 import { Glyph } from './parts';
 import { LEVELS, weeksTo } from './series';
 import { Feedback } from './settings-feedback';
@@ -41,7 +42,7 @@ type Target = { kind: 'team'; id: string } | { kind: 'club'; audience: Audience 
 @Component({
   selector: 'app-achievement-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Glyph, Mascot, LoadError, Feedback],
+  imports: [RouterLink, Glyph, Mascot, LoadError, Feedback, Pennant],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.css',
 })
@@ -58,7 +59,6 @@ export class SettingsPage {
   protected readonly kindNames = KIND_NAMES;
   protected readonly kindHints = KIND_HINTS;
   protected readonly kinds = Object.keys(KIND_NAMES) as (keyof typeof KIND_NAMES)[];
-  protected readonly rarityNames = RARITY_NAMES;
   protected readonly limitNames = LIMIT_NAMES;
   protected readonly scopeNames = SCOPE_NAMES;
   protected readonly audienceNames = AUDIENCE_NAMES;
@@ -113,7 +113,10 @@ export class SettingsPage {
       .filter((a) => a.scope === scope)
       .flatMap((a) => {
         const setting = current.find((s) => s.achievement === a.id);
-        return setting ? [{ a, setting, look: looks(a)[setting.look] ?? looks(a)[0] }] : [];
+        // The banner as it hangs once it is earned in full, in the look and under the name picked here
+        return setting
+          ? [{ a, setting, look: looks(a)[setting.look] ?? looks(a)[0], banner: shown(a, setting, inFull(a), this.store.gender()) }]
+          : [];
       });
     return CATEGORIES.map((category) => ({
       category,
@@ -170,9 +173,14 @@ export class SettingsPage {
     return `${a.stars.map((at, i) => `${'★'.repeat(i + 1)} ${at}`).join(' · ')} ${a.unit ?? ''}`;
   }
 
-  /** «+25 Punkte» for every award of it. */
+  /** «+25 Punkte» for every award of it; with stars from the first star to the last. */
   protected points(a: Achievement): string {
-    return pointsText(a.points);
+    return pointsRange(a);
+  }
+
+  /** «Selten», with stars «Alltag bis Legendär» (E-235). */
+  protected rarityText(a: Achievement): string {
+    return rarityText(a);
   }
 
   /** The names of the gadgets of the mascot it gives (ERR-61). */

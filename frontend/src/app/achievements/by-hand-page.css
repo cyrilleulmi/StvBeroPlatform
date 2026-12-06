@@ -66,18 +66,192 @@ p {
 .give {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  align-items: end;
+  gap: 8px 12px;
+  align-items: start;
 }
 .give .field {
   margin: 0;
 }
-.give button {
-  justify-self: start;
-}
 @media (min-width: 720px) {
   .give {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .give .actions,
+  .give .hints {
+    grid-column: 1 / -1;
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* What the three buttons do with what is picked */
+.hints {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--primary-soft);
+  font-size: 14px;
+}
+.hints div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 8px;
+}
+.hints dt {
+  font-weight: 700;
+}
+.hints dd {
+  margin: 0;
+}
+h3 {
+  margin: 0;
+  font: 700 15px/1.2 var(--font);
+}
+/* A banner at half its size beside a line of text */
+.mini {
+  flex: none;
+  width: 34px;
+  display: grid;
+  justify-items: center;
+}
+.mini app-achievement-pennant {
+  zoom: 0.5;
+  pointer-events: none;
+}
+.feed,
+.trophies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.feed li,
+.trophies li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1.5px solid var(--border);
+}
+.feed li:first-child,
+.trophies li:first-child {
+  border-top: 0;
+}
+@media (min-width: 900px) {
+  .trophies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .trophies li:nth-child(2) {
+    border-top: 0;
+  }
+}
+.holder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.trophies .what {
+  display: grid;
+  gap: 4px;
+  align-items: start;
+}
+.stars {
+  color: var(--mustard);
+  letter-spacing: 1px;
+}
+.working {
+  display: grid;
+  gap: 6px;
+}
+.working ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.working li {
+  display: grid;
+  gap: 3px;
+}
+.working-name {
+  font-weight: 600;
+}
+.bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+@media (min-width: 720px) {
+  .working ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+  }
+}
+/* --- The last four weeks (ERR-85) ------------------------------------------------------------------------ */
+.lately {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.lately li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1.5px solid var(--border);
+}
+.lately li:first-child {
+  border-top: 0;
+}
+.lately-who,
+.lately-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.lately-count {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.lately-count strong {
+  min-width: 9.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Who stands out says so in words; the colour only helps to find her */
+.chip.mark[data-mark='many'] {
+  background: var(--mustard-soft);
+}
+.chip.mark[data-mark='few'] {
+  background: var(--coral-soft);
+}
+@media (min-width: 720px) {
+  .lately li {
+    grid-template-columns: minmax(0, 14em) minmax(0, 1fr);
+  }
+  .lately-what {
+    grid-column: 2;
   }
 }
 .saved {

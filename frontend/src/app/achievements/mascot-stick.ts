@@ -84,6 +84,18 @@ function across(colour: string, width: number, from: number, to: number, step: n
   return `l${width} ${colour} ${d}`;
 }
 
+/** Flames that lick up from the shaft at these heights, to one side (-1 the left, 1 the right). */
+function tongues(heights: number[], side: number, size = 1): string {
+  return heights
+    .map((y) => {
+      const [x] = on(y);
+      const far = Math.round((x + side * 7 * size) * 10) / 10;
+      const tip = Math.round((x + side * 4.4 * size) * 10) / 10;
+      return `M${x} ${y + 3 * size}Q${far} ${y} ${tip} ${y - 9 * size}Q${Math.round((x + side * 1.6 * size) * 10) / 10} ${y - 3 * size} ${x} ${y - 4 * size}z`;
+    })
+    .join('');
+}
+
 function cross(cx: number, cy: number, length: number, width: number): string {
   return rc(cx - width / 2, cy - length / 2, width, length) + rc(cx - length / 2, cy - width / 2, length, width);
 }
@@ -106,6 +118,11 @@ export const BLADES = {
     holes('#ffffffaa'), `f #ffffff ${sparkle(40, 98, 3.2)} | fx=glow`),
   GOLDEN_BLADE: blade('Goldene Schaufel', '#ffd43b', '#b17a00', 'l1.4 #fff7cf M11 101.4h13 | op=0.9',
     `f #ffffff ${sparkle(38.5, 98, 3.6)} | fx=glow`, `f #fff3bf ${sparkle(25, 95.5, 2.4)} | fx=glow`),
+  // Charred, with embers in its openings and flames on it: the blade of the burning stick (E-234)
+  EMBER_BLADE: blade('Glutschaufel', '#343a40', '#ff922b',
+    'f #ff6b00 M10 100q-2-9 3.4-14 0 6 3.6 8 0-8 5.4-12 1 8 5 11 1-5 3.6-7 3.4 8-1 14z | fx=glow',
+    'f #ffd43b M14 100q-1-5 2.4-8 0 4 2.8 5 0-5 3.4-7 .6 5 3.2 7 .6-2.6 2-3.6 1.6 4-.4 6.6z | fx=glow | wait=-0.8',
+    'l1.2 #ff922b M11 101.4h14 | op=0.9', `f #ffd43b ${sparkle(39, 96, 3)} | fx=glow`, `f #ff922b ${sparkle(30, 84, 2.2)} | fx=glow | wait=-1.2`),
   SWORD_BLADE: blade('Klingenschaufel', '#dee2e6', '#868e96', 'f #f8f9fa M32 101q9 0 11 4.5-2 4.5-11 4.5 5-4.5 0-9z',
     'l1.2 #ffffff M11 101.4h20 | op=0.9', `f #ffffff ${sparkle(43, 100, 3)} | fx=glow`),
   LASER_BLADE: blade('Laserschaufel', '#5ee7f2', '#0b7285', `l2.4 #c5f6fa ${BLADE} | op=0.8 | fx=glow`,
@@ -125,6 +142,9 @@ export const GRIPS = {
   GOLD_GRIP: grip('Goldstock', '#ffd43b', '#fff3bf', 'l1.2 #fff7cf M6.2 50L10 100 | op=0.9', `f #ffffff ${sparkle(13, 62, 3)} | fx=glow`,
     `f #ffffff ${sparkle(3, 88, 2.4)} | fx=glow`),
   FRESH_GRIP: grip('Frisches Griffband', '#343a40', '#ff922b', `f #ffffff ${sparkle(11, 33, 2.6)} | fx=glow`),
+  BURNING_GRIP: grip('Brennender Stock', '#343a40', '#e8590c', 'l8 #ff6b00 M5.9 49L10 104 | op=0.3 | fx=glow', 'l1.8 #ffd43b M5.9 49L10 104 | fx=glow',
+    `f #ff6b00 ${tongues([56, 72, 88], -1)} | fx=glow`, `f #ff6b00 ${tongues([64, 80, 96], 1)} | fx=glow | wait=-0.9`,
+    `f #ffd43b ${tongues([60, 84], -1, 0.6)}${tongues([70, 92], 1, 0.6)} | fx=glow | wait=-0.4`),
   SWISS_GRIP: grip('Schweizer Stock', '#e03131', '#ffffff', `f #ffffff ${cross(...on(58), 4.6, 1.5)}${cross(...on(74), 4.6, 1.5)}${cross(...on(92), 4.6, 1.5)}`),
   SCEPTRE: grip('Zepter', '#ffd43b', '#7048e8', 'l2.2 #f08c00 M3.4 49.5h5.6M5 70h5.6M6.4 90h5.6', `f #e03131 ${c(6.2, 49.5, 1.3)}`,
     `f #1c7ed6 ${c(7.8, 70, 1.3)}`, `f #2f9e44 ${c(9.2, 90, 1.3)}`, `f #ffffff ${sparkle(13, 60, 2.6)} | fx=glow`),

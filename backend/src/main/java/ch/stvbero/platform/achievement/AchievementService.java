@@ -141,7 +141,7 @@ public class AchievementService {
                 continue;
             }
             NewsKind kind = Awards.star((String) row[3]) ? NewsKind.STAR
-                    : achievement.kind == AchievementKind.HOLDER ? NewsKind.TROPHY : NewsKind.ACHIEVEMENT;
+                    : Awards.trophy((String) row[3]) ? NewsKind.TROPHY : NewsKind.ACHIEVEMENT;
             String subject = (String) row[4];
             // A beaten opponent is told with the name the team gave it (ERR-35)
             String own = achievement == Achievement.BEATEN ? settings.opponentTitle(teamId, subject) : choice.name();

@@ -22,8 +22,8 @@ import { Pennant } from './pennant';
       <h2>{{ title() }}</h2>
       <p class="chips">
         <span class="chip">{{ shown().category.name }}</span>
-        @if (shown().a.rarity !== 'LOELI') {
-          <span class="chip">{{ rarity[shown().a.rarity] }}</span>
+        @if (shown().rarity !== 'LOELI') {
+          <span class="chip rarity" [attr.data-rarity]="shown().rarity" data-testid="achievement-rarity">{{ rarity[shown().rarity] }}</span>
         }
         <span class="chip">{{ scope[shown().a.scope] }}</span>
         @if (!shown().hidden) {
@@ -43,6 +43,8 @@ import { Pennant } from './pennant';
               <li [class.on]="step.on">
                 <span aria-hidden="true">{{ step.stars }}</span>
                 <span>{{ step.at }} {{ shown().a.unit }}</span>
+                <span class="chip rarity" [attr.data-rarity]="step.rarity">{{ rarity[step.rarity] }}</span>
+                <span class="secondary-text">{{ step.points }}</span>
               </li>
             }
           </ol>
@@ -96,7 +98,9 @@ import { Pennant } from './pennant';
       gap: 10px;
       justify-items: center;
       text-align: center;
-      padding: 0 20px 24px;
+      /* Room above the banner: the sheet scrolls and so cuts off what sticks out of it, the bubble «Neu», the crown
+         of a held trophy and the corners of the swaying cloth */
+      padding: 28px 20px 24px;
     }
     .close {
       all: unset;
@@ -199,7 +203,7 @@ export class Detail {
   protected readonly scope = SCOPE_NAMES;
 
   protected readonly title = computed(() => (this.shown().hidden ? '???' : this.shown().name));
-  protected readonly points = computed(() => pointsText(this.shown().a.points));
+  protected readonly points = computed(() => pointsText(this.shown().points));
   /** The gadget of the mascot this achievement gives (ERR-61), and the mascot wearing it. */
   protected readonly gadgets = computed(() => {
     const s = this.shown();
@@ -237,6 +241,12 @@ export class Detail {
       const times = s.count === 1 ? 'einmal' : `${s.count}×`;
       return s.held ? `Du bist gerade MVP, bis der nächste Spieltag seinen hat. Gewählt: ${times}.` : `${times} gewählt${when}`;
     }
+    if (s.a.category === 'tokens') {
+      // The tokens of this season decide who holds the trophy (ERR-46)
+      const all = s.count === 1 ? 'einmal' : `${s.count}×`;
+      const got = s.value === 0 ? `Bisher ${all} bekommen, in dieser Saison noch nie` : `In dieser Saison ${s.value === 1 ? 'einmal' : `${s.value}×`} bekommen`;
+      return s.held ? `${got}: der Wanderpokal steht bei dir.` : `${got}. Der Wanderpokal steht im Moment bei jemand anderem.`;
+    }
     if (s.a.kind === 'HOLDER') {
       const days = s.count === 1 ? 'an einem Spieltag' : `an ${s.count} Spieltagen`;
       return s.held ? `Du hast ihn gerade. Bei dir war er schon ${days}.` : `Im Moment bei jemand anderem. Bei dir war er ${days}.`;
@@ -251,11 +261,15 @@ export class Detail {
   protected readonly rule = computed(() => {
     const a = this.shown().a;
     if (a.kind === 'ONCE') return 'Das gibt es nur einmal.';
+    if (a.category === 'tokens') {
+      return 'Dein Team vergibt es nach einem Spieltag, du kannst es immer wieder bekommen. Der Wanderpokal steht bei der Person im Team, die es in dieser Saison am häufigsten bekommen hat.';
+    }
     if (a.kind === 'HOLDER') return 'Ein Wanderpokal: er ist immer bei der Person im Team, die gerade vorne liegt.';
-    if (a.category === 'tokens') return 'Dein Team vergibt es nach einem Spieltag. Du kannst es immer wieder bekommen.';
     const often = a.limit ? `, höchstens ${LIMIT_NAMES[a.limit]}` : '';
     if (a.rarity === 'LOELI') return `Das kann immer wieder passieren${often}.`;
-    return a.kind === 'STARS' ? `Bei jeder Schwelle kommt ein Stern dazu${often}.` : `Du kannst es immer wieder holen${often}.`;
+    return a.kind === 'STARS'
+      ? `Bei jeder Schwelle kommt ein Stern dazu${often}. Mit jedem Stern wird das Banner seltener, mit allen ist es legendär.`
+      : `Du kannst es immer wieder holen${often}.`;
   });
 
   /** The thresholds of the stars. */
@@ -266,6 +280,8 @@ export class Detail {
       at,
       stars: '★'.repeat(i + 1),
       on: i < s.stars,
+      rarity: s.a.starRarities[i] ?? s.a.rarity,
+      points: pointsText(s.a.starPoints[i] ?? s.a.points),
     }));
   });
 }

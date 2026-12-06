@@ -67,7 +67,7 @@
       <h2 id="settings-by-hand">{{ byHandTexts.title }}</h2>
       <p class="secondary-text">{{ byHandTexts.hint }}</p>
       <p>
-        <a class="button button-secondary button-small" routerLink="/errungenschaften/von-hand" data-testid="by-hand-link">{{
+        <a class="button button-secondary button-small" routerLink="/errungenschaften/team" data-testid="by-hand-link">{{
           byHandTexts.link
         }}</a>
       </p>
@@ -176,14 +176,13 @@
         @for (item of group.items; track item.a.id) {
           <li class="card item" [class.off]="!item.setting.enabled" [attr.data-testid]="'settings-item-' + item.a.id">
             <div class="art" aria-hidden="true">
-              <span class="art-emoji">{{ item.look.emoji }}</span>
-              <span class="art-glyph"><app-achievement-glyph [name]="item.look.icon" [size]="22" /></span>
+              <app-achievement-pennant [shown]="item.banner" />
             </div>
             <div class="body">
               <h3>{{ item.setting.name || item.look.name }}</h3>
               <p class="chips">
                 <span class="chip">{{ kindNames[item.a.kind] }}{{ item.a.limit ? ', ' + limitNames[item.a.limit] : '' }}</span>
-                <span class="chip" [class.loeli]="item.a.rarity === 'LOELI'">{{ rarityNames[item.a.rarity] }}</span>
+                <span class="chip rarity" [class.loeli]="item.a.rarity === 'LOELI'" [attr.data-rarity]="item.banner.rarity">{{ rarityText(item.a) }}</span>
                 @if (item.a.secret) {
                   <span class="chip secret">{{ t.secret }}</span>
                 }
@@ -220,7 +219,6 @@
                       [attr.data-testid]="'settings-look-' + item.a.id + '-' + i"
                     >
                       <span class="look-art" aria-hidden="true">
-                        <span>{{ look.emoji }}</span>
                         <app-achievement-glyph [name]="look.icon" [size]="20" />
                       </span>
                       <span class="look-name">{{ look.name }}</span>

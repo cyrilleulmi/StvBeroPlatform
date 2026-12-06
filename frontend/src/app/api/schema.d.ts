@@ -2871,7 +2871,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Take an award back, given by hand or by the rules (ERR-74, coach or admin) */
+        /**
+         * Take an award back, given by hand or by the rules (ERR-74, coach or admin)
+         * @description It no longer counts for anything and is not given again for the same period. With a star go the stars above it; with the award of a challenge trophy she gives the trophy back. Taking back what was taken back changes nothing.
+         */
         delete: operations["revokeAward"];
         options?: never;
         head?: never;
@@ -2902,11 +2905,54 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The members of a team with their level, points and newest awards (ERR-73, coach or admin) */
+        /** The members of a team with their level, points, what they have and their newest awards (ERR-73, ERR-82, coach or admin) */
         get: operations["listTeamMemberAwards"];
         put?: never;
-        /** Give an achievement to a member of the team by hand (ERR-73, coach or admin) */
+        /**
+         * Give an achievement to a member of the team by hand (ERR-73, ERR-83, coach or admin)
+         * @description Any achievement the team (or the club, for her kind of team) has switched on. Earned again and again: one more. One that counts: its next star. A challenge trophy: she holds it until a coach removes it; the trophy of a token follows the tokens. A beaten opponent needs `subject`: 422 without. An achievement that is switched off, one there is only once and that she has, all stars, or a trophy she holds: 409.
+         */
         post: operations["giveAchievement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/by-hand/teams/{teamId}/persons/{personId}/achievements/{achievement}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove the newest award a member has of an achievement (ERR-84, coach or admin)
+         * @description Of what is earned again and again one award, of one that counts the highest star, of a token a token, of a challenge trophy the trophy she holds. `subject` picks the banner of one beaten opponent. What is removed is not given again for the same period.
+         */
+        delete: operations["removeNewestAward"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/by-hand/teams/{teamId}/persons/{personId}/achievements/{achievement}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set an achievement of a member back to the start (ERR-84, coach or admin)
+         * @description Everything she has of it is taken back. One that counts loses its stars and counts from zero: what was counted until now no longer counts, and the stars can be earned again. Resetting what she has nothing of changes nothing.
+         */
+        post: operations["resetAchievement"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3527,14 +3573,14 @@ export interface components {
             /** @example Anwesenheit */
             title: string;
             /**
-             * @description Lucide icon name
+             * @description Name of an icon of the app (Lucide style)
              * @example calendar-check
              */
             icon: string;
             /** @example /termine */
             route: string;
             /** @enum {string} */
-            color: "primary" | "blue" | "mustard" | "coral";
+            color: "primary" | "blue" | "mustard" | "coral" | "teal";
             /** @description Short status, e.g. «2 offen» */
             hint?: string | null;
         };
@@ -5805,24 +5851,46 @@ export interface components {
             /** Format: date-time */
             sentAt?: string | null;
         };
-        /** @description A member of a team with her level of the series, her points, how many awards she has in this team and for the club, the newest of them, and the missed week that can be excused (ERR-73 to ERR-75) */
+        /** @description A member of a team with her level of the series, her points, how many awards she has in this team and for the club, what she has of every achievement, the newest of her awards, what she got in the last four weeks, and the missed week that can be excused (ERR-73 to ERR-75, ERR-82, ERR-85) */
         TeamMemberAwards: {
             person: components["schemas"]["PersonSummary"];
             /** @description false: she has switched the achievements off for herself, or the team takes no part: nothing of her shows and nothing can be given to her (ERR-78, ERR-79) */
             takesPart: boolean;
             level: number;
+            /** @description Her series of answering on time; missing if she takes no part */
+            series?: components["schemas"]["AnswerSeries"];
             points: number;
             awards: number;
             /** Format: date-time */
             lastEarnedAt?: string;
+            /** @description What she has of every achievement in this team and for the club, with what counts towards the next star and whether she holds a challenge trophy (ERR-82) */
+            earned: components["schemas"]["AchievementEarned"][];
+            /** @description The newest of her awards; the trophy of a token is told with its token and is not among them (ERR-46) */
             recent: components["schemas"]["GivenAward"][];
+            /** @description What she got in the last four weeks; missing if she takes no part (ERR-85) */
+            lately?: components["schemas"]["AwardsLately"];
             miss?: components["schemas"]["SeriesMiss"];
         };
-        /** @description An achievement to give to a member of the team by hand, with an optional note (ERR-73) */
+        /** @description The awards a member got in the last 28 days in this team and for the club, without what was taken back and what tells of the series; the trophy of a token is not counted beside its token (ERR-85) */
+        AwardsLately: {
+            /** @description How many awards */
+            awards: number;
+            /** @description How many of them a coach or admin gave by hand */
+            byHand: number;
+            /** @description The same awards by achievement, the most frequent first */
+            by: components["schemas"]["AwardsLatelyOf"][];
+        };
+        AwardsLatelyOf: {
+            achievement: components["schemas"]["AchievementId"];
+            count: number;
+        };
+        /** @description An achievement to give to a member of the team by hand, with an optional note (ERR-73, ERR-83) */
         GiveAwardInput: {
             /** Format: uuid */
             personId: string;
             achievement: components["schemas"]["AchievementId"];
+            /** @description The beaten opponent: required for BEATEN, ignored otherwise */
+            subject?: string;
             note?: string;
         };
         /** @description What decides about an achievement (ERR-20). `earnedBy`: the role in the team that can earn it; missing: every member (ERR-30) */
@@ -5835,13 +5903,17 @@ export interface components {
             looks: number;
             /** @description What it takes for each star, ascending; empty unless the kind is STARS */
             stars: number[];
+            /** @description The rarity of each star, like `stars`: all stars is always legendary (E-235). `rarity` is the one of the first star */
+            starRarities: components["schemas"]["Rarity"][];
+            /** @description The points each star gives, like `stars` (ERR-36) */
+            starPoints: number[];
             /** @description Shown only once it is earned */
             secret: boolean;
             /** @description Switched on unless a team or the club says otherwise */
             enabledByDefault: boolean;
             /** @description false: in the catalogue, but the platform cannot award it yet (ERR-23) */
             computed: boolean;
-            /** @description The points every award of it gives; below zero for a «Löli» (ERR-36) */
+            /** @description The points every award of it gives; below zero for a «Löli» (ERR-36). With stars: see `starPoints` */
             points: number;
             /** @description The gadgets of the mascot it gives, at least one (ERR-61); the rare ones also a friend or an animation, one that counts one per star, a beaten opponent of this season one of its own */
             items: components["schemas"]["AchievementGadget"][];
@@ -5871,7 +5943,7 @@ export interface components {
          * @description Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71). Names and drawings are texts and pictures of the frontend
          * @enum {string}
          */
-        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "CAMO" | "WATERMELON" | "DOTTY" | "NEON" | "LAVA" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "SWISS" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "AURORA" | "DEEP_SEA" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "HEADPHONES" | "TAXI_SIGN" | "CONE_HAT_1" | "CONE_HAT_2" | "CONE_HAT_3" | "CONE_HAT_4" | "CONE_HAT_5" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "FISHBOWL" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL_1" | "TOWEL_2" | "TOWEL_3" | "TOWEL_4" | "TOWEL_5" | "BRONZE_MEDAL" | "LIFE_RING" | "BOSS_BADGE" | "SASH_1" | "SASH_2" | "SASH_3" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE_1" | "COFFEE_2" | "COFFEE_3" | "COFFEE_4" | "COFFEE_5" | "DRINK" | "TACTICS_BOARD_1" | "TACTICS_BOARD_2" | "TACTICS_BOARD_3" | "TACTICS_BOARD_4" | "TACTICS_BOARD_5" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "CAN" | "HOBBY_HORSE_1" | "HOBBY_HORSE_2" | "HOBBY_HORSE_3" | "HOBBY_HORSE_4" | "HOBBY_HORSE_5" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "HOURGLASS" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "CLASSIC_BLADE" | "BLACK_BLADE" | "RED_BLADE" | "BLUE_BLADE" | "PINK_BLADE" | "NEON_BLADE" | "ICE_BLADE" | "FLAME_BLADE" | "RAINBOW_BLADE" | "GOLDEN_BLADE" | "SWORD_BLADE" | "LASER_BLADE" | "CLASSIC_GRIP" | "WHITE_GRIP" | "RED_GRIP" | "BLUE_GRIP" | "GREEN_GRIP" | "PINK_GRIP" | "WOOD_GRIP" | "CARBON_GRIP" | "CANDY_GRIP" | "GOLD_GRIP" | "FRESH_GRIP" | "SWISS_GRIP" | "SCEPTRE" | "LASER_GRIP" | "RIBBON" | "FEATHER" | "PENNANT" | "BELL" | "STAR_TOPPER" | "PROPELLER" | "TORCH" | "DISCO_BALL" | "SWISS_FLAG" | "ORB" | "COMET" | "GOLDFISH" | "SEAHORSE" | "ANGELFISH" | "JELLYFISH" | "SWORDFISH" | "UFO_SQUID" | "SPACE_WHALE" | "HERMIT_CRAB" | "ARCHERFISH" | "PILOT_FISH" | "PUFFERFISH" | "BLIND_FISH" | "ANGLERFISH" | "CATSHARK" | "PIZZA_RAY" | "CAR_FISH_1" | "CAR_FISH_2" | "CAR_FISH_3" | "CAR_FISH_4" | "CAR_FISH_5" | "GUPPY" | "CLOWNFISH" | "CRAB" | "TURTLE" | "SHARK" | "KOI" | "NARWHAL" | "DEFUSED_CHILI" | "PAPER_BOAT" | "PLUSH_MARMOT" | "LAUREL_WREATH" | "DEVIL_HORNS" | "SECRET_RECIPE" | "APPENZELLER" | "DOWN_SIGN" | "BROKEN_CHAIN" | "TAME_VIPER" | "SUN_MASK" | "FEATHER_HEADDRESS" | "GOODNIGHT_KISS" | "LAKE_LUCERNE" | "GARDEN_FENCE" | "PENGUIN" | "EAGLE_FEATHER" | "SLEDGE" | "COW_FISH" | "WIGGLE" | "HOP" | "PIROUETTE" | "OLA" | "BUBBLES" | "LOVE" | "INK_CLOUD" | "SOMERSAULT" | "DISCO_FEVER" | "GOAL_FIREWORK" | "SLAPSHOT" | "HAT_TRICK" | "DASH" | "STAR_RAIN" | "ROCKET" | "TICK_TOCK" | "CONFETTI" | "SUPERNOVA" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "GLASS_BOARD" | "GOLD_BOARD" | "PLANT" | "CACTUS" | "FLOWER_POT" | "BOOKS" | "RUBBER_DUCK" | "TEAM_PHOTO" | "MATCH_BALL" | "LAVA_LAMP" | "BONSAI" | "SNOW_GLOBE" | "GNOME";
+        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "CAMO" | "WATERMELON" | "DOTTY" | "NEON" | "LAVA" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "SWISS" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "AURORA" | "DEEP_SEA" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "BURNING_HELMET" | "GOALIE_HELMET" | "HEADPHONES" | "TAXI_SIGN" | "CONE_HAT_1" | "CONE_HAT_2" | "CONE_HAT_3" | "CONE_HAT_4" | "CONE_HAT_5" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "FISHBOWL" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL_1" | "TOWEL_2" | "TOWEL_3" | "TOWEL_4" | "TOWEL_5" | "BRONZE_MEDAL" | "LIFE_RING" | "BOSS_BADGE" | "SASH_1" | "SASH_2" | "SASH_3" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE_1" | "COFFEE_2" | "COFFEE_3" | "COFFEE_4" | "COFFEE_5" | "DRINK" | "TACTICS_BOARD_1" | "TACTICS_BOARD_2" | "TACTICS_BOARD_3" | "TACTICS_BOARD_4" | "TACTICS_BOARD_5" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "CAN" | "HOBBY_HORSE_1" | "HOBBY_HORSE_2" | "HOBBY_HORSE_3" | "HOBBY_HORSE_4" | "HOBBY_HORSE_5" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "HOURGLASS" | "BURNING_SHIELD" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "CLASSIC_BLADE" | "BLACK_BLADE" | "RED_BLADE" | "BLUE_BLADE" | "PINK_BLADE" | "NEON_BLADE" | "ICE_BLADE" | "FLAME_BLADE" | "RAINBOW_BLADE" | "GOLDEN_BLADE" | "EMBER_BLADE" | "SWORD_BLADE" | "LASER_BLADE" | "CLASSIC_GRIP" | "WHITE_GRIP" | "RED_GRIP" | "BLUE_GRIP" | "GREEN_GRIP" | "PINK_GRIP" | "WOOD_GRIP" | "CARBON_GRIP" | "CANDY_GRIP" | "GOLD_GRIP" | "FRESH_GRIP" | "BURNING_GRIP" | "SWISS_GRIP" | "SCEPTRE" | "LASER_GRIP" | "RIBBON" | "FEATHER" | "PENNANT" | "BELL" | "STAR_TOPPER" | "PROPELLER" | "TORCH" | "DISCO_BALL" | "SWISS_FLAG" | "ORB" | "COMET" | "GOLDFISH" | "SEAHORSE" | "ANGELFISH" | "JELLYFISH" | "SWORDFISH" | "UFO_SQUID" | "SPACE_WHALE" | "HERMIT_CRAB" | "ARCHERFISH" | "PILOT_FISH" | "PUFFERFISH" | "BLIND_FISH" | "ANGLERFISH" | "CATSHARK" | "PIZZA_RAY" | "PHOENIX" | "CAR_FISH_1" | "CAR_FISH_2" | "CAR_FISH_3" | "CAR_FISH_4" | "CAR_FISH_5" | "GUPPY" | "CLOWNFISH" | "CRAB" | "TURTLE" | "SHARK" | "KOI" | "NARWHAL" | "DEFUSED_CHILI" | "PAPER_BOAT" | "PLUSH_MARMOT" | "LAUREL_WREATH" | "DEVIL_HORNS" | "SECRET_RECIPE" | "APPENZELLER" | "DOWN_SIGN" | "BROKEN_CHAIN" | "TAME_VIPER" | "SUN_MASK" | "FEATHER_HEADDRESS" | "GOODNIGHT_KISS" | "LAKE_LUCERNE" | "GARDEN_FENCE" | "PENGUIN" | "EAGLE_FEATHER" | "SLEDGE" | "COW_FISH" | "WIGGLE" | "HOP" | "PIROUETTE" | "OLA" | "BUBBLES" | "LOVE" | "INK_CLOUD" | "SOMERSAULT" | "DISCO_FEVER" | "GOAL_FIREWORK" | "SLAPSHOT" | "HAT_TRICK" | "DASH" | "STAR_RAIN" | "ROCKET" | "TICK_TOCK" | "CONFETTI" | "SUPERNOVA" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "GLASS_BOARD" | "GOLD_BOARD" | "PLANT" | "CACTUS" | "FLOWER_POT" | "BOOKS" | "RUBBER_DUCK" | "TEAM_PHOTO" | "MATCH_BALL" | "LAVA_LAMP" | "BONSAI" | "SNOW_GLOBE" | "GNOME";
         /** @description What the mascot wears: at most one gadget per place, each of the slot of the same name. It always holds a stick: `stick` says on which side of the picture (RIGHT without a choice), the other hand holds `hand`. Without `blade`, `grip` or `animation` it has the plain ones (ERR-60, ERR-69 to ERR-71) */
         MascotOutfit: {
             skin?: components["schemas"]["MascotItemId"];
@@ -6052,14 +6124,16 @@ export interface components {
              */
             teamId?: string;
             subject?: string;
+            /** @description The star it is, for an achievement that counts */
+            level?: number;
+            /** @description It tells of a challenge trophy that came to her */
+            trophy: boolean;
             /** Format: date-time */
             earnedAt: string;
             /** @description A coach or admin gave it by hand */
             byHand: boolean;
             /** @description What the coach wrote when giving it */
             note?: string;
-            /** @description It can be taken back: not a star and not a challenge trophy */
-            revocable: boolean;
         };
         /** @description The last week with a missed deadline that changed the series of a person and is not excused (ERR-75) */
         SeriesMiss: {
@@ -6200,7 +6274,7 @@ export interface components {
          * @enum {string}
          */
         MascotItemSource: "FREE" | "LEVEL" | "ACHIEVEMENT" | "SHOP" | "TITLE";
-        /** @description What a person has of an achievement. `count`: how often earned, for STARS the number of stars. `value`: what counts towards the stars. `holding`, `held`: challenge trophies only */
+        /** @description What a person has of an achievement. `count`: how often earned, for STARS the number of stars, for a token (`TOKEN_…`) the tokens she got. `value`: what counts towards the stars; for a token the tokens of the current season, which decide who holds its trophy (ERR-46). `holding`, `held`: challenge trophies only, held right now and how often it came to her */
         AchievementEarned: {
             achievement: components["schemas"]["AchievementId"];
             /** @description The beaten opponent (BEATEN only) */
@@ -10554,7 +10628,6 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
         };
     };
     excuseMissedWeek: {
@@ -10635,6 +10708,65 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
+        };
+    };
+    removeNewestAward: {
+        parameters: {
+            query?: {
+                subject?: string;
+            };
+            header?: never;
+            path: {
+                teamId: string;
+                personId: string;
+                achievement: components["schemas"]["AchievementId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed; the member with what she has now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberAwards"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
+        };
+    };
+    resetAchievement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                personId: string;
+                achievement: components["schemas"]["AchievementId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reset; the member with what she has now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberAwards"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["RuleViolation"];
         };
     };

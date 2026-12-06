@@ -3,10 +3,13 @@ export const TEXTS = {
   loading: 'Wird geladen …',
   page: {
     title: 'Meine Errungenschaften',
+    rarities: 'So selten sind die Banner',
+    raritiesHint: 'Saum und Rand eines Banners zeigen, wie selten es ist. Ein Banner mit Sternen steigt mit jedem Stern, mit allen Sternen ist es legendär.',
     titleOf: (name: string) => `Errungenschaften von ${name}`,
     plain: 'Errungenschaften',
     own: 'Zu meinen Errungenschaften',
     settings: 'Einstellen',
+    teamOverview: 'Team-Übersicht',
     off: 'Die Errungenschaften sind in deinem Verein ausgeschaltet.',
     offMine: 'Du hast die Errungenschaften für dich ausgeschaltet.',
     offTeam: 'Dein Team macht bei den Errungenschaften nicht mit.',
@@ -22,7 +25,7 @@ export const TEXTS = {
   shelf: {
     title: 'Dein Regal',
     titleOf: 'Regal',
-    hint: 'Hier stehen die Wanderpokale des Teams. Im Licht steht, was gerade bei dir ist.',
+    hint: 'Hier stehen die Wanderpokale des Teams. Im Licht steht, was gerade bei dir ist. Die Tokens vom Team sind auch Wanderpokale: sie stehen bei der Person, die sie in dieser Saison am häufigsten bekommen hat.',
     count: (held: number, had: number, all: number) =>
       `${held} von ${all} ${all === 1 ? 'steht' : 'stehen'} gerade bei dir` + (had > held ? `, ${had} hattest du schon.` : '.'),
     countOf: (held: number, had: number, all: number) => `${held} von ${all} gerade hier` + (had > held ? `, ${had} schon gehabt.` : '.'),
@@ -30,6 +33,8 @@ export const TEXTS = {
     arrange: 'Regal einrichten',
     held: 'Bei dir',
     had: (count: number) => `${count}× gehabt`,
+    season: (count: number) => `${count}× diese Saison`,
+    got: (count: number) => `${count}× bekommen`,
     never: 'Noch nie',
   },
   mascot: {
@@ -101,6 +106,7 @@ export const TEXTS = {
     opponent: (opponent: string) => `Für einen Sieg gegen ${opponent}`,
     perStar: (name: string, count: number) => `${name} ★ bis ${'★'.repeat(count)} (pro Stern eines, jedes grösser)`,
     perOpponent: (count: number) => `${count} für einzelne Gegner dieser Saison`,
+    otherOpponents: (names: string) => `${names} für die anderen Gegner`,
     forTitle: (name: string) => `Solange man «${name}» ist`,
     shop: (price: number) => `Shop: ${price} Punkte`,
   },
@@ -117,19 +123,80 @@ export const TEXTS = {
     hint: 'Tippe einen Okti an, dann zeigt er, was er kann.',
   },
   byHand: {
-    title: 'Belohnen und korrigieren',
+    title: 'Team-Übersicht',
     out: 'Macht nicht mit',
     outHint: 'Solange jemand nicht mitmacht, zeigt die Seite nichts von ihr, und du kannst ihr nichts geben.',
     teamOff: 'Dieses Team macht bei den Errungenschaften nicht mit. Schalte es in den Einstellungen ein.',
-    link: 'Belohnen und korrigieren',
+    link: 'Zur Team-Übersicht',
     hint:
-      'Gib einer Spielerin von Hand eine Errungenschaft, zum Beispiel «Kampfsau», nimm eine zurück oder entschuldige ' +
-      'eine verpasste Woche. So kommt niemand zu kurz.',
+      'Sieh, wer im Team zuletzt was freigeschaltet hat, woran alle dran sind und wo die Wanderpokale stehen. Gib von ' +
+      'Hand eine Errungenschaft, entferne eine, setze eine zurück oder entschuldige eine verpasste Woche.',
     back: 'Zu «Errungenschaften einstellen»',
     intro:
-      'Hier vergibst du Errungenschaften von Hand: ein Abzeichen wie «Kampfsau» zu jeder Zeit, oder einen Löli, wenn ' +
-      'jemand trotz Zusage nicht gekommen ist. Du kannst auch etwas zurücknehmen und eine verpasste Woche ' +
-      'entschuldigen, wenn es einen guten Grund gab. Vergeben lässt sich, was für das Team eingeschaltet ist.',
+      'Hier siehst du, was dein Team zuletzt freigeschaltet hat, wo die Wanderpokale stehen und woran alle dran sind. ' +
+      'Du kannst jede Errungenschaft von Hand geben, entfernen oder zurücksetzen und eine verpasste Woche ' +
+      'entschuldigen, wenn es einen guten Grund gab. Geben lässt sich, was für das Team eingeschaltet ist.',
+    feedTitle: 'Zuletzt freigeschaltet',
+    feedEmpty: 'In letzter Zeit hat niemand etwas bekommen.',
+    trophiesTitle: 'Wanderpokale',
+    trophiesHint: 'Bei wem jeder Wanderpokal im Moment steht.',
+    nobody: 'Im Moment bei niemandem',
+    latelyTitle: 'Letzte 4 Wochen',
+    latelyHint:
+      'So viele Errungenschaften hat jede Person in den letzten 4 Wochen bekommen. So siehst du, ob jemand zu kurz ' +
+      'kommt oder auffällig viele holt.',
+    usual: (count: number) => `Üblich im Team: ${count}`,
+    latelyNothing: 'Nichts bekommen',
+    latelyByHand: (count: number) => `davon ${count} von Hand`,
+    latelyChip: (count: number) => `${count} in 4 Wochen`,
+    marks: { many: 'auffällig viele', few: 'kommt zu kurz' },
+    workingTitle: 'Dran an',
+    workingNothing: 'Noch nichts angefangen, das zählt.',
+    series: (level: number) => `Antwort-Serie: Level ${level}`,
+    weeks: (have: number, of: number) => `${have} von ${of} ${of === 1 ? 'Woche' : 'Wochen'} pünktlich bis zum nächsten Level`,
+    toNext: (have: number, at: number, unit: string) => `${have} von ${at} ${unit} bis zum nächsten Stern`,
+    holds: 'hat ihn',
+    held: (count: number) => `hatte ihn ${count}×`,
+    has: (text: string) => `hat ${text}`,
+    star: (level: number) => `${'★'.repeat(level)}`,
+    trophy: 'Wanderpokal',
+    opponent: 'Gegner',
+    opponentHint: 'Welcher Gegner wurde besiegt?',
+    remove: 'Entfernen',
+    removeSure: 'Wirklich entfernen?',
+    reset: 'Zurücksetzen',
+    resetSure: 'Wirklich zurücksetzen?',
+    removed: 'Entfernt',
+    resetDone: 'Zurückgesetzt',
+    actions: { give: 'Geben', remove: 'Entfernen', reset: 'Zurücksetzen' },
+    /** What the three actions do, by how an achievement is earned (ERR-83, ERR-84). */
+    hints: {
+      ONCE: {
+        give: 'Sie bekommt die Errungenschaft. Es gibt sie nur einmal.',
+        remove: 'Die Errungenschaft ist weg, mit Punkten und Gadget.',
+        reset: 'Die Errungenschaft ist weg, mit Punkten und Gadget.',
+      },
+      REPEAT: {
+        give: 'Sie bekommt eine mehr.',
+        remove: 'Die neuste davon ist weg.',
+        reset: 'Alle davon sind weg. Sie fängt wieder bei null an.',
+      },
+      STARS: {
+        give: 'Sie bekommt den nächsten Stern.',
+        remove: 'Der höchste Stern ist weg. Mit dem nächsten Stern kommt er wieder.',
+        reset: 'Alle Sterne sind weg, und gezählt wird wieder ab null.',
+      },
+      HOLDER: {
+        give: 'Sie bekommt den Wanderpokal und behält ihn, bis du ihn entfernst. Wer vorne liegt, behält ihn auch.',
+        remove: 'Sie gibt den Wanderpokal ab. Liegt sie vorne, bekommt sie ihn erst wieder, wenn sie die Führung neu holt.',
+        reset: 'Sie gibt den Wanderpokal ab, und wie oft sie ihn hatte, steht wieder bei null.',
+      },
+      TOKEN: {
+        give: 'Sie bekommt eines mehr. Der Wanderpokal geht an die Person mit den meisten in dieser Saison.',
+        remove: 'Das neuste davon ist weg. Der Wanderpokal folgt von selbst.',
+        reset: 'Alle davon sind weg. Der Wanderpokal folgt von selbst.',
+      },
+    },
     onlyCoaches: 'Diese Seite ist für Coaches und Admins.',
     team: 'Team',
     sort: 'Sortieren',
@@ -139,7 +206,7 @@ export const TEXTS = {
     awards: (count: number) => `${count} ${count === 1 ? 'Errungenschaft' : 'Errungenschaften'}`,
     last: (day: string) => `Zuletzt etwas bekommen am ${day}.`,
     nothingYet: 'Hat noch nichts bekommen.',
-    give: 'Errungenschaft geben',
+    give: 'Errungenschaft',
     choose: 'Bitte wählen',
     note: 'Notiz (freiwillig)',
     giveButton: 'Geben',
@@ -151,7 +218,6 @@ export const TEXTS = {
     byHand: 'von Hand',
     revoke: 'Zurücknehmen',
     revokeSure: 'Wirklich zurücknehmen?',
-    counted: 'wird gezählt',
   },
   gallery: {
     title: 'Alle Designs und Gadgets',
@@ -194,21 +260,26 @@ export const TEXTS = {
     link: 'Was gibt welches Gadget?',
     back: 'Zu «Errungenschaften einstellen»',
     intro:
-      'Jede Errungenschaft mit ihrem Banner, den Gadgets, die sie für Okti gibt, und einem Satz dazu, woraus die ' +
-      'Plattform sie auswertet. Gadgets aus dem Shop und aus der Serie stehen hier nicht. Hier ist nichts geheim.',
+      'Jede Errungenschaft mit ihrem Banner, den Gadgets, die sie für Okti gibt, ihrem Wanderpokal fürs Regal und ' +
+      'einem Satz dazu, woraus die Plattform sie auswertet. Gadgets aus dem Shop und aus der Serie stehen hier ' +
+      'nicht. Hier ist nichts geheim.',
     onlyCoaches: 'Diese Übersicht ist für Coaches und Admins.',
-    count: (achievements: number, gadgets: number, opponents: number) =>
+    count: (achievements: number, gadgets: number, trophies: number, opponents: number) =>
       `${achievements} Errungenschaften geben ${gadgets} Gadgets` +
+      (trophies > 0 ? ` und ${trophies} ${trophies === 1 ? 'Wanderpokal' : 'Wanderpokale'}` : '') +
       (opponents > 0 ? `, ${opponents} besiegte Gegner haben ein eigenes Banner` : ''),
     beat: (opponent: string) => `Ein Spiel gegen ${opponent} gewonnen.`,
     opponent: 'Gegner:',
     opponentOf: (opponent: string, teams: string[]) => (teams.length > 0 ? `${opponent} (${teams.join(', ')})` : opponent),
     jump: 'Springen zu',
     evaluated: 'Auswertung:',
-    gadgets: 'Gadgets',
+    gadgets: 'Belohnungen',
+    trophy: 'Wanderpokal',
+    trophyNote: 'Regal, solange man ihn hat',
     whileHeld: 'nur solange man den Titel hat',
     forStar: (star: number) => `${star}. Stern`,
     forOpponent: (opponent: string) => `Sieg gegen ${opponent}`,
+    forOtherOpponent: 'Sieg gegen einen Gegner ohne eigenes Gadget',
     lookNames: 'Auch als:',
   },
   vote: {

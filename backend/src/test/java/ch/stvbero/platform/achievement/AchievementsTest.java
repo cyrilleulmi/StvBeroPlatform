@@ -128,6 +128,14 @@ class AchievementsTest {
         assertThat(practices.get("scope"), equalTo("TEAM"));
         assertThat(practices.get("kind"), equalTo("STARS"));
         assertThat(practices.get("stars"), equalTo(List.of(10, 25, 50, 100, 250)));
+        // Every star has its rarity and its points (E-235)
+        assertThat(practices.get("starRarities"), equalTo(List.of("COMMON", "RARE", "RARE", "EPIC", "LEGENDARY")));
+        assertThat(practices.get("starPoints"), equalTo(List.of(10, 25, 25, 50, 100)));
+        assertThat(json.getList("find { it.achievement == 'FIRST' }.starRarities"), hasSize(0));
+        // The «Phönix» is legendary (E-234); a token is a challenge trophy (ERR-46)
+        assertThat(json.getString("find { it.achievement == 'COMEBACK' }.rarity"), equalTo("LEGENDARY"));
+        assertThat(json.getString("find { it.achievement == 'TOKEN_FIGHT' }.kind"), equalTo("HOLDER"));
+        assertThat(json.getBoolean("find { it.achievement == 'TOKEN_FIGHT' }.trophy"), equalTo(true));
         Map<String, Object> loeli = json.getMap("find { it.achievement == 'NO_SHOW' }");
         assertThat(loeli.get("rarity"), equalTo("LOELI"));
         assertThat(loeli.get("secret"), equalTo(true));

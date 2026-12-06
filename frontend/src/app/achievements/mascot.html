@@ -76,7 +76,10 @@
         <g [attr.transform]="friendSide">
           <ng-container *ngTemplateOutlet="draw; context: { $implicit: friend.back }" />
         </g>
-        <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: friend.shapes, back: true }" />
+        <!-- Another friend starts its round anew, in front, where it shows (E-241): both copies are drawn again -->
+        @for (shapes of [friend.shapes]; track shapes) {
+          <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: shapes, back: true }" />
+        }
       }
       @if (!secret()) {
         <!-- What hangs behind it with its design, e.g. a cape -->
@@ -165,7 +168,9 @@
           </g>
         }
         @if (d.friend; as friend) {
-          <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: friend.shapes, back: false }" />
+          @for (shapes of [friend.shapes]; track shapes) {
+            <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: shapes, back: false }" />
+          }
         }
       }
     </g>

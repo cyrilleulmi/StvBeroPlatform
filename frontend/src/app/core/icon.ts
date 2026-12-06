@@ -66,6 +66,9 @@ const ICONS: Record<string, string> = {
   'user-plus':
     '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  // «Okti», the octopus of the achievements: its head with two eyes and four arms (E-231)
+  okti:
+    '<path d="M5 11.5C5 6.5 8 3 12 3s7 3.5 7 8.5c0 2.8-2.6 4.3-7 4.3s-7-1.5-7-4.3z"/><path d="M9.5 10.3v1.2"/><path d="M14.5 10.3v1.2"/><path d="M6.3 14.8C6 17.5 4.8 19 2.8 19"/><path d="M9.8 15.7c0 2.3-.9 4-2.8 5"/><path d="M14.2 15.7c0 2.3.9 4 2.8 5"/><path d="M17.7 14.8c.3 2.7 1.5 4.2 3.5 4.2"/>',
   image:
     '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
   wrench:

@@ -115,6 +115,9 @@ public class Awards {
                     .setParameter(1, c.person()).setParameter(2, teamId).setParameter(3, c.achievement().name())
                     .setParameter(4, seasonId).setParameter(5, c.value()).executeUpdate();
         }
+        Map<String, Integer> bases = new HashMap<>();
+        rows("select person_id, achievement, base from achievement_reset where team_id = ?1", teamId)
+                .forEach(row -> bases.put(row[0] + "|" + row[1], ((Number) row[2]).intValue()));
         List<Earned> stars = new ArrayList<>();
         for (Object[] row : rows("""
                 select person_id, achievement, sum(value), max(value) from achievement_progress
@@ -123,7 +126,8 @@ public class Awards {
             if (achievement == null) {
                 continue;
             }
-            int reached = achievement.starsFor(total(achievement, row[2], row[3]));
+            int reached = achievement.starsFor(since(achievement, total(achievement, row[2], row[3]),
+                    bases.get(row[0] + "|" + row[1])));
             for (int star = 1; star <= reached; star++) {
                 stars.add(new Earned((UUID) row[0], achievement, STAR + star));
             }
@@ -131,15 +135,27 @@ public class Awards {
         giveTeam(teamId, stars, settings, now);
     }
 
-    private static int total(Achievement achievement, Object sum, Object max) {
+    static int total(Achievement achievement, Object sum, Object max) {
         return ((Number) (achievement == Achievement.HOT_STICK ? max : sum)).intValue();
+    }
+
+    /**
+     * What counts since a coach reset the achievement (ERR-84): what was counted until then ({@code base}) is taken
+     * off. The longest run («Krasses Pferd») is no sum: it counts again once it is longer than it was.
+     */
+    static int since(Achievement achievement, int total, Integer base) {
+        if (base == null) {
+            return total;
+        }
+        return achievement == Achievement.HOT_STICK ? (total > base ? total : 0) : Math.max(0, total - base);
     }
 
     // ------------------------------------------------------------------ Challenge trophies
 
     /**
      * Hands the challenge trophies of a team to whoever leads now (ERR-22). Who is no longer among the leaders
-     * gives the trophy back; a new leader is told once.
+     * gives the trophy back; a new leader is told once. A leader a coach removed the trophy from keeps her row
+     * while she leads, so she does not get it straight back (ERR-84).
      */
     void holders(UUID teamId, Map<Achievement, Map<UUID, Integer>> leaders, AchievementSettings.View settings,
                  Instant now) {
@@ -148,11 +164,17 @@ public class Awards {
                 return;
             }
             Map<UUID, Integer> holding = new HashMap<>();
-            rows("select person_id, value from achievement_holder where team_id = ?1 and achievement = ?2"
-                    + " and until_at is null", teamId, achievement.name())
-                    .forEach(row -> holding.put((UUID) row[0], ((Number) row[1]).intValue()));
+            Set<UUID> byHand = new HashSet<>();
+            for (Object[] row : rows("select person_id, value, given_by is not null from achievement_holder"
+                    + " where team_id = ?1 and achievement = ?2 and until_at is null", teamId, achievement.name())) {
+                holding.put((UUID) row[0], ((Number) row[1]).intValue());
+                if (Boolean.TRUE.equals(row[2])) {
+                    byHand.add((UUID) row[0]);
+                }
+            }
             for (UUID person : holding.keySet()) {
-                if (!people.containsKey(person)) {
+                // What a coach handed over stays until a coach removes it (ERR-83)
+                if (!people.containsKey(person) && !byHand.contains(person)) {
                     em.createNativeQuery("update achievement_holder set until_at = ?1 where team_id = ?2"
                                     + " and achievement = ?3 and person_id = ?4 and until_at is null")
                             .setParameter(1, now).setParameter(2, teamId).setParameter(3, achievement.name())
@@ -182,6 +204,24 @@ public class Awards {
         });
     }
 
+    /**
+     * How many tokens of each kind the members of a team got since the season began (ERR-46): from a vote or from
+     * a coach. What a coach took back does not count, and the award of the trophy itself neither.
+     */
+    Map<Achievement, Map<UUID, Integer>> tokens(UUID teamId, Instant since) {
+        Map<Achievement, Map<UUID, Integer>> tokens = new java.util.EnumMap<>(Achievement.class);
+        for (Object[] row : rows("""
+                select achievement, person_id, count(*) from achievement_award
+                where team_id = ?1 and achievement like 'TOKEN\\_%' and revoked_at is null
+                and period not like 'trophy:%' and earned_at >= ?2 group by achievement, person_id""", teamId, since)) {
+            Achievement achievement = AchievementSettings.known((String) row[0]);
+            if (achievement != null && achievement.token()) {
+                tokens.computeIfAbsent(achievement, k -> new HashMap<>()).put((UUID) row[1], ((Number) row[2]).intValue());
+            }
+        }
+        return tokens;
+    }
+
     // ------------------------------------------------------------------ Read
 
     /** How many different achievements the person has, for «Sammelfieber». */
@@ -193,23 +233,31 @@ public class Awards {
                 .setParameter(1, person).getSingleResult()).intValue();
     }
 
+    /** What counts towards «Sammelfieber»: the different achievements, since a coach reset it (ERR-84). */
+    int collected(UUID person) {
+        List<Object> base = column("select base from achievement_reset where person_id = ?1 and team_id is null"
+                + " and achievement = 'COLLECTOR'", person);
+        return since(Achievement.COLLECTOR, different(person), base.isEmpty() ? null : ((Number) base.get(0)).intValue());
+    }
+
     /** What the person has, by team; the key {@code null} is what belongs to the club. */
     Map<UUID, List<AchievementDto.Earned>> earned(UUID person) {
         record Key(UUID team, Achievement achievement, String subject) {
         }
-        record Sum(int count, Integer stars, Instant last, int fresh) {
+        record Sum(int count, Integer stars, Instant last, int fresh, int trophies) {
         }
         Map<Key, Sum> sums = new LinkedHashMap<>();
         for (Object[] row : rows("""
                 select team_id, achievement, subject, count(*), max(level), max(earned_at),
-                       count(*) filter (where viewed_at is null) from achievement_award
+                       count(*) filter (where viewed_at is null), count(*) filter (where period like 'trophy:%')
+                from achievement_award
                 where person_id = ?1 and revoked_at is null
                 group by team_id, achievement, subject order by achievement, subject""", person)) {
             Achievement achievement = AchievementSettings.known((String) row[1]);
             if (achievement != null) {
                 sums.put(new Key((UUID) row[0], achievement, (String) row[2]), new Sum(((Number) row[3]).intValue(),
                         row[4] == null ? null : ((Number) row[4]).intValue(), FactsLoader.instant(row[5]),
-                        ((Number) row[6]).intValue()));
+                        ((Number) row[6]).intValue(), ((Number) row[7]).intValue()));
             }
         }
         Map<Key, Integer> values = new HashMap<>();
@@ -221,9 +269,30 @@ public class Awards {
                 values.put(new Key((UUID) row[0], achievement, null), total(achievement, row[2], row[3]));
             }
         }
+        for (Object[] row : rows("select team_id, achievement, base from achievement_reset where person_id = ?1", person)) {
+            Achievement achievement = AchievementSettings.known((String) row[1]);
+            if (achievement != null) {
+                values.computeIfPresent(new Key((UUID) row[0], achievement, null),
+                        (key, total) -> since(achievement, total, ((Number) row[2]).intValue()));
+            }
+        }
+        // The tokens of this season decide who holds the trophy of a token (ERR-46)
+        Map<Key, Integer> seasonTokens = new HashMap<>();
+        Instant season = seasonStart();
+        if (season != null) {
+            for (Object[] row : rows("""
+                    select team_id, achievement, count(*) from achievement_award
+                    where person_id = ?1 and achievement like 'TOKEN\\_%' and revoked_at is null
+                    and period not like 'trophy:%' and earned_at >= ?2 group by team_id, achievement""", person, season)) {
+                Achievement achievement = AchievementSettings.known((String) row[1]);
+                if (achievement != null) {
+                    seasonTokens.put(new Key((UUID) row[0], achievement, null), ((Number) row[2]).intValue());
+                }
+            }
+        }
         Set<Key> holding = new HashSet<>();
         for (Object[] row : rows("select team_id, achievement from achievement_holder where person_id = ?1"
-                + " and until_at is null", person)) {
+                + " and until_at is null and revoked_at is null", person)) {
             Achievement achievement = AchievementSettings.known((String) row[1]);
             if (achievement != null) {
                 holding.add(new Key((UUID) row[0], achievement, null));
@@ -235,15 +304,17 @@ public class Awards {
         for (Key key : keys) {
             Sum sum = sums.get(key);
             AchievementKind kind = key.achievement().kind;
-            Integer value = kind != AchievementKind.STARS ? null
-                    : key.achievement() == Achievement.COLLECTOR ? Integer.valueOf(different(person))
+            boolean token = key.achievement().token();
+            Integer value = token ? seasonTokens.getOrDefault(key, 0) : kind != AchievementKind.STARS ? null
+                    : key.achievement() == Achievement.COLLECTOR ? Integer.valueOf(collected(person))
                     : values.getOrDefault(key, 0);
+            // A token counts the tokens she got; the times she held its trophy are counted apart
             int count = sum == null ? 0 : kind == AchievementKind.STARS ? (sum.stars() == null ? 0 : sum.stars())
-                    : sum.count();
+                    : token ? sum.count() - sum.trophies() : sum.count();
             earned.computeIfAbsent(key.team(), k -> new ArrayList<>()).add(new AchievementDto.Earned(
                     key.achievement(), key.subject(), count, value,
                     kind == AchievementKind.HOLDER ? holding.contains(key) : null,
-                    kind == AchievementKind.HOLDER ? count : null,
+                    kind == AchievementKind.HOLDER ? Integer.valueOf(sum == null ? 0 : sum.trophies()) : null,
                     sum == null ? null : OffsetDateTime.ofInstant(sum.last(), BackendClock.ZONE),
                     sum == null ? 0 : sum.fresh()));
         }
@@ -280,6 +351,17 @@ public class Awards {
 
     static boolean star(String period) {
         return period.startsWith(STAR);
+    }
+
+    /** The award that tells of a challenge trophy that came to her. */
+    static boolean trophy(String period) {
+        return period.startsWith(TROPHY);
+    }
+
+    /** The first moment of the current season, or {@code null} without one. */
+    Instant seasonStart() {
+        return ch.stvbero.platform.core.season.Season.current()
+                .map(season -> season.startDate.atStartOfDay(BackendClock.ZONE).toInstant()).orElse(null);
     }
 
     /** The values of a query with one column. */

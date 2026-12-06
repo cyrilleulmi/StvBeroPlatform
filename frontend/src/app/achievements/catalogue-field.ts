@@ -102,12 +102,12 @@ export const FIELD = [
     how: 'Hinten dichtgemacht: da kam niemand durch.',
   },
   {
-    id: 'TOKEN_ARMS', category: 'tokens', icon: 'hand', emoji: '🐙',
+    id: 'TOKEN_ARMS', category: 'tokens', icon: 'tentacle', emoji: '🐙',
     name: 'Krakenarm', more: ['Acht Arme', 'Wie hast du den?'],
     how: 'Für die Parade des Tages.',
   },
   {
-    id: 'TOKEN_MOOD', category: 'tokens', icon: 'megaphone', emoji: '🎺',
+    id: 'TOKEN_MOOD', category: 'tokens', icon: 'megaphone-confetti', emoji: '🎺',
     name: 'Stimmungskanone', more: ['Bank-DJ', 'Lautsprecher'],
     how: 'Für die beste Laune auf der Bank und in der Garderobe.',
   },

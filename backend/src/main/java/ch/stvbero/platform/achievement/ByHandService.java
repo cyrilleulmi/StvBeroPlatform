@@ -11,26 +11,35 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * What coaches and admins do by hand (ERR-73 to ERR-75): they give an achievement to a member of a team, take an
- * award back, and excuse a week with a missed deadline. So a token like «Kampfsau» can be handed out at any time, a
- * «Fata Morgana» for somebody who did not show up, and a week nobody could answer in costs no level.
+ * What coaches and admins do by hand (ERR-73 to ERR-75, ERR-82 to ERR-84): they see what the members of a team
+ * have and work on, give any achievement to a member, remove one, reset one, and excuse a week with a missed
+ * deadline. So a token like «Kampfsau» can be handed out at any time, a «Fata Morgana» for somebody who did not
+ * show up, and a week nobody could answer in costs no level. How it is stored: {@link ByHandAwards}.
  */
 @ApplicationScoped
 public class ByHandService {
 
     /** How many of the newest awards of a member the coach sees. */
     static final int RECENT = 12;
-    private static final String HAND = "hand:";
     private static final String EXCUSED = "excused:";
-    private static final String NO_SERIES = "achievement not in ('SERIES_UP', 'SERIES_DOWN', 'SERIES_BACK')";
+    /** How far «the last four weeks» of the overview reach back (ERR-85). */
+    static final Duration LATELY = Duration.ofDays(28);
+    /**
+     * What counts as an award of a member: not what tells of her series, and not the trophy of a token, which is
+     * told with its token and follows it by itself (ERR-46).
+     */
+    private static final String NO_SERIES = "achievement not in ('SERIES_UP', 'SERIES_DOWN', 'SERIES_BACK')"
+            + " and not (achievement like 'TOKEN\\_%' and period like 'trophy:%')";
 
     @Inject
     EntityManager em;
@@ -52,6 +61,9 @@ public class ByHandService {
 
     @Inject
     MascotService mascot;
+
+    @Inject
+    ByHandAwards byHand;
 
     /**
      * Brings the team up to date before a coach looks at it: evaluating one member gives everybody what she earned
@@ -84,18 +96,15 @@ public class ByHandService {
     }
 
     /**
-     * Gives an achievement to a member (ERR-73): one that is earned once or again and again, and that the team (or
-     * the club for her kind of team) has switched on. Stars and challenge trophies are counted, never given.
+     * Gives an achievement to a member (ERR-73, ERR-83): any one that the team (or the club for her kind of team)
+     * has switched on. What is earned again and again: one more; what counts: its next star; a challenge trophy:
+     * she holds it until a coach removes it; a beaten opponent: with the name of the opponent.
      */
     @Transactional
     public ByHandDto.Member give(CurrentUser user, UUID teamId, ByHandDto.GiveInput input) {
         check(user, teamId);
         PersonSummary person = memberOf(teamId, input.personId());
         Achievement achievement = input.achievement();
-        if (!givable(achievement)) {
-            throw DomainError.ruleViolation("achievement", "Nicht von Hand",
-                    "Sterne, Wanderpokale und Siege gegen Gegner werden gezählt und nicht von Hand vergeben.", "ERR-73");
-        }
         AchievementSettings.View view = settings.view();
         if (view.out(person.id())) {
             throw DomainError.conflict("Macht nicht mit",
@@ -108,34 +117,43 @@ public class ByHandService {
             throw DomainError.conflict("Ausgeschaltet",
                     "Diese Errungenschaft ist ausgeschaltet. Schalte sie zuerst ein.", "ERR-73");
         }
-        String team = club ? null : teamId.toString();
-        String note = input.note() == null || input.note().isBlank() ? null : input.note().trim();
-        Instant now = clock.now();
-        if (achievement.kind == AchievementKind.ONCE) {
-            giveOnce(person.id(), team, achievement, note, user.personId(), now);
-        } else {
-            insert(person.id(), team, achievement.name(), HAND + UUID.randomUUID(), null, note, user.personId(), now);
+        String subject = achievement == Achievement.BEATEN ? text(input.subject()) : null;
+        if (achievement == Achievement.BEATEN && subject == null) {
+            throw DomainError.ruleViolation("subject", "Gegner fehlt",
+                    "Schreib dazu, welcher Gegner besiegt wurde.", "ERR-83");
         }
+        Instant now = clock.now();
+        byHand.give(person.id(), club ? null : teamId, achievement, subject, text(input.note()), user.personId(), now);
+        follow(teamId, achievement, person.id(), view, now);
         return member(teamId, person);
     }
 
-    /** What is earned once and for all: she must not have it; if it was taken back before, it is hers again. */
-    private void giveOnce(UUID person, String team, Achievement achievement, String note, UUID by, Instant now) {
-        List<Object[]> rows = awards.rows("""
-                select id, revoked_at from achievement_award where person_id = ?1 and achievement = ?2 and period = ?3
-                and team_id is not distinct from cast(?4 as uuid)""", person, achievement.name(), Periods.ONCE, team);
-        if (rows.isEmpty()) {
-            insert(person, team, achievement.name(), Periods.ONCE, null, note, by, now);
-        } else if (rows.get(0)[1] == null) {
-            throw DomainError.conflict("Schon vorhanden", "Diese Errungenschaft gibt es nur einmal, und sie ist schon da.",
-                    "ERR-73");
-        } else {
-            em.createNativeQuery("""
-                            update achievement_award set revoked_at = null, revoked_by = null, given_by = ?1,
-                            note = cast(?2 as varchar), earned_at = ?3, seen_at = null, viewed_at = null where id = ?4""")
-                    .setParameter(1, by).setParameter(2, note).setParameter(3, now).setParameter(4, rows.get(0)[0])
-                    .executeUpdate();
-        }
+    /**
+     * Removes the newest award a member has of an achievement (ERR-84): one of several, the highest star, the
+     * challenge trophy she holds.
+     */
+    @Transactional
+    public ByHandDto.Member remove(CurrentUser user, UUID teamId, UUID personId, Achievement achievement, String subject) {
+        check(user, teamId);
+        PersonSummary person = memberOf(teamId, personId);
+        Instant now = clock.now();
+        byHand.removeNewest(personId, team(teamId, achievement), achievement, text(subject), user.personId(), now);
+        follow(teamId, achievement, personId, settings.view(), now);
+        return member(teamId, person);
+    }
+
+    /**
+     * Sets an achievement of a member back to the start (ERR-84): everything she has of it is gone, and what counts
+     * starts at zero.
+     */
+    @Transactional
+    public ByHandDto.Member reset(CurrentUser user, UUID teamId, UUID personId, Achievement achievement) {
+        check(user, teamId);
+        PersonSummary person = memberOf(teamId, personId);
+        Instant now = clock.now();
+        byHand.reset(personId, team(teamId, achievement), achievement, user.personId(), now);
+        follow(teamId, achievement, personId, settings.view(), now);
+        return member(teamId, person);
     }
 
     /**
@@ -147,20 +165,34 @@ public class ByHandService {
     public void revoke(CurrentUser user, UUID awardId) {
         user.checkAllTeams();
         checkOn();
-        List<Object[]> rows = awards.rows("select achievement, person_id from achievement_award where id = ?1", awardId);
-        Achievement achievement = rows.isEmpty() ? null : AchievementSettings.known((String) rows.get(0)[0]);
-        if (achievement == null) {
+        Instant now = clock.now();
+        List<Object[]> rows = awards.rows("select achievement, team_id from achievement_award where id = ?1", awardId);
+        UUID person = byHand.revoke(awardId, user.personId(), now);
+        if (person == null) {
             throw DomainError.notFound("Diese Errungenschaft gibt es nicht.");
         }
-        if (!revocable(achievement)) {
-            throw DomainError.conflict("Nicht zurückzunehmen",
-                    "Sterne und Wanderpokale werden gezählt. Sie lassen sich nicht zurücknehmen.", "ERR-74");
+        follow((UUID) rows.get(0)[1], AchievementSettings.known((String) rows.get(0)[0]), person, settings.view(), now);
+    }
+
+    /** The team an award of this achievement belongs to: none for what belongs to the club. */
+    private static UUID team(UUID teamId, Achievement achievement) {
+        return achievement.scope == AchievementScope.CLUB ? null : teamId;
+    }
+
+    private static String text(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    /**
+     * What follows a change by hand: the trophy of a token goes to who has the most of it now (ERR-46), and a
+     * gadget of what is gone is taken off (ERR-74).
+     */
+    private void follow(UUID teamId, Achievement achievement, UUID person, AchievementSettings.View view, Instant now) {
+        Instant season = awards.seasonStart();
+        if (teamId != null && achievement.token() && season != null) {
+            awards.holders(teamId, VoteRules.leaders(awards.tokens(teamId, season), view::out), view, now);
         }
-        em.createNativeQuery("update achievement_award set revoked_at = ?1, revoked_by = ?2 where id = ?3"
-                        + " and revoked_at is null")
-                .setParameter(1, clock.now()).setParameter(2, user.personId()).setParameter(3, awardId).executeUpdate();
-        // Its gadget goes with it: what she wears of it is taken off
-        mascot.takeOffWhatIsGone((UUID) rows.get(0)[1]);
+        mascot.takeOffWhatIsGone(person);
     }
 
     /**
@@ -215,13 +247,15 @@ public class ByHandService {
                 .get(0);
         List<ByHandDto.Given> recent = new ArrayList<>();
         for (Object[] row : awards.rows("""
-                select id, team_id, achievement, subject, earned_at, given_by is not null, note from achievement_award
+                select id, team_id, achievement, subject, earned_at, given_by is not null, note, level, period
+                from achievement_award
                 where person_id = ?1 and (team_id = ?2 or team_id is null) and revoked_at is null and\s"""
                 + NO_SERIES + " order by earned_at desc, given_by is null, id limit " + RECENT, person.id(), teamId)) {
             Achievement achievement = AchievementSettings.known((String) row[2]);
             if (achievement != null) {
                 recent.add(new ByHandDto.Given((UUID) row[0], achievement, (UUID) row[1], (String) row[3],
-                        at(row[4]), Boolean.TRUE.equals(row[5]), (String) row[6], revocable(achievement)));
+                        row[7] == null ? null : number(row[7]), Awards.trophy((String) row[8]), at(row[4]),
+                        Boolean.TRUE.equals(row[5]), (String) row[6]));
             }
         }
         List<Object[]> misses = awards.rows("select week, level, excused_at from answer_series_miss"
@@ -231,10 +265,34 @@ public class ByHandService {
         AchievementSettings.View view = settings.view();
         if (view.out(person.id()) || view.off(teamId)) {
             // Of somebody who does not take part nothing shows (ERR-79)
-            return new ByHandDto.Member(person, false, 0, 0, 0, null, List.of(), null);
+            return new ByHandDto.Member(person, false, 0, null, 0, 0, null, List.of(), List.of(), null, null);
         }
-        return new ByHandDto.Member(person, true, evaluation.stored(person.id()).level(), mascot.points(person.id()),
-                number(sum[0]), sum[1] == null ? null : at(sum[1]), recent, miss);
+        SeriesRules.State series = evaluation.stored(person.id());
+        // What she has in this team and for the club, with what counts towards the next star (ERR-82)
+        Map<UUID, List<AchievementDto.Earned>> all = awards.earned(person.id());
+        List<AchievementDto.Earned> earned = new ArrayList<>(all.getOrDefault(teamId, List.of()));
+        earned.addAll(all.getOrDefault(null, List.of()));
+        return new ByHandDto.Member(person, true, series.level(), new AchievementDto.Series(series.level(),
+                series.weeks(), SeriesRules.weeksToNext(series.level()), series.best(), series.total()),
+                mascot.points(person.id()), number(sum[0]), sum[1] == null ? null : at(sum[1]), earned, recent,
+                lately(teamId, person.id()), miss);
+    }
+
+    /** What she got in the last four weeks in this team and for the club, the most frequent first (ERR-85). */
+    private ByHandDto.Lately lately(UUID teamId, UUID person) {
+        List<ByHandDto.LatelyOf> by = new ArrayList<>();
+        int byHand = 0;
+        for (Object[] row : awards.rows("select achievement, count(*), count(given_by) from achievement_award"
+                + " where person_id = ?1 and (team_id = ?2 or team_id is null) and revoked_at is null and " + NO_SERIES
+                + " and earned_at > ?3 group by achievement order by count(*) desc, achievement",
+                person, teamId, clock.now().minus(LATELY))) {
+            Achievement achievement = AchievementSettings.known((String) row[0]);
+            if (achievement != null) {
+                by.add(new ByHandDto.LatelyOf(achievement, number(row[1])));
+                byHand += number(row[2]);
+            }
+        }
+        return new ByHandDto.Lately(by.stream().mapToInt(ByHandDto.LatelyOf::count).sum(), byHand, by);
     }
 
     private static OffsetDateTime at(Object value) {
@@ -245,17 +303,7 @@ public class ByHandService {
         return ((Number) value).intValue();
     }
 
-    /** What can be given by hand: earned once or again and again; a beaten opponent needs a match. */
-    static boolean givable(Achievement achievement) {
-        return revocable(achievement) && achievement != Achievement.BEATEN;
-    }
-
-    /** What can be taken back: everything that is not counted (stars) and does not wander (challenge trophies). */
-    static boolean revocable(Achievement achievement) {
-        return achievement.kind == AchievementKind.ONCE || achievement.kind == AchievementKind.REPEAT;
-    }
-
-    // ------------------------------------------------------------------ Checks and writes
+    // ------------------------------------------------------------------ Checks
 
     private void check(CurrentUser user, UUID teamId) {
         user.checkAllTeams();
@@ -281,16 +329,5 @@ public class ByHandService {
                     "Diese Person ist in der laufenden Saison nicht in diesem Team.", "ERR-73");
         }
         return new PersonSummary((UUID) rows.get(0)[0], (String) rows.get(0)[1], (String) rows.get(0)[2]);
-    }
-
-    private void insert(UUID person, String team, String achievement, String period, String subject, String note,
-                        UUID by, Instant now) {
-        em.createNativeQuery("""
-                        insert into achievement_award (id, person_id, team_id, achievement, period, subject, earned_at,
-                                                       given_by, note)
-                        values (?1, ?2, cast(?3 as uuid), ?4, ?5, cast(?6 as varchar), ?7, ?8, cast(?9 as varchar))""")
-                .setParameter(1, UUID.randomUUID()).setParameter(2, person).setParameter(3, team)
-                .setParameter(4, achievement).setParameter(5, period).setParameter(6, subject).setParameter(7, now)
-                .setParameter(8, by).setParameter(9, note).executeUpdate();
     }
 }

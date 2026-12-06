@@ -18,7 +18,7 @@
     <p class="empty" aria-busy="true">{{ loading }}</p>
   }
   @if (!off() && store.wardrobe()) {
-    <p class="secondary-text" role="status" data-testid="rewards-count">{{ t.count(count().achievements, count().gadgets, count().opponents) }}</p>
+    <p class="secondary-text" role="status" data-testid="rewards-count">{{ t.count(count().achievements, count().gadgets, count().trophies, count().opponents) }}</p>
 
     <nav class="choice" [attr.aria-label]="t.jump">
       @for (g of groups(); track g.category.id) {
@@ -44,7 +44,7 @@
                 <h3>{{ row.banner.name }}</h3>
                 <p class="chips">
                   <span class="chip">{{ kindNames[row.a.kind] }}{{ row.a.limit ? ', ' + limitNames[row.a.limit] : '' }}</span>
-                  <span class="chip" [class.loeli]="row.a.rarity === 'LOELI'">{{ rarityNames[row.a.rarity] }}</span>
+                  <span class="chip rarity" [class.loeli]="row.a.rarity === 'LOELI'" [attr.data-rarity]="row.banner.rarity">{{ rarityText(row.a) }}</span>
                   <span class="chip">{{ points(row.a) }}</span>
                   @if (row.a.secret) {
                     <span class="chip secret">{{ settingTexts.secret }}</span>
@@ -76,7 +76,15 @@
                   <strong>{{ t.evaluated }}</strong> {{ row.evaluation }}
                 </p>
               </div>
-              <ul class="gadgets" [class.many]="row.gadgets.length > 3" [attr.aria-label]="t.gadgets">
+              <ul class="gadgets" [class.many]="row.gadgets.length + (row.trophy ? 1 : 0) > 3" [attr.aria-label]="t.gadgets">
+                @if (row.trophy; as trophy) {
+                  <!-- A challenge trophy as it stands on the shelf (ERR-64, E-240) -->
+                  <li class="trophy" [attr.data-testid]="'reward-trophy-' + row.key">
+                    <app-achievement-thing [picture]="picture(row.a.id, trophy)" [size]="76" />
+                    <span class="name">{{ t.trophy }}</span>
+                    <span class="note">{{ t.trophyNote }}</span>
+                  </li>
+                }
                 @for (r of row.gadgets; track r.item.id) {
                   <li [attr.data-testid]="'reward-gadget-' + r.item.id">
                     <app-achievement-gadget [item]="r.item" [size]="76" [playable]="r.item.slot === 'ANIMATION'" />

@@ -71,8 +71,8 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gadgets-all').click();
   await expect(page).toHaveURL('/errungenschaften/gadgets');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
-  // The mascots of the 19 levels and the 295 gadgets, each with how it is got, nothing secret
-  await expect(page.getByTestId('gallery-count')).toHaveText('314 Bilder');
+  // The mascots of the 19 levels and the 301 gadgets, each with how it is got, nothing secret
+  await expect(page.getByTestId('gallery-count')).toHaveText('320 Bilder');
   await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
   await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
@@ -111,7 +111,7 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   await page.getByTestId('rewards-link').click();
   await expect(page).toHaveURL('/errungenschaften/belohnungen');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Errungenschaften und ihre Gadgets');
-  await expect(page.getByTestId('rewards-count')).toHaveText('77 Errungenschaften geben 141 Gadgets, 17 besiegte Gegner haben ein eigenes Banner');
+  await expect(page.getByTestId('rewards-count')).toHaveText('77 Errungenschaften geben 147 Gadgets und 13 Wanderpokale, 17 besiegte Gegner haben ein eigenes Banner');
 
   // An achievement with its banner, its gadgets and what it is evaluated from
   const scorer = page.getByTestId('reward-TOP_SCORER');
@@ -119,6 +119,12 @@ test('ERR-77 ERR-30: coaches and admins see which achievement gives which gadget
   await expect(scorer.getByTestId('reward-banner-TOP_SCORER')).toBeVisible();
   await expect(scorer.getByTestId('reward-gadget-GOLDEN_BLADE')).toContainText(/Goldene Schaufel\s*Schaufel/);
   await expect(scorer.getByTestId('reward-gadget-SLAPSHOT')).toContainText(/Slapshot\s*Animation/);
+  // E-240: a challenge trophy shows as it stands on the shelf; what is none has none
+  await expect(scorer.getByTestId('reward-trophy-TOP_SCORER')).toContainText(/Wanderpokal\s*Regal, solange man ihn hat/);
+  await expect(page.getByTestId('reward-trophy-TOKEN_ARMS')).toBeVisible();
+  await expect(page.getByTestId('reward-trophy-PRACTICES')).toHaveCount(0);
+  // E-241: «Krakenarm» gives the goalie helmet too
+  await expect(page.getByTestId('reward-TOKEN_ARMS').getByTestId('reward-gadget-GOALIE_HELMET')).toContainText(/Goalihelm\s*Hut/);
   await expect(page.getByTestId('reward-evaluated-TOP_SCORER')).toContainText('Aus dem Spielbericht von swiss unihockey');
   await expect(page.getByTestId('reward-evaluated-LIGHTNING')).toContainText('Coaches geben es von Hand.');
   // The design of a title belongs to its achievement; what the shop, the series or everybody has is not here
@@ -264,7 +270,7 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await page.getByTestId('settings-junior').uncheck();
   await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
   // ERR-53: every gadget of the mascot with what gives it
-  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 295');
+  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 301');
   await expect(page.getByTestId('gadgets-all')).toHaveText('Alle Designs und Gadgets ansehen');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();
@@ -525,7 +531,7 @@ test('ERR-55 ERR-67: everybody sees the mascots, coaches also the achievements o
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meine Errungenschaften');
 });
 
-test('ERR-73 to ERR-76: a coach gives an achievement by hand, takes it back and excuses a missed week', { tag: '@desktop' }, async ({ page, request }) => {
+test('ERR-73 to ERR-76, ERR-82 to ERR-85: a coach sees her team, gives, removes and resets by hand and excuses a missed week', { tag: '@desktop' }, async ({ page, request }) => {
   await switchOn(page);
   // Anna answers on time for a week and reaches level 1, then a week with a missed deadline costs it
   await login(page, 'anna');
@@ -539,8 +545,8 @@ test('ERR-73 to ERR-76: a coach gives an achievement by hand, takes it back and 
   await login(page, 'petra');
   await page.goto('/errungenschaften/einstellungen');
   await page.getByTestId('by-hand-link').click();
-  await expect(page).toHaveURL('/errungenschaften/von-hand');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Belohnen und korrigieren');
+  await expect(page).toHaveURL('/errungenschaften/team');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Team-Übersicht');
   const anna = page.getByTestId(`byhand-member-${ANNA}`);
   await expect(anna).toBeVisible();
 
@@ -550,11 +556,44 @@ test('ERR-73 to ERR-76: a coach gives an achievement by hand, takes it back and 
   await page.getByTestId(`byhand-give-${ANNA}`).click();
   await expect(anna.getByRole('status')).toHaveText('Gegeben');
   await page.getByTestId(`byhand-recent-${ANNA}`).click();
+  // The token; the challenge trophy that came with it has no line of its own (ERR-46)
   const token = anna.getByRole('listitem').filter({ hasText: 'Kampfsau' });
   await expect(token).toContainText('von Hand');
   await expect(token).toContainText('«Hat bis zum Schluss gekämpft»');
-  // What is counted is not for giving by hand
-  await expect(page.getByTestId(`byhand-achievement-${ANNA}`).getByRole('option', { name: /Hallenkilometer/ })).toHaveCount(0);
+  // ERR-82: the team sees what was earned lately, and the trophy of the token is with her (ERR-46)
+  await expect(page.getByTestId('overview-feed').getByRole('listitem').first()).toContainText('Kampfsau');
+  await expect(page.getByTestId('overview-feed').getByRole('listitem').first()).toContainText('von Hand');
+  await expect(page.getByTestId('overview-trophy-TOKEN_FIGHT')).toContainText('1× diese Saison');
+  await expect(page.getByTestId('overview-trophy-TOP_SCORER')).toContainText('Im Moment bei niemandem');
+  // ERR-85: what everybody got in the last four weeks, with what it was and what came by hand
+  const lately = page.getByTestId(`overview-lately-${ANNA}`);
+  await expect(lately).toContainText('1× Kampfsau');
+  await expect(lately).toContainText('davon 1 von Hand');
+  await expect(page.getByTestId('overview-lately-usual')).toContainText('Üblich im Team:');
+  await expect(page.getByTestId(`byhand-lately-${ANNA}`)).toContainText('in 4 Wochen');
+  // What she works on: the practices that count towards the first star
+  await expect(page.getByTestId(`overview-working-${ANNA}-PRACTICES`)).toContainText('von 10 Trainings bis zum nächsten Stern');
+
+  // ERR-83: what is counted can be given too: the next star
+  const pick = page.getByTestId(`byhand-achievement-${ANNA}`);
+  await pick.selectOption('PRACTICES');
+  await expect(page.getByTestId(`byhand-hints-${ANNA}`)).toContainText('Sie bekommt den nächsten Stern.');
+  await expect(page.getByTestId(`byhand-remove-${ANNA}`)).toBeDisabled();
+  await page.getByTestId(`byhand-give-${ANNA}`).click();
+  await expect(anna.getByRole('status')).toHaveText('Gegeben');
+  await expect(pick.getByRole('option', { name: /hat ★$/ })).toHaveCount(1);
+  // ERR-84: removing asks once and takes the star away, resetting starts the count at zero
+  await pick.selectOption('PRACTICES');
+  await page.getByTestId(`byhand-remove-${ANNA}`).click();
+  await expect(page.getByTestId(`byhand-remove-${ANNA}`)).toHaveText('Wirklich entfernen?');
+  await page.getByTestId(`byhand-remove-${ANNA}`).click();
+  await expect(anna.getByRole('status')).toHaveText('Entfernt');
+  await expect(pick.getByRole('option', { name: /hat ★$/ })).toHaveCount(0);
+  await page.getByTestId(`byhand-reset-${ANNA}`).click();
+  await page.getByTestId(`byhand-reset-${ANNA}`).click();
+  await expect(anna.getByRole('status')).toHaveText('Zurückgesetzt');
+  await expect(page.getByTestId(`overview-working-${ANNA}-PRACTICES`)).toHaveCount(0);
+  await expect(page.getByTestId(`byhand-reset-${ANNA}`)).toBeDisabled();
 
   // ERR-75: the missed week is excused, the level is back
   await expect(anna).toContainText('eine Antwortfrist verpasst: Level 1 vorher, Level 0 jetzt.');
@@ -567,6 +606,7 @@ test('ERR-73 to ERR-76: a coach gives an achievement by hand, takes it back and 
   await token.getByRole('button', { name: 'Zurücknehmen' }).click();
   await token.getByRole('button', { name: 'Wirklich zurücknehmen?' }).click();
   await expect(anna.getByRole('listitem').filter({ hasText: 'Kampfsau' })).toHaveCount(0);
+  await expect(lately).not.toContainText('Kampfsau');
 
   // Who has the fewest points comes first
   await page.getByTestId('byhand-sort-points').click();
@@ -575,6 +615,6 @@ test('ERR-73 to ERR-76: a coach gives an achievement by hand, takes it back and 
   // Anna has her level back; the page itself is not for players
   await login(page, 'anna');
   expect((await (await page.request.get('/api/achievements/me')).json()).series.level).toBe(1);
-  await page.goto('/errungenschaften/von-hand');
+  await page.goto('/errungenschaften/team');
   await expect(page.getByRole('alert')).toHaveText('Diese Seite ist für Coaches und Admins.');
 });

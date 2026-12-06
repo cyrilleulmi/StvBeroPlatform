@@ -13,7 +13,7 @@ import { Glyph } from './parts';
   imports: [Glyph],
   host: {
     '[attr.data-tag]': 'shown().category.tag',
-    '[attr.data-rarity]': 'shown().a.rarity',
+    '[attr.data-rarity]': 'shown().rarity',
     '[class.earned]': 'shown().earned',
     '[class.held]': 'shown().held',
     '[class.had]': 'had()',
@@ -72,6 +72,24 @@ import { Glyph } from './parts';
     :host([data-tag='pink']) { --tag: var(--tag-pink); }
     :host([data-tag='yellow']) { --tag: var(--tag-yellow); }
     :host([data-tag='grey']) { --tag: var(--tag-grey); }
+
+    /*
+     * How rare it is (E-235), beside the colour of its category: the hem is cloth, bronze, silver or gold and
+     * carries no, one, two or three dots; an epic and a legendary one also have a frame of that metal, and a
+     * legendary one catches the light. With stars the banner climbs with every star.
+     */
+    :host {
+      --metal: transparent;
+      --pips: 0;
+      --frame: 0px;
+    }
+    :host([data-rarity='RARE']) { --metal: var(--rarity-rare); --pips: 1; }
+    :host([data-rarity='EPIC']) { --metal: var(--rarity-epic); --pips: 2; --frame: 3px; }
+    :host([data-rarity='LEGENDARY']) { --metal: var(--rarity-legendary); --pips: 3; --frame: 3px; }
+    :host(.big[data-rarity='EPIC']),
+    :host(.big[data-rarity='LEGENDARY']) {
+      --frame: 5px;
+    }
 
     /* Earned since she last looked: a bubble, and the banner swings in (ERR-54) */
     .new {
@@ -135,6 +153,26 @@ import { Glyph } from './parts';
     :host(.earned) .cloth::before {
       display: none;
     }
+    /* Not earned yet, but rare: the outline is of its metal */
+    :host([data-rarity='RARE']) .cloth,
+    :host([data-rarity='EPIC']) .cloth,
+    :host([data-rarity='LEGENDARY']) .cloth {
+      background: color-mix(in srgb, var(--metal) 75%, var(--control-border));
+    }
+    :host(.earned[data-rarity='RARE']) .cloth {
+      background: var(--tag);
+    }
+    /* Epic and legendary: a frame of metal around the cloth */
+    :host(.earned[data-rarity='EPIC']) .cloth,
+    :host(.earned[data-rarity='LEGENDARY']) .cloth {
+      background: var(--metal);
+    }
+    :host(.earned[data-rarity='EPIC']) .cloth::before,
+    :host(.earned[data-rarity='LEGENDARY']) .cloth::before {
+      display: block;
+      inset: var(--frame);
+      background: var(--tag);
+    }
     /* A trophy that moved on: the banner stays, but paler */
     :host(.had) .cloth {
       background: color-mix(in srgb, var(--tag) 55%, var(--surface));
@@ -147,19 +185,22 @@ import { Glyph } from './parts';
       background: currentColor;
       opacity: 0.3;
     }
-    /* Rarity: one, two or three stripes under the hem */
-    :host([data-rarity='RARE']) .hem { box-shadow: 0 3px 0 -1px var(--surface), 0 4px 0 -1px currentColor; }
+    /* Rarity: a hem of metal with one, two or three dots */
+    :host([data-rarity='RARE']) .hem,
     :host([data-rarity='EPIC']) .hem,
     :host([data-rarity='LEGENDARY']) .hem {
-      box-shadow:
-        0 3px 0 -1px var(--surface),
-        0 4.5px 0 -1px currentColor,
-        0 7px 0 -1px var(--surface),
-        0 8.5px 0 -1px currentColor;
-    }
-    :host(.earned[data-rarity='LEGENDARY']) .hem {
-      background: var(--mustard);
+      height: calc(var(--h) * 0.085);
+      margin-bottom: calc(var(--h) * 0.035);
+      background: var(--metal);
       opacity: 1;
+    }
+    .hem::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: calc(var(--pips) * var(--h) * 0.075);
+      background: radial-gradient(circle, var(--rarity-ink) 0 calc(var(--h) * 0.019), transparent calc(var(--h) * 0.024)) center / calc(var(--h) * 0.075) 100% repeat-x;
     }
 
     .stars {
@@ -252,6 +293,7 @@ import { Glyph } from './parts';
         animation: dangle 3.2s ease-in-out infinite;
       }
       /* A held trophy catches the light */
+      :host(.earned[data-rarity='LEGENDARY']) .cloth::after,
       :host(.held) .cloth::after {
         content: '';
         position: absolute;

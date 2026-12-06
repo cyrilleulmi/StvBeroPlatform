@@ -447,8 +447,12 @@ export class TrophyShelf {
     return freshText(s.fresh);
   }
 
-  /** «Bei dir», «3× gehabt», «Noch nie». */
+  /** «Bei dir», «3× gehabt», «Noch nie»; for a token of the team what she got of it this season (ERR-46). */
   protected state(s: Shown): string {
+    if (s.a.category === 'tokens' && s.earned) {
+      const got = s.value > 0 ? this.t.season(s.value) : this.t.got(s.count);
+      return s.held ? `${this.t.held} · ${got}` : got;
+    }
     if (s.held) return this.t.held;
     return s.earned ? this.t.had(s.count) : this.t.never;
   }

@@ -130,7 +130,7 @@ dd {
 }
 
 .item {
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: 68px minmax(0, 1fr);
   gap: 14px;
   align-items: start;
 }
@@ -145,29 +145,8 @@ dd {
 }
 
 .art {
-  display: grid;
-  gap: 6px;
-  justify-items: center;
-}
-
-.art-emoji {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: var(--tag-soft);
-  font-size: 30px;
-}
-
-.art-glyph {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--tag);
-  color: var(--surface);
+  /* Room for the crown of a trophy and the swing of the cloth */
+  padding-top: 6px;
 }
 
 .body {
