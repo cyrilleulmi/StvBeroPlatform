@@ -1,0 +1,441 @@
+/* «Okti» the octopus. Its colours are an illustration, outside the tokens on purpose. */
+:host {
+  display: inline-block;
+  line-height: 0;
+  --skin: #ff7a59;
+  --edge: #a8391f;
+  --ink: #3b1a12;
+  --shine: #ffb39e;
+  --spot: #ff9a80;
+}
+
+/* A level that was never reached: only the outline of somebody */
+:host([data-secret]) svg {
+  --skin: var(--control-border);
+  --edge: var(--control-border);
+}
+
+.frame {
+  all: unset;
+  display: block;
+  position: relative;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* What stands behind it: a round picture behind the octopus (placed by the component), cut by its own edge */
+.bg {
+  position: absolute;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.bg svg {
+  overflow: hidden;
+}
+
+.okti {
+  position: relative;
+}
+
+/* What flies around during an animation: over the octopus, and not moved with it */
+.fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+button.frame {
+  cursor: pointer;
+}
+
+button.frame:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* A design that glows from within */
+:host([data-fx='aura']) .okti {
+  filter: drop-shadow(0 0 5px #ffe066);
+}
+
+.head {
+  fill: var(--skin);
+  stroke: var(--edge);
+  stroke-width: 3;
+}
+
+.edge,
+.skin {
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* The end of the arm, laid round the stick */
+.tip {
+  fill: var(--skin);
+  stroke: var(--edge);
+  stroke-width: 2.75;
+}
+
+.edge {
+  stroke: var(--edge);
+  stroke-width: 15;
+}
+
+.skin {
+  stroke: var(--skin);
+  stroke-width: 9.5;
+}
+
+.shine {
+  fill: var(--shine);
+  opacity: 0.8;
+}
+
+.spot {
+  fill: var(--spot);
+}
+
+.line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.eye {
+  fill: var(--eye, var(--ink));
+}
+
+.mouth {
+  fill: var(--ink);
+}
+
+.glint {
+  fill: #fff;
+}
+
+.tongue {
+  fill: #ff8fab;
+}
+
+.tear {
+  fill: #74c0fc;
+}
+
+.cheek {
+  fill: #ff3d6e;
+  opacity: 0.4;
+}
+
+/* The outline of what a level wears */
+.o {
+  stroke: #3b1a12;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.q {
+  fill: var(--surface);
+  font: 700 46px/1 var(--font-display);
+}
+
+.shadow {
+  fill: #000;
+  opacity: var(--shadow, 0.14);
+  transform-origin: 60px 113px;
+}
+
+.body {
+  transform-origin: 60px 104px;
+}
+
+.arm,
+.hold {
+  transform-origin: 60px 66px;
+}
+
+.part,
+.turn {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/*
+ * A friend swims beside the head, on the side of the free hand, clear of both arms: that is where it rests, and
+ * where its round begins. The copy behind the body hides until the friend swims behind it.
+ */
+.orbit {
+  transform: translate(-8px, -25px);
+}
+
+.orbit.behind {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .body {
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  .shadow {
+    animation: squash 2.6s ease-in-out infinite;
+  }
+  .arm {
+    animation: wave 2.2s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.42s);
+  }
+  /* The arm at the stick and the stick move as one, and only a little: the blade stays near the floor */
+  .hold {
+    animation: steady 2.6s ease-in-out infinite alternate;
+  }
+  .friend {
+    animation: swim 3.2s ease-in-out infinite;
+  }
+  /* Once round the octopus: in front of it to the other side, behind its head back again */
+  .orbit {
+    animation:
+      round 18s linear infinite,
+      in-front 18s steps(1) infinite;
+  }
+  .orbit.behind {
+    animation:
+      round 18s linear infinite,
+      behind 18s steps(1) infinite;
+  }
+  /* It looks where it swims */
+  .turn {
+    animation: turn 18s steps(1) infinite;
+  }
+  .eyes {
+    transform-origin: 60px 56px;
+    animation: blink 4.6s infinite;
+  }
+  /* Designs that move: the colours wander, a hologram flickers, a ghost hovers */
+  :host([data-fx='rainbow']) .head {
+    animation: rainbow-fill 7s linear infinite;
+  }
+  :host([data-fx='rainbow']) .skin {
+    animation: rainbow-line 7s linear infinite;
+  }
+  :host([data-fx='flicker']) .flesh {
+    animation: flicker 3.2s steps(1) infinite;
+  }
+  :host([data-fx='float']) .okti {
+    animation: hover 3.6s ease-in-out infinite;
+  }
+  :host([data-mood='wow']) .body {
+    animation: jump 0.62s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+  }
+  :host([data-mood='wow']) .shadow {
+    animation-duration: 0.62s;
+  }
+  :host([data-mood='wow']) .arm {
+    animation-duration: 0.4s;
+  }
+  :host([data-mood='sad']) .body {
+    animation: sigh 3.4s ease-in-out infinite;
+  }
+  :host([data-mood='sad']) .arm {
+    animation-duration: 4s;
+  }
+  :host([data-secret]) .body,
+  :host([data-secret]) .arm,
+  :host([data-secret]) .shadow {
+    animation: none;
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes jump {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  45% {
+    transform: translateY(-20px) scale(0.96, 1.05);
+  }
+}
+
+@keyframes sigh {
+  50% {
+    transform: translateY(2px) scale(1.02, 0.97);
+  }
+}
+
+@keyframes squash {
+  50% {
+    transform: scaleX(0.84);
+  }
+}
+
+@keyframes blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes rainbow-fill {
+  0%,
+  100% {
+    fill: #ff6b6b;
+  }
+  20% {
+    fill: #ffa94d;
+  }
+  40% {
+    fill: #ffd43b;
+  }
+  60% {
+    fill: #69db7c;
+  }
+  80% {
+    fill: #74c0fc;
+  }
+}
+
+@keyframes rainbow-line {
+  0%,
+  100% {
+    stroke: #ff6b6b;
+  }
+  20% {
+    stroke: #ffa94d;
+  }
+  40% {
+    stroke: #ffd43b;
+  }
+  60% {
+    stroke: #69db7c;
+  }
+  80% {
+    stroke: #74c0fc;
+  }
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  46% {
+    opacity: 0.5;
+  }
+  49% {
+    opacity: 0.78;
+  }
+  82% {
+    opacity: 0.6;
+  }
+  85% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes hover {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes steady {
+  from {
+    transform: rotate(-1.2deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes round {
+  0%,
+  100% {
+    transform: translate(-8px, -25px);
+  }
+  12.5% {
+    transform: translate(-22px, -6px);
+  }
+  25% {
+    transform: translate(-56px, 2px);
+  }
+  37.5% {
+    transform: translate(-90px, -6px);
+  }
+  50% {
+    transform: translate(-104px, -25px);
+  }
+  62.5% {
+    transform: translate(-90px, -44px);
+  }
+  75% {
+    transform: translate(-56px, -52px);
+  }
+  87.5% {
+    transform: translate(-22px, -44px);
+  }
+}
+
+@keyframes in-front {
+  0% {
+    visibility: visible;
+  }
+  50% {
+    visibility: hidden;
+  }
+}
+
+@keyframes behind {
+  0% {
+    visibility: hidden;
+  }
+  50% {
+    visibility: visible;
+  }
+}
+
+@keyframes turn {
+  50% {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes swim {
+  50% {
+    transform: translate(1px, -3px);
+  }
+}
+
+@keyframes wiggle {
+  25% {
+    transform: rotate(-11deg) scale(1.06);
+  }
+  60% {
+    transform: rotate(9deg) scale(1.06);
+  }
+}

@@ -10,11 +10,13 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { Avatar } from '../../achievements/avatar';
+import { Mascots } from '../../achievements/mascots';
 import { absenceSummary } from '../../attendance/absence-summary';
-import type { Absence, Driving, NotificationSettings } from '../../api/types';
+import type { Absence, AchievementParticipation, Driving, MyPicture, NotificationSettings, Picture } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
-import { initials, name, roleLabels } from '../../core/format';
+import { name, roleLabels } from '../../core/format';
 import { Icon } from '../../core/icon';
 import { currentSubscription } from '../../core/push';
 import { TEXTS } from '../../core/texts';
@@ -42,14 +44,15 @@ interface Row {
 
 /**
  * Profile hub (E-109): who you are in the club (name, e-mail, teams and roles of the current season), then the
- * group «Meine Saison» (own statistics STA-08, absences ABS-01) and the group «Einstellungen» (notifications F-19,
- * calendar subscription CAL-01, driving DRV-18), each a row with its current state that leads to a page of its
- * own; then the theme (NF-06, NF-08) and «Abmelden».
+ * group «Meine Saison» (own statistics STA-08, absences ABS-01) and the group «Einstellungen» (her picture ERR-81,
+ * the achievements ERR-79 while the club uses them, notifications F-19, calendar subscription CAL-01, driving
+ * DRV-18), each a row with its current state that leads to a page of its own; then the theme (NF-06, NF-08) and
+ * «Abmelden».
  */
 @Component({
   selector: 'app-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, NgTemplateOutlet, RouterLink],
+  imports: [Avatar, Icon, NgTemplateOutlet, RouterLink],
   templateUrl: './profile.html',
   styleUrls: ['../rows.css', './profile.css'],
 })
@@ -67,14 +70,23 @@ export class Profile {
   private readonly absenceState = signal<string | null>(null);
   private readonly notificationState = signal<string | null>(null);
   private readonly drivingState = signal<string | null>(null);
+  private readonly pictureState = signal<string | null>(null);
+  private readonly mascots = inject(Mascots);
+  /** What she picked as her picture; `null` while loading. */
+  private readonly picked = signal<Picture | null>(null);
+  /** Her mascot shows as her initials while there is none to show: the row says what the others see (ERR-81). */
+  private readonly pictureText = computed(() => {
+    const picked = this.picked();
+    const me = this.auth.me();
+    if (!picked || !me) return this.pictureState();
+    return TEXTS.picture.names[picked === 'MASCOT' && !this.mascots.of(me.id) ? 'INITIALS' : picked];
+  });
+  /** `null` while loading and while the club has achievements switched off: then there is no row. */
+  private readonly achievementState = signal<string | null>(null);
 
   protected readonly fullName = computed(() => {
     const me = this.auth.me();
     return me ? name(me) : '';
-  });
-  protected readonly initials = computed(() => {
-    const me = this.auth.me();
-    return me ? initials(me) : '';
   });
   protected readonly roles = computed(() => roleLabels(this.auth.me()?.memberships ?? []));
 
@@ -108,6 +120,26 @@ export class Profile {
 
   protected readonly settingRows = computed<Row[]>(() => [
     {
+      key: 'picture',
+      route: '/profil/bild',
+      icon: 'image',
+      title: TEXTS.picture.title,
+      testId: 'my-picture-link',
+      state: this.pictureText(),
+    },
+    ...(this.achievementState() !== null
+      ? [
+          {
+            key: 'achievements',
+            route: '/profil/errungenschaften',
+            icon: 'okti',
+            title: TEXTS.achievementParticipation.title,
+            testId: 'my-achievements-link',
+            state: this.achievementState(),
+          },
+        ]
+      : []),
+    {
       key: 'notifications',
       route: '/profil/benachrichtigungen',
       icon: 'bell',
@@ -140,6 +172,7 @@ export class Profile {
   ];
 
   constructor() {
+    this.mascots.refresh();
     void this.loadStates();
   }
 
@@ -159,12 +192,31 @@ export class Profile {
         ]);
         return notificationSummary(settings, subscription?.endpoint ?? null);
       }),
+      this.loadState(this.pictureState, TEXTS.profile.pictureFallback, async () => {
+        const mine = await firstValueFrom(this.http.get<MyPicture>('/api/pictures/me'));
+        this.picked.set(mine.picture);
+        return TEXTS.picture.names[mine.picture];
+      }),
+      this.loadAchievements(),
       this.loadState(this.drivingState, TEXTS.profile.drivingFallback, async () =>
         drivingSummary(
           await firstValueFrom(this.http.get<Driving>(`/api/persons/${me.id}/driving`)),
         ),
       ),
     ]);
+  }
+
+  /** The row «Errungenschaften» shows only while the club uses them (ERR-79). */
+  private async loadAchievements(): Promise<void> {
+    try {
+      const p = await firstValueFrom(this.http.get<AchievementParticipation>('/api/achievements/participation'));
+      const texts = TEXTS.profile;
+      this.achievementState.set(
+        !p.club ? null : !p.mine ? texts.achievementsOff : p.takesPart ? texts.achievementsOn : texts.achievementsTeamOff,
+      );
+    } catch {
+      this.achievementState.set(null);
+    }
   }
 
   private async loadState(

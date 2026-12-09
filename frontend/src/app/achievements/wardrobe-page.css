@@ -1,0 +1,213 @@
+/* «Okti einkleiden»: the wardrobe of the mascot and the shop (ERR-63) */
+:host {
+  display: grid;
+  gap: var(--section-gap);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.head,
+.card {
+  display: grid;
+  gap: 10px;
+}
+
+.back {
+  justify-self: start;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.side {
+  align-items: center;
+}
+
+.side-label {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+/* --- The stage: the mascot as it will look, the points, and what is looked at ---------------------------- */
+.stage {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+  /* Stays in view while the gadgets scroll */
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+}
+
+.purse {
+  display: grid;
+  gap: 4px;
+}
+
+.balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-weight: 600;
+}
+
+.balance strong {
+  font: 700 40px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+.info {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.info p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The shelf takes the whole width of the stage, the points stand below it */
+.shelf-stage app-achievement-shelf,
+.shelf-stage .purse {
+  grid-column: 1 / -1;
+}
+
+/*
+ * The shelf is tall since every token has a trophy (ERR-46): it only stays in view where enough of the gadgets
+ * still shows below it. On a phone it would cover them all.
+ */
+@media (max-width: 719px), (max-height: 799px) {
+  .shelf-stage {
+    position: static;
+  }
+}
+
+@media (max-width: 420px) {
+  .stage app-achievement-mascot {
+    /* Leaves room for the points beside it */
+    zoom: 0.72;
+  }
+}
+
+/* --- Which place ------------------------------------------------------------------------------------------- */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pick {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--control-border);
+  font: 600 14px/1.2 var(--font);
+}
+
+.pick[aria-checked='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.pick:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* --- The gadgets ------------------------------------------------------------------------------------------- */
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.tiles li {
+  display: grid;
+}
+
+.tile {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--control-border);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tile[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 1.5px var(--primary);
+}
+
+.tile.looked-at {
+  border-style: dashed;
+}
+
+.tile:disabled {
+  cursor: progress;
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.name {
+  font: 600 13px/1.2 var(--font);
+  text-align: center;
+  text-wrap: balance;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font: 400 12px/1.2 var(--font);
+  color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.none {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  font: 400 38px/1 var(--font);
+  color: var(--muted);
+}

@@ -139,6 +139,7 @@ public class EventService {
         checkInput(input.type(), start, end, teams, season);
         Event event = Event.create();
         event.season = season;
+        event.createdAt = clock.now();
         apply(event, input, teams);
         VariantDefaults.fill(event, input.responseDeadlineHours(), input.attendanceCheck());
         event.persist();

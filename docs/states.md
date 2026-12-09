@@ -394,6 +394,42 @@ stateDiagram-v2
 | Only admins manage people, teams, memberships and seasons (403). Only its members and admins see a team (403). | RR-04, RR-07 |
 | The admin permission cannot be taken away from the last person who has it (409, rule RR-04). | RR-04 |
 
+## Achievements
+
+The rules: [19-achievements.md](requirements/19-achievements.md) (ERR).
+
+**The club** has achievements switched off or on (ERR-01). Off: no tile, `/errungenschaften` says so, no banner, no vote, nothing awarded. On: things count from the day they were first switched on.
+
+**A team** takes part or not (ERR-78), and so does **a person** (ERR-79): both are on until somebody switches them off. A person takes part while the club has achievements switched on, she has not switched them off, and one of her teams of the current season takes part (in no team she takes part too). Off is like off for the club, for that team or that person only; nothing is deleted, and switched on again the series goes on where it stood.
+
+**The picture** of a person (ERR-81) is `MASCOT` (what she has unless she picks something else), `PHOTO` (only while she has uploaded one; deleting it makes it `MASCOT` again) or `INITIALS`. A `MASCOT` shows as initials while she does not take part.
+
+**The answer series** of a person (ERR-11, ERR-12), week by week:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Level0
+    Level0 --> Level1: a week on time
+    Level1 --> Level0: a deadline missed
+    Level1 --> Level2: a week on time
+    Level2 --> Level1: a deadline missed
+    Level2 --> Short: enough weeks on time in a row
+    Short --> Level2: a deadline missed (one level, the way begins again)
+    Short --> Long: level 9 reached
+    Long --> Long: a deadline missed, five weeks or more walked (five weeks back)
+    Long --> Short: a deadline missed at level 9 with fewer than five weeks
+```
+
+«Short» are the levels up to 8, «Long» the levels from 9, where the next level takes ten or twenty weeks: there a missed deadline costs five weeks of the way and the level only if fewer were walked (ERR-12). A week without a deadline changes nothing. The highest level ever reached stays known; what lies above it is secret (ERR-13).
+
+**An achievement** for a person is open or earned (and counts on); a secret one shows as «???» until it is earned (ERR-52). A challenge trophy is «held now» or «held before» (ERR-22).
+
+**The mascot** of a person (ERR-60) is «automatic» (it wears the gadgets of her level) until she dresses it; then it wears her outfit until she picks «Wieder wie mein Level». A gadget is hers or not: free ones always, the ones of a level once the level was reached, the one of an achievement once it was earned (the one of a star with that star, the one of a beaten opponent with the banner of that opponent, ERR-35), the ones of the shop once bought (ERR-61, ERR-62). Nothing is ever taken away again, except the design of the MVP: the mascot wears it by itself from the closing of the vote that made her the MVP until the next match day of that team has its own MVP, or the team switches the MVP off (ERR-66). In the same span her banner «MVP» wears a crown.
+
+**An award** is new from the moment it is given until the person opens «Meine Errungenschaften» (ERR-54); the banner at the edge tells of it once, whether she has looked or not (ERR-51).
+
+**The vote** of a match day (ERR-40): `NOT_YET` until the match day ends, `OPEN` until everybody who was there has voted, for 90 minutes at most (a vote can be changed), then `CLOSED`: the MVP and the tokens are awarded and the MVP is marked in the lists of the team until its next match day is over (ERR-44).
+
 ## Lines
 
 | Rule | Reference |

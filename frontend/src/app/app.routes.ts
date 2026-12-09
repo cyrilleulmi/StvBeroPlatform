@@ -155,6 +155,16 @@ export const routes: Routes = [
           import('./pages/profile/profile-calendar').then((m) => m.ProfileCalendarPage),
       },
       {
+        path: 'profil/bild',
+        title: title(page.myPicture),
+        loadComponent: () => import('./pages/profile/profile-picture').then((m) => m.ProfilePicturePage),
+      },
+      {
+        path: 'profil/errungenschaften',
+        title: title(page.achievements),
+        loadComponent: () => import('./pages/profile/profile-achievements').then((m) => m.ProfileAchievementsPage),
+      },
+      {
         path: 'profil/fahren',
         title: title(page.driving),
         loadComponent: () =>
@@ -165,6 +175,50 @@ export const routes: Routes = [
         title: title(page.myStatistics),
         loadComponent: () =>
           import('./statistics/person-statistics').then((m) => m.PersonStatisticsPage),
+      },
+      {
+        path: 'errungenschaften',
+        title: title(page.achievements),
+        loadComponent: () =>
+          import('./achievements/achievements-page').then((m) => m.AchievementsPage),
+      },
+      {
+        path: 'errungenschaften/person/:personId',
+        title: title(page.achievements),
+        loadComponent: () =>
+          import('./achievements/achievements-page').then((m) => m.AchievementsPage),
+      },
+      {
+        path: 'errungenschaften/maskottchen',
+        title: title(page.achievementMascot),
+        loadComponent: () => import('./achievements/wardrobe-page').then((m) => m.WardrobePage),
+      },
+      {
+        path: 'errungenschaften/team',
+        title: title(page.achievementByHand),
+        loadComponent: () => import('./achievements/by-hand-page').then((m) => m.ByHandPage),
+      },
+      // The page was «Belohnen und korrigieren» before it became the overview of the team (ERR-82)
+      { path: 'errungenschaften/von-hand', pathMatch: 'full', redirectTo: 'errungenschaften/team' },
+      {
+        path: 'errungenschaften/gadgets',
+        title: title(page.achievementGallery),
+        loadComponent: () => import('./achievements/gallery-page').then((m) => m.GalleryPage),
+      },
+      {
+        path: 'errungenschaften/belohnungen',
+        title: title(page.achievementRewards),
+        loadComponent: () => import('./achievements/rewards-page').then((m) => m.RewardsPage),
+      },
+      {
+        path: 'errungenschaften/teamfoto/:teamId',
+        title: title(page.achievementTeamPhoto),
+        loadComponent: () => import('./achievements/team-photo-page').then((m) => m.TeamPhotoPage),
+      },
+      {
+        path: 'errungenschaften/einstellungen',
+        title: title(page.achievementSettings),
+        loadComponent: () => import('./achievements/settings-page').then((m) => m.SettingsPage),
       },
       {
         path: 'verwaltung',

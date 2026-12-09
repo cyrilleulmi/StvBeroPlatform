@@ -50,6 +50,16 @@ public class Team extends PanacheEntityBase {
     @Column(name = "meeting_point_location")
     public String meetingPointLocation;
 
+    /**
+     * A junior team (ERR-03): its achievements get the tamer looks by default. Set on the settings of the
+     * achievements.
+     */
+    public boolean junior;
+
+    /** The team takes no part in the achievements (ERR-78). Set on the settings of the achievements. */
+    @jakarta.persistence.Column(name = "achievements_off")
+    public boolean achievementsOff;
+
     @OneToMany(mappedBy = "team", cascade = CascadeType.PERSIST)
     public List<TeamSeason> seasons = new ArrayList<>();
 

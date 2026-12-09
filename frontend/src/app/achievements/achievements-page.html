@@ -1,0 +1,207 @@
+<div class="head">
+  <h1>{{ heading() }}</h1>
+  @if (foreign()) {
+    <a class="button button-secondary button-small" routerLink="/errungenschaften" data-testid="achievements-own-link">{{
+      t.page.own
+    }}</a>
+  } @else if (auth.canManage() && !off()) {
+    <span class="head-links">
+      <!-- What the team earned and works on, for coaches (ERR-82) -->
+      <a class="button button-secondary button-small" routerLink="/errungenschaften/team" data-testid="achievements-team-link">{{
+        t.page.teamOverview
+      }}</a>
+      <a
+        class="button button-secondary button-small"
+        routerLink="/errungenschaften/einstellungen"
+        data-testid="achievements-settings-link"
+        >{{ t.page.settings }}</a
+      >
+    </span>
+  }
+</div>
+
+@if (error(); as message) {
+  <app-load-error [message]="message" (retry)="load()" />
+}
+
+@if (off()) {
+  <section class="card" data-testid="achievements-off">
+    <p data-testid="achievements-off-reason">{{ offText() }}</p>
+    @if (reason() === 'mine') {
+      <p>
+        <a class="button button-primary button-small" routerLink="/profil/errungenschaften" data-testid="achievements-participation-link">{{
+          t.page.switchOn
+        }}</a>
+      </p>
+    }
+    @if (auth.me()?.admin || (auth.canManage() && reason() !== 'club')) {
+      <p>
+        <a class="button button-secondary button-small" routerLink="/errungenschaften/einstellungen" data-testid="achievements-off-settings">{{
+          t.page.settings
+        }}</a>
+      </p>
+    }
+  </section>
+} @else if (loading() && !mine()) {
+  <p class="empty" aria-busy="true">{{ t.loading }}</p>
+}
+
+@if (!off() && level(); as lv) {
+  <section class="card board series" aria-labelledby="series-title" data-testid="achievements-series">
+    <app-achievement-mascot [size]="118" [mood]="mood()" [level]="lv.level" [look]="look()" [decor]="foreign()" (poked)="poke()" />
+    <div class="level">
+      <h2 id="series-title" class="secondary-text">{{ foreign() ? t.series.titleOf : t.series.title }}</h2>
+      <p class="number">{{ t.series.level }} <app-flip-number [value]="lv.level" data-testid="achievements-level" /></p>
+      <p class="title" data-testid="achievements-level-title">{{ lv.title }}</p>
+    </div>
+    <p class="purse">
+      <strong data-testid="achievements-points">{{ t.page.points(mine()?.points ?? 0) }}</strong>
+      @if (!foreign()) {
+        <a
+          class="button button-secondary button-small"
+          routerLink="/errungenschaften/maskottchen"
+          data-testid="achievements-mascot-link"
+          >{{ t.page.dress }}</a
+        >
+      }
+    </p>
+    <div class="way">
+      <!-- Scrolls sideways: reachable with the keyboard -->
+      <div class="strip" role="region" tabindex="0" [attr.aria-label]="t.series.levels" #strip>
+        <ol>
+        @for (step of ladder; track step.level) {
+          <li [class.now]="step.level === lv.level" [class.lost]="step.level > lv.level" [attr.data-testid]="'achievements-step-' + step.level">
+            <app-achievement-mascot [size]="46" [level]="step.level" [secret]="step.level > lv.best" [decor]="true" />
+            <span>{{ step.level }}</span>
+          </li>
+        }
+        </ol>
+      </div>
+      @if (lv.next; as next) {
+        <div class="bar"><span [style.width.%]="lv.share * 100"></span></div>
+        <p data-testid="achievements-next">
+          <strong>{{ t.series.weeks(lv.weeks, next.of) }}</strong>
+          {{ next.title ? t.series.toLevel(next.level, next.title) : t.series.toSecretLevel(next.level) }}
+        </p>
+      } @else {
+        <p><strong>{{ t.series.top }}</strong></p>
+      }
+      @if (!foreign()) {
+        <p class="secondary-text">{{ t.series.hint }}</p>
+      }
+      <details>
+        <summary>{{ t.series.all(top) }}</summary>
+        <ol class="ladder">
+          @for (step of ladder; track step.level) {
+            <li [class.now]="step.level === lv.level">
+              <span class="n">{{ step.level }}</span>
+              <span>{{ step.level <= lv.best ? title(step.level) : '???' }}</span>
+              <span class="secondary-text">{{ step.weeks === 0 ? t.series.start : t.series.afterWeeks(step.weeks) }}</span>
+            </li>
+          }
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  @if (!foreign() && teamId(); as id) {
+    <!-- The mascots of the team strolling in a hall (ERR-80) -->
+    <p class="photo">
+      <a class="button button-secondary button-small" [routerLink]="['/errungenschaften/teamfoto', id]" data-testid="achievements-teamphoto-link">{{
+        t.page.teamPhoto
+      }}</a>
+    </p>
+  }
+
+  @if (teams().length > 1) {
+    <div class="choice" role="radiogroup" [attr.aria-label]="t.page.team">
+      @for (team of teams(); track team.team.id) {
+        <button
+          type="button"
+          role="radio"
+          class="pick"
+          [attr.aria-checked]="teamId() === team.team.id"
+          (click)="pick(team.team.id)"
+          [attr.data-testid]="'achievements-team-' + team.team.id"
+        >
+          {{ team.team.name }}
+        </button>
+      }
+    </div>
+  }
+
+  <section class="card" aria-labelledby="shelf-title" data-testid="achievements-shelf">
+    <h2 id="shelf-title">
+      {{ foreign() ? t.shelf.titleOf : t.shelf.title }}
+      @if (!foreign()) {
+        <a
+          class="button button-secondary button-small"
+          routerLink="/errungenschaften/maskottchen"
+          [queryParams]="{ platz: 'board' }"
+          data-testid="achievements-shelf-link"
+          >{{ t.shelf.arrange }}</a
+        >
+      }
+    </h2>
+    <p class="secondary-text">{{ trophies().length ? t.shelf.hint : t.shelf.empty }}</p>
+    @if (trophies().length) {
+      @let n = shelfCount();
+      <p class="secondary-text" data-testid="shelf-count">
+        {{ foreign() ? t.shelf.countOf(n.held, n.had, n.all) : t.shelf.count(n.held, n.had, n.all) }}
+      </p>
+    }
+    <app-achievement-shelf [trophies]="trophies()" [shelf]="shelf()" (picked)="picked.set($event)" />
+  </section>
+
+  @if (groups().length) {
+    <section class="rarities" aria-labelledby="rarities-title" data-testid="rarity-legend">
+      <h2 id="rarities-title" class="visually-hidden">{{ t.page.rarities }}</h2>
+      <p class="secondary-text">{{ t.page.raritiesHint }}</p>
+      <ul>
+        @for (r of rarities; track r.id) {
+          <li>
+            <app-achievement-pennant [shown]="r.sample" aria-hidden="true" />
+            <span>
+              <strong>{{ r.name }}</strong>
+              <span class="secondary-text">{{ r.sign }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @for (group of groups(); track group.category.id) {
+    <section class="card" [attr.data-tag]="group.category.tag" [attr.aria-labelledby]="'category-' + group.category.id">
+      <h2 [id]="'category-' + group.category.id">
+        {{ group.category.name }}
+        <span class="secondary-text">{{ t.page.earnedOf(group.earned, group.items.length) }}</span>
+      </h2>
+      <p class="secondary-text">{{ group.category.hint }}</p>
+      <ul class="cord">
+        @for (s of group.items; track s.key; let i = $index) {
+          <li [style.--i]="i">
+            <button
+              type="button"
+              (click)="picked.set(s)"
+              [attr.data-testid]="'achievement-' + s.key"
+              [attr.data-earned]="s.earned"
+              [attr.data-new]="s.fresh > 0 ? '' : null"
+              [attr.data-held]="s.held ? 'true' : null"
+            >
+              <app-achievement-pennant [shown]="s" />
+              <span class="name" [class.open]="!s.earned">{{ s.hidden ? '???' : s.label }}</span>
+              @if (s.hidden) {
+                <span class="visually-hidden">{{ t.page.secret }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+@if (picked(); as shown) {
+  <app-achievement-detail [shown]="shown" (closed)="picked.set(null)" />
+}

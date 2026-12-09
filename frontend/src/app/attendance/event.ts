@@ -25,6 +25,7 @@ import { TEXTS } from '../core/texts';
 import { Grants } from './grants';
 import { MyResponse } from './my-response';
 import { MatchDay } from './match-day';
+import { MatchDayVote } from '../achievements/vote';
 import { DriverListSection } from '../drivers/driver-list';
 import { TimelineSection } from '../drivers/timeline';
 import { EventLineupsSection } from './event-lineups';
@@ -71,6 +72,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
     PinnedChip,
     PreTrainingDisplay,
     EventPlace,
+    MatchDayVote,
   ],
   template: `
     <div class="header">
@@ -372,6 +374,10 @@ const DEFAULT_SECTIONS: EventSection[] = [
               </section>
             }
           }
+        }
+        @if (t.type === 'MATCH_DAY' && t.status !== 'CANCELLED') {
+          <!-- After the match day: the MVP and the tokens (ERR-40) -->
+          <app-match-day-vote [eventId]="t.id" [teams]="t.teams" />
         }
       }
     </div>

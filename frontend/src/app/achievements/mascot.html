@@ -1,0 +1,209 @@
+<!-- «Okti» the octopus in a look (mascot-items.ts). The shapes of the gadgets are constants of this module. -->
+<ng-template #draw let-list>
+  @for (s of list; track $index) {
+    <svg:path
+      [attr.d]="s.d"
+      [style.fill]="s.f ?? 'none'"
+      [style.stroke]="s.s ?? null"
+      [attr.stroke-width]="s.w ?? null"
+      [attr.opacity]="s.op ?? null"
+      [attr.stroke-dasharray]="s.dash ?? null"
+      [attr.transform]="s.t ?? null"
+      [style.transform-origin]="s.at ?? null"
+      [style.--wait]="s.wait === undefined ? null : s.wait + 's'"
+      [class.o]="s.o"
+      [attr.data-fx]="s.fx ?? null"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  }
+</ng-template>
+
+<!--
+  A friend swims round the octopus (ERR-70): along the same way in front of it and behind it. It is drawn twice, once
+  behind the body and once in front, and each copy shows for its half of the round.
+-->
+<ng-template #swimmer let-shapes let-back="back">
+  <svg:g [attr.transform]="dressed().stickRight ? mirror : null" [attr.data-part]="back ? null : 'friend'">
+    <svg:g class="orbit" [class.behind]="back">
+      <!-- Drawn larger than measured, so that it shows beside the octopus -->
+      <svg:g transform="translate(116 95) scale(1.3) translate(-116 -95)">
+        <svg:g class="turn">
+          <svg:g class="friend">
+            <ng-container *ngTemplateOutlet="draw; context: { $implicit: shapes }" />
+          </svg:g>
+        </svg:g>
+      </svg:g>
+    </svg:g>
+  </svg:g>
+</ng-template>
+
+<ng-template #art>
+  @let d = dressed();
+  @let stickSide = d.stickRight ? mirror : null;
+  @let friendSide = d.stickRight ? mirror : null;
+  @if (d.background && !secret() && !bare()) {
+    @let at = disc();
+    <span
+      class="bg"
+      [style.background]="d.background.fill"
+      [style.left.%]="at.left"
+      [style.top.%]="at.top"
+      [style.width.%]="at.size"
+      [style.height.%]="at.size"
+    >
+      <svg viewBox="-10 -22 140 140" aria-hidden="true" focusable="false">
+        <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.background.shapes }" />
+      </svg>
+    </span>
+  }
+  <svg
+    class="okti"
+    [attr.viewBox]="box()"
+    aria-hidden="true"
+    focusable="false"
+    [style.--skin]="secret() ? null : d.skin.skin"
+    [style.--edge]="secret() ? null : d.skin.edge"
+    [style.--shine]="d.skin.shine"
+    [style.--spot]="d.skin.spot"
+    [style.--ink]="d.skin.ink ?? null"
+    [style.--eye]="d.skin.eye ?? null"
+  >
+    <ellipse class="shadow" cx="60" cy="113" rx="30" ry="5" />
+    <g class="body">
+      @if (!secret() && d.friend; as friend) {
+        <!-- A big friend shows behind it -->
+        <g [attr.transform]="friendSide">
+          <ng-container *ngTemplateOutlet="draw; context: { $implicit: friend.back }" />
+        </g>
+        <!-- Another friend starts its round anew, in front, where it shows (E-241): both copies are drawn again -->
+        @for (shapes of [friend.shapes]; track shapes) {
+          <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: shapes, back: true }" />
+        }
+      }
+      @if (!secret()) {
+        <!-- What hangs behind it with its design, e.g. a cape -->
+        <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.skin.back ?? [] }" />
+      }
+      <g class="flesh" [style.opacity]="secret() ? null : (d.skin.opacity ?? null)">
+        @if (!secret()) {
+          <!-- The arm that grips the stick -->
+          <g [attr.transform]="stickSide">
+            <g class="hold">
+              <path class="edge" [attr.d]="armHold" />
+              <path class="skin" [attr.d]="armHold" />
+            </g>
+          </g>
+        }
+        @for (mirrored of sides; track mirrored) {
+          <g [attr.transform]="mirrored ? mirror : null">
+            @for (arm of arms(mirrored); track $index; let i = $index) {
+              <g class="arm" [style.--i]="armIndex(mirrored, i)">
+                <path class="edge" [attr.d]="arm" />
+                <path class="skin" [attr.d]="arm" />
+              </g>
+            }
+          </g>
+        }
+        <path class="head" d="M22 60C22 30 39 12 60 12C81 12 98 30 98 60C98 76 84 84 60 84C36 84 22 76 22 60Z" />
+        @if (!secret()) {
+          <ellipse class="shine" cx="45" cy="29" rx="12" ry="6" transform="rotate(-28 45 29)" />
+          <circle class="spot" cx="79" cy="27" r="4" />
+          <circle class="spot" cx="87" cy="39" r="2.6" />
+          <circle class="spot" cx="70" cy="19" r="2.2" />
+          <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.skin.pattern ?? [] }" />
+        }
+      </g>
+      @if (secret()) {
+        <text class="q" x="60" y="64" text-anchor="middle">?</text>
+      } @else {
+        <ellipse class="cheek" cx="35" cy="68" rx="6.5" ry="3.8" />
+        <ellipse class="cheek" cx="85" cy="68" rx="6.5" ry="3.8" />
+        <g class="eyes">
+          <ellipse class="eye" cx="46" cy="56" rx="6.5" ry="8" />
+          <ellipse class="eye" cx="74" cy="56" rx="6.5" ry="8" />
+          <circle class="glint" cx="48.5" cy="52.5" r="2.5" />
+          <circle class="glint" cx="76.5" cy="52.5" r="2.5" />
+          <circle class="glint" cx="43.5" cy="59.5" r="1.1" />
+          <circle class="glint" cx="71.5" cy="59.5" r="1.1" />
+        </g>
+        @switch (mood()) {
+          @case ('wow') {
+            <path class="mouth" d="M52 67h16q0 11-8 11t-8-11z" />
+            <path class="tongue" d="M55.5 74q4.5-3.5 9 0q-4.5 4.5-9 0z" />
+          }
+          @case ('sad') {
+            <path class="line" d="M37 47l11-4" />
+            <path class="line" d="M83 47l-11-4" />
+            <path class="line" d="M53 74q7-6 14 0" />
+            <path class="tear" d="M84 62q4 6 0 8q-4-2 0-8z" />
+          }
+          @default {
+            <path class="line" d="M53 68q7 7 14 0" />
+          }
+        }
+
+        <!-- What it wears, from the body outwards -->
+        <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.neck }" />
+        <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.glasses }" />
+        <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.hat }" />
+
+        <!-- The stick: its shaft, its blade on the floor, what sits on its end, and the tip of the arm round it -->
+        <g [attr.transform]="stickSide">
+          <g class="hold" data-part="stick">
+            <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.grip }" />
+            <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.blade }" />
+            <g [attr.transform]="topper">
+              <ng-container *ngTemplateOutlet="draw; context: { $implicit: d.topper }" />
+            </g>
+            <circle class="tip" [attr.cx]="stickHand.x" [attr.cy]="stickHand.y" r="6.1" [style.opacity]="d.skin.opacity ?? null" />
+          </g>
+        </g>
+
+        @if (d.hand; as hand) {
+          <g [attr.transform]="handAt()" data-part="hand">
+            <g [attr.transform]="hand.t">
+              <ng-container *ngTemplateOutlet="draw; context: { $implicit: hand.shapes }" />
+            </g>
+          </g>
+        }
+        @if (d.friend; as friend) {
+          @for (shapes of [friend.shapes]; track shapes) {
+            <ng-container *ngTemplateOutlet="swimmer; context: { $implicit: shapes, back: false }" />
+          }
+        }
+      }
+    </g>
+  </svg>
+  @if (tickled() && !secret() && d.move.parts.length > 0) {
+    <!-- What flies around while it shows its animation -->
+    <svg class="fx" [attr.viewBox]="box()" aria-hidden="true" focusable="false">
+      @for (parts of d.move.parts; track $index) {
+        <g [attr.data-kind]="parts.kind" [attr.transform]="parts.kind === 'shot' ? stickSide : null">
+          @for (s of parts.shapes; track $index; let i = $index) {
+            <path
+              class="part"
+              [attr.d]="s.d"
+              [style.fill]="s.f ?? 'none'"
+              [style.stroke]="s.s ?? null"
+              [attr.stroke-width]="s.w ?? null"
+              [style.--d]="delay(parts.kind, i)"
+              [style.--a]="angle(i, parts.shapes.length)"
+            />
+          }
+        </g>
+      }
+    </svg>
+  }
+</ng-template>
+
+@if (decor()) {
+  <span class="frame" [style.width.px]="size()" [style.height.px]="size()">
+    <ng-container *ngTemplateOutlet="art" />
+  </span>
+} @else {
+  <button type="button" class="frame" (click)="tickle()" [style.width.px]="size()" [style.height.px]="size()">
+    <span class="visually-hidden">Okti, das Maskottchen</span>
+    <ng-container *ngTemplateOutlet="art" />
+  </button>
+}

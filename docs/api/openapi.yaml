@@ -51,6 +51,8 @@ tags:
     description: Own absences; practices in this time are declined (ABS)
   - name: Calendar
     description: Calendar subscription with an iCalendar feed (CAL)
+  - name: Achievements
+    description: Achievements, the series of answering on time and the vote after a match day (ERR)
   - name: Test
     description: Only in the profiles dev and test. See docs/testability.md.
 
@@ -1051,6 +1053,95 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Person' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /api/pictures:
+    get:
+      tags: [Persons]
+      operationId: listPictures
+      summary: Everybody who picked something else than her mascot as her picture (ERR-81)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PersonPicture' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/pictures/me:
+    get:
+      tags: [Persons]
+      operationId: getMyPicture
+      summary: What the logged-in person picked as her picture (ERR-81)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyPicture' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    put:
+      tags: [Persons]
+      operationId: setMyPicture
+      summary: Pick the mascot, the initials or the photo as the picture (ERR-81)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PictureInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyPicture' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/pictures/me/photo:
+    put:
+      tags: [Persons]
+      operationId: uploadMyPhoto
+      summary: 'Upload a photo as the picture: stored as a square JPEG of 256 pixels without what a camera wrote into it, and picked (ERR-81)'
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyPicture' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    delete:
+      tags: [Persons]
+      operationId: deleteMyPhoto
+      summary: Delete the photo; if it was the picture, the mascot is again (ERR-81)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyPicture' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/pictures/{personId}/photo:
+    get:
+      tags: [Persons]
+      operationId: getPhoto
+      summary: The photo of a person while it is her picture; her own also while it is not (ERR-81)
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/persons/{personId}:
     parameters:
       - $ref: '#/components/parameters/personId'
@@ -3421,6 +3512,628 @@ paths:
       responses:
         '204': { description: Set }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/achievements/by-hand/awards/{awardId}:
+    delete:
+      tags: [Achievements]
+      operationId: revokeAward
+      summary: Take an award back, given by hand or by the rules (ERR-74, coach or admin)
+      description: >-
+        It no longer counts for anything and is not given again for the same period. With a star go the stars
+        above it; with the award of a challenge trophy she gives the trophy back. Taking back what was taken
+        back changes nothing.
+      parameters:
+        - name: awardId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Taken back }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/by-hand/persons/{personId}/excuse:
+    post:
+      tags: [Achievements]
+      operationId: excuseMissedWeek
+      summary: Excuse the last week with a missed deadline of a person (ERR-75, coach or admin)
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Excused }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/achievements/by-hand/teams/{teamId}:
+    get:
+      tags: [Achievements]
+      operationId: listTeamMemberAwards
+      summary: The members of a team with their level, points, what they have and their newest awards (ERR-73, ERR-82, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamMemberAwards' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Achievements]
+      operationId: giveAchievement
+      summary: Give an achievement to a member of the team by hand (ERR-73, ERR-83, coach or admin)
+      description: >-
+        Any achievement the team (or the club, for her kind of team) has switched on. Earned again and again:
+        one more. One that counts: its next star. A challenge trophy: she holds it until a coach removes it; the
+        trophy of a token follows the tokens. A beaten opponent needs `subject`: 422 without. An achievement that
+        is switched off, one there is only once and that she has, all stars, or a trophy she holds: 409.
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GiveAwardInput' }
+      responses:
+        '200':
+          description: Given; the member with what she has now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamMemberAwards' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/by-hand/teams/{teamId}/points:
+    post:
+      tags: [Achievements]
+      operationId: givePoints
+      summary: Give or take points by hand, to a member or the whole team (ERR-86, coach or admin)
+      description: >-
+        Above zero gives, below zero takes, 0 is 422. With `personId` to that member; without it to every member
+        of the team in the current season who takes part. They count for her points like an award and are told by
+        the banner. A member who does not take part, or a team that takes no part: 409.
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PointGiftInput' }
+      responses:
+        '200':
+          description: Given; the members of the team with what they have now
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamMemberAwards' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/by-hand/teams/{teamId}/persons/{personId}/achievements/{achievement}:
+    delete:
+      tags: [Achievements]
+      operationId: removeNewestAward
+      summary: Remove the newest award a member has of an achievement (ERR-84, coach or admin)
+      description: >-
+        Of what is earned again and again one award, of one that counts the highest star, of a token a token, of
+        a challenge trophy the trophy she holds. `subject` picks the banner of one beaten opponent. What is
+        removed is not given again for the same period.
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: achievement
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/AchievementId' }
+        - name: subject
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Removed; the member with what she has now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamMemberAwards' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/by-hand/teams/{teamId}/persons/{personId}/achievements/{achievement}/reset:
+    post:
+      tags: [Achievements]
+      operationId: resetAchievement
+      summary: Set an achievement of a member back to the start (ERR-84, coach or admin)
+      description: >-
+        Everything she has of it is taken back. One that counts loses its stars and counts from zero: what was
+        counted until now no longer counts, and the stars can be earned again. Resetting what she has nothing of
+        changes nothing.
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: achievement
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/AchievementId' }
+      responses:
+        '200':
+          description: Reset; the member with what she has now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamMemberAwards' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/catalogue:
+    get:
+      tags: [Achievements]
+      operationId: getAchievementCatalogue
+      summary: Every achievement with what decides about it (ERR-20); names and icons are texts of the frontend
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AchievementCatalogueEntry' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/mascot:
+    get:
+      tags: [Achievements]
+      operationId: getMascot
+      summary: The points of the logged-in person, every gadget with how it is got, and what her mascot wears (ERR-60 to ERR-62)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Achievements]
+      operationId: tapAchievementMascot
+      summary: 'The person tapped the octopus eight times: the easter egg (ERR-32)'
+      responses:
+        '204': { description: Noted }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/mascot/items/{item}:
+    post:
+      tags: [Achievements]
+      operationId: buyMascotItem
+      summary: Buy a gadget of the shop with points; buying it again changes nothing (ERR-62)
+      parameters:
+        - name: item
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/MascotItemId' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/mascot/outfit:
+    put:
+      tags: [Achievements]
+      operationId: setMascotOutfit
+      summary: Dress the mascot in gadgets the person has; what is left out is taken off (ERR-60)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MascotOutfit' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Achievements]
+      operationId: resetMascotOutfit
+      summary: The mascot wears what belongs to the level of the series again (ERR-60)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/mascot/shelf:
+    put:
+      tags: [Achievements]
+      operationId: setTrophyShelf
+      summary: Pick the look of the shelf of trophies; without a board it is the plain one (ERR-65)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrophyShelf' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MascotWardrobe' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/achievements/mascots:
+    get:
+      tags: [Achievements]
+      operationId: listMascots
+      summary: The mascot of everybody in a team of the current season who takes part (ERR-78, ERR-79), to show it in the lists (ERR-67); empty while achievements are off
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PersonMascot' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/participation:
+    get:
+      tags: [Achievements]
+      operationId: getAchievementParticipation
+      summary: Whether the logged-in person takes part in the achievements, and which of her teams do (ERR-79)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementParticipation' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    put:
+      tags: [Achievements]
+      operationId: setAchievementParticipation
+      summary: The logged-in person switches the achievements on or off for herself (ERR-79)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementsEnabledInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementParticipation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/teams/{teamId}/photo:
+    get:
+      tags: [Achievements]
+      operationId: getTeamPhoto
+      summary: 'The «Teamfoto»: the mascot of every member of the team who takes part (ERR-80)'
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamPhoto' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/me:
+    get:
+      tags: [Achievements]
+      operationId: getMyAchievements
+      summary: The series and the achievements of the logged-in person, brought up to date (ERR-07, ERR-50)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAchievements' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/mvps:
+    get:
+      tags: [Achievements]
+      operationId: listTeamMvps
+      summary: The MVP of the last match day of each team the person sees, to mark her in its lists (ERR-44)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamMvp' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/news:
+    get:
+      tags: [Achievements]
+      operationId: getAchievementNews
+      summary: What the logged-in person earned and has not seen yet, oldest first (ERR-51)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementNewsList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/news/seen:
+    post:
+      tags: [Achievements]
+      operationId: markAchievementNewsSeen
+      summary: The person has seen these news (ERR-51)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementSeenInput' }
+      responses:
+        '204': { description: Marked }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/achievements/persons/{personId}:
+    get:
+      tags: [Achievements]
+      operationId: getPersonAchievements
+      summary: 'The series and the achievements of a person, brought up to date: for coaches and admins, and for the person herself (ERR-55)'
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAchievements' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/settings:
+    get:
+      tags: [Achievements]
+      operationId: getAchievementSettings
+      summary: What every team and the club set for the achievements (ERR-02 to ERR-04, coach or admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementSettings' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/achievements/settings/club/{audience}/achievements/{achievement}:
+    put:
+      tags: [Achievements]
+      operationId: setClubAchievement
+      summary: Switch an achievement of the club on or off for a kind of team, pick its look, give it an own name (ERR-02, ERR-03, admin)
+      parameters:
+        - name: audience
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Audience' }
+        - name: achievement
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/AchievementId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementSettingInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementSetting' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/settings/enabled:
+    put:
+      tags: [Achievements]
+      operationId: setAchievementsEnabled
+      summary: Switch achievements on or off for the club (ERR-01, admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementsEnabledInput' }
+      responses:
+        '204': { description: Set }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/achievements/settings/teams/{teamId}/achievements/{achievement}:
+    put:
+      tags: [Achievements]
+      operationId: setTeamAchievement
+      summary: Switch an achievement of a team on or off, pick its look, give it an own name (ERR-02, ERR-03, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: achievement
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/AchievementId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementSettingInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementSetting' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/settings/teams/{teamId}/enabled:
+    put:
+      tags: [Achievements]
+      operationId: setTeamAchievementsEnabled
+      summary: A team takes part in the achievements or not (ERR-78, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AchievementsEnabledInput' }
+      responses:
+        '204': { description: Set }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/settings/teams/{teamId}/junior:
+    put:
+      tags: [Achievements]
+      operationId: setTeamJunior
+      summary: Mark a team as a junior team or not (ERR-03, coach or admin)
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JuniorInput' }
+      responses:
+        '204': { description: Set }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/settings/teams/{teamId}/opponents:
+    put:
+      tags: [Achievements]
+      operationId: setOpponentTitle
+      summary: 'Name the achievement for beating an opponent; without a title it is «<Gegner> besiegt» (ERR-35, coach or admin)'
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OpponentTitleInput' }
+      responses:
+        '204': { description: Set }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/achievements/viewed:
+    post:
+      tags: [Achievements]
+      operationId: markAchievementsViewed
+      summary: 'The person has opened her achievements: nothing is marked as new any more (ERR-54)'
+      responses:
+        '204': { description: Marked }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/events/{eventId}/vote:
+    get:
+      tags: [Achievements]
+      operationId: getMatchDayVote
+      summary: 'The vote of a match day: whether it is open, who can be voted for, the own vote, the MVP once it is closed (ERR-40, ERR-43)'
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchDayVote' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Achievements]
+      operationId: setMatchDayVote
+      summary: 'Vote or change the vote while it is open: one MVP, up to three tokens (ERR-41, ERR-42)'
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VoteInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchDayVote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
 
 components:
   securitySchemes:
@@ -3788,11 +4501,11 @@ components:
       properties:
         id: { type: string, examples: [anwesenheit] }
         title: { type: string, examples: [Anwesenheit] }
-        icon: { type: string, description: Lucide icon name, examples: [calendar-check] }
+        icon: { type: string, description: 'Name of an icon of the app (Lucide style)', examples: [calendar-check] }
         route: { type: string, examples: [/termine] }
         color:
           type: string
-          enum: [primary, blue, mustard, coral]
+          enum: [primary, blue, mustard, coral, teal]
         hint: { type: [string, 'null'], description: 'Short status, e.g. «2 offen»' }
 
     TestPerson:
@@ -6342,3 +7055,630 @@ components:
         nextAttemptAt: { type: [string, 'null'], format: date-time }
         lastError: { type: [string, 'null'] }
         sentAt: { type: [string, 'null'], format: date-time }
+    TeamMemberAwards:
+      type: object
+      description: A member of a team with her level of the series, her points, how many awards she has in this team and for the club, what she has of every achievement, the newest of her awards, what she got in the last four weeks, and the missed week that can be excused (ERR-73 to ERR-75, ERR-82, ERR-85)
+      required: [person, takesPart, level, points, awards, earned, recent, gifts]
+      properties:
+        person: { $ref: '#/components/schemas/PersonSummary' }
+        takesPart:
+          type: boolean
+          description: 'false: she has switched the achievements off for herself, or the team takes no part: nothing of her shows and nothing can be given to her (ERR-78, ERR-79)'
+        level: { type: integer }
+        series:
+          $ref: '#/components/schemas/AnswerSeries'
+          description: Her series of answering on time; missing if she takes no part
+        points: { type: integer }
+        awards: { type: integer }
+        lastEarnedAt: { type: string, format: date-time }
+        earned:
+          type: array
+          description: What she has of every achievement in this team and for the club, with what counts towards the next star and whether she holds a challenge trophy (ERR-82)
+          items: { $ref: '#/components/schemas/AchievementEarned' }
+        recent:
+          type: array
+          description: The newest of her awards; the trophy of a token is told with its token and is not among them (ERR-46)
+          items: { $ref: '#/components/schemas/GivenAward' }
+        gifts:
+          type: array
+          description: The newest points a coach gave or took by hand in this team (ERR-86)
+          items: { $ref: '#/components/schemas/PointGift' }
+        lately:
+          $ref: '#/components/schemas/AwardsLately'
+          description: What she got in the last four weeks; missing if she takes no part (ERR-85)
+        miss: { $ref: '#/components/schemas/SeriesMiss' }
+    AwardsLately:
+      type: object
+      description: The awards a member got in the last 28 days in this team and for the club, without what was taken back and what tells of the series; the trophy of a token is not counted beside its token (ERR-85)
+      required: [awards, byHand, by]
+      properties:
+        awards: { type: integer, description: How many awards }
+        byHand: { type: integer, description: How many of them a coach or admin gave by hand }
+        by:
+          type: array
+          description: The same awards by achievement, the most frequent first
+          items: { $ref: '#/components/schemas/AwardsLatelyOf' }
+    AwardsLatelyOf:
+      type: object
+      required: [achievement, count]
+      properties:
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        count: { type: integer }
+    PointGift:
+      type: object
+      description: Points a coach gave or took by hand (ERR-86)
+      required: [id, points, givenAt, team]
+      properties:
+        id: { type: string, format: uuid }
+        points: { type: integer, description: 'Given: above zero; taken: below zero' }
+        note: { type: string }
+        givenAt: { type: string, format: date-time }
+        team: { type: boolean, description: It went to the whole team }
+    PointGiftInput:
+      type: object
+      description: Points to give (above zero) or take (below zero) by hand, to a member or the whole team (ERR-86)
+      required: [points]
+      properties:
+        personId: { type: string, format: uuid, description: 'Who gets them; missing: every member of the team who takes part' }
+        points: { type: integer, minimum: -1000, maximum: 1000, description: 'Above zero: given; below zero: taken; never 0' }
+        note: { type: string, maxLength: 200 }
+    GiveAwardInput:
+      type: object
+      description: An achievement to give to a member of the team by hand, with an optional note (ERR-73, ERR-83)
+      required: [personId, achievement]
+      properties:
+        personId: { type: string, format: uuid }
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        subject:
+          type: string
+          maxLength: 120
+          description: 'The beaten opponent: required for BEATEN, ignored otherwise'
+        note: { type: string, maxLength: 200 }
+    AchievementCatalogueEntry:
+      type: object
+      description: 'What decides about an achievement (ERR-20). `earnedBy`: the role in the team that can earn it; missing: every member (ERR-30)'
+      required: [achievement, scope, kind, rarity, looks, stars, starRarities, starPoints, secret, enabledByDefault, computed, points, items, trophy]
+      properties:
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        scope: { $ref: '#/components/schemas/AchievementScope' }
+        kind: { $ref: '#/components/schemas/AchievementKind' }
+        rarity: { $ref: '#/components/schemas/Rarity' }
+        looks:
+          type: integer
+          description: How many looks (name and icon) can be picked; the first is the default of active teams, the last the one of junior teams
+        stars:
+          type: array
+          items: { type: integer }
+          description: What it takes for each star, ascending; empty unless the kind is STARS
+        starRarities:
+          type: array
+          items: { $ref: '#/components/schemas/Rarity' }
+          description: 'The rarity of each star, like `stars`: all stars is always legendary (E-235). `rarity` is the one of the first star'
+        starPoints:
+          type: array
+          items: { type: integer }
+          description: The points each star gives, like `stars` (ERR-36)
+        secret:
+          type: boolean
+          description: Shown only once it is earned
+        enabledByDefault:
+          type: boolean
+          description: Switched on unless a team or the club says otherwise
+        computed:
+          type: boolean
+          description: 'false: in the catalogue, but the platform cannot award it yet (ERR-23)'
+        points:
+          type: integer
+          description: 'The points every award of it gives; below zero for a «Löli» (ERR-36). With stars: see `starPoints`'
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AchievementGadget' }
+          description: The gadgets of the mascot it gives, at least one (ERR-61); the rare ones also a friend or an animation, one that counts one per star, a beaten opponent of this season one of its own
+        trophy:
+          type: boolean
+          description: 'It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64)'
+        earnedBy: { $ref: '#/components/schemas/TeamRole' }
+    AchievementGadget:
+      type: object
+      description: A gadget an achievement gives, with what of the achievement it takes (ERR-61, ERR-35)
+      required: [item]
+      properties:
+        item: { $ref: '#/components/schemas/MascotItemId' }
+        star:
+          type: integer
+          description: 'The star that gives it; missing: the first time it is earned'
+        subject:
+          type: string
+          description: The opponent whose beating gives it (BEATEN only)
+    MascotWardrobe:
+      type: object
+      description: 'The points of the person, every gadget, and what her mascot wears. `balance`: points minus what was spent, below zero after a «Löli» or once something is switched off. Without `outfit` the mascot wears what belongs to her level; `forced` is what it wears by itself over that, the design of the MVP while she is one; `shelf` is how her shelf of trophies is arranged (ERR-36, ERR-60 to ERR-66)'
+      required: [points, spent, balance, shelf, items]
+      properties:
+        points: { type: integer }
+        spent: { type: integer }
+        balance: { type: integer }
+        outfit: { $ref: '#/components/schemas/MascotOutfit' }
+        forced: { $ref: '#/components/schemas/MascotOutfit' }
+        shelf: { $ref: '#/components/schemas/TrophyShelf' }
+        items: { type: array, items: { $ref: '#/components/schemas/MascotItemEntry' } }
+    MascotItemId:
+      type: string
+      enum:
+        [CORAL, MINT, SKY, LILAC, LEMON, BUBBLEGUM, SLATE, CAMO, WATERMELON, DOTTY, NEON, LAVA, SUNBURN, WHITE_VEST,
+         TIGER, MIDNIGHT, RAINBOW_SKIN, BLACK_CAT, GHOST, FROZEN, GOLD, SWISS, DIPLOMAT, PEARL, MYSTIC, MARBLE,
+         STEEL, HOLOGRAM, COSMOS, MVP_STAR, SUNSET, OCEAN, MEADOW, HEARTS, HALL, DISCO, AURORA, DEEP_SEA, BEACH,
+         SPOTLIGHT, GRANDSTAND, CHECKS, SUNDAY, TARGET, ROAD, BRICKS, STATION_CLOCK, FIREWORKS, DESERT, STARDUST,
+         SEEDLING, CHECK_MARK, HARD_HAT, HEADSET, TOP_HAT, STATION_CAP, BERET, HALO, THIRD_EYE, WIG, KNIGHT_HELMET,
+         SPACE_HELMET, CROWN, TROOPER_HELMET, TIARA, SWEATBAND, FLAME, BURNING_HELMET, GOALIE_HELMET, HEADPHONES, TAXI_SIGN, CONE_HAT_1,
+         CONE_HAT_2, CONE_HAT_3, CONE_HAT_4, CONE_HAT_5, ARCHER_HAT, WIZARD_HAT, PARTY_HAT, PROPELLER_CAP, MUSHROOM,
+         FOX_EARS, ANTENNA, ROOSTER_COMB, SANTA_HAT, JESTER_HAT, MINI_OKTI, NIGHTCAP, FLOWER, CAP, BEANIE, CHEF_HAT,
+         COWBOY_HAT, PIRATE_HAT, UNICORN_HORN, FISHBOWL, ROUND_GLASSES, SUNGLASSES, MONOCLE, STAR_GLASSES,
+         RACING_GOGGLES, BLINDFOLD, LASER_VISOR, EYE_BAGS, EYE_PATCH, SLEEP_MASK, NERD_GLASSES, CLOWN_NOSE,
+         MOUSTACHE, HEART_GLASSES, SKI_GOGGLES, TIE, BOW_TIE, CHAIN, TOWEL_1, TOWEL_2, TOWEL_3, TOWEL_4, TOWEL_5,
+         BRONZE_MEDAL, LIFE_RING, BOSS_BADGE, SASH_1, SASH_2, SASH_3, HEART_PENDANT, STOPWATCH, DIAMOND, SCARF,
+         WHISTLE, LEI, PENCIL, ALARM_CLOCK, CALENDAR, CRYSTAL_BALL, LIGHTNING_BOLT, FINISH_FLAG, DUMBBELL, HALL_KEY,
+         COFFEE_1, COFFEE_2, COFFEE_3, COFFEE_4, COFFEE_5, DRINK, TACTICS_BOARD_1, TACTICS_BOARD_2, TACTICS_BOARD_3,
+         TACTICS_BOARD_4, TACTICS_BOARD_5, LOLLIPOP, BALL, STOP_SIGN, CAKE, CAN, HOBBY_HORSE_1, HOBBY_HORSE_2,
+         HOBBY_HORSE_3, HOBBY_HORSE_4, HOBBY_HORSE_5, TROPHY, WRENCH, GOALIE_GLOVE, MEGAPHONE, DICE, PINWHEEL,
+         PIZZA, SIGNAL, RED_LANTERN, BURNING_SHIELD, WATER_BOTTLE, BALLOON, ICE_CREAM, BOUQUET, CHEESE, POMPOM, UMBRELLA,
+         FOAM_FINGER, MAGIC_WAND, CLASSIC_BLADE, BLACK_BLADE, RED_BLADE, BLUE_BLADE, PINK_BLADE, NEON_BLADE,
+         ICE_BLADE, FLAME_BLADE, RAINBOW_BLADE, GOLDEN_BLADE, EMBER_BLADE, SWORD_BLADE, LASER_BLADE, CLASSIC_GRIP, WHITE_GRIP,
+         RED_GRIP, BLUE_GRIP, GREEN_GRIP, PINK_GRIP, WOOD_GRIP, CARBON_GRIP, CANDY_GRIP, GOLD_GRIP, FRESH_GRIP,
+         BURNING_GRIP, SWISS_GRIP, SCEPTRE, LASER_GRIP, RIBBON, FEATHER, PENNANT, BELL, STAR_TOPPER, PROPELLER, TORCH, DISCO_BALL,
+         SWISS_FLAG, ORB, COMET, GOLDFISH, SEAHORSE, ANGELFISH, JELLYFISH, SWORDFISH, UFO_SQUID, SPACE_WHALE,
+         HERMIT_CRAB, ARCHERFISH, PILOT_FISH, PUFFERFISH, BLIND_FISH, ANGLERFISH, CATSHARK, PIZZA_RAY, PHOENIX, CAR_FISH_1,
+         CAR_FISH_2, CAR_FISH_3, CAR_FISH_4, CAR_FISH_5, GUPPY, CLOWNFISH, CRAB, TURTLE, SHARK, KOI, NARWHAL,
+         DEFUSED_CHILI, PAPER_BOAT, PLUSH_MARMOT, LAUREL_WREATH, DEVIL_HORNS, SECRET_RECIPE, APPENZELLER, DOWN_SIGN,
+         BROKEN_CHAIN, TAME_VIPER, SUN_MASK, FEATHER_HEADDRESS, GOODNIGHT_KISS, LAKE_LUCERNE, GARDEN_FENCE, PENGUIN,
+         EAGLE_FEATHER, SLEDGE, COW_FISH, WIGGLE, HOP, PIROUETTE, OLA, BUBBLES, LOVE, INK_CLOUD, SOMERSAULT, DISCO_FEVER, GOAL_FIREWORK,
+         SLAPSHOT, HAT_TRICK, DASH, STAR_RAIN, ROCKET, TICK_TOCK, CONFETTI, SUPERNOVA, OAK, WALNUT, WHITE_BOARD,
+         ROSE_BOARD, JUNGLE_BOARD, GLASS_BOARD, LAVA_BOARD, GOLD_BOARD]
+      description: Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71). Names and drawings are texts and pictures of the frontend
+    MascotOutfit:
+      type: object
+      description: 'What the mascot wears: at most one gadget per place, each of the slot of the same name. It always holds a stick: `stick` says on which side of the picture (RIGHT without a choice), the other hand holds `hand`. Without `blade`, `grip` or `animation` it has the plain ones (ERR-60, ERR-69 to ERR-71)'
+      properties:
+        skin: { $ref: '#/components/schemas/MascotItemId' }
+        background: { $ref: '#/components/schemas/MascotItemId' }
+        hat: { $ref: '#/components/schemas/MascotItemId' }
+        glasses: { $ref: '#/components/schemas/MascotItemId' }
+        neck: { $ref: '#/components/schemas/MascotItemId' }
+        hand: { $ref: '#/components/schemas/MascotItemId' }
+        stick:
+          $ref: '#/components/schemas/MascotStickSide'
+          description: The side of the stick; RIGHT without a choice
+        blade: { $ref: '#/components/schemas/MascotItemId' }
+        grip: { $ref: '#/components/schemas/MascotItemId' }
+        topper: { $ref: '#/components/schemas/MascotItemId' }
+        friend: { $ref: '#/components/schemas/MascotItemId' }
+        animation: { $ref: '#/components/schemas/MascotItemId' }
+    TrophyShelf:
+      type: object
+      description: 'How the shelf of trophies looks: its board (slot SHELF), which brings what stands at its ends; without a board it is the plain one (ERR-65, E-242)'
+      properties:
+        board: { $ref: '#/components/schemas/MascotItemId' }
+    PersonMascot:
+      type: object
+      description: 'The mascot of a person as everybody sees it: without `outfit` it wears what belongs to her `level` of the series; `forced` lies over that (ERR-67)'
+      required: [personId, level]
+      properties:
+        personId: { type: string, format: uuid }
+        level: { type: integer }
+        outfit: { $ref: '#/components/schemas/MascotOutfit' }
+        forced: { $ref: '#/components/schemas/MascotOutfit' }
+    TeamPhotoMember:
+      type: object
+      description: A member of a team on its «Teamfoto» (ERR-80)
+      required: [person, role, mascot]
+      properties:
+        person: { $ref: '#/components/schemas/PersonSummary' }
+        role: { $ref: '#/components/schemas/TeamRole' }
+        group:
+          $ref: '#/components/schemas/Group'
+          description: 'The line or the goalie group of the team she is in, to line the team up by groups. Missing without a group («Ohne Linie»)'
+        mascot: { $ref: '#/components/schemas/PersonMascot' }
+    TeamPhoto:
+      type: object
+      description: 'The «Teamfoto»: everybody in the team who takes part, with her mascot (ERR-80)'
+      required: [team, members]
+      properties:
+        team: { $ref: '#/components/schemas/AchievementTeam' }
+        members: { type: array, items: { $ref: '#/components/schemas/TeamPhotoMember' } }
+    Picture:
+      type: string
+      enum: [MASCOT, INITIALS, PHOTO]
+      description: 'What stands beside the name of a person: her mascot as it is dressed at that moment (her initials while she does not take part in the achievements), her initials, or a photo of her own (ERR-81)'
+    MyPicture:
+      type: object
+      description: What the logged-in person picked as her picture, and whether she has a photo to pick (ERR-81)
+      required: [picture]
+      properties:
+        picture: { $ref: '#/components/schemas/Picture' }
+        photoVersion:
+          type: integer
+          format: int64
+          description: 'She has uploaded a photo: when it last changed, to ask for it with (`?v=`). Missing without a photo'
+    PersonPicture:
+      type: object
+      description: The picture of somebody who picked something else than her mascot (ERR-81)
+      required: [personId, picture]
+      properties:
+        personId: { type: string, format: uuid }
+        picture: { $ref: '#/components/schemas/Picture' }
+        photoVersion:
+          type: integer
+          format: int64
+          description: When her photo last changed, to ask for it with (`?v=`). Only for PHOTO
+    PictureInput:
+      type: object
+      required: [picture]
+      properties:
+        picture: { $ref: '#/components/schemas/Picture' }
+    MyAchievements:
+      type: object
+      description: The series and the achievements of the logged-in person (ERR-50)
+      required: [person, series, audience, points, shelf, club, teams]
+      properties:
+        person:
+          $ref: '#/components/schemas/PersonSummary'
+          description: 'Whose they are: the logged-in person, or somebody a coach or admin looks at (ERR-55)'
+        series: { $ref: '#/components/schemas/AnswerSeries' }
+        audience:
+          $ref: '#/components/schemas/Audience'
+          description: Which looks and switches of the club apply to her
+        points:
+          type: integer
+          description: What her achievements give in points (ERR-36)
+        outfit:
+          $ref: '#/components/schemas/MascotOutfit'
+          description: What she dressed the mascot in; without it the mascot wears what belongs to her level (ERR-60)
+        forced:
+          $ref: '#/components/schemas/MascotOutfit'
+          description: 'What the mascot wears by itself over that right now: the design of the MVP while she is one (ERR-66)'
+        shelf:
+          $ref: '#/components/schemas/TrophyShelf'
+          description: How her shelf of trophies is arranged (ERR-65)
+        club: { $ref: '#/components/schemas/AchievementBoard' }
+        teams: { type: array, items: { $ref: '#/components/schemas/TeamAchievements' } }
+    TeamMvp:
+      type: object
+      description: The MVP of the last match day of a team, to mark her in its lists (ERR-44)
+      required: [teamId, eventId, person]
+      properties:
+        teamId: { type: string, format: uuid }
+        eventId: { type: string, format: uuid }
+        person: { $ref: '#/components/schemas/PersonSummary' }
+    AchievementNewsList:
+      type: object
+      description: 'The news of the person; `enabled: false` while the club has achievements switched off (ERR-01) or she does not take part (ERR-78, ERR-79)'
+      required: [enabled, fresh, news]
+      properties:
+        enabled:
+          type: boolean
+          description: 'false: the club has switched achievements off (ERR-01)'
+        fresh:
+          type: integer
+          description: 'How many achievements she earned and has not looked at yet: the bubble on the tile (ERR-54)'
+        news: { type: array, items: { $ref: '#/components/schemas/AchievementNews' } }
+    AchievementSeenInput:
+      type: object
+      required: [ids]
+      properties:
+        ids: { type: array, items: { type: string }, maxItems: 200 }
+    AchievementSettings:
+      type: object
+      description: Everything coaches and admins can set (ERR-01 to ERR-04, ERR-35)
+      required: [enabled, teams, club]
+      properties:
+        enabled:
+          type: boolean
+          description: Whether the club uses achievements (ERR-01)
+        teams: { type: array, items: { $ref: '#/components/schemas/TeamAchievementSettings' } }
+        club: { type: array, items: { $ref: '#/components/schemas/ClubAchievementSettings' } }
+    Audience:
+      type: string
+      enum: [ACTIVE, JUNIOR]
+      description: 'The kind of a team: decides the default looks (ERR-03)'
+    AchievementId:
+      type: string
+      enum:
+        [WEEK_DONE, LIGHTNING, FIRST, NO_REMINDER, PLANNER, MONTH_ALL, PRACTICES, SEASON_80, SEASON_90,
+         SEASON_95, PRE_TRAINING, VOLUNTARY, MATCH_DAYS, COMEBACK, HOLIDAY_RETURN, SOCIAL, FULL_HOUSE,
+         ALL_ANSWERED, CLEAN_SHEET, TURNAROUND, DOUBLE, TEN_GOALS, DRIVER, KILOMETRES, RESCUE,
+         COACH_PRACTICES, COACH_WINS, LEAD, READY, COLLECTOR, TOP_SCORER, GOAL_RECORD, ASSISTS, HATTRICK, FIRST_GOAL, PARTY_STARTED, MEEP, NO_YOU_DONT,
+         TENTH_GOAL, HOT_STICK, BLIND_SAVE, MVP, MIP, TOKEN_ENGINE, TOKEN_LEVEL_UP, TOKEN_PASS, TOKEN_WALL,
+         TOKEN_ARMS, TOKEN_MOOD, TOKEN_FIGHT, TOKEN_TRICK, TOKEN_FAIR, WORD_KEPT, CLOCKWORK, NIGHT_OWL,
+         THREE_AM, ROOSTER, REPDIGIT, BUZZER, YES_NO, RAINBOW, FRIDAY_13, SANTA, CARNIVAL, NEW_YEAR, HARD_CORE,
+         MASCOT, HUNDRED, BEATEN, GERMAN_RAIL, NO_SHOW, REMINDER_SUB, LAST_ONE, HALL_ALLERGY, GHOST_RETURN,
+         PENALTY_BOX]
+      description: Every achievement there is (ERR-20). Names, icons and descriptions are texts of the frontend
+    AchievementSettingInput:
+      type: object
+      required: [enabled, look]
+      properties:
+        enabled: { type: boolean }
+        look: { type: integer, minimum: 0 }
+        name: { type: string, maxLength: 60 }
+    AchievementSetting:
+      type: object
+      description: What applies to an achievement in a team, or in the club for a kind of team (ERR-02, ERR-03)
+      required: [achievement, enabled, look]
+      properties:
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        enabled: { type: boolean }
+        look:
+          type: integer
+          description: Index of the look that was picked
+        name:
+          type: string
+          description: 'Own name instead of the one of the look; two forms as «weiblich / männlich»'
+    AchievementsEnabledInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+    JuniorInput:
+      type: object
+      required: [junior]
+      properties:
+        junior: { type: boolean }
+    OpponentTitleInput:
+      type: object
+      required: [opponent]
+      properties:
+        opponent: { type: string, maxLength: 120 }
+        title: { type: string, maxLength: 60 }
+    MatchDayVote:
+      type: object
+      description: 'The vote after a match day (ERR-40 to ERR-45). `candidates`: the players who were there, without the person herself. `mvps`: once it is closed'
+      required: [state, closesAt, mayVote, candidates, voters]
+      properties:
+        state: { $ref: '#/components/schemas/VoteState' }
+        closesAt:
+          type: string
+          format: date-time
+          description: When it closes at the latest; it closes earlier once everybody who was there has voted
+        mayVote: { type: boolean }
+        candidates: { type: array, items: { $ref: '#/components/schemas/PersonSummary' } }
+        mine: { $ref: '#/components/schemas/VoteMine' }
+        voters: { type: integer }
+        mvps: { type: array, items: { $ref: '#/components/schemas/PersonSummary' } }
+    VoteInput:
+      type: object
+      required: [tokens]
+      properties:
+        mvp:
+          type: string
+          format: uuid
+          description: The MVP, or nobody
+        tokens: { type: array, items: { $ref: '#/components/schemas/TokenGiven' }, maxItems: 3 }
+    GivenAward:
+      type: object
+      description: 'An award a member has, as coaches and admins see it: given by the rules or by hand (ERR-73, ERR-74)'
+      required: [id, achievement, trophy, earnedAt, byHand]
+      properties:
+        id: { type: string, format: uuid }
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        teamId:
+          type: string
+          format: uuid
+          description: The team it was earned in; missing for what belongs to the club
+        subject: { type: string }
+        level:
+          type: integer
+          description: The star it is, for an achievement that counts
+        trophy:
+          type: boolean
+          description: It tells of a challenge trophy that came to her
+        earnedAt: { type: string, format: date-time }
+        byHand:
+          type: boolean
+          description: A coach or admin gave it by hand
+        note:
+          type: string
+          description: What the coach wrote when giving it
+    SeriesMiss:
+      type: object
+      description: The last week with a missed deadline that changed the series of a person and is not excused (ERR-75)
+      required: [week, levelBefore]
+      properties:
+        week: { type: string, format: date }
+        levelBefore:
+          type: integer
+          description: The level she had before that week
+    AchievementScope:
+      type: string
+      enum: [TEAM, CLUB]
+      description: 'TEAM: earned in a team, its coaches decide. CLUB: earned once for the club, the admins decide per kind of team (ERR-02)'
+    AchievementKind:
+      type: string
+      enum: [ONCE, REPEAT, STARS, HOLDER]
+      description: 'ONCE: once and for all. REPEAT: again and again, at most once per period. STARS: a count with thresholds. HOLDER: a challenge trophy (ERR-20 to ERR-22)'
+    Rarity:
+      type: string
+      enum: [COMMON, RARE, EPIC, LEGENDARY, LOELI]
+      description: 'Decides the points of an award: COMMON 10, RARE 25, EPIC 50, LEGENDARY 100. LOELI marks the teasing achievements: off until the coaches switch them on, minus 20 points (ERR-04, ERR-36)'
+    MascotItemEntry:
+      type: object
+      description: A gadget with how it is got and whether the person has it (ERR-61, ERR-62)
+      required: [item, slot, source, owned]
+      properties:
+        item: { $ref: '#/components/schemas/MascotItemId' }
+        slot: { $ref: '#/components/schemas/MascotSlot' }
+        source: { $ref: '#/components/schemas/MascotItemSource' }
+        level:
+          type: integer
+          description: The level of the series that gives it (LEVEL)
+        achievement:
+          $ref: '#/components/schemas/AchievementId'
+          description: The achievement that gives it (ACHIEVEMENT), or the title it is worn for (TITLE)
+        price:
+          type: integer
+          description: What it costs in points (SHOP)
+        star:
+          type: integer
+          description: 'The star of the achievement that gives it; missing: the achievement gives it the first time (ERR-61)'
+        subject:
+          type: string
+          description: The opponent whose beating gives it (BEATEN, ERR-35)
+        owned: { type: boolean }
+    MascotStickSide:
+      type: string
+      enum: [LEFT, RIGHT]
+      description: The side of the picture on which the mascot holds its stick; the other hand is free for a gadget (ERR-69)
+    AnswerSeries:
+      type: object
+      description: The series of answering on time (ERR-10 to ERR-13)
+      required: [level, weeks, best, total]
+      properties:
+        level: { type: integer }
+        weeks:
+          type: integer
+          description: On-time weeks since the level was reached
+        weeksToNext:
+          type: integer
+          description: Weeks the next level takes; missing at the top
+        best:
+          type: integer
+          description: Highest level ever reached; what lies above is secret
+        total:
+          type: integer
+          description: On-time weeks in total
+    AchievementBoard:
+      type: object
+      description: The achievements of the club as a person sees them
+      required: [settings, earned]
+      properties:
+        settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
+        earned: { type: array, items: { $ref: '#/components/schemas/AchievementEarned' } }
+    TeamAchievements:
+      type: object
+      description: 'The achievements of a team as a member sees them, with the names for beaten opponents (ERR-35). `role`: what the person is in the team; she sees the banners her role can earn (ERR-30)'
+      required: [team, junior, role, settings, earned, opponents]
+      properties:
+        team: { $ref: '#/components/schemas/AchievementTeam' }
+        junior: { type: boolean }
+        role: { $ref: '#/components/schemas/TeamRole' }
+        settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
+        earned: { type: array, items: { $ref: '#/components/schemas/AchievementEarned' } }
+        opponents: { type: array, items: { $ref: '#/components/schemas/OpponentTitle' } }
+    AchievementNews:
+      type: object
+      description: Something new to tell the person, until she has seen it (ERR-51)
+      required: [id, kind, earnedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/AchievementNewsKind' }
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        teamId: { type: string, format: uuid }
+        subject: { type: string }
+        level:
+          type: integer
+          description: The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN, WEEKS_LOST)
+        look:
+          type: integer
+          description: Look and own name that apply (ACHIEVEMENT, STAR, TROPHY)
+        name: { type: string, description: 'The own name of the achievement; for POINTS what the coach wrote' }
+        earnedAt: { type: string, format: date-time }
+        points: { type: integer, description: 'POINTS: given above zero, taken below zero' }
+    TeamParticipation:
+      type: object
+      description: A team of the person and whether it takes part in the achievements (ERR-78)
+      required: [team, enabled]
+      properties:
+        team: { $ref: '#/components/schemas/AchievementTeam' }
+        enabled: { type: boolean }
+    AchievementParticipation:
+      type: object
+      description: Whether the logged-in person takes part in the achievements (ERR-78, ERR-79)
+      required: [club, mine, takesPart, teams]
+      properties:
+        club: { type: boolean, description: Whether the club uses achievements (ERR-01) }
+        mine: { type: boolean, description: 'false: she has switched them off for herself (ERR-79)' }
+        takesPart:
+          type: boolean
+          description: The club uses them, she has not switched them off, and one of her teams takes part (or she is in no team)
+        teams: { type: array, items: { $ref: '#/components/schemas/TeamParticipation' } }
+    TeamAchievementSettings:
+      type: object
+      required: [team, enabled, junior, settings, opponents]
+      properties:
+        team: { $ref: '#/components/schemas/AchievementTeam' }
+        enabled: { type: boolean, description: 'false: the team takes no part in the achievements (ERR-78)' }
+        junior: { type: boolean }
+        settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
+        opponents: { type: array, items: { $ref: '#/components/schemas/OpponentTitle' } }
+    ClubAchievementSettings:
+      type: object
+      required: [audience, settings]
+      properties:
+        audience: { $ref: '#/components/schemas/Audience' }
+        settings: { type: array, items: { $ref: '#/components/schemas/AchievementSetting' } }
+    VoteState:
+      type: string
+      enum: [NOT_YET, OPEN, CLOSED]
+      description: 'NOT_YET: the match day is not over. OPEN: after it, until everybody who was there has voted, for 90 minutes at most. CLOSED: afterwards (ERR-40)'
+    VoteMine:
+      type: object
+      required: [tokens]
+      properties:
+        mvp: { type: string, format: uuid }
+        tokens: { type: array, items: { $ref: '#/components/schemas/TokenGiven' } }
+    TokenGiven:
+      type: object
+      required: [personId, token]
+      properties:
+        personId: { type: string, format: uuid }
+        token: { $ref: '#/components/schemas/Token' }
+    MascotSlot:
+      type: string
+      enum:
+        [SKIN, BACKGROUND, HAT, GLASSES, NECK, HAND, BLADE, GRIP, TOPPER, FRIEND, ANIMATION, SHELF]
+      description: 'Where a gadget goes. On the mascot: HAND is the hand without the stick, GLASSES is whatever sits in the face (ERR-60). BLADE, GRIP (the shaft with its grip tape) and TOPPER (what sits on the upper end) are the parts of the stick it always holds (ERR-69). FRIEND is a fishy friend at its side (ERR-70), ANIMATION what it does when it is tapped (ERR-71). On the shelf of trophies: SHELF is the look of the shelf of trophies (ERR-65)'
+    MascotItemSource:
+      type: string
+      enum: [FREE, LEVEL, ACHIEVEMENT, SHOP, TITLE]
+      description: 'FREE: everybody has it. LEVEL: for a level of the series, once reached. ACHIEVEMENT: for an achievement, once earned. SHOP: bought with points. TITLE: the design of a title, worn by itself while the person holds it (ERR-61, ERR-62, ERR-66)'
+    AchievementEarned:
+      type: object
+      description: 'What a person has of an achievement. `count`: how often earned, for STARS the number of stars, for a token (`TOKEN_…`) the tokens she got. `value`: what counts towards the stars; for a token the tokens of the current season, which decide who holds its trophy (ERR-46). `holding`, `held`: challenge trophies only, held right now and how often it came to her'
+      required: [achievement, count, fresh]
+      properties:
+        achievement: { $ref: '#/components/schemas/AchievementId' }
+        subject:
+          type: string
+          description: The beaten opponent (BEATEN only)
+        count: { type: integer }
+        value: { type: integer }
+        holding: { type: boolean }
+        held: { type: integer }
+        days:
+          type: integer
+          description: The days she has had a challenge trophy in the current season, a day that has begun counted (ERR-64); missing for what is none
+        lastEarnedAt: { type: string, format: date-time }
+        fresh: { type: integer }
+    AchievementTeam:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    OpponentTitle:
+      type: object
+      description: 'The name of the achievement for beating an opponent; without a title it is «<Gegner> besiegt» (ERR-35)'
+      required: [opponent]
+      properties:
+        opponent: { type: string }
+        title:
+          type: string
+          description: 'Own name; without one the achievement is «<Gegner> besiegt»'
+    AchievementNewsKind:
+      type: string
+      enum: [ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN, WEEKS_LOST, POINTS]
+      description: 'ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series. WEEKS_LOST: a missed week cost weeks of the way, not the level (ERR-12, ERR-51). POINTS: a coach gave or took points by hand (ERR-86)'
+    Token:
+      type: string
+      enum:
+        [ENGINE, LEVEL_UP, PASS, WALL, ARMS, MOOD, FIGHT, TRICK, FAIR]
+      description: What team mates hand each other after a match day (ERR-42)

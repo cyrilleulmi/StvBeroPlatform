@@ -42,6 +42,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *       past match days get drivers, for the driver plan (DRV-14, DRV-17).</li>
  *   <li>«Herren KF 3. Liga»: one upcoming match is set to an earlier time and <em>not</em> synced again. The
  *       next «Jetzt abgleichen» shows the change happening.</li>
+ *   <li>Both women's teams: most members answered «dabei» to the match days that are over, so that their wins
+ *       give the banners and the gadgets of the beaten opponents (ERR-35).</li>
  * </ul>
  * If swiss unihockey cannot be reached, nothing of this happens: the links stay, their last sync counts as
  * failed (SUH-13) and the app runs with the hand-entered data (SUH-09).
@@ -79,6 +81,9 @@ public class ClubLoader {
 
     @Inject
     MatchDayRoutes matchDayRoutes;
+
+    @Inject
+    SeedAchievements achievements;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "club-loader");
@@ -145,6 +150,8 @@ public class ClubLoader {
             }
             QuarkusTransaction.requiringNew().run(() -> drivers(warningsTeam));
         }
+        // Somebody was at the match days of the women's teams that are over: beaten opponents give gadgets (ERR-35)
+        achievements.wereAtTheirMatchDays();
         UUID pendingTeam = Seed.teamId(PENDING_CHANGE_TEAM);
         if (synced.contains(pendingTeam) && !outdated(generation)) {
             QuarkusTransaction.requiringNew().run(() -> changeUpcomingMatch(pendingTeam, false));

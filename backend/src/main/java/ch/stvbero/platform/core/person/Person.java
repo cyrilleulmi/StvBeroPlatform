@@ -42,4 +42,12 @@ public class Person extends PanacheEntityBase {
     /** Places of her car, herself included (DRV-18). */
     @Column(name = "car_seats")
     public int carSeats = 5;
+
+    /** What stands beside her name (ERR-81). */
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    public Picture picture = Picture.MASCOT;
+
+    /** She has switched the achievements off for herself (ERR-79). */
+    @Column(name = "achievements_off")
+    public boolean achievementsOff;
 }

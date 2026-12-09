@@ -25,6 +25,9 @@ import { RESPONSE_ICON, ResponseService, responseKey } from './response';
 import { ChoiceKey, choiceInput, chosenKey, onBehalfChoices } from './response-choice';
 import { Warnings } from './warnings';
 import { showModal } from '../core/dialog';
+import { Avatar } from '../achievements/avatar';
+import { Mascots } from '../achievements/mascots';
+import { MvpMarks } from '../achievements/mvp';
 
 interface Target {
   person: PersonSummary;
@@ -40,7 +43,7 @@ interface Target {
 @Component({
   selector: 'app-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, NgTemplateOutlet, Warnings, Scoreboard],
+  imports: [Icon, NgTemplateOutlet, Warnings, Scoreboard, Avatar],
   template: `
     <section class="card overview" data-testid="overview" aria-labelledby="overview-title">
       <h2 id="overview-title" class="section-title">{{ t.title }}</h2>
@@ -120,7 +123,7 @@ interface Target {
                   >
                     <ng-container
                       [ngTemplateOutlet]="personTpl"
-                      [ngTemplateOutletContext]="{ $implicit: e, extra: null }"
+                      [ngTemplateOutletContext]="{ $implicit: e, extra: null, mvp: mvps.is(e.person.id, block.team.id) }"
                     />
                     @if (canRespondForPlayer(block.team.id, e.person.id)) {
                       <button
@@ -186,15 +189,25 @@ interface Target {
         </p>
       </ng-template>
 
-      <ng-template #personTpl let-e let-extra="extra">
+      <ng-template #personTpl let-e let-extra="extra" let-mvp="mvp">
         <span class="symbol" [attr.data-kind]="key(e.response.status)" aria-hidden="true">
           <app-icon [name]="icon[status(e.response)]" [size]="16" />
         </span>
+        @if (mascots.any()) {
+          <!-- Her picture (ERR-81): her mascot (ERR-67), her photo or her initials; the drawings load when the page is idle -->
+          @defer (on idle) {
+            <app-achievement-avatar [person]="e.person" [size]="30" data-testid="overview-mascot" />
+          }
+        }
         <span class="person-text">
           <span class="person-name">
             {{ name(e.person) }}
             @if (extra) {
               <span class="secondary-text">{{ extra }}</span>
+            }
+            @if (mvp) {
+              <!-- The MVP of the last match day of the team (ERR-44) -->
+              <span class="chip" data-kind="mvp" data-testid="overview-mvp">{{ texts.achievements.mvp }}</span>
             }
           </span>
           <span class="status-text" [attr.data-kind]="key(e.response.status)">{{
@@ -319,6 +332,13 @@ interface Target {
   styleUrls: ['./response.css', './overview.css'],
 })
 export class OverviewSection {
+  protected readonly mvps = inject(MvpMarks);
+  protected readonly mascots = inject(Mascots);
+
+  constructor() {
+    this.mvps.refresh();
+    this.mascots.refresh();
+  }
   private readonly changes = inject(ChangeDetectorRef);
   private readonly responses = inject(ResponseService);
   protected readonly t = TEXTS.overview;

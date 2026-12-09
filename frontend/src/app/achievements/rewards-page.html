@@ -1,0 +1,102 @@
+<header class="head">
+  <a class="back" routerLink="/errungenschaften/einstellungen">{{ t.back }}</a>
+  <h1>{{ t.title }}</h1>
+  <p class="secondary-text">{{ t.intro }}</p>
+</header>
+
+@if (!auth.isAdmin()) {
+  <p class="message-error" role="alert">{{ t.onlyAdmins }}</p>
+} @else {
+  @if (error(); as message) {
+    <app-load-error [message]="message" (retry)="load()" />
+  }
+  @if (off()) {
+    <section class="card" data-testid="achievements-off">
+      <p>{{ offText }}</p>
+    </section>
+  } @else if (!store.wardrobe() && !error()) {
+    <p class="empty" aria-busy="true">{{ loading }}</p>
+  }
+  @if (!off() && store.wardrobe()) {
+    <p class="secondary-text" role="status" data-testid="rewards-count">{{ t.count(count().achievements, count().gadgets, count().trophies, count().opponents) }}</p>
+
+    <nav class="choice" [attr.aria-label]="t.jump">
+      @for (g of groups(); track g.category.id) {
+        <button type="button" class="jump" (click)="jump(g.category.id)" [attr.data-testid]="'rewards-jump-' + g.category.id">
+          {{ g.category.name }}
+        </button>
+      }
+    </nav>
+
+    @for (g of groups(); track g.category.id) {
+      <section class="group" [attr.data-tag]="g.category.tag" [attr.aria-labelledby]="'rewards-' + g.category.id" [attr.data-testid]="'rewards-' + g.category.id">
+        <h2 [id]="'rewards-' + g.category.id" tabindex="-1">
+          {{ g.category.name }}
+          <span class="secondary-text">{{ g.rows.length }}</span>
+        </h2>
+        <ul class="rewards">
+          @for (row of g.rows; track row.key) {
+            <li class="card reward" [attr.data-testid]="'reward-' + row.key">
+              <div class="banner" [attr.data-testid]="'reward-banner-' + row.key">
+                <app-achievement-pennant [shown]="row.banner" />
+              </div>
+              <div class="body">
+                <h3>{{ row.banner.name }}</h3>
+                <p class="chips">
+                  <span class="chip">{{ kindNames[row.a.kind] }}{{ row.a.limit ? ', ' + limitNames[row.a.limit] : '' }}</span>
+                  <span class="chip rarity" [class.loeli]="row.a.rarity === 'LOELI'" [attr.data-rarity]="row.banner.rarity">{{ rarityText(row.a) }}</span>
+                  <span class="chip">{{ points(row.a) }}</span>
+                  @if (row.a.secret) {
+                    <span class="chip secret">{{ settingTexts.secret }}</span>
+                  }
+                  @if (row.a.earnedBy; as role) {
+                    <span class="chip role" [attr.data-testid]="'reward-role-' + row.key">{{ roleNames[role] }}</span>
+                  }
+                  @if (!row.a.computed) {
+                    <span class="chip needs">{{ settingTexts.notComputed }}</span>
+                  }
+                </p>
+                <p class="how">{{ row.how }}</p>
+                @if (row.subject; as subject) {
+                  <p class="secondary-text" [attr.data-testid]="'reward-opponent-' + row.key">
+                    <strong>{{ t.opponent }}</strong> {{ t.opponentOf(subject, row.teams) }}
+                  </p>
+                }
+                @if (row.a.stars.length && !row.subject) {
+                  <p class="secondary-text">
+                    <strong>{{ settingTexts.stars }}</strong> {{ stars(row.a) }}
+                  </p>
+                }
+                @if (row.otherNames.length) {
+                  <p class="secondary-text">
+                    <strong>{{ t.lookNames }}</strong> {{ row.otherNames.join(', ') }}
+                  </p>
+                }
+                <p class="evaluated" [attr.data-testid]="'reward-evaluated-' + row.key">
+                  <strong>{{ t.evaluated }}</strong> {{ row.evaluation }}
+                </p>
+              </div>
+              <ul class="gadgets" [class.many]="row.gadgets.length + (row.trophy ? 1 : 0) > 3" [attr.aria-label]="t.gadgets">
+                @if (row.trophy; as trophy) {
+                  <!-- A challenge trophy as it stands on the shelf (ERR-64, E-240) -->
+                  <li class="trophy" [attr.data-testid]="'reward-trophy-' + row.key">
+                    <app-achievement-thing [picture]="picture(row.a.id, trophy)" [size]="76" />
+                    <span class="name">{{ t.trophy }}</span>
+                    <span class="note">{{ t.trophyNote }}</span>
+                  </li>
+                }
+                @for (r of row.gadgets; track r.item.id) {
+                  <li [attr.data-testid]="'reward-gadget-' + r.item.id">
+                    <app-achievement-gadget [item]="r.item" [size]="76" [playable]="r.item.slot === 'ANIMATION'" />
+                    <span class="name">{{ r.item.name }}</span>
+                    <span class="note">{{ r.note }}</span>
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

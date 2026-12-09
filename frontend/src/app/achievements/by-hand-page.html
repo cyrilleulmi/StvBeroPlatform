@@ -1,0 +1,418 @@
+<header class="head">
+  <a class="back" routerLink="/errungenschaften/einstellungen">{{ t.back }}</a>
+  <h1>{{ t.title }}</h1>
+  <p class="secondary-text">{{ t.intro }}</p>
+</header>
+
+@if (!auth.canManage()) {
+  <p class="message-error" role="alert">{{ t.onlyCoaches }}</p>
+} @else {
+  @if (error(); as message) {
+    <app-load-error [message]="message" (retry)="load()" />
+  }
+  @if (off()) {
+    <section class="card" data-testid="achievements-off">
+      <p>{{ offText }}</p>
+    </section>
+  }
+  @if (settings(); as all) {
+    <div class="choice" role="radiogroup" [attr.aria-label]="t.team">
+      @for (team of all.teams; track team.team.id) {
+        <button
+          type="button"
+          role="radio"
+          class="pick"
+          [attr.aria-checked]="teamId() === team.team.id"
+          (click)="pickTeam(team.team.id)"
+          [attr.data-testid]="'byhand-team-' + team.team.id"
+        >
+          {{ team.team.name }}
+        </button>
+      }
+    </div>
+    @if (failed(); as message) {
+      <p class="message-error" role="alert" data-testid="byhand-error">{{ message }}</p>
+    }
+    @if (teamOff()) {
+      <p class="message-notice" data-testid="byhand-team-off">{{ t.teamOff }}</p>
+    }
+    @if (members() === null && !error()) {
+      <p class="empty" aria-busy="true">{{ loading }}</p>
+    }
+
+    @if (members() !== null && !teamOff() && !off()) {
+      <!-- What the team earned lately (ERR-82) -->
+      <section class="card" aria-labelledby="overview-feed-title" data-testid="overview-feed">
+        <h2 id="overview-feed-title">{{ t.feedTitle }}</h2>
+        @if (feed().length === 0) {
+          <p class="secondary-text">{{ t.feedEmpty }}</p>
+        } @else {
+          <ul class="feed">
+            @for (item of feed(); track item.award.id) {
+              <li [attr.data-testid]="'overview-feed-' + item.award.id">
+                <span class="mini" aria-hidden="true"><app-achievement-pennant [shown]="item.shown" /></span>
+                <span class="what">
+                  <strong>{{ fullName(item.person) }}</strong>
+                  <span>{{ nameOf(item.award) }}</span>
+                  @if (item.award.level; as level) {
+                    <span class="stars" role="img" [attr.aria-label]="level + (level === 1 ? ' Stern' : ' Sterne')">{{ t.star(level) }}</span>
+                  }
+                  @if (item.award.trophy) {
+                    <span class="chip">{{ t.trophy }}</span>
+                  }
+                  @if (item.award.byHand) {
+                    <span class="chip hand">{{ t.byHand }}</span>
+                  }
+                  <span class="secondary-text">{{ day(item.award.earnedAt) }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- Who holds the challenge trophies (ERR-82) -->
+      @if (trophies().length > 0) {
+        <section class="card" aria-labelledby="overview-trophies-title" data-testid="overview-trophies">
+          <h2 id="overview-trophies-title">{{ t.trophiesTitle }}</h2>
+          <p class="secondary-text">{{ t.trophiesHint }}</p>
+          <ul class="trophies">
+            @for (row of trophies(); track row.shown.a.id) {
+              <li [attr.data-testid]="'overview-trophy-' + row.shown.a.id">
+                <span class="mini" aria-hidden="true"><app-achievement-pennant [shown]="row.shown" /></span>
+                <span class="what">
+                  <strong>{{ row.shown.name }}</strong>
+                  @for (holder of row.holders; track holder.person.id) {
+                    <span class="holder">
+                      <app-achievement-avatar [person]="holder.person" [size]="24" />
+                      {{ fullName(holder.person) }}
+                      @if (holder.detail) {
+                        <span class="secondary-text">{{ holder.detail }}</span>
+                      }
+                    </span>
+                  } @empty {
+                    <span class="secondary-text">{{ t.nobody }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- How much everybody got in the last four weeks: who comes off badly, who gets strikingly many (ERR-85) -->
+      @if (lately().rows.length > 0) {
+        <section class="card" aria-labelledby="overview-lately-title" data-testid="overview-lately">
+          <h2 id="overview-lately-title">{{ t.latelyTitle }}</h2>
+          <p class="secondary-text">
+            {{ t.latelyHint }}
+            <strong data-testid="overview-lately-usual">{{ t.usual(lately().usual) }}</strong>
+          </p>
+          <ul class="lately">
+            @for (row of lately().rows; track row.person.id) {
+              <li [attr.data-testid]="'overview-lately-' + row.person.id">
+                <span class="lately-who">
+                  <strong>{{ fullName(row.person) }}</strong>
+                  @if (row.mark; as mark) {
+                    <span class="chip mark" [attr.data-mark]="mark" [attr.data-testid]="'overview-lately-mark-' + row.person.id">{{ t.marks[mark] }}</span>
+                  }
+                </span>
+                <span class="lately-count">
+                  <span class="bar" aria-hidden="true"><span [style.width.%]="row.share * 100"></span></span>
+                  <strong [attr.data-testid]="'overview-lately-count-' + row.person.id">{{ t.awards(row.count) }}</strong>
+                </span>
+                <span class="secondary-text lately-what">
+                  {{ row.what || t.latelyNothing }}
+                  @if (row.byHand > 0) {
+                    <span class="chip hand">{{ t.latelyByHand(row.byHand) }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+
+    <!-- Points for something that is no achievement, to one member or the whole team (ERR-86) -->
+    @if (!teamOff() && takingPart().length > 0) {
+      <section class="card" aria-labelledby="byhand-points-title" data-testid="byhand-points">
+        <h2 id="byhand-points-title">{{ t.pointsTitle }}</h2>
+        <p class="secondary-text">{{ t.pointsHint }}</p>
+        <form #pointsForm class="give" (submit)="$event.preventDefault()">
+          <div class="field">
+            <label for="byhand-points-who">{{ t.pointsFor }}</label>
+            <select id="byhand-points-who" name="who" data-testid="byhand-points-who">
+              <option value="">{{ t.wholeTeam }}</option>
+              @for (m of takingPart(); track m.person.id) {
+                <option [value]="m.person.id">{{ fullName(m.person) }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="byhand-points-amount">{{ t.pointsAmount }}</label>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="1000"
+              step="1"
+              required
+              id="byhand-points-amount"
+              name="amount"
+              data-testid="byhand-points-amount"
+            />
+          </div>
+          <div class="field">
+            <label for="byhand-points-note">{{ t.note }}</label>
+            <input type="text" maxlength="200" id="byhand-points-note" name="note" data-testid="byhand-points-note" />
+          </div>
+          <div class="actions">
+            <button
+              type="button"
+              class="button button-primary button-small"
+              [disabled]="busy()"
+              (click)="givePoints(pointsForm, 1)"
+              data-testid="byhand-points-give"
+            >
+              {{ t.pointsGive }}
+            </button>
+            <button
+              type="button"
+              class="button button-secondary button-small"
+              [disabled]="busy()"
+              (click)="givePoints(pointsForm, -1)"
+              data-testid="byhand-points-take"
+            >
+              {{ t.pointsTake }}
+            </button>
+            @if (pointsDone(); as text) {
+              <span class="saved" role="status" data-testid="byhand-points-done">{{ text }}</span>
+            }
+          </div>
+        </form>
+      </section>
+    }
+
+    <div class="choice" role="radiogroup" [attr.aria-label]="t.sort">
+      <span class="label" aria-hidden="true">{{ t.sort }}</span>
+      @for (s of sorts; track s) {
+        <button
+          type="button"
+          role="radio"
+          class="pick"
+          [attr.aria-checked]="sort() === s"
+          (click)="sort.set(s)"
+          [attr.data-testid]="'byhand-sort-' + s"
+        >
+          {{ t.sorts[s] }}
+        </button>
+      }
+    </div>
+
+    @for (card of cards(); track card.m.person.id) {
+      @let m = card.m;
+      @let id = m.person.id;
+      <section class="card member" [attr.aria-labelledby]="'byhand-name-' + id" [attr.data-testid]="'byhand-member-' + id">
+        <div class="who">
+          <app-achievement-avatar [person]="m.person" [size]="52" />
+          <div class="facts">
+            <h2 [id]="'byhand-name-' + id">{{ m.person.firstName }} {{ m.person.lastName }}</h2>
+            @if (!m.takesPart) {
+              <!-- Of somebody who does not take part nothing shows (ERR-79) -->
+              <p class="chips"><span class="chip" [attr.data-testid]="'byhand-out-' + id">{{ t.out }}</span></p>
+              <p class="secondary-text">{{ t.outHint }}</p>
+            } @else {
+            <p class="chips">
+              <span class="chip">{{ t.level(m.level) }}</span>
+              <span class="chip" [attr.data-testid]="'byhand-points-' + id">{{ t.points(m.points) }}</span>
+              <span class="chip" [attr.data-testid]="'byhand-awards-' + id">{{ t.awards(m.awards) }}</span>
+              <span class="chip" [attr.data-testid]="'byhand-lately-' + id">{{ t.latelyChip(m.lately?.awards ?? 0) }}</span>
+            </p>
+            <p class="secondary-text">{{ m.lastEarnedAt ? t.last(day(m.lastEarnedAt)) : t.nothingYet }}</p>
+            }
+          </div>
+        </div>
+
+        @if (m.takesPart) {
+        <!-- What she is on the way to (ERR-82) -->
+        <div class="working" [attr.data-testid]="'overview-working-' + id">
+          <h3>{{ t.workingTitle }}</h3>
+          @if (card.working.length === 0) {
+            <p class="secondary-text">{{ t.workingNothing }}</p>
+          } @else {
+            <ul>
+              @for (w of card.working; track w.key) {
+                <li [attr.data-testid]="'overview-working-' + id + '-' + w.key">
+                  <span class="working-name">{{ w.name }}</span>
+                  <span class="bar" aria-hidden="true"><span [style.width.%]="w.share * 100"></span></span>
+                  <span class="secondary-text">{{ w.text }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <form class="give" (submit)="give($event, m)">
+          <div class="field">
+            <label [attr.for]="'byhand-achievement-' + id">{{ t.give }}</label>
+            <select
+              [id]="'byhand-achievement-' + id"
+              [attr.name]="'achievement-' + id"
+              required
+              (change)="pick(id, $event)"
+              [attr.data-testid]="'byhand-achievement-' + id"
+            >
+              <option value="">{{ t.choose }}</option>
+              @for (group of card.groups; track group.name) {
+                <optgroup [label]="group.name">
+                  @for (c of group.items; track c.id) {
+                    <option [value]="c.id">{{ c.name }} ({{ c.points }}){{ c.has ? ' · ' + c.has : '' }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </div>
+          @if (card.choice?.id === 'BEATEN') {
+            <div class="field">
+              <label [attr.for]="'byhand-subject-' + id">{{ t.opponent }}</label>
+              <input
+                type="text"
+                maxlength="120"
+                [id]="'byhand-subject-' + id"
+                [attr.name]="'subject-' + id"
+                [attr.aria-describedby]="'byhand-subject-hint-' + id"
+                [attr.data-testid]="'byhand-subject-' + id"
+              />
+              <span class="secondary-text" [id]="'byhand-subject-hint-' + id">{{ t.opponentHint }}</span>
+            </div>
+          }
+          <div class="field">
+            <label [attr.for]="'byhand-note-' + id">{{ t.note }}</label>
+            <input
+              type="text"
+              maxlength="200"
+              [id]="'byhand-note-' + id"
+              [attr.name]="'note-' + id"
+              [attr.data-testid]="'byhand-note-' + id"
+            />
+          </div>
+          <div class="actions">
+            <button type="submit" class="button button-primary button-small" [disabled]="busy()" [attr.data-testid]="'byhand-give-' + id">
+              {{ t.giveButton }}
+            </button>
+            <button
+              #removeButton
+              type="button"
+              class="button button-secondary button-small"
+              [disabled]="busy() || !card.canRemove"
+              (click)="change('remove', m, removeButton)"
+              [attr.data-testid]="'byhand-remove-' + id"
+            >
+              {{ armed() === 'remove:' + id ? t.removeSure : t.remove }}
+            </button>
+            <button
+              #resetButton
+              type="button"
+              class="button button-secondary button-small"
+              [disabled]="busy() || !card.canReset"
+              (click)="change('reset', m, resetButton)"
+              [attr.data-testid]="'byhand-reset-' + id"
+            >
+              {{ armed() === 'reset:' + id ? t.resetSure : t.reset }}
+            </button>
+            @if (done() === 'give:' + id) {
+              <span class="saved" role="status" [attr.data-testid]="'byhand-done-' + id">{{ t.given }}</span>
+            } @else if (done() === 'remove:' + id) {
+              <span class="saved" role="status" [attr.data-testid]="'byhand-done-' + id">{{ t.removed }}</span>
+            } @else if (done() === 'reset:' + id) {
+              <span class="saved" role="status" [attr.data-testid]="'byhand-done-' + id">{{ t.resetDone }}</span>
+            }
+          </div>
+          @if (card.hints; as hints) {
+            <dl class="hints" [attr.data-testid]="'byhand-hints-' + id">
+              <div><dt>{{ t.actions.give }}</dt><dd>{{ hints.give }}</dd></div>
+              <div><dt>{{ t.actions.remove }}</dt><dd>{{ hints.remove }}</dd></div>
+              <div><dt>{{ t.actions.reset }}</dt><dd>{{ hints.reset }}</dd></div>
+            </dl>
+          }
+        </form>
+        }
+
+        @if (m.miss; as miss) {
+          <p class="miss">
+            <span>{{ t.missed(day(miss.week), miss.levelBefore, m.level) }}</span>
+            <button
+              type="button"
+              class="button button-secondary button-small"
+              [disabled]="busy()"
+              (click)="excuse(m)"
+              [attr.data-testid]="'byhand-excuse-' + id"
+            >
+              {{ t.excuse }}
+            </button>
+          </p>
+        }
+
+        @if (m.gifts.length > 0) {
+          <details>
+            <summary [attr.data-testid]="'byhand-gifts-' + id">{{ t.gifts }} ({{ m.gifts.length }})</summary>
+            <ul class="recent">
+              @for (gift of m.gifts; track gift.id) {
+                <li [attr.data-testid]="'byhand-gift-' + gift.id">
+                  <span class="what">
+                    <strong>{{ t.gift(gift.points) }}</strong>
+                    <span class="secondary-text">{{ day(gift.givenAt) }}</span>
+                    @if (gift.team) {
+                      <span class="chip hand">{{ t.giftTeam }}</span>
+                    }
+                    @if (gift.note) {
+                      <span class="secondary-text">«{{ gift.note }}»</span>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+
+        @if (m.recent.length > 0) {
+          <details>
+            <summary [attr.data-testid]="'byhand-recent-' + id">{{ t.recent(m.recent.length) }}</summary>
+            <ul class="recent">
+              @for (award of m.recent; track award.id) {
+                <li [attr.data-testid]="'byhand-award-' + award.id">
+                  <span class="what">
+                    <strong>{{ nameOf(award) }}</strong>
+                    @if (award.level; as level) {
+                      <span class="stars" role="img" [attr.aria-label]="level + (level === 1 ? ' Stern' : ' Sterne')">{{ t.star(level) }}</span>
+                    }
+                    @if (award.trophy) {
+                      <span class="chip">{{ t.trophy }}</span>
+                    }
+                    <span class="secondary-text">{{ day(award.earnedAt) }}</span>
+                    @if (award.byHand) {
+                      <span class="chip hand">{{ t.byHand }}</span>
+                    }
+                    @if (award.note) {
+                      <span class="secondary-text">«{{ award.note }}»</span>
+                    }
+                  </span>
+                  <button
+                    type="button"
+                    class="button button-secondary button-small"
+                    [disabled]="busy()"
+                    (click)="revoke(award)"
+                    [attr.data-testid]="'byhand-revoke-' + award.id"
+                  >
+                    {{ armed() === award.id ? t.revokeSure : t.revoke }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      </section>
+    }
+  }
+}

@@ -47,9 +47,13 @@ export async function login(page: Page, key: string): Promise<void> {
   expect(response.status()).toBe(204);
 }
 
-/** Accessibility check (axe) without critical or serious findings. */
-export async function checkAccessibility(page: Page): Promise<void> {
-  const result = await new AxeBuilder({ page }).analyze();
+/**
+ * Accessibility check (axe) without critical or serious findings. `within` (test IDs) limits it to parts of a page
+ * that draws hundreds of pictures, where the check of everything takes longer than a test may.
+ */
+export async function checkAccessibility(page: Page, ...within: string[]): Promise<void> {
+  const check = within.reduce((axe, id) => axe.include(`[data-testid="${id}"]`), new AxeBuilder({ page }));
+  const result = await check.analyze();
   const findings = result.violations
     .filter((v) => v.impact === 'critical' || v.impact === 'serious')
     .map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`);

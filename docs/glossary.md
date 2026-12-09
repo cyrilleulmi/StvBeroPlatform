@@ -108,6 +108,36 @@ If a term is missing, add it here in the same style before using it.
 | Präsenz (erfasst) | attendance record | who recorded and when, plus one status per player (PRS-04) |
 | anwesend / abwesend / entschuldigt | present / absent / excused | values `PRESENT`, `ABSENT`, `EXCUSED` (PRS-03) |
 | Statistik | statistics | per player of a team, per period (STA) |
+| Errungenschaft | achievement | something a person earns (ERR); belongs to a team or the club |
+| Serie | series (of answering on time), answer series | the ladder of levels (ERR-10); not the series of events |
+| Level | level | step of the answer series, 0 to 18 |
+| Banner, Wimpel | banner, pennant | how an achievement shows; also the banner at the edge that tells of a new one (toast) |
+| Fassung | look | name and icon of an achievement that a team picks (ERR-03) |
+| Löli | «Löli» | teasing achievement, rarity `LOELI`; costs points (ERR-04, ERR-36) |
+| Punkte | points | what the achievements of a person give (ERR-36); points minus purchases is what she can spend (balance) |
+| Wanderpokal | challenge trophy | kind `HOLDER`: held by whoever leads (ERR-22) |
+| Juniorenteam | junior team | mark on a team (`junior`); the other kind is an active team; the two are the `Audience` |
+| Abstimmung (nach dem Spieltag) | vote | MVP and tokens after a match day (ERR-40) |
+| Token | token | what team mates hand each other in the vote (ERR-42) |
+| Maskottchen, Okti | mascot | the octopus; everybody dresses her own (ERR-60) |
+| Gadget | gadget, mascot item | something the mascot wears or holds, its colour, design or background, a part of its stick, its friend or its animation (ERR-61) |
+| Stock, Schaufel, Stockende | stick, blade, upper end (topper) | the floorball stick the mascot always holds, and its parts that are picked one by one; «Stock» as a place is the shaft with its grip tape (ERR-69) |
+| Freund | friend | a fishy friend that swims at the side of the mascot (ERR-70) |
+| Animation | animation, move | what the mascot does when it is tapped (ERR-71) |
+| Design | design | a gadget of the place «Farbe» that is more than a colour; the long steps of the series give them |
+| Shop | shop | where gadgets are bought with points (ERR-62) |
+| Regal | shelf (of trophies) | where the challenge trophies stand (ERR-64); everybody picks the look of her own (ERR-65) |
+| MVP-Stern | design of the MVP | the black and yellow design the mascot wears by itself while the person is the MVP (ERR-66); a gadget of the source `TITLE` |
+| «Neu» | new, fresh | an award the person has not looked at yet: bubble on the tile, mark on the banner (ERR-54) |
+| von Hand | by hand | what coaches and admins do themselves: give an achievement, remove one, reset one, take an award back, excuse a missed week (ERR-73 to ERR-76, ERR-83, ERR-84) |
+| «Team-Übersicht» | overview of a team | the page for coaches: what the team earned lately, who holds the challenge trophies, what every member works on, how many awards everybody got in the last four weeks (ERR-85), and what is done by hand (ERR-82) |
+| entfernen | remove | take the newest award a member has of an achievement back (ERR-84) |
+| zurücksetzen | reset | set an achievement of a member back to the start: everything she has of it is gone, what counts starts at zero (ERR-84) |
+| Seltenheit | rarity | «Alltag», «Selten», «Episch», «Legendär» (or «Löli»): decides the points and shows on the banner as a hem of bronze, silver or gold; one with stars has a rarity per star (ERR-20, E-235) |
+| «Okti einkleiden» | wardrobe | the page where the mascot is dressed (ERR-63); the look it wears is its outfit |
+| mitmachen | take part | a team and a person take part in the achievements unless they switched them off (ERR-78, ERR-79) |
+| Teamfoto | team photo | the page where the mascots of a team play on a floorball field in a hall and line up by groups (ERR-80) |
+| Bild, «Mein Bild» | picture | what stands beside the name of a person: her mascot, a photo of her own or her initials (ERR-81) |
 | Zusagequote | attending rate | share of «dabei» of the events that count (STA-03) |
 | Präsenzquote | attendance rate | share of «anwesend» of the recorded values (STA-04) |
 | Teamschnitt | team average | mean per player (STA-05) |
