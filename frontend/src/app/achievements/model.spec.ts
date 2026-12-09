@@ -183,6 +183,18 @@ describe('the series', () => {
 });
 
 describe('news', () => {
+  it('ERR-86: points a coach gave or took are told one by one, with what the coach wrote', () => {
+    const at = '2026-11-23T06:00:00+01:00';
+    const given = toNews({ id: 'p1', kind: 'POINTS', points: 20, name: 'Material versorgt', earnedAt: at }, CATALOGUE, null);
+    expect(given).toEqual({ kind: 'points', id: 'p1', points: 20, note: 'Material versorgt' });
+    const taken = toNews({ id: 'p2', kind: 'POINTS', points: -5, earnedAt: at }, CATALOGUE, null)!;
+    expect(taken).toEqual({ kind: 'points', id: 'p2', points: -5, note: null });
+    expect(pointsText(-5)).toBe('−5 Punkte');
+    // They are never folded into the banner of many achievements
+    expect(toTell([given!, taken]).map((n) => n.kind)).toEqual(['points', 'points']);
+    expect(idsOf(taken)).toEqual(['p2']);
+  });
+
   const at = '2026-11-23T06:00:00+01:00';
 
   it('announces a level of the series', () => {

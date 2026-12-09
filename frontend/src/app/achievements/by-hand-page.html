@@ -134,6 +134,66 @@
       }
     }
 
+    <!-- Points for something that is no achievement, to one member or the whole team (ERR-86) -->
+    @if (!teamOff() && takingPart().length > 0) {
+      <section class="card" aria-labelledby="byhand-points-title" data-testid="byhand-points">
+        <h2 id="byhand-points-title">{{ t.pointsTitle }}</h2>
+        <p class="secondary-text">{{ t.pointsHint }}</p>
+        <form #pointsForm class="give" (submit)="$event.preventDefault()">
+          <div class="field">
+            <label for="byhand-points-who">{{ t.pointsFor }}</label>
+            <select id="byhand-points-who" name="who" data-testid="byhand-points-who">
+              <option value="">{{ t.wholeTeam }}</option>
+              @for (m of takingPart(); track m.person.id) {
+                <option [value]="m.person.id">{{ fullName(m.person) }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="byhand-points-amount">{{ t.pointsAmount }}</label>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="1000"
+              step="1"
+              required
+              id="byhand-points-amount"
+              name="amount"
+              data-testid="byhand-points-amount"
+            />
+          </div>
+          <div class="field">
+            <label for="byhand-points-note">{{ t.note }}</label>
+            <input type="text" maxlength="200" id="byhand-points-note" name="note" data-testid="byhand-points-note" />
+          </div>
+          <div class="actions">
+            <button
+              type="button"
+              class="button button-primary button-small"
+              [disabled]="busy()"
+              (click)="givePoints(pointsForm, 1)"
+              data-testid="byhand-points-give"
+            >
+              {{ t.pointsGive }}
+            </button>
+            <button
+              type="button"
+              class="button button-secondary button-small"
+              [disabled]="busy()"
+              (click)="givePoints(pointsForm, -1)"
+              data-testid="byhand-points-take"
+            >
+              {{ t.pointsTake }}
+            </button>
+            @if (pointsDone(); as text) {
+              <span class="saved" role="status" data-testid="byhand-points-done">{{ text }}</span>
+            }
+          </div>
+        </form>
+      </section>
+    }
+
     <div class="choice" role="radiogroup" [attr.aria-label]="t.sort">
       <span class="label" aria-hidden="true">{{ t.sort }}</span>
       @for (s of sorts; track s) {
@@ -292,6 +352,28 @@
               {{ t.excuse }}
             </button>
           </p>
+        }
+
+        @if (m.gifts.length > 0) {
+          <details>
+            <summary [attr.data-testid]="'byhand-gifts-' + id">{{ t.gifts }} ({{ m.gifts.length }})</summary>
+            <ul class="recent">
+              @for (gift of m.gifts; track gift.id) {
+                <li [attr.data-testid]="'byhand-gift-' + gift.id">
+                  <span class="what">
+                    <strong>{{ t.gift(gift.points) }}</strong>
+                    <span class="secondary-text">{{ day(gift.givenAt) }}</span>
+                    @if (gift.team) {
+                      <span class="chip hand">{{ t.giftTeam }}</span>
+                    }
+                    @if (gift.note) {
+                      <span class="secondary-text">«{{ gift.note }}»</span>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          </details>
         }
 
         @if (m.recent.length > 0) {

@@ -3597,6 +3597,37 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/RuleViolation' }
+  /api/achievements/by-hand/teams/{teamId}/points:
+    post:
+      tags: [Achievements]
+      operationId: givePoints
+      summary: Give or take points by hand, to a member or the whole team (ERR-86, coach or admin)
+      description: >-
+        Above zero gives, below zero takes, 0 is 422. With `personId` to that member; without it to every member
+        of the team in the current season who takes part. They count for her points like an award and are told by
+        the banner. A member who does not take part, or a team that takes no part: 409.
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PointGiftInput' }
+      responses:
+        '200':
+          description: Given; the members of the team with what they have now
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamMemberAwards' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
   /api/achievements/by-hand/teams/{teamId}/persons/{personId}/achievements/{achievement}:
     delete:
       tags: [Achievements]
@@ -7027,7 +7058,7 @@ components:
     TeamMemberAwards:
       type: object
       description: A member of a team with her level of the series, her points, how many awards she has in this team and for the club, what she has of every achievement, the newest of her awards, what she got in the last four weeks, and the missed week that can be excused (ERR-73 to ERR-75, ERR-82, ERR-85)
-      required: [person, takesPart, level, points, awards, earned, recent]
+      required: [person, takesPart, level, points, awards, earned, recent, gifts]
       properties:
         person: { $ref: '#/components/schemas/PersonSummary' }
         takesPart:
@@ -7048,6 +7079,10 @@ components:
           type: array
           description: The newest of her awards; the trophy of a token is told with its token and is not among them (ERR-46)
           items: { $ref: '#/components/schemas/GivenAward' }
+        gifts:
+          type: array
+          description: The newest points a coach gave or took by hand in this team (ERR-86)
+          items: { $ref: '#/components/schemas/PointGift' }
         lately:
           $ref: '#/components/schemas/AwardsLately'
           description: What she got in the last four weeks; missing if she takes no part (ERR-85)
@@ -7069,6 +7104,24 @@ components:
       properties:
         achievement: { $ref: '#/components/schemas/AchievementId' }
         count: { type: integer }
+    PointGift:
+      type: object
+      description: Points a coach gave or took by hand (ERR-86)
+      required: [id, points, givenAt, team]
+      properties:
+        id: { type: string, format: uuid }
+        points: { type: integer, description: 'Given: above zero; taken: below zero' }
+        note: { type: string }
+        givenAt: { type: string, format: date-time }
+        team: { type: boolean, description: It went to the whole team }
+    PointGiftInput:
+      type: object
+      description: Points to give (above zero) or take (below zero) by hand, to a member or the whole team (ERR-86)
+      required: [points]
+      properties:
+        personId: { type: string, format: uuid, description: 'Who gets them; missing: every member of the team who takes part' }
+        points: { type: integer, minimum: -1000, maximum: 1000, description: 'Above zero: given; below zero: taken; never 0' }
+        note: { type: string, maxLength: 200 }
     GiveAwardInput:
       type: object
       description: An achievement to give to a member of the team by hand, with an optional note (ERR-73, ERR-83)
@@ -7526,8 +7579,9 @@ components:
         look:
           type: integer
           description: Look and own name that apply (ACHIEVEMENT, STAR, TROPHY)
-        name: { type: string }
+        name: { type: string, description: 'The own name of the achievement; for POINTS what the coach wrote' }
         earnedAt: { type: string, format: date-time }
+        points: { type: integer, description: 'POINTS: given above zero, taken below zero' }
     TeamParticipation:
       type: object
       description: A team of the person and whether it takes part in the achievements (ERR-78)
@@ -7621,8 +7675,8 @@ components:
           description: 'Own name; without one the achievement is «<Gegner> besiegt»'
     AchievementNewsKind:
       type: string
-      enum: [ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN, WEEKS_LOST]
-      description: 'ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series. WEEKS_LOST: a missed week cost weeks of the way, not the level (ERR-12, ERR-51)'
+      enum: [ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN, WEEKS_LOST, POINTS]
+      description: 'ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series. WEEKS_LOST: a missed week cost weeks of the way, not the level (ERR-12, ERR-51). POINTS: a coach gave or took points by hand (ERR-86)'
     Token:
       type: string
       enum:

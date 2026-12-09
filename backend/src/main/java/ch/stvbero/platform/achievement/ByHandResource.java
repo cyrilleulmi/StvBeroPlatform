@@ -85,6 +85,36 @@ public class ByHandResource {
         return byHand.give(auth.person(), teamId, input);
     }
 
+    @POST
+    @Path("/teams/{teamId}/points")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "givePoints",
+            summary = "Give or take points by hand, to a member or the whole team (ERR-86, coach or admin)",
+            description = """
+                    Above zero gives, below zero takes, 0 is 422. With `personId` to that member; without it to
+                    every member of the team in the current season who takes part. They count for her points like
+                    an award and are told by the banner. A member who does not take part, or a team that takes no
+                    part: 409.""")
+    @APIResponse(responseCode = "200", description = "Given; the members of the team with what they have now",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON,
+                    schema = @Schema(type = SchemaType.ARRAY, implementation = ByHandDto.Member.class)))
+    @APIResponse(responseCode = "400", description = "Invalid request",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "401", description = "Not logged in",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "403", description = "Forbidden (RR-07)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "404", description = "Not found, or achievements are switched off (ERR-01)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "She or the team takes no part (ERR-78, ERR-79)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "422", description = "No points, or the person is not in the team (ERR-86)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    public List<ByHandDto.Member> givePoints(@PathParam("teamId") UUID teamId,
+                                             @Valid @NotNull ByHandDto.PointsInput input) {
+        return byHand.givePoints(auth.person(), teamId, input);
+    }
+
     @DELETE
     @Path("/awards/{awardId}")
     @Operation(operationId = "revokeAward",

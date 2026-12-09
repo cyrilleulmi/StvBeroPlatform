@@ -222,6 +222,20 @@ export const TEXTS = {
     byHand: 'von Hand',
     revoke: 'Zurücknehmen',
     revokeSure: 'Wirklich zurücknehmen?',
+    pointsTitle: 'Punkte schenken oder abziehen',
+    pointsHint:
+      'Für etwas, das keine Errungenschaft ist: einer Person oder dem ganzen Team. Die Punkte zählen wie die einer ' +
+      'Errungenschaft, und ein Banner sagt es der Person.',
+    pointsFor: 'Für',
+    wholeTeam: 'Ganzes Team',
+    pointsAmount: 'Punkte',
+    pointsGive: 'Schenken',
+    pointsTake: 'Abziehen',
+    pointsGiven: (points: number, team: boolean) => `${points} Punkte ${team ? 'dem Team ' : ''}geschenkt`,
+    pointsTaken: (points: number, team: boolean) => `${points} Punkte ${team ? 'dem Team ' : ''}abgezogen`,
+    gift: (points: number) => (points > 0 ? `+${points} Punkte` : `${points} Punkte`),
+    gifts: 'Punkte von Hand',
+    giftTeam: 'ganzes Team',
   },
   gallery: {
     title: 'Alle Designs und Gadgets',

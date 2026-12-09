@@ -129,7 +129,7 @@ public class AchievementService {
             OffsetDateTime at = OffsetDateTime.ofInstant(FactsLoader.instant(row[6]), BackendClock.ZONE);
             NewsKind series = SERIES.get(name);
             if (series != null) {
-                news.add(new AchievementDto.News((UUID) row[0], series, null, null, null, level, null, null, at));
+                news.add(new AchievementDto.News((UUID) row[0], series, null, null, null, level, null, null, at, null));
                 continue;
             }
             Achievement achievement = AchievementSettings.known(name);
@@ -146,7 +146,15 @@ public class AchievementService {
             // A beaten opponent is told with the name the team gave it (ERR-35)
             String own = achievement == Achievement.BEATEN ? settings.opponentTitle(teamId, subject) : choice.name();
             news.add(new AchievementDto.News((UUID) row[0], kind, achievement, teamId, subject, level, choice.look(),
-                    own, at));
+                    own, at, null));
+        }
+        // Points a coach gave or took by hand (ERR-86)
+        for (Object[] row : awards.rows("""
+                select id, team_id, points, note, given_at from point_gift where person_id = ?1 and seen_at is null
+                order by given_at, seq limit 30""", person)) {
+            news.add(new AchievementDto.News((UUID) row[0], NewsKind.POINTS, null, (UUID) row[1], null, null, null,
+                    (String) row[3], OffsetDateTime.ofInstant(FactsLoader.instant(row[4]), BackendClock.ZONE),
+                    ((Number) row[2]).intValue()));
         }
         return new AchievementDto.NewsList(true, fresh(person, view, audience), news);
     }

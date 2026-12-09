@@ -55,6 +55,8 @@ export interface Shown {
 export type News =
   | { kind: 'achievement'; id: string; shown: Shown }
   | { kind: 'level'; id: string; change: LevelChange; level: number; title: string }
+  /** Points a coach gave (above zero) or took (below zero) by hand, with what she wrote (ERR-86). */
+  | { kind: 'points'; id: string; points: number; note: string | null }
   /** Several achievements at once, told as one (ERR-51). */
   | { kind: 'many'; id: string; ids: string[]; count: number; points: number };
 
@@ -299,6 +301,9 @@ export function toNews(
   gender: Gender,
   titles: readonly OpponentTitle[] = [],
 ): News | null {
+  if (item.kind === 'POINTS') {
+    return { kind: 'points', id: item.id, points: item.points ?? 0, note: item.name ?? null };
+  }
   const change = LEVEL_CHANGES[item.kind];
   if (change) {
     const level = item.level ?? 0;

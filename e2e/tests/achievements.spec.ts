@@ -542,6 +542,45 @@ test('ERR-55 ERR-67: everybody sees the mascots, coaches also the achievements o
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meine Errungenschaften');
 });
 
+test('ERR-86: a coach gives points to a member or the whole team and takes some, and the banner tells her', async ({ page }) => {
+  await switchOn(page);
+  await login(page, 'anna');
+  const before = (await (await page.request.get('/api/achievements/me')).json()).points as number;
+
+  await login(page, 'petra');
+  await page.goto('/errungenschaften/team');
+  const card = page.getByTestId('byhand-points');
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText('Punkte schenken oder abziehen');
+  // To Anna alone, with a note
+  await page.getByTestId('byhand-points-who').selectOption(ANNA);
+  await page.getByTestId('byhand-points-amount').fill('20');
+  await page.getByTestId('byhand-points-note').fill('Material versorgt');
+  await page.getByTestId('byhand-points-give').click();
+  await expect(page.getByTestId('byhand-points-done')).toHaveText('20 Punkte geschenkt');
+  await expect(page.getByTestId(`byhand-points-${ANNA}`)).toHaveText(`${before + 20} Punkte`);
+  // From the whole team
+  await page.getByTestId('byhand-points-who').selectOption('');
+  await page.getByTestId('byhand-points-amount').fill('5');
+  await page.getByTestId('byhand-points-take').click();
+  await expect(page.getByTestId('byhand-points-done')).toHaveText('5 Punkte dem Team abgezogen');
+  await expect(page.getByTestId(`byhand-points-${ANNA}`)).toHaveText(`${before + 15} Punkte`);
+  await page.getByTestId(`byhand-gifts-${ANNA}`).click();
+  await expect(page.getByTestId(`byhand-member-${ANNA}`).getByRole('listitem').filter({ hasText: '+20 Punkte' })).toContainText(
+    '«Material versorgt»',
+  );
+  // Without a number nothing is sent
+  await page.getByTestId('byhand-points-give').click();
+  await expect(page.getByTestId(`byhand-points-${ANNA}`)).toHaveText(`${before + 15} Punkte`);
+
+  // Anna is told by the banner
+  await login(page, 'anna');
+  await page.goto('/');
+  const banner = page.getByTestId('achievement-toast');
+  await expect(banner).toContainText('Punkte vom Coach');
+  await expect(banner).toContainText('«Material versorgt»');
+  await expect(page.getByTestId('achievement-toast-gain').first()).toHaveText('+20 Punkte');
+});
+
 test('ERR-73 to ERR-76, ERR-82 to ERR-85: a coach sees her team, gives, removes and resets by hand and excuses a missed week', { tag: '@desktop' }, async ({ page, request }) => {
   await switchOn(page);
   // Anna answers on time for a week and reaches level 1, then a week with a missed deadline costs it

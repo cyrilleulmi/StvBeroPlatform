@@ -2919,6 +2919,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/achievements/by-hand/teams/{teamId}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give or take points by hand, to a member or the whole team (ERR-86, coach or admin)
+         * @description Above zero gives, below zero takes, 0 is 422. With `personId` to that member; without it to every member of the team in the current season who takes part. They count for her points like an award and are told by the banner. A member who does not take part, or a team that takes no part: 409.
+         */
+        post: operations["givePoints"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/achievements/by-hand/teams/{teamId}/persons/{personId}/achievements/{achievement}": {
         parameters: {
             query?: never;
@@ -5867,6 +5887,8 @@ export interface components {
             earned: components["schemas"]["AchievementEarned"][];
             /** @description The newest of her awards; the trophy of a token is told with its token and is not among them (ERR-46) */
             recent: components["schemas"]["GivenAward"][];
+            /** @description The newest points a coach gave or took by hand in this team (ERR-86) */
+            gifts: components["schemas"]["PointGift"][];
             /** @description What she got in the last four weeks; missing if she takes no part (ERR-85) */
             lately?: components["schemas"]["AwardsLately"];
             miss?: components["schemas"]["SeriesMiss"];
@@ -5883,6 +5905,29 @@ export interface components {
         AwardsLatelyOf: {
             achievement: components["schemas"]["AchievementId"];
             count: number;
+        };
+        /** @description Points a coach gave or took by hand (ERR-86) */
+        PointGift: {
+            /** Format: uuid */
+            id: string;
+            /** @description Given: above zero; taken: below zero */
+            points: number;
+            note?: string;
+            /** Format: date-time */
+            givenAt: string;
+            /** @description It went to the whole team */
+            team: boolean;
+        };
+        /** @description Points to give (above zero) or take (below zero) by hand, to a member or the whole team (ERR-86) */
+        PointGiftInput: {
+            /**
+             * Format: uuid
+             * @description Who gets them; missing: every member of the team who takes part
+             */
+            personId?: string;
+            /** @description Above zero: given; below zero: taken; never 0 */
+            points: number;
+            note?: string;
         };
         /** @description An achievement to give to a member of the team by hand, with an optional note (ERR-73, ERR-83) */
         GiveAwardInput: {
@@ -6218,9 +6263,12 @@ export interface components {
             level?: number;
             /** @description Look and own name that apply (ACHIEVEMENT, STAR, TROPHY) */
             look?: number;
+            /** @description The own name of the achievement; for POINTS what the coach wrote */
             name?: string;
             /** Format: date-time */
             earnedAt: string;
+            /** @description POINTS: given above zero, taken below zero */
+            points?: number;
         };
         /** @description A team of the person and whether it takes part in the achievements (ERR-78) */
         TeamParticipation: {
@@ -6301,10 +6349,10 @@ export interface components {
             title?: string;
         };
         /**
-         * @description ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series. WEEKS_LOST: a missed week cost weeks of the way, not the level (ERR-12, ERR-51)
+         * @description ACHIEVEMENT: earned. STAR: a star reached. TROPHY: a challenge trophy won. LEVEL_UP, LEVEL_DOWN: the series. WEEKS_LOST: a missed week cost weeks of the way, not the level (ERR-12, ERR-51). POINTS: a coach gave or took points by hand (ERR-86)
          * @enum {string}
          */
-        AchievementNewsKind: "ACHIEVEMENT" | "STAR" | "TROPHY" | "LEVEL_UP" | "LEVEL_DOWN" | "WEEKS_LOST";
+        AchievementNewsKind: "ACHIEVEMENT" | "STAR" | "TROPHY" | "LEVEL_UP" | "LEVEL_DOWN" | "WEEKS_LOST" | "POINTS";
         /**
          * @description What team mates hand each other after a match day (ERR-42)
          * @enum {string}
@@ -10703,6 +10751,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamMemberAwards"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
+        };
+    };
+    givePoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointGiftInput"];
+            };
+        };
+        responses: {
+            /** @description Given; the members of the team with what they have now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberAwards"][];
                 };
             };
             400: components["responses"]["BadRequest"];

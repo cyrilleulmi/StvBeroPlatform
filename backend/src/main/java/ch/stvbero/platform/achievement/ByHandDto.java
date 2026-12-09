@@ -2,6 +2,8 @@ package ch.stvbero.platform.achievement;
 
 import ch.stvbero.platform.core.person.PersonSummary;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -45,6 +47,7 @@ public final class ByHandDto {
      * @param earned what she has of every achievement in this team and for the club, with what counts towards
      *               the next star (ERR-82)
      * @param recent the newest of her awards
+     * @param gifts  the newest points a coach gave or took by hand (ERR-86)
      * @param lately what she got in the last four weeks, missing if she takes no part (ERR-85)
      * @param miss   the missed week that can be excused, {@code null} without one
      */
@@ -56,7 +59,7 @@ public final class ByHandDto {
                          boolean takesPart,
                          int level, AchievementDto.Series series, int points, int awards,
                          OffsetDateTime lastEarnedAt, List<AchievementDto.Earned> earned, List<Given> recent,
-                         Lately lately, Miss miss) {
+                         List<Gift> gifts, Lately lately, Miss miss) {
     }
 
     /** The awards of the last four weeks of a member, by achievement with the most frequent first (ERR-85). */
@@ -68,6 +71,25 @@ public final class ByHandDto {
 
     @Schema(name = "AwardsLatelyOf")
     public record LatelyOf(Achievement achievement, int count) {
+    }
+
+    /** Points a coach gave or took by hand (ERR-86). */
+    @Schema(name = "PointGift")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Gift(UUID id,
+                       @Schema(description = "Given: above zero; taken: below zero") int points,
+                       String note, OffsetDateTime givenAt,
+                       @Schema(description = "It went to the whole team") boolean team) {
+    }
+
+    @Schema(name = "PointGiftInput")
+    public record PointsInput(@Schema(description = "Who gets them; missing: every member of the team who takes part")
+                              UUID personId,
+                              @NotNull @Min(-1000) @Max(1000)
+                              @Schema(required = true, minimum = "-1000", maximum = "1000",
+                                      description = "Above zero: given; below zero: taken; never 0")
+                              Integer points,
+                              @Size(max = 200) @Schema(maxLength = 200) String note) {
     }
 
     @Schema(name = "GiveAwardInput")

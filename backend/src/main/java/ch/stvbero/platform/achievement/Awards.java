@@ -353,6 +353,9 @@ public class Awards {
             em.createNativeQuery("update achievement_award set seen_at = ?1 where person_id = ?2 and id in (?3)"
                             + " and seen_at is null")
                     .setParameter(1, now).setParameter(2, person).setParameter(3, ids).executeUpdate();
+            em.createNativeQuery("update point_gift set seen_at = ?1 where person_id = ?2 and id in (?3)"
+                            + " and seen_at is null")
+                    .setParameter(1, now).setParameter(2, person).setParameter(3, ids).executeUpdate();
         }
     }
 

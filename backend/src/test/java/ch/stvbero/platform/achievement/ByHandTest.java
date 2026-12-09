@@ -59,6 +59,10 @@ class ByHandTest {
         return given().cookie("stv_session", session).contentType(ContentType.JSON).body(body).post(path).then();
     }
 
+    private static ValidatableResponse put(String session, String path, String body) {
+        return given().cookie("stv_session", session).contentType(ContentType.JSON).body(body).put(path).then();
+    }
+
     private static ValidatableResponse delete(String session, String path) {
         return given().cookie("stv_session", session).delete(path).then();
     }
@@ -560,5 +564,81 @@ class ByHandTest {
         assertThat(earned(mine("anna"), true, "COLLECTOR").get("count"), equalTo(1));
         post(petra, TEAM, give(ANNA, fresh.get(first + 14).name(), null)).statusCode(200);
         assertThat(earned(mine("anna"), true, "COLLECTOR").get("count"), equalTo(2));
+    }
+
+    // ------------------------------------------------------------------ ERR-86: points by hand
+
+    private static String points(String person, int points, String note) {
+        return "{" + (person == null ? "" : "\"personId\":\"" + person + "\",") + "\"points\":" + points
+                + (note == null ? "" : ",\"note\":\"" + note + "\"") + "}";
+    }
+
+    @Test
+    void err86ACoachGivesAndTakesPointsOfOneMember() {
+        String petra = login("petra");
+        String path = TEAM + "/points";
+        post(petra, path, points(ANNA, 20, null)).statusCode(404);
+        on();
+        given().contentType(ContentType.JSON).body(points(ANNA, 20, null)).post(path).then().statusCode(401);
+        post(login("anna"), path, points(ANNA, 20, null)).statusCode(403);
+        post(petra, path, points(ANNA, 0, null)).statusCode(422).body("rule", equalTo("ERR-86"));
+        post(petra, path, points(ANNA, 1001, null)).statusCode(400);
+        post(petra, path, points(ALEX, 20, null)).statusCode(422);
+
+        int before = mine("anna").getInt("points");
+        JsonPath members = post(petra, path, points(ANNA, 20, "Hat das Material versorgt")).statusCode(200)
+                .extract().jsonPath();
+        assertThat(anna(members).get("points"), equalTo(before + 20));
+        Map<String, Object> gift = members.getMap("find { it.person.id == '" + ANNA + "' }.gifts[0]");
+        assertThat(gift.get("points"), equalTo(20));
+        assertThat(gift.get("note"), equalTo("Hat das Material versorgt"));
+        assertThat(gift.get("team"), equalTo(false));
+        // Taken: below zero, and the account can fall below zero
+        clock("2026-11-16T08:00:00+01:00");
+        post(petra, path, points(ANNA, -1000, null)).statusCode(200);
+        assertThat(mine("anna").getInt("points"), equalTo(before + 20 - 1000));
+        // The banner tells her, with what the coach wrote
+        JsonPath news = get(login("anna"), "/api/achievements/news").statusCode(200).extract().jsonPath();
+        assertThat(news.getList("news.findAll { it.kind == 'POINTS' }.points"), equalTo(List.of(20, -1000)));
+        assertThat(news.getList("news.findAll { it.kind == 'POINTS' }.name"),
+                equalTo(java.util.Arrays.asList("Hat das Material versorgt", null)));
+        // Told once
+        List<String> ids = news.getList("news.findAll { it.kind == 'POINTS' }.id");
+        post(login("anna"), "/api/achievements/news/seen", "{\"ids\":[\"" + String.join("\",\"", ids) + "\"]}")
+                .statusCode(204);
+        assertThat(get(login("anna"), "/api/achievements/news").statusCode(200).extract().jsonPath()
+                .getList("news.findAll { it.kind == 'POINTS' }"), empty());
+    }
+
+    @Test
+    void err86ACoachGivesPointsToTheWholeTeamThatIsWhoTakesPart() {
+        on();
+        String petra = login("petra");
+        // Lea has switched the achievements off for herself: she gets nothing
+        put(login("lea"), "/api/achievements/participation", "{\"enabled\":false}");
+        Map<String, Integer> before = new java.util.HashMap<>();
+        JsonPath members = get(petra, TEAM).statusCode(200).extract().jsonPath();
+        for (Map<String, Object> m : members.<Map<String, Object>>getList("")) {
+            before.put((String) ((Map<?, ?>) m.get("person")).get("id"), (Integer) m.get("points"));
+        }
+        JsonPath after = post(petra, TEAM + "/points", points(null, 15, "Turniersieg")).statusCode(200)
+                .extract().jsonPath();
+        for (Map<String, Object> m : after.<Map<String, Object>>getList("")) {
+            String id = (String) ((Map<?, ?>) m.get("person")).get("id");
+            if (Boolean.TRUE.equals(m.get("takesPart"))) {
+                assertThat(id, m.get("points"), equalTo(before.get(id) + 15));
+                assertThat(after.getBoolean("find { it.person.id == '" + id + "' }.gifts[0].team"), equalTo(true));
+            }
+        }
+        assertThat(after.getBoolean("find { it.person.id == '" + AchievementsTest.LEA + "' }.takesPart"), equalTo(false));
+        post(petra, TEAM + "/points", points(AchievementsTest.LEA, 15, null)).statusCode(409).body("rule", equalTo("ERR-79"));
+        // Points a coach gave stay when the team switches an achievement or all of it off and on (E-252)
+        int anna = mine("anna").getInt("points");
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{\"enabled\":false}")
+                .put("/api/achievements/settings/teams/" + TEAM_1 + "/enabled").then().statusCode(204);
+        post(petra, TEAM + "/points", points(null, 15, null)).statusCode(409).body("rule", equalTo("ERR-78"));
+        given().cookie("stv_session", petra).contentType(ContentType.JSON).body("{\"enabled\":true}")
+                .put("/api/achievements/settings/teams/" + TEAM_1 + "/enabled").then().statusCode(204);
+        assertThat(mine("anna").getInt("points"), equalTo(anna));
     }
 }

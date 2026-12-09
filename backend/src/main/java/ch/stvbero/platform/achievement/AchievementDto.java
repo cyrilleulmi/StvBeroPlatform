@@ -163,7 +163,9 @@ public final class AchievementDto {
     public enum NewsKind {
         ACHIEVEMENT, STAR, TROPHY, LEVEL_UP, LEVEL_DOWN,
         /** A missed week cost weeks of the way to the next level, not the level (ERR-12). */
-        WEEKS_LOST
+        WEEKS_LOST,
+        /** A coach gave or took points by hand (ERR-86). */
+        POINTS
     }
 
     /** Something new to tell the person, until she has seen it (ERR-50). */
@@ -173,7 +175,9 @@ public final class AchievementDto {
                        @Schema(description = "The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN, WEEKS_LOST)")
                        Integer level,
                        @Schema(description = "Look and own name that apply (ACHIEVEMENT, STAR, TROPHY)") Integer look,
-                       String name, OffsetDateTime earnedAt) {
+                       @Schema(description = "The own name of the achievement; for POINTS what the coach wrote") String name,
+                       OffsetDateTime earnedAt,
+                       @Schema(description = "POINTS: given above zero, taken below zero") Integer points) {
     }
 
     @Schema(name = "AchievementNewsList")

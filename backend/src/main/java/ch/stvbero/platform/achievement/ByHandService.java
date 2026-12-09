@@ -265,7 +265,7 @@ public class ByHandService {
         AchievementSettings.View view = settings.view();
         if (view.out(person.id()) || view.off(teamId)) {
             // Of somebody who does not take part nothing shows (ERR-79)
-            return new ByHandDto.Member(person, false, 0, null, 0, 0, null, List.of(), List.of(), null, null);
+            return new ByHandDto.Member(person, false, 0, null, 0, 0, null, List.of(), List.of(), List.of(), null, null);
         }
         SeriesRules.State series = evaluation.stored(person.id());
         // What she has in this team and for the club, with what counts towards the next star (ERR-82)
@@ -275,7 +275,65 @@ public class ByHandService {
         return new ByHandDto.Member(person, true, series.level(), new AchievementDto.Series(series.level(),
                 series.weeks(), SeriesRules.weeksToNext(series.level()), series.best(), series.total()),
                 mascot.points(person.id()), number(sum[0]), sum[1] == null ? null : at(sum[1]), earned, recent,
-                lately(teamId, person.id()), miss);
+                gifts(teamId, person.id()), lately(teamId, person.id()), miss);
+    }
+
+    /** The newest points a coach gave or took by hand in this team (ERR-86). */
+    private List<ByHandDto.Gift> gifts(UUID teamId, UUID person) {
+        List<ByHandDto.Gift> gifts = new ArrayList<>();
+        for (Object[] row : awards.rows("""
+                select id, points, note, given_at, whole_team from point_gift where person_id = ?1 and team_id = ?2
+                order by given_at desc, seq desc limit 5""", person, teamId)) {
+            gifts.add(new ByHandDto.Gift((UUID) row[0], number(row[1]), (String) row[2], at(row[3]),
+                    Boolean.TRUE.equals(row[4])));
+        }
+        return gifts;
+    }
+
+    /**
+     * Gives or takes points by hand (ERR-86): to one member of the team, or without {@code personId} to every
+     * member who takes part. They are part of her account like the points of an award (ERR-36, E-252), and the
+     * banner tells her.
+     */
+    @Transactional
+    public List<ByHandDto.Member> givePoints(CurrentUser user, UUID teamId, ByHandDto.PointsInput input) {
+        check(user, teamId);
+        if (input.points() == 0) {
+            throw DomainError.ruleViolation("points", "Keine Punkte", "Gib an, wie viele Punkte es sind.", "ERR-86");
+        }
+        AchievementSettings.View view = settings.view();
+        if (view.off(teamId)) {
+            throw DomainError.conflict("Macht nicht mit", "Dieses Team macht bei den Errungenschaften nicht mit.",
+                    "ERR-78");
+        }
+        List<UUID> to = new ArrayList<>();
+        if (input.personId() != null) {
+            PersonSummary person = memberOf(teamId, input.personId());
+            if (view.out(person.id())) {
+                throw DomainError.conflict("Macht nicht mit",
+                        person.firstName() + " hat die Errungenschaften für sich ausgeschaltet.", "ERR-79");
+            }
+            to.add(person.id());
+        } else {
+            for (Object person : awards.column("""
+                    select m.person_id from team_membership m join season s on s.id = m.season_id
+                    where m.team_id = ?1 and s.is_current order by m.person_id""", teamId)) {
+                if (!view.out((UUID) person)) {
+                    to.add((UUID) person);
+                }
+            }
+        }
+        Instant now = clock.now();
+        String note = text(input.note());
+        for (UUID person : to) {
+            em.createNativeQuery("""
+                            insert into point_gift (id, person_id, team_id, points, note, whole_team, given_by, given_at)
+                            values (?1, ?2, ?3, ?4, cast(?5 as varchar), ?6, ?7, ?8)""")
+                    .setParameter(1, UUID.randomUUID()).setParameter(2, person).setParameter(3, teamId)
+                    .setParameter(4, input.points()).setParameter(5, note).setParameter(6, input.personId() == null)
+                    .setParameter(7, user.personId()).setParameter(8, now).executeUpdate();
+        }
+        return members(user, teamId);
     }
 
     /** What she got in the last four weeks in this team and for the club, the most frequent first (ERR-85). */

@@ -65,6 +65,12 @@ export class ByHandPage {
   /** What failed to give, to take back or to excuse. */
   protected readonly failed = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** What was given or taken last by hand (ERR-86). */
+  protected readonly pointsDone = signal<string | null>(null);
+  /** Who can get points: the members who take part (ERR-78, ERR-79). */
+  protected readonly takingPart = computed(() =>
+    [...(this.members() ?? [])].filter((m) => m.takesPart).sort((a, b) => this.fullName(a.person).localeCompare(this.fullName(b.person), 'de-CH')),
+  );
   /** The member who was given something last, for «Gegeben». */
   protected readonly done = signal<string | null>(null);
   /** What was tapped once and asks «Wirklich?»: an award to take back, or removing or resetting for a member. */
@@ -135,6 +141,7 @@ export class ByHandPage {
     this.teamId.set(id);
     this.members.set(null);
     this.done.set(null);
+    this.pointsDone.set(null);
     this.picked.set({});
     await this.reload();
   }
@@ -230,6 +237,23 @@ export class ByHandPage {
     await this.run(async () => {
       await firstValueFrom(this.http.delete(`/api/achievements/by-hand/awards/${award.id}`));
       await this.reload();
+    });
+  }
+
+  /** Gives ({@code sign} 1) or takes (-1) the points in the form, to the person picked or the whole team (ERR-86). */
+  protected async givePoints(formElement: HTMLFormElement, sign: 1 | -1): Promise<void> {
+    const amount = formElement.elements.namedItem('amount') as HTMLInputElement;
+    if (!amount.reportValidity()) return;
+    const points = Number(amount.value);
+    const who = (formElement.elements.namedItem('who') as HTMLSelectElement).value;
+    const note = (formElement.elements.namedItem('note') as HTMLInputElement).value.trim();
+    this.pointsDone.set(null);
+    await this.run(async () => {
+      const body = { points: sign * points, ...(who ? { personId: who } : {}), ...(note ? { note } : {}) };
+      this.members.set(await firstValueFrom(this.http.post<TeamMemberAwards[]>(`/api/achievements/by-hand/teams/${this.teamId()}/points`, body)));
+      amount.value = '';
+      (formElement.elements.namedItem('note') as HTMLInputElement).value = '';
+      this.pointsDone.set(sign > 0 ? this.t.pointsGiven(points, !who) : this.t.pointsTaken(points, !who));
     });
   }
 

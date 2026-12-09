@@ -80,7 +80,7 @@ const SETTINGS = {
 
 /** A member as the backend gives her, with what she has. */
 function member(id: string, firstName: string, more: Partial<TeamMemberAwards> = {}): TeamMemberAwards {
-  return { person: { id, firstName, lastName: 'Muster' }, takesPart: true, level: 0, points: 0, awards: 0, earned: [], recent: [], ...more };
+  return { person: { id, firstName, lastName: 'Muster' }, takesPart: true, level: 0, points: 0, awards: 0, earned: [], recent: [], gifts: [], ...more };
 }
 const has = (achievement: AchievementId, more: Partial<AchievementEarned> = {}): AchievementEarned => ({ achievement, count: 0, fresh: 0, ...more });
 const award = (id: string, achievement: AchievementId, earnedAt: string, more: Partial<GivenAward> = {}): GivenAward => ({

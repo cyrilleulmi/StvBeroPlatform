@@ -158,4 +158,5 @@ export type Picture = components['schemas']['Picture'];
 export type MyPicture = components['schemas']['MyPicture'];
 export type PersonPicture = components['schemas']['PersonPicture'];
 export type GivenAward = components['schemas']['GivenAward'];
+export type PointGift = components['schemas']['PointGift'];
 export type TeamMemberAwards = components['schemas']['TeamMemberAwards'];

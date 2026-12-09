@@ -248,11 +248,14 @@ public class MascotService {
 
     /**
      * The points of a person (ERR-36): what every award gave when it was given (E-252). Changing the points of an
-     * achievement or switching it off later changes nothing; what a coach takes back no longer counts.
+     * achievement or switching it off later changes nothing; what a coach takes back no longer counts. Points a
+     * coach gave or took by hand count too (ERR-86).
      */
     int points(UUID person) {
-        return ((Number) awards.column("select coalesce(sum(points), 0) from achievement_award"
-                + " where person_id = ?1 and revoked_at is null", person).get(0)).intValue();
+        return ((Number) awards.column("""
+                select coalesce((select sum(points) from achievement_award where person_id = ?1 and revoked_at is null), 0)
+                     + coalesce((select sum(points) from point_gift where person_id = ?1), 0)""", person).get(0))
+                .intValue();
     }
 
     private int spent(UUID person) {

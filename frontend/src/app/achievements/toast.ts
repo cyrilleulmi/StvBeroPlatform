@@ -173,7 +173,7 @@ export class Toast {
   });
   protected readonly sad = computed(() => {
     const n = this.news();
-    return this.loeli() || (n.kind === 'level' && n.change !== 'up');
+    return this.loeli() || (n.kind === 'level' && n.change !== 'up') || (n.kind === 'points' && n.points < 0);
   });
   protected readonly cheer = computed(() => !this.sad());
   /** A new level shows its own mascot. */
@@ -188,18 +188,21 @@ export class Toast {
     const n = this.news();
     if (n.kind === 'achievement') return pointsText(n.shown.points);
     if (n.kind === 'many') return n.points === 0 ? null : pointsText(n.points);
+    if (n.kind === 'points') return pointsText(n.points);
     return n.change === 'up' ? `Neu für Okti: ${levelGadgets(n.level).join(', ')}` : null;
   });
 
   protected readonly tag = computed(() => {
     const n = this.news();
     if (n.kind === 'achievement') return n.shown.category.tag;
+    if (n.kind === 'points') return n.points > 0 ? null : 'grey';
     return n.kind === 'many' || n.change === 'up' ? null : 'grey';
   });
 
   protected readonly shout = computed(() => {
     const n = this.news();
     if (n.kind === 'many') return 'Da ist einiges dazugekommen';
+    if (n.kind === 'points') return n.points > 0 ? 'Punkte vom Coach' : 'Punkte abgezogen';
     if (n.kind === 'level') {
       if (n.change === 'up') return `Serie: Level ${n.level} erreicht`;
       return n.change === 'down' ? `Frist verpasst: zurück auf Level ${n.level}` : 'Frist verpasst: 5 Wochen zurück';
@@ -214,6 +217,7 @@ export class Toast {
   protected readonly name = computed(() => {
     const n = this.news();
     if (n.kind === 'many') return `${n.count} neue Errungenschaften`;
+    if (n.kind === 'points') return n.note ? `«${n.note}»` : n.points > 0 ? 'Einfach so, weil du es verdienst' : 'Vom Coach';
     return n.kind === 'level' ? n.title : n.shown.name + (n.shown.badge ? ' ' + n.shown.badge : '');
   });
 }
