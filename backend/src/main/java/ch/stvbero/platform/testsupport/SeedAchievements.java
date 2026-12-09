@@ -92,6 +92,15 @@ public class SeedAchievements {
     @Inject
     BackendClock clock;
 
+    /**
+     * The test data set is a club that switched achievements off before it used them (docs/test-data.md): the tests
+     * of everything else see no achievements, and a test of the achievements switches them on (ERR-01, E-248).
+     */
+    @Transactional
+    public void test() {
+        sql("insert into achievement_club (only_row, enabled) values (true, false)");
+    }
+
     @Transactional
     public void club() {
         LocalDate today = clock.now().atZone(BackendClock.ZONE).toLocalDate();

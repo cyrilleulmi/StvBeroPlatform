@@ -323,7 +323,8 @@ export const TEXTS = {
     enabled: 'Errungenschaften eingeschaltet',
     disabled: 'Errungenschaften ausgeschaltet',
     enabledHint:
-      'Solange sie aus sind, sieht niemand etwas davon. Es zählt erst, was ab dem Tag des ersten Einschaltens passiert.',
+      'Sie sind von Anfang an eingeschaltet. Solange sie aus sind, sieht niemand etwas davon. Es zählt, was ab dem ' +
+      'ersten Tag passiert, an dem sie im Einsatz sind.',
     onlyAdmins: 'Nur Admins können die Errungenschaften für den Verein ein- oder ausschalten.',
     onlyAdminsClub: 'Was dem Verein gehört, können nur Admins einstellen.',
     onlyCoaches: 'Die Errungenschaften können nur Coaches und Admins einstellen.',
@@ -379,15 +380,5 @@ export const TEXTS = {
     off: 'Ausgeschaltet',
     saved: 'Gespeichert',
     filter: 'Filter',
-    feedback: 'Rückmeldung (nur im Testmodus)',
-    feedbackHint:
-      'Schreib zu jeder Errungenschaft, was anders sein soll. Die Kommentare bleiben in diesem Browser; kopiere den ' +
-      'Text und gib ihn zurück.',
-    comment: 'Dein Kommentar',
-    commentPlaceholder: 'Was soll anders sein? Regel, Name, Icon …',
-    general: 'Sonst noch etwas?',
-    copy: 'Rückmeldung kopieren',
-    copied: 'Kopiert',
-    summary: 'Deine Rückmeldung',
   },
 } as const;

@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signa
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { AchievementId, AchievementSettings } from '../api/types';
-import { environment } from '../../environments/environment';
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
 import { LoadError } from '../core/load-error';
@@ -12,7 +11,6 @@ import type { Shape } from './mascot-art';
 import { pointsRange, rarityText } from './model';
 import { Pennant } from './pennant';
 import { rewardCount, rewardGroups, TeamOpponents } from './rewards';
-import { Feedback } from './settings-feedback';
 import { Gadget, Picture, standing, Thing } from './shelf';
 import { AchievementsStore } from './store';
 import { TEXTS } from './texts';
@@ -21,13 +19,12 @@ import { TEXTS } from './texts';
  * `/errungenschaften/belohnungen` (ERR-77): which achievement gives which gadget. Every achievement with its banner,
  * its gadgets, its challenge trophy as it stands on the shelf, and a sentence on how the platform evaluates it; gadgets that are not got through an achievement are
  * not here. An opponent of this season that gives a gadget has a row of its own, with its banner under the name
- * the team gave the win (ERR-35). For admins only, and no page links to it (E-245): nothing is secret here. In test
- * mode every row has a line for a comment.
+ * the team gave the win (ERR-35). For admins only, and no page links to it (E-245): nothing is secret here.
  */
 @Component({
   selector: 'app-achievement-rewards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LoadError, Pennant, Gadget, Thing, Feedback],
+  imports: [RouterLink, LoadError, Pennant, Gadget, Thing],
   templateUrl: './rewards-page.html',
   styleUrl: './rewards-page.css',
 })
@@ -40,7 +37,6 @@ export class RewardsPage {
   protected readonly settingTexts = TEXTS.settings;
   protected readonly loading = TEXTS.loading;
   protected readonly offText = TEXTS.page.off;
-  protected readonly testMode = environment.testMode;
   protected readonly kindNames = KIND_NAMES;
   protected readonly limitNames = LIMIT_NAMES;
   protected readonly roleNames = ROLE_NAMES;

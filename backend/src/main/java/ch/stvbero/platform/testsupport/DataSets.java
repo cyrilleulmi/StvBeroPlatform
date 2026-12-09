@@ -95,6 +95,7 @@ public class DataSets {
             if (dataSet == DataSet.TEST) {
                 retryOnDeadlock(seed::reset);
                 pins.test();
+                achievements.test();
             } else {
                 retryOnDeadlock(club::reset);
                 pins.club();

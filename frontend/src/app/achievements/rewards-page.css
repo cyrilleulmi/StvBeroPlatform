@@ -79,7 +79,7 @@ ul {
   outline: none;
 }
 
-/* The banner and what it is; below them the gadgets and the comment. From a tablet on the gadgets stand beside. */
+/* The banner and what it is; below them the gadgets. From a tablet on the gadgets stand beside. */
 .reward {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -170,10 +170,6 @@ h3 {
   color: var(--muted);
   text-align: center;
   text-wrap: balance;
-}
-
-.comment {
-  grid-column: 1 / -1;
 }
 
 @media (min-width: 720px) {

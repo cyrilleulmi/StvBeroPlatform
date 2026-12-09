@@ -177,7 +177,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     // The plain banner keeps the gadget of the opponents without one of their own (E-232)
     expect(beaten[0].gadgets.map((g) => [g.item.name, g.note])).toEqual([['Augenklappe', 'Gesicht, Sieg gegen einen Gegner ohne eigenes Gadget']]);
     expect(beaten[0].banner.icon).toBe('skull');
-    // The banner of an opponent: the name the first team gave the win, its own icon, its gadget, its own comment
+    // The banner of an opponent: the name the first team gave the win, its own icon and its gadget
     const goose = beaten[1];
     expect(goose.banner.name).toBe('Gansabhouet');
     expect(goose.banner.icon).toBe('goose');
@@ -185,7 +185,6 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(goose.how).toBe('Ein Spiel gegen Wild Goose gewonnen.');
     expect(goose.teams).toEqual(['Damen KF 1. Liga', 'Damen KF 3. Liga II']);
     expect(goose.gadgets.map((g) => [g.item.name, g.note])).toEqual([['Sonnenmaske', 'Gesicht, Sieg gegen Wild Goose']]);
-    expect(goose.comment).toBe('BEATEN:Wild Goose');
     // Without a name of a team it is «<Gegner> besiegt»
     expect(beaten[2].banner.name).toBe('Red Devils March-Höfe besiegt');
     expect(beaten[2].banner.icon).toBe('trident');

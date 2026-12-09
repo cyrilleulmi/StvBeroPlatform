@@ -11,9 +11,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Whether the club uses achievements at all, and since when (ERR-01, ERR-06). Off until an admin switches them
- * on; the day they were first switched on stays, also when they are switched off and on again. Nothing before that
- * day counts.
+ * Whether the club uses achievements at all, and since when (ERR-01, ERR-06). On unless an admin switches them off
+ * (E-248); the day they began to count is the day they were first evaluated or switched on, and it stays when they
+ * are switched off and on again. Nothing before that day counts.
  */
 @ApplicationScoped
 public class AchievementClub {
@@ -25,25 +25,50 @@ public class AchievementClub {
     BackendClock clock;
 
     public boolean enabled() {
-        return startedOn() != null;
+        Object[] row = row();
+        return row == null || (Boolean) row[0];
     }
 
-    /** The day achievements began to count, or {@code null} while they are switched off. */
+    /**
+     * The day achievements began to count, or {@code null} while they are switched off. The first call while they
+     * are on writes that day down.
+     */
+    @Transactional
     public LocalDate startedOn() {
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select enabled, started_on from achievement_club").getResultList();
-        if (rows.isEmpty() || !((Boolean) rows.get(0)[0])) {
+        Object[] row = row();
+        if (row != null && !((Boolean) row[0])) {
             return null;
         }
-        return FactsLoader.date(rows.get(0)[1]);
+        if (row == null || row[1] == null) {
+            em.createNativeQuery("""
+                            insert into achievement_club (only_row, enabled, started_on) values (true, true, ?1)
+                            on conflict (only_row) do update set started_on = coalesce(achievement_club.started_on,
+                                excluded.started_on)""")
+                    .setParameter(1, Periods.day(clock.now())).executeUpdate();
+            row = row();
+        }
+        return FactsLoader.date(row[1]);
     }
 
     @Transactional
     public void set(CurrentUser user, boolean enabled) {
         user.checkAdmin();
+        if (!enabled) {
+            em.createNativeQuery("""
+                    insert into achievement_club (only_row, enabled) values (true, false)
+                    on conflict (only_row) do update set enabled = false""").executeUpdate();
+            return;
+        }
         em.createNativeQuery("""
-                        insert into achievement_club (only_row, enabled, started_on) values (true, ?1, ?2)
-                        on conflict (only_row) do update set enabled = excluded.enabled""")
-                .setParameter(1, enabled).setParameter(2, Periods.day(clock.now())).executeUpdate();
+                        insert into achievement_club (only_row, enabled, started_on) values (true, true, ?1)
+                        on conflict (only_row) do update set enabled = true,
+                            started_on = coalesce(achievement_club.started_on, excluded.started_on)""")
+                .setParameter(1, Periods.day(clock.now())).executeUpdate();
+    }
+
+    private Object[] row() {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = em.createNativeQuery("select enabled, started_on from achievement_club").getResultList();
+        return rows.isEmpty() ? null : rows.get(0);
     }
 }

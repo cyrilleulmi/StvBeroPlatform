@@ -37,8 +37,6 @@ export interface RewardRow {
   a: Achievement;
   /** Unique on the page: the achievement, and for the banner of an opponent its gadget («BEATEN-SUN_MASK»). */
   key: string;
-  /** What the comment of this row is kept under: the achievement, or «BEATEN:<Gegner>». */
-  comment: string;
   /** How to get it. */
   how: string;
   /** The beaten opponent this row is for (ERR-35). */
@@ -100,7 +98,6 @@ function opponentRows(a: Achievement, entries: readonly MascotItemEntry[], gende
       return {
         a,
         key: `${a.id}-${e.item}`,
-        comment: `${a.id}:${subject}`,
         how: TEXTS.rewards.beat(subject),
         subject,
         teams: playing.map((t) => t.team),
@@ -128,7 +125,6 @@ export function rewardGroups(
     {
       a,
       key: a.id,
-      comment: a.id,
       how: a.how,
       teams: [],
       banner: shown(a, undefined, inFull(a), gender),

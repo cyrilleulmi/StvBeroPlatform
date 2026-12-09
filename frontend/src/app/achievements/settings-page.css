@@ -191,53 +191,6 @@ dd {
   accent-color: var(--primary);
 }
 
-.comment {
-  display: grid;
-  gap: 4px;
-}
-
-.comment > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.comment.filled > span {
-  color: var(--primary);
-}
-
-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px;
-  border: 1.5px solid var(--control-border);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  color: var(--text);
-  /* 16px: a phone does not zoom in on focus */
-  font: 16px/1.4 var(--font);
-  resize: vertical;
-  /* Grows with the text where the browser can */
-  field-sizing: content;
-  min-height: 64px;
-}
-
-.comment.filled textarea {
-  border-color: var(--primary);
-}
-
-textarea.summary {
-  font: 13px/1.4 ui-monospace, Consolas, monospace;
-  field-sizing: fixed;
-}
-
-.card > .button {
-  justify-self: start;
-}
-
 .switches {
   display: flex;
   flex-wrap: wrap;

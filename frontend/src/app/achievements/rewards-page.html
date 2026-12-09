@@ -93,17 +93,10 @@
                   </li>
                 }
               </ul>
-              @if (testMode) {
-                <app-achievement-feedback class="comment" [id]="row.comment" />
-              }
             </li>
           }
         </ul>
       </section>
-    }
-
-    @if (testMode) {
-      <app-achievement-feedback [summary]="true" />
     }
   }
 }

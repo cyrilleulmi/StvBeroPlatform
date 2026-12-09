@@ -30,7 +30,7 @@ test.beforeEach(async ({ request }) => {
   await reset(request);
 });
 
-test('ERR-01: off until an admin switches them on at the settings', { tag: '@desktop' }, async ({ page }) => {
+test('ERR-01: a club that switched them off sees nothing until an admin switches them on again', { tag: '@desktop' }, async ({ page }) => {
   await login(page, 'anna');
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -168,14 +168,6 @@ test('ERR-77: admins see which achievement gives which gadget and how it is eval
   // Checked with the head of the page and two groups, the one with the challenge trophies among them: the page
   // draws every banner, gadget and trophy, with all of them the check takes too long
   await checkAccessibility(page, 'rewards-count', 'rewards-tokens', 'rewards-coaching');
-
-  // Test mode: a comment per achievement, kept in the browser, and all of them as one text
-  await page.getByTestId('feedback-LEAD').fill('Auch ohne Sonderberechtigung?');
-  await expect(page.getByTestId('feedback-summary')).toHaveValue(
-    '- LEAD (Chefin vom Dienst / Chef vom Dienst):\n  > Auch ohne Sonderberechtigung?',
-  );
-  await page.reload();
-  await expect(page.getByTestId('feedback-LEAD')).toHaveValue('Auch ohne Sonderberechtigung?');
 });
 
 test('ERR-30 ERR-77: coaches see what coaches earn, players what players earn, and the rewards are for admins only', { tag: '@desktop' }, async ({ page }) => {

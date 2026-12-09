@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
 import type { AchievementSetting, AchievementSettings, Audience, OpponentTitle } from '../api/types';
 import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
@@ -26,7 +25,6 @@ import { Pennant } from './pennant';
 import { inFull } from './rewards';
 import { Glyph } from './parts';
 import { LEVELS, weeksTo } from './series';
-import { Feedback } from './settings-feedback';
 import { AchievementsStore } from './store';
 import { TEXTS } from './texts';
 
@@ -42,7 +40,7 @@ type Target = { kind: 'team'; id: string } | { kind: 'club'; audience: Audience 
 @Component({
   selector: 'app-achievement-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Glyph, Mascot, LoadError, Feedback, Pennant],
+  imports: [RouterLink, Glyph, Mascot, LoadError, Pennant],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.css',
 })
@@ -54,7 +52,6 @@ export class SettingsPage {
   protected readonly gadgetTexts = TEXTS.gadgets;
   protected readonly byHandTexts = TEXTS.byHand;
   protected readonly gadgetCount = Object.keys(ITEMS).length;
-  protected readonly testMode = environment.testMode;
   protected readonly kindNames = KIND_NAMES;
   protected readonly kindHints = KIND_HINTS;
   protected readonly kinds = Object.keys(KIND_NAMES) as (keyof typeof KIND_NAMES)[];

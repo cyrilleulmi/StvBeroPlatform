@@ -28,8 +28,8 @@ import static org.hamcrest.Matchers.nullValue;
 
 /**
  * Achievements (ERR): the switch of the club, the settings, the series, what is earned and told, and the vote
- * after a match day. Seed: docs/test-data.md; achievements are off after a reset, so every test switches them on
- * on Monday 16.11.2026 – nothing before that day counts (ERR-06).
+ * after a match day. Seed: docs/test-data.md; the test data set is a club that switched achievements off, so every
+ * test switches them on on Monday 16.11.2026 – nothing before that day counts (ERR-06).
  */
 @QuarkusTest
 class AchievementsTest {
@@ -105,7 +105,30 @@ class AchievementsTest {
     // ------------------------------------------------------------------ ERR-01: the switch of the club
 
     @Test
-    void err01OffUntilAnAdminSwitchesThemOn() {
+    void err01OnByDefaultFromTheDayTheyAreFirstUsed() {
+        QuarkusTransaction.requiringNew().run(() -> em.createNativeQuery("delete from achievement_club").executeUpdate());
+        String anna = login("anna");
+        get(anna, "/api/achievements/news").statusCode(200).body("enabled", equalTo(true));
+        get(anna, "/api/tiles").statusCode(200).body("id", hasItem("errungenschaften"));
+        get(login("alex"), "/api/achievements/settings").statusCode(200).body("enabled", equalTo(true));
+        // Opening them is the first use: from that day on they count, and the day stays when they are switched
+        // off and on again later
+        get(anna, "/api/achievements/me").statusCode(200);
+        assertThat(startedOn(), equalTo("2026-11-16"));
+        clock("2026-11-30T06:00:00+01:00");
+        put(login("alex"), "/api/achievements/settings/enabled", "{\"enabled\":false}").statusCode(204);
+        get(anna, "/api/achievements/me").statusCode(404);
+        on();
+        assertThat(startedOn(), equalTo("2026-11-16"));
+    }
+
+    private String startedOn() {
+        return QuarkusTransaction.requiringNew().call(() -> String.valueOf(
+                em.createNativeQuery("select started_on from achievement_club").getSingleResult()));
+    }
+
+    @Test
+    void err01OffInTheTestDataSetUntilAnAdminSwitchesThemOn() {
         String anna = login("anna");
         get(anna, "/api/achievements/news").statusCode(200).body("enabled", equalTo(false)).body("news", empty());
         get(anna, "/api/achievements/me").statusCode(404);

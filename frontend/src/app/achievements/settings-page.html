@@ -255,17 +255,10 @@
                   <span class="saved" role="status">{{ t.saved }}</span>
                 }
               </label>
-              @if (testMode) {
-                <app-achievement-feedback [id]="item.a.id" />
-              }
             </div>
           </li>
         }
       </ul>
     </section>
-  }
-
-  @if (testMode) {
-    <app-achievement-feedback [summary]="true" />
   }
 }
