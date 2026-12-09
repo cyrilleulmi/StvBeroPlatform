@@ -1,6 +1,5 @@
 package ch.stvbero.platform.achievement;
 
-import ch.stvbero.platform.achievement.MascotRules.Had;
 import ch.stvbero.platform.achievement.MascotRules.Has;
 import ch.stvbero.platform.core.auth.CurrentUser;
 import ch.stvbero.platform.core.clock.BackendClock;
@@ -247,16 +246,13 @@ public class MascotService {
         return mvpIn.isEmpty() ? EnumSet.noneOf(Achievement.class) : EnumSet.of(Achievement.MVP);
     }
 
-    /** The points of a person from what she has, with the switches that apply right now (ERR-36). */
-    static int points(Map<UUID, List<AchievementDto.Earned>> earned, AchievementSettings.View view, Audience audience) {
-        List<Had> had = new ArrayList<>();
-        earned.forEach((team, list) -> list.forEach(e -> had.add(new Had(e.achievement(), e.count(),
-                (team != null ? view.team(team, e.achievement()) : view.club(audience, e.achievement())).enabled()))));
-        return MascotRules.points(had);
-    }
-
+    /**
+     * The points of a person (ERR-36): what every award gave when it was given (E-252). Changing the points of an
+     * achievement or switching it off later changes nothing; what a coach takes back no longer counts.
+     */
     int points(UUID person) {
-        return points(awards.earned(person), settings.view(), evaluation.audience(person));
+        return ((Number) awards.column("select coalesce(sum(points), 0) from achievement_award"
+                + " where person_id = ?1 and revoked_at is null", person).get(0)).intValue();
     }
 
     private int spent(UUID person) {

@@ -88,12 +88,14 @@ public class Awards {
     private void insert(UUID person, UUID teamId, String achievement, String period, String subject, Integer level,
                         Instant now) {
         em.createNativeQuery("""
-                        insert into achievement_award (id, person_id, team_id, achievement, period, subject, level, earned_at)
-                        values (?1, ?2, cast(?3 as uuid), ?4, ?5, ?6, cast(?7 as integer), ?8) on conflict do nothing""")
+                        insert into achievement_award (id, person_id, team_id, achievement, period, subject, level, earned_at,
+                                                       points)
+                        values (?1, ?2, cast(?3 as uuid), ?4, ?5, ?6, cast(?7 as integer), ?8, ?9) on conflict do nothing""")
                 .setParameter(1, UUID.randomUUID()).setParameter(2, person)
                 .setParameter(3, teamId == null ? null : teamId.toString()).setParameter(4, achievement)
                 .setParameter(5, period).setParameter(6, subject)
-                .setParameter(7, level == null ? null : level.toString()).setParameter(8, now).executeUpdate();
+                .setParameter(7, level == null ? null : level.toString()).setParameter(8, now)
+                .setParameter(9, Achievement.pointsOf(achievement, period)).executeUpdate();
     }
 
     // ------------------------------------------------------------------ Stars

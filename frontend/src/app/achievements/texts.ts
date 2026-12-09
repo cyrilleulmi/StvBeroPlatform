@@ -339,7 +339,7 @@ export const TEXTS = {
       'passt, entscheiden die Coaches selbst. Jeder Löli kostet Punkte.',
     pointsHint:
       'Punkte: Jede Errungenschaft gibt Punkte, je seltener, desto mehr (10, 25, 50 oder 100). Ein Löli kostet 20. ' +
-      'Mit den Punkten kauft man im Shop Gadgets für Okti. Dazu gibt jede Errungenschaft und jedes Level der Serie ' +
+      'Was schon vergeben ist, behält seine Punkte, auch wenn du hier etwas ausschaltest. Mit den Punkten kauft man im Shop Gadgets für Okti. Dazu gibt jede Errungenschaft und jedes Level der Serie ' +
       'ein eigenes Gadget, das es nicht zu kaufen gibt.',
     formsHint:
       'Wo es eine weibliche und eine männliche Form gibt, stehen beide da, getrennt mit Schrägstrich: «Königin / König». ' +

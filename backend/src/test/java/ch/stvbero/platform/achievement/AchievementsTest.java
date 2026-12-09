@@ -686,11 +686,15 @@ class AchievementsTest {
         assertThat(lea.getInt("points"), equalTo(expectedPoints(lea)));
         assertThat(lea.getInt("points") >= 170, equalTo(true));
 
-        // What a team switches off no longer counts
+        // Points are an account (E-252): what a team switches off later keeps the points it gave
         int before = lea.getInt("points");
         put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/achievements/MIP", setting(false, 0, null))
                 .statusCode(200);
-        assertThat(mine("lea").getInt("points"), equalTo(before - 100));
+        assertThat(mine("lea").getInt("points"), equalTo(before));
+        // So does a team that switches all of it off and on again
+        put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/enabled", "{\"enabled\":false}").statusCode(204);
+        put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/enabled", "{\"enabled\":true}").statusCode(204);
+        assertThat(mine("lea").getInt("points"), equalTo(before));
     }
 
     @Test
@@ -781,13 +785,13 @@ class AchievementsTest {
         post(lea, items + "TOP_HAT", "").statusCode(422).body("rule", equalTo("ERR-62"));
         post(lea, items + "NOTHING", "").statusCode(404);
 
-        // A team switches something off: what is bought stays, the balance can fall below zero
+        // A team switches something off: the points it gave stay (E-252), and so does what is bought
         put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/achievements/MIP", setting(false, 0, null))
                 .statusCode(200);
         put(login("petra"), "/api/achievements/settings/teams/" + TEAM_1 + "/achievements/MVP", setting(false, 0, null))
                 .statusCode(200);
         JsonPath after = get(lea, "/api/achievements/mascot").statusCode(200).extract().jsonPath();
-        assertThat(after.getInt("balance"), equalTo(points - 150 - 25));
+        assertThat(after.getInt("balance"), equalTo(points - 25));
         assertThat(item(after, "CAP").get("owned"), equalTo(true));
     }
 

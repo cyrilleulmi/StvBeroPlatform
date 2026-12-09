@@ -107,7 +107,7 @@ public class AchievementService {
         return new AchievementDto.Mine(who,
                 new AchievementDto.Series(series.level(), series.weeks(), SeriesRules.weeksToNext(series.level()),
                         series.best(), series.total()),
-                audience, MascotService.points(earned, view, audience), mascot.outfit(person),
+                audience, mascot.points(person), mascot.outfit(person),
                 MascotRules.forced(MascotService.titles(mvpIn)), mascot.shelf(person),
                 new AchievementDto.Board(view.club(audience), earned.getOrDefault(null, List.of())), teams);
     }

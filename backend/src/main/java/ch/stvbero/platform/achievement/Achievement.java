@@ -251,6 +251,26 @@ public enum Achievement {
         return starRarities().stream().limit(Math.max(0, count)).mapToInt(r -> r.points).sum();
     }
 
+    /**
+     * The points one award of it gives, fixed when it is given (ERR-36, E-252): a star those of the rarity of that
+     * star, the trophy of a token none (its tokens gave them), every other the points of its rarity. What tells of
+     * the series is no achievement and gives nothing.
+     */
+    public static int pointsOf(String achievement, String period) {
+        Achievement known = AchievementSettings.known(achievement);
+        if (known == null) {
+            return 0;
+        }
+        if (period.startsWith("trophy:")) {
+            return known.token() ? 0 : known.rarity.points;
+        }
+        if (known.kind == AchievementKind.STARS && period.startsWith("star:")) {
+            int star = Integer.parseInt(period.substring("star:".length()));
+            return known.starRarities().get(Math.min(star, known.starRarities().size()) - 1).points;
+        }
+        return known.rarity.points;
+    }
+
     /** The look a team of this kind gets without a choice: junior teams the last one, the tamer. */
     public int defaultLook(Audience audience) {
         return audience == Audience.JUNIOR ? looks - 1 : 0;

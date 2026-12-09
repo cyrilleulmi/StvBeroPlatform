@@ -3,7 +3,6 @@ package ch.stvbero.platform.achievement;
 import ch.stvbero.platform.core.error.DomainError;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -23,9 +22,6 @@ public final class MascotRules {
      * @param count   how often it was earned; the stars of a count; how often a trophy was won
      * @param enabled the team or the club has it switched on right now
      */
-    record Had(Achievement achievement, int count, boolean enabled) {
-    }
-
     /**
      * What decides which gadgets a person has.
      *
@@ -53,15 +49,6 @@ public final class MascotRules {
     private static final Set<String> OWN_GADGET = Arrays.stream(MascotItem.values())
             .filter(item -> item.subject != null).map(item -> opponent(item.subject))
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
-
-    /**
-     * The points of a person (ERR-36): every award gives the points of its rarity, every star those of the rarity of
-     * that star (E-235), a «Löli» takes some away. What a
-     * team or the club has switched off does not count, in either direction: what is not shown costs nothing.
-     */
-    static int points(Collection<Had> had) {
-        return had.stream().filter(Had::enabled).mapToInt(h -> h.achievement().points(h.count())).sum();
-    }
 
     /**
      * Whether the person has this gadget (ERR-61, ERR-62, ERR-66). A level counts once it was reached, also if lost

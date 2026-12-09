@@ -2,7 +2,6 @@ package ch.stvbero.platform.achievement;
 
 import ch.stvbero.platform.achievement.MascotDto.Outfit;
 import ch.stvbero.platform.achievement.MascotDto.Shelf;
-import ch.stvbero.platform.achievement.MascotRules.Had;
 import ch.stvbero.platform.achievement.MascotRules.Has;
 import ch.stvbero.platform.core.error.DomainError;
 import org.junit.jupiter.api.Test;
@@ -11,6 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
@@ -37,16 +37,21 @@ class MascotRulesTest {
 
     @Test
     void err36EveryAwardGivesThePointsOfItsRarityAndALoeliTakesSomeAway() {
-        assertThat(MascotRules.points(List.of()), equalTo(0));
-        assertThat(MascotRules.points(List.of(new Had(Achievement.WEEK_DONE, 3, true),
-                new Had(Achievement.FIRST, 2, true), new Had(Achievement.MVP, 1, true))), equalTo(30 + 50 + 50));
-        // A trophy counts like an award; every star gives the points of the rarity of that star (E-235)
-        assertThat(MascotRules.points(List.of(new Had(Achievement.PRACTICES, 2, true),
-                new Had(Achievement.GOAL_RECORD, 1, true))), equalTo(10 + 25 + 100));
-        assertThat(MascotRules.points(List.of(new Had(Achievement.PRACTICES, 5, true))), equalTo(10 + 25 + 25 + 50 + 100));
-        assertThat(MascotRules.points(List.of(new Had(Achievement.COLLECTOR, 3, true))), equalTo(25 + 50 + 100));
-        assertThat(MascotRules.points(List.of(new Had(Achievement.WEEK_DONE, 1, true),
-                new Had(Achievement.NO_SHOW, 2, true))), equalTo(10 - 40));
+        assertThat(Achievement.pointsOf("WEEK_DONE", "2026-W47"), equalTo(10));
+        assertThat(Achievement.pointsOf("MVP", "event:1"), equalTo(50));
+        assertThat(Achievement.pointsOf("NO_SHOW", "2026-11"), equalTo(-20));
+        // Every star gives the points of the rarity of that star (E-235)
+        assertThat(Achievement.pointsOf("PRACTICES", "star:1"), equalTo(10));
+        assertThat(Achievement.pointsOf("PRACTICES", "star:4"), equalTo(50));
+        assertThat(Achievement.pointsOf("PRACTICES", "star:5"), equalTo(100));
+        assertThat(Achievement.pointsOf("COLLECTOR", "star:3"), equalTo(100));
+        // A trophy counts like an award, the trophy of a token gives nothing on top of its tokens (ERR-46)
+        assertThat(Achievement.pointsOf("GOAL_RECORD", "trophy:" + UUID.randomUUID()), equalTo(100));
+        assertThat(Achievement.pointsOf("TOKEN_FIGHT", "2026-W47"), equalTo(10));
+        assertThat(Achievement.pointsOf("TOKEN_FIGHT", "trophy:" + UUID.randomUUID()), equalTo(0));
+        // What tells of the series, and what is no achievement any more, gives nothing
+        assertThat(Achievement.pointsOf("SERIES_UP", "2026-W47"), equalTo(0));
+        assertThat(Achievement.pointsOf("PENALTY_HOLDER", "trophy:x"), equalTo(0));
     }
 
     @Test
@@ -74,12 +79,6 @@ class MascotRulesTest {
                 assertThat(achievement.name(), rarities.get(i).points >= rarities.get(i - 1).points, equalTo(true));
             }
         }
-    }
-
-    @Test
-    void err36WhatIsSwitchedOffDoesNotCountInEitherDirection() {
-        assertThat(MascotRules.points(List.of(new Had(Achievement.WEEK_DONE, 4, false),
-                new Had(Achievement.NO_SHOW, 2, false), new Had(Achievement.FIRST, 1, true))), equalTo(25));
     }
 
     @Test

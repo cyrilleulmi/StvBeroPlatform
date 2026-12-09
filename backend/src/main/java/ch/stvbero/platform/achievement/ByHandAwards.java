@@ -102,13 +102,13 @@ class ByHandAwards {
                         String note, UUID by, Instant now) {
         em.createNativeQuery("""
                         insert into achievement_award (id, person_id, team_id, achievement, period, subject, level,
-                                                       earned_at, given_by, note)
+                                                       earned_at, given_by, note, points)
                         values (?1, ?2, cast(?3 as uuid), ?4, ?5, cast(?6 as varchar), cast(?7 as integer), ?8, ?9,
-                                cast(?10 as varchar))""")
+                                cast(?10 as varchar), ?11)""")
                 .setParameter(1, UUID.randomUUID()).setParameter(2, person).setParameter(3, team)
                 .setParameter(4, achievement).setParameter(5, period).setParameter(6, subject)
                 .setParameter(7, level == null ? null : level.toString()).setParameter(8, now).setParameter(9, by)
-                .setParameter(10, note).executeUpdate();
+                .setParameter(10, note).setParameter(11, Achievement.pointsOf(achievement, period)).executeUpdate();
     }
 
     // ------------------------------------------------------------------ Remove
