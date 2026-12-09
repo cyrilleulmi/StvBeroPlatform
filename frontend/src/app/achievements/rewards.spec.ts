@@ -142,7 +142,7 @@ describe('Which achievement gives which gadget (ERR-77)', () => {
   it('ERR-77: every achievement says in a sentence what it is evaluated from', () => {
     expect(row('TOP_SCORER').evaluation).toContain('Spielbericht von swiss unihockey');
     expect(row('LEAD').evaluation).toContain('Sonderberechtigung');
-    expect(evaluation('LIGHTNING')).toContain('von Hand');
+    expect(evaluation('RESCUE')).toContain('von Hand');
     for (const info of INFOS) {
       expect(SOURCES[EVALUATED[info.id]], info.id).toBeTruthy();
     }

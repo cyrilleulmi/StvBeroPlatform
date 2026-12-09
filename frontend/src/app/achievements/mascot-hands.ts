@@ -66,8 +66,6 @@ export const HANDS = {
     `f #ff2e2e ${c(0, -29, 4)} | fx=glow`, `f #2b4a35 ${c(0, -18, 4)}`),
   RED_LANTERN: held('Rote Laterne', 'translate(0 -2)', 'l2 #495057 M-5-26q5-7 10 0', `o #343a40 ${rc(-6, -26, 12, 4, 1.5)}`,
     `o #ff6b6b ${rc(-7, -22, 14, 16, 3)}`, 'f #ffe066 M0-19q4 5 0 10-4-5 0-10z | fx=glow', `o #343a40 ${rc(-8, -6, 16, 4, 1.5)}`),
-  HOURGLASS: held('Sanduhr', 'translate(0 4)', 'o #fff3bf M-8-30h16v3L2-17 8-7v3H-8v-3l6-10-6-10z', 'f #f08c00 M-4-8h8l-4-6z',
-    'f #f08c00 M-3-25h6l-3 5z', `f #f08c00 ${c(0, -18.5, 0.9)} | fx=fall`, 'l3 #a0522d M-9-30h18M-9-4h18'),
   // A shield that stands in flames, with a flame as its coat of arms (E-234)
   BURNING_SHIELD: held('Brennender Schild', UP,
     'o #ff6b00 M-15-2Q-22-14-15-25q2 6 6 7Q-10-27-2-34q2 8 6 11 2-5 6-8 6 9 3 17 3-2 4-6 6 10-2 20z | fx=glow',

@@ -6,6 +6,7 @@ import ch.stvbero.platform.achievement.Facts.Member;
 import ch.stvbero.platform.attendance.event.EventType;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Month;
@@ -28,6 +29,8 @@ public final class ClubRules {
     static final int MIN_MONTH = 4;
     static final int MIN_SEASON = 10;
     static final int PLANNED_AHEAD_DAYS = 31;
+    /** «Blitzmerker»: answered within an hour of the creation of an «Anlass» (ERR-23). */
+    static final Duration QUICK = Duration.ofHours(1);
 
     private ClubRules() {
     }
@@ -98,10 +101,30 @@ public final class ClubRules {
         earned.addAll(months(person, items, today));
         earned.addAll(seasons(person, items, now));
         earned.addAll(days(person, items, now));
+        earned.addAll(quick(person, items));
         for (Facts.Absence absence : absences) {
             if (absence.person().equals(person)
                     && ChronoUnit.DAYS.between(absence.enteredOn(), absence.first()) >= PLANNED_AHEAD_DAYS) {
                 earned.add(new Earned(person, Achievement.PLANNER, Periods.month(absence.enteredOn())));
+            }
+        }
+        return earned;
+    }
+
+    /**
+     * «Blitzmerker» (ERR-23, E-250): her own first answer to an «Anlass» came within an hour after it was created,
+     * once a week. Only an «Anlass» created on its own knows when it appeared; an answer a coach entered or an
+     * absence gave does not count.
+     */
+    private static List<Earned> quick(UUID person, List<Item> items) {
+        List<Earned> earned = new ArrayList<>();
+        for (Item item : items) {
+            Ev event = item.event();
+            Answer answer = item.answer();
+            if (event.type() == EventType.OTHER && event.createdAt() != null && answer != null && answer.answered()
+                    && !answer.byOther() && answer.absence() == null
+                    && !answer.firstAnsweredAt().isAfter(event.createdAt().plus(QUICK))) {
+                earned.add(new Earned(person, Achievement.LIGHTNING, Periods.week(Periods.day(answer.firstAnsweredAt()))));
             }
         }
         return earned;

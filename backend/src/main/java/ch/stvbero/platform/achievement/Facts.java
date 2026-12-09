@@ -45,9 +45,15 @@ public final class Facts {
      * @param voluntary   the team is invited without obligation (TER-15)
      * @param preTraining the practice has a pre-training (TER-29)
      * @param checked     the attendance check was recorded (PRS)
+     * @param createdAt   when it was created on its own, or {@code null} (series, swiss unihockey, before V47)
      */
     public record Ev(UUID id, EventType type, Instant start, Instant end, Instant deadline, boolean voluntary,
-                     boolean preTraining, boolean checked) {
+                     boolean preTraining, boolean checked, Instant createdAt) {
+
+        public Ev(UUID id, EventType type, Instant start, Instant end, Instant deadline, boolean voluntary,
+                  boolean preTraining, boolean checked) {
+            this(id, type, start, end, deadline, voluntary, preTraining, checked, null);
+        }
 
         LocalDate day() {
             return Periods.day(start);

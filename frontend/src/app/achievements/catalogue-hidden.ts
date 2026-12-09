@@ -138,10 +138,4 @@ export const HIDDEN = [
     how: 'Als Team in einem Spiel zehn oder mehr Strafminuten gesammelt.',
     note: 'Für das ganze Team: der Spielbericht nennt bei Strafen nur das Team, nicht die Person.',
   },
-  {
-    id: 'PENALTY_HOLDER', category: 'loeli', icon: 'gavel', emoji: '⚖️',
-    name: 'Strafbank-Stammgast', more: ['Chef de Kühlbox', 'Zwei Minuten Bedenkzeit'],
-    how: 'Die meisten Strafminuten des Teams in der laufenden Saison.',
-    note: 'Der Spielbericht von swiss unihockey nennt bei Strafen nur das Team. Dafür bräuchte es den Partner-Zugang oder Coaches, die Strafen von Hand erfassen.',
-  },
 ] as const satisfies readonly Info[];

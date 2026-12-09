@@ -150,6 +150,41 @@ class AchievementsTest {
         get(anna, "/api/achievements/me").statusCode(404);
     }
 
+    private static String createEvent(String type, String start, String end) {
+        return given().cookie("stv_session", login("petra")).contentType(ContentType.JSON).body("""
+                        {"type":"%s","title":"Grillabend","start":"%s","end":"%s","teamIds":["%s"]}"""
+                        .formatted(type, start, end, TEAM_1))
+                .post("/api/events").then().statusCode(201).extract().path("id");
+    }
+
+    @Test
+    void err23LightningForAnAnswerWithinAnHourAfterAnAnlassAppeared() {
+        on();
+        // Created at 06:00, Anna answers at 06:59: «Blitzmerker»; Lea answers at 07:01: too late
+        String party = createEvent("OTHER", "2026-12-05T18:00:00+01:00", "2026-12-05T22:00:00+01:00");
+        String practice = createEvent("PRACTICE", "2026-12-03T18:00:00+01:00", "2026-12-03T20:00:00+01:00");
+        clock("2026-11-16T06:59:00+01:00");
+        respond("anna", party, "ATTENDING");
+        // A practice does not count, however quick
+        respond("lea", practice, "ATTENDING");
+        clock("2026-11-16T07:01:00+01:00");
+        respond("lea", party, "ATTENDING");
+        assertThat(earned(mine("anna"), null, "LIGHTNING").get("count"), equalTo(1));
+        assertThat(earned(mine("lea"), null, "LIGHTNING"), nullValue());
+    }
+
+    @Test
+    void err23RescueIsOnAndGivenOnlyByHand() {
+        on();
+        JsonPath catalogue = get(login("anna"), "/api/achievements/catalogue").statusCode(200).extract().jsonPath();
+        assertThat(catalogue.getBoolean("find { it.achievement == 'RESCUE' }.enabledByDefault"), equalTo(true));
+        assertThat(catalogue.getBoolean("find { it.achievement == 'RESCUE' }.computed"), equalTo(false));
+        assertThat(catalogue.getList("achievement"), not(hasItem("PENALTY_HOLDER")));
+        post(login("petra"), "/api/achievements/by-hand/teams/" + TEAM_1,
+                "{\"personId\":\"" + SARA + "\",\"achievement\":\"RESCUE\"}").statusCode(200);
+        assertThat(earned(mine("sara"), TEAM_1, "RESCUE").get("count"), equalTo(1));
+    }
+
     @Test
     void err20TheCatalogueSaysWhatDecidesAboutEveryAchievement() {
         given().get("/api/achievements/catalogue").then().statusCode(401);
@@ -171,7 +206,8 @@ class AchievementsTest {
         assertThat(loeli.get("rarity"), equalTo("LOELI"));
         assertThat(loeli.get("secret"), equalTo(true));
         assertThat(loeli.get("enabledByDefault"), equalTo(false));
-        assertThat(json.getBoolean("find { it.achievement == 'LIGHTNING' }.computed"), equalTo(false));
+        assertThat(json.getBoolean("find { it.achievement == 'RESCUE' }.computed"), equalTo(false));
+        assertThat(json.getBoolean("find { it.achievement == 'LIGHTNING' }.computed"), equalTo(true));
         assertThat(json.getInt("find { it.achievement == 'TENTH_GOAL' }.looks"), equalTo(2));
     }
 

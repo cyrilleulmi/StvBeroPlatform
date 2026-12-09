@@ -123,9 +123,6 @@ export const TROPHIES: Partial<Record<AchievementId, Shape[]>> = {
   // The MVP: a star
   MVP: shapes(STEM, `o #ffd43b ${star(24, 21, 17)}`, `f #fff7cf ${star(24, 21, 7)} | fx=glow`, `f #ffffff ${sparkle(40, 8, 4)} | fx=glow`,
     `f #ffffff ${sparkle(8, 31, 2.8)} | fx=glow | wait=-0.9`, ...FOOT),
-  // «Strafbank-Stammgast»: a block of ice that drips
-  PENALTY_HOLDER: shapes(`f #868e96 ${rc(22, 34, 4, 17)}`, 'f #a8e4ff M30 35q2.2 3.2 0 4.4q-2.2-1.2 0-4.4z | fx=fall',
-    `o #a8e4ff ${rc(11, 8, 26, 26, 5)}`, 'l2 #ffffff M17 15l6 6M30 13l-9 16 | op=0.8', ...FOOT),
   // The tokens of the team (ERR-46): what the token stands for, on the foot of a trophy
   // «Maschine»: a cog that turns
   TOKEN_ENGINE: shapes(STEM, `o #adb5bd ${star(24, 21, 16, 9, 0.72)} | fx=turn | at=24px 21px`, `o #dee2e6 ${c(24, 21, 9)}`,

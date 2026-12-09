@@ -87,7 +87,9 @@ class SeriesRulesTest {
         assertThat(Achievement.NIGHT_OWL.secret(), equalTo(true));
         assertThat(Achievement.WEEK_DONE.secret(), equalTo(false));
         assertThat(Achievement.WEEK_DONE.enabledByDefault(), equalTo(true));
-        assertThat(Achievement.RESCUE.enabledByDefault(), equalTo(false));
+        assertThat(Achievement.RESCUE.enabledByDefault(), equalTo(true));
+        assertThat(Achievement.LIGHTNING.secret(), equalTo(true));
+        assertThat(Achievement.LIGHTNING.computed(), equalTo(true));
         assertThat(Achievement.RESCUE.computed(), equalTo(false));
         assertThat(Achievement.WEEK_DONE.computed(), equalTo(true));
         assertThat(Achievement.TENTH_GOAL.defaultLook(Audience.ACTIVE), equalTo(0));

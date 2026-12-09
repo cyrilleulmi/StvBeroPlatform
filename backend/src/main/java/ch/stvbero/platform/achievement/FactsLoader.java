@@ -54,12 +54,13 @@ public class FactsLoader {
         for (Object[] row : rows("""
                 select e.id, e.type, e.starts_at, e.ends_at, e.response_deadline_hours, e.pre_training_title is not null,
                        exists (select 1 from attendance_record ar where ar.event_id = e.id),
-                       exists (select 1 from event_optional_team o where o.event_id = e.id and o.team_id = et.team_id)
+                       exists (select 1 from event_optional_team o where o.event_id = e.id and o.team_id = et.team_id),
+                       e.created_at
                 from event e""" + OF_TEAM + " order by e.starts_at, e.id", teamId, season, from)) {
             Instant start = instant(row[2]);
             events.add(new Facts.Ev((UUID) row[0], EventType.valueOf((String) row[1]), start, instant(row[3]),
                     EventRules.responseDeadline(start, ((Number) row[4]).intValue()), (Boolean) row[7],
-                    (Boolean) row[5], (Boolean) row[6]));
+                    (Boolean) row[5], (Boolean) row[6], row[8] == null ? null : instant(row[8])));
         }
         Map<UUID, String[]> names = new LinkedHashMap<>();
         List<Facts.Member> members = new ArrayList<>();

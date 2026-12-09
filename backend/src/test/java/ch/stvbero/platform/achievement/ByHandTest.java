@@ -1,13 +1,17 @@
 package ch.stvbero.platform.achievement;
 
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.ValidatableResponse;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -38,6 +42,9 @@ class ByHandTest {
     static final String TEAM = BY_HAND + "/teams/" + TEAM_1;
     /** What Anna has of an achievement in Team 1, for removing ({@code DELETE}) and resetting ({@code /reset}). */
     static final String OF_ANNA = TEAM + "/persons/" + ANNA + "/achievements/";
+
+    @Inject
+    EntityManager em;
 
     @BeforeEach
     void reset() {
@@ -452,5 +459,106 @@ class ByHandTest {
         post(petra, excuse, "").statusCode(409).body("rule", equalTo("ERR-75"));
         // Evaluating again does not count the week a second time
         assertThat(mine("anna").getInt("series.level"), equalTo(1));
+    }
+
+    // ------------------------------------------------------------------ Through the API what the rules count long
+
+    /** Anna's events of her teams whose deadline falls in the week of that Monday. */
+    @SuppressWarnings("unchecked")
+    private List<Object> eventsOfAnnaWithTheDeadlineInTheWeekOf(String monday) {
+        return QuarkusTransaction.requiringNew().call(() -> em.createNativeQuery("""
+                        select distinct e.id from event e join event_team et on et.event_id = e.id
+                        join team_membership m on m.team_id = et.team_id and m.season_id = e.season_id
+                        where m.person_id = cast(?1 as uuid) and e.status = 'PLANNED'
+                        and e.starts_at - make_interval(hours => e.response_deadline_hours) >= cast(?2 as date)
+                        and e.starts_at - make_interval(hours => e.response_deadline_hours) < cast(?2 as date) + 7""")
+                .setParameter(1, ANNA).setParameter(2, monday).getResultList());
+    }
+
+    @Test
+    void err75AnExcusedWeekKeepsTheWeeksOnTimeAfterIt() {
+        on();
+        String petra = login("petra");
+        // Week 16.11.: on time (level 1). Week 23.11.: missed (level 0). Week 30.11.: on time again (level 1).
+        respond("anna", E01);
+        clock("2026-11-23T06:00:00+01:00");
+        assertThat(mine("anna").getInt("series.level"), equalTo(1));
+        clock("2026-11-30T06:00:00+01:00");
+        assertThat(mine("anna").getInt("series.level"), equalTo(0));
+        List<Object> nextWeek = eventsOfAnnaWithTheDeadlineInTheWeekOf("2026-11-30");
+        assertThat(nextWeek.size(), greaterThan(0));
+        nextWeek.forEach(event -> respond("anna", event.toString()));
+        clock("2026-12-07T06:00:00+01:00");
+        JsonPath before = mine("anna");
+        assertThat(before.getInt("series.level"), equalTo(1));
+        assertThat(before.getInt("series.total"), equalTo(2));
+
+        post(petra, BY_HAND + "/persons/" + ANNA + "/excuse", "").statusCode(204);
+        // What she had before the missed week, plus the week on time after it
+        JsonPath after = mine("anna");
+        assertThat(after.getInt("series.level"), equalTo(2));
+        assertThat(after.getInt("series.total"), equalTo(2));
+        assertThat(news("anna"), hasItem("LEVEL_UP 2"));
+        // Evaluating again later does not count the weeks a second time
+        clock("2026-12-07T18:00:00+01:00");
+        assertThat(mine("anna").getInt("series.level"), equalTo(2));
+    }
+
+    @Test
+    void err25HundredWeeksOnTimeGiveTheHundredInHerTeams() {
+        on();
+        // 99 weeks on time are already behind her; the series counts on from the week of 16.11.
+        QuarkusTransaction.requiringNew().run(() -> em.createNativeQuery("""
+                        insert into answer_series (person_id, level, weeks, best, total, counted_to)
+                        values (cast(?1 as uuid), 18, 0, 18, 99, date '2026-11-16')""")
+                .setParameter(1, ANNA).executeUpdate());
+        assertThat(earned(mine("anna"), false, "HUNDRED"), nullValue());
+
+        respond("anna", E01);
+        clock("2026-11-23T06:00:00+01:00");
+        JsonPath anna = mine("anna");
+        assertThat(anna.getInt("series.total"), equalTo(100));
+        assertThat(earned(anna, false, "HUNDRED").get("count"), equalTo(1));
+        // It is there once, also when she is evaluated again
+        clock("2026-11-30T06:00:00+01:00");
+        assertThat(earned(mine("anna"), false, "HUNDRED").get("count"), equalTo(1));
+    }
+
+    @Test
+    void err25CollectorCountsTheDifferentAchievementsAlsoGivenByHand() {
+        on();
+        // «Sammelfieber» is off until the club switches it on
+        given().cookie("stv_session", login("alex")).contentType(ContentType.JSON).body("{\"enabled\":true,\"look\":0}")
+                .put("/api/achievements/settings/club/ACTIVE/achievements/COLLECTOR").then().statusCode(200);
+        mine("anna");
+        @SuppressWarnings("unchecked")
+        List<String> had = QuarkusTransaction.requiringNew().call(() -> em.createNativeQuery("""
+                        select distinct achievement from achievement_award where person_id = cast(?1 as uuid)
+                        and revoked_at is null and achievement not in ('SERIES_UP', 'SERIES_DOWN', 'SERIES_BACK')""")
+                .setParameter(1, ANNA).getResultList());
+        // A token first: it can be given again
+        List<Achievement> fresh = java.util.stream.Stream.concat(java.util.stream.Stream.of(Achievement.TOKEN_FIGHT),
+                        Arrays.stream(Achievement.values()).filter(a -> a != Achievement.TOKEN_FIGHT))
+                .filter(a -> a.scope == AchievementScope.TEAM && a.enabledByDefault() && a != Achievement.BEATEN
+                        && !had.contains(a.name()))
+                .toList();
+        String petra = login("petra");
+        int first = 10 - had.size();
+        for (int i = 0; i < first - 1; i++) {
+            post(petra, TEAM, give(ANNA, fresh.get(i).name(), null)).statusCode(200);
+        }
+        assertThat(earned(mine("anna"), true, "COLLECTOR"), nullValue());
+        // The same achievement again is not a different one
+        post(petra, TEAM, give(ANNA, "TOKEN_FIGHT", null)).statusCode(200);
+        assertThat(earned(mine("anna"), true, "COLLECTOR"), nullValue());
+        // The tenth different one gives the first star, the 25th the second
+        post(petra, TEAM, give(ANNA, fresh.get(first - 1).name(), null)).statusCode(200);
+        assertThat(earned(mine("anna"), true, "COLLECTOR").get("count"), equalTo(1));
+        for (int i = first; i < first + 14; i++) {
+            post(petra, TEAM, give(ANNA, fresh.get(i).name(), null)).statusCode(200);
+        }
+        assertThat(earned(mine("anna"), true, "COLLECTOR").get("count"), equalTo(1));
+        post(petra, TEAM, give(ANNA, fresh.get(first + 14).name(), null)).statusCode(200);
+        assertThat(earned(mine("anna"), true, "COLLECTOR").get("count"), equalTo(2));
     }
 }

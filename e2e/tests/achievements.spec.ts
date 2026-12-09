@@ -71,8 +71,8 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gadgets-all').click();
   await expect(page).toHaveURL('/errungenschaften/gadgets');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
-  // The mascots of the 19 levels and the 292 gadgets, each with how it is got, nothing secret
-  await expect(page.getByTestId('gallery-count')).toHaveText('311 Bilder');
+  // The mascots of the 19 levels and the 291 gadgets, each with how it is got, nothing secret
+  await expect(page.getByTestId('gallery-count')).toHaveText('310 Bilder');
   await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
   await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
@@ -113,7 +113,7 @@ test('ERR-77: admins see which achievement gives which gadget and how it is eval
   await expect(page.getByRole('link', { name: /Was gibt welches Gadget|Errungenschaften und ihre Gadgets/ })).toHaveCount(0);
   await page.goto('/errungenschaften/belohnungen');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Errungenschaften und ihre Gadgets');
-  await expect(page.getByTestId('rewards-count')).toHaveText('77 Errungenschaften geben 147 Gadgets und 13 Wanderpokale, 17 besiegte Gegner haben ein eigenes Banner');
+  await expect(page.getByTestId('rewards-count')).toHaveText('76 Errungenschaften geben 146 Gadgets und 12 Wanderpokale, 17 besiegte Gegner haben ein eigenes Banner');
 
   // An achievement with its banner, its gadgets and what it is evaluated from
   const scorer = page.getByTestId('reward-TOP_SCORER');
@@ -128,7 +128,7 @@ test('ERR-77: admins see which achievement gives which gadget and how it is eval
   // E-241: «Krakenarm» gives the goalie helmet too
   await expect(page.getByTestId('reward-TOKEN_ARMS').getByTestId('reward-gadget-GOALIE_HELMET')).toContainText(/Goalihelm\s*Hut/);
   await expect(page.getByTestId('reward-evaluated-TOP_SCORER')).toContainText('Aus dem Spielbericht von swiss unihockey');
-  await expect(page.getByTestId('reward-evaluated-LIGHTNING')).toContainText('Coaches geben es von Hand.');
+  await expect(page.getByTestId('reward-evaluated-RESCUE')).toContainText('Coaches geben es von Hand.');
   // The design of a title belongs to its achievement; what the shop, the series or everybody has is not here
   await expect(page.getByTestId('reward-MVP').getByTestId('reward-gadget-MVP_STAR')).toContainText('nur solange man den Titel hat');
   for (const other of ['WALNUT', 'CROWN', 'CORAL']) {
@@ -274,7 +274,7 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await page.getByTestId('settings-junior').uncheck();
   await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
   // ERR-53: every gadget of the mascot with what gives it
-  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 292');
+  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 291');
   await expect(page.getByTestId('gadgets-all')).toHaveText('Alle Designs und Gadgets ansehen');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();

@@ -200,7 +200,7 @@ public enum MascotItem {
     PIZZA(HAND, Achievement.HUNDRED),
     SIGNAL(HAND, Achievement.GERMAN_RAIL),
     RED_LANTERN(HAND, Achievement.LAST_ONE),
-    HOURGLASS(HAND, Achievement.PENALTY_HOLDER), BURNING_SHIELD(HAND, Achievement.COMEBACK),
+    BURNING_SHIELD(HAND, Achievement.COMEBACK),
     WATER_BOTTLE(HAND, SHOP, 5),
     BALLOON(HAND, SHOP, 20),
     ICE_CREAM(HAND, SHOP, 25),

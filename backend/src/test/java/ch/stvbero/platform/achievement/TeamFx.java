@@ -88,6 +88,15 @@ final class TeamFx {
         return event;
     }
 
+    /** An event created on its own at this moment («Blitzmerker», ERR-23). */
+    Ev created(EventType type, String start, String createdAt) {
+        Instant from = at(start);
+        Ev event = new Ev(id(1000 + next++), type, from, from.plus(Duration.ofMinutes(90)),
+                from.minus(Duration.ofHours(24)), false, false, false, at(createdAt));
+        events.add(event);
+        return event;
+    }
+
     /** An answer given three days before the start. */
     TeamFx answer(Ev event, ResponseStatus status, int... people) {
         for (int person : people) {

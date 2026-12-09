@@ -17,7 +17,7 @@ const CATALOGUE = achievements(
     { achievement: 'SANTA', points: 25, items: [{ item: 'SANTA_HAT' }], secret: true },
     { achievement: 'MVP', points: 50, items: [{ item: 'TROPHY' }, { item: 'STAR_RAIN' }], secret: false },
     { achievement: 'TOP_SCORER', points: 50, items: [{ item: 'GOLDEN_BLADE' }, { item: 'SLAPSHOT' }], secret: false, trophy: true, kind: 'HOLDER' },
-    { achievement: 'PENALTY_HOLDER', points: -20, items: [{ item: 'HOURGLASS' }], secret: true, trophy: true, kind: 'HOLDER' },
+    { achievement: 'GOAL_RECORD', points: 100, items: [{ item: 'ARCHER_HAT' }], secret: true, trophy: true, kind: 'HOLDER' },
   ].map(
     (e) =>
       ({
@@ -265,7 +265,7 @@ describe('The shelf of trophies (ERR-64, ERR-65)', () => {
   it('the challenge trophies stand on the shelf, and a secret one she never had does not show', () => {
     const mvp = shown(CATALOGUE.find((a) => a.id === 'MVP')!, undefined, { count: 2, holding: true }, null);
     const scorer = shown(CATALOGUE.find((a) => a.id === 'TOP_SCORER')!, undefined, { count: 1, holding: true, fresh: 1 }, null);
-    const penalty = shown(CATALOGUE.find((a) => a.id === 'PENALTY_HOLDER')!, undefined, undefined, null);
+    const record = shown(CATALOGUE.find((a) => a.id === 'GOAL_RECORD')!, undefined, undefined, null);
     const driver = shown(CATALOGUE.find((a) => a.id === 'DRIVER')!, undefined, { count: 1 }, null);
     // The MVP holds her title, but it hangs as a banner that counts
     expect(mvp.held).toBe(true);
@@ -273,7 +273,7 @@ describe('The shelf of trophies (ERR-64, ERR-65)', () => {
     expect(scorer.held).toBe(true);
     expect(scorer.fresh).toBe(1);
     expect(driver.held).toBe(false);
-    expect(onShelf([driver, mvp, scorer, penalty]).map((s) => s.a.id)).toEqual(['TOP_SCORER']);
+    expect(onShelf([driver, mvp, scorer, record]).map((s) => s.a.id)).toEqual(['TOP_SCORER']);
     for (const s of onShelf([scorer])) expect(TROPHIES[s.a.id]?.length).toBeGreaterThan(0);
   });
 
@@ -298,7 +298,7 @@ describe('The shelf of trophies (ERR-64, ERR-65)', () => {
 });
 
 describe('The shelf of trophies (ERR-72)', () => {
-  const trophy = (id: 'TOP_SCORER' | 'PENALTY_HOLDER', earned?: { count: number; holding?: boolean }) =>
+  const trophy = (id: 'TOP_SCORER' | 'GOAL_RECORD', earned?: { count: number; holding?: boolean }) =>
     shown(CATALOGUE.find((x) => x.id === id)!, { look: 0 }, earned ? { achievement: id, fresh: 0, ...earned } : undefined, null);
 
   it('a trophy without a drawing of its own stands there as the plain cup', () => {
@@ -311,7 +311,7 @@ describe('The shelf of trophies (ERR-72)', () => {
 
   it('what she holds stands first, then what she held before, then what she never had', () => {
     const never = trophy('TOP_SCORER');
-    const had = trophy('PENALTY_HOLDER', { count: 2 });
+    const had = trophy('GOAL_RECORD', { count: 2 });
     const held = trophy('TOP_SCORER', { count: 1, holding: true });
     expect(byState([never, had, held])).toEqual([held, had, never]);
     // Among equals the order of the catalogue stays

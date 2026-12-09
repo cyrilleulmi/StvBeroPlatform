@@ -55,6 +55,33 @@ class ClubRulesTest {
     }
 
     @Test
+    void err23LightningForAnOwnAnswerWithinAnHourAfterAnAnlassWasCreated() {
+        TeamFx fx = new TeamFx().players(1);
+        // Created Monday 9.11. at 18:00, answered 59 minutes later: once in that week
+        Ev quick = fx.created(EventType.OTHER, "2026-11-28T19:00", "2026-11-09T18:00");
+        fx.answerAt(quick, 1, ResponseStatus.ATTENDING, at("2026-11-09T18:59"));
+        Ev also = fx.created(EventType.OTHER, "2026-11-29T19:00", "2026-11-10T08:00");
+        fx.answerAt(also, 1, ResponseStatus.DECLINED, at("2026-11-10T08:30"));
+        // Too late: one minute over the hour
+        Ev slow = fx.created(EventType.OTHER, "2026-12-05T19:00", "2026-11-16T18:00");
+        fx.answerAt(slow, 1, ResponseStatus.ATTENDING, at("2026-11-16T19:01"));
+        // Only an «Anlass»: a practice or a match day created on its own does not count
+        Ev practice = fx.created(EventType.PRACTICE, "2026-12-01T19:00", "2026-11-23T18:00");
+        fx.answerAt(practice, 1, ResponseStatus.ATTENDING, at("2026-11-23T18:05"));
+        // Without the moment it was created (a series, swiss unihockey, before V47): nothing
+        Ev series = fx.event(EventType.OTHER, "2026-12-10T19:00");
+        fx.answerAt(series, 1, ResponseStatus.ATTENDING, series.start().minus(java.time.Duration.ofDays(20)));
+        // A coach entered it on her behalf, or her absence answered: not her own answer
+        Ev byCoach = fx.created(EventType.OTHER, "2026-12-12T19:00", "2026-11-30T18:00");
+        fx.answerAt(byCoach, 1, ResponseStatus.ATTENDING, at("2026-11-30T18:10"))
+                .change(byCoach, 1, a -> new Facts.Answer(a.status(), a.firstAnsweredAt(), false, null, null, true, null, null));
+
+        // Two in the week of 9.11.: awards are stored per period, so that is one
+        assertThat(earned(fx, NOW).stream().filter(e -> e.achievement() == Achievement.LIGHTNING)
+                .map(Earned::period).toList(), contains("2026-W46", "2026-W46"));
+    }
+
+    @Test
     void eventsBeforeSheJoinedDoNotCount() {
         TeamFx fx = new TeamFx().member(1, TeamRole.PLAYER, "2026-11-08", false);
         fx.practice("2026-11-05T19:00");

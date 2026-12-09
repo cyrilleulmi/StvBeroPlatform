@@ -6,7 +6,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import java.util.List;
 
 import static ch.stvbero.platform.achievement.Achievement.Flag.COACHES;
-import static ch.stvbero.platform.achievement.Achievement.Flag.NOT_COMPUTED;
+import static ch.stvbero.platform.achievement.Achievement.Flag.BY_HAND;
 import static ch.stvbero.platform.achievement.Achievement.Flag.OFF;
 import static ch.stvbero.platform.achievement.Achievement.Flag.PLAYERS;
 import static ch.stvbero.platform.achievement.Achievement.Flag.SECRET;
@@ -32,7 +32,7 @@ public enum Achievement {
 
     // Answers
     WEEK_DONE(CLUB, REPEAT, COMMON, 2),
-    LIGHTNING(CLUB, REPEAT, RARE, 1, NOT_COMPUTED),
+    LIGHTNING(CLUB, REPEAT, RARE, 1, SECRET),
     FIRST(TEAM, REPEAT, RARE, 1),
     NO_REMINDER(CLUB, REPEAT, RARE, 2),
     PLANNER(CLUB, REPEAT, COMMON, 2),
@@ -61,7 +61,7 @@ public enum Achievement {
     // Driving
     DRIVER(TEAM, REPEAT, COMMON, 1),
     KILOMETRES(TEAM, STARS, 2, new int[] {100, 250, 500, 1000, 2500}),
-    RESCUE(TEAM, REPEAT, RARE, 1, OFF, NOT_COMPUTED),
+    RESCUE(TEAM, REPEAT, RARE, 1, BY_HAND),
 
     // Coaching (ERR-30): what coaches earn, and what a player earns who leads a practice in their place
     COACH_PRACTICES(TEAM, STARS, 1, new int[] {10, 25, 50, 100, 250}, COACHES),
@@ -126,16 +126,15 @@ public enum Achievement {
     LAST_ONE(TEAM, REPEAT, LOELI, 1),
     HALL_ALLERGY(TEAM, REPEAT, LOELI, 1),
     GHOST_RETURN(TEAM, REPEAT, LOELI, 1),
-    PENALTY_BOX(TEAM, REPEAT, LOELI, 1),
-    PENALTY_HOLDER(TEAM, HOLDER, LOELI, 1, NOT_COMPUTED);
+    PENALTY_BOX(TEAM, REPEAT, LOELI, 1);
 
     enum Flag {
         /** Shown only once it is earned. */
         SECRET,
         /** Proposed as switched off. */
         OFF,
-        /** In the catalogue, but the platform has no data to award it yet (ERR-23). */
-        NOT_COMPUTED,
+        /** The platform has no data to award it: only a coach gives it by hand (ERR-23, ERR-73). */
+        BY_HAND,
         /** Only the coaches of a team can earn it; it is not among the banners of its players (ERR-30). */
         COACHES,
         /** Only the players of a team can earn it; it is not among the banners of its coaches (ERR-30). */
@@ -215,7 +214,7 @@ public enum Achievement {
     }
 
     public boolean computed() {
-        return !flags.contains(NOT_COMPUTED);
+        return !flags.contains(BY_HAND);
     }
 
     /** The role in the team that can earn it, or {@code null}: every member (ERR-30). */

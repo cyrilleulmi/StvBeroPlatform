@@ -18,8 +18,8 @@ const EVERYDAY = [
   {
     id: 'LIGHTNING', category: 'answers', limit: 'WEEK', icon: 'zap', emoji: '⚡',
     name: 'Blitzmerker', more: ['Schnellschuss', 'Wie aus der Pistole'],
-    how: 'Innert einer Stunde geantwortet, nachdem der Termin erschienen ist.',
-    note: 'Serien von Terminen, die auf einmal erscheinen, zählen als ein Mal.',
+    how: 'Innert einer Stunde auf einen Anlass geantwortet, nachdem er erfasst wurde.',
+    note: 'Nur Anlässe, die einzeln erfasst wurden. Trainings, Spieltage und Serien zählen nicht, ebenso wenig eine Antwort, die ein Coach eingetragen hat.',
   },
   {
     id: 'FIRST', category: 'answers', limit: 'WEEK', icon: 'flag', emoji: '🏁',

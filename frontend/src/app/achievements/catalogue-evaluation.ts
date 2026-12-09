@@ -27,7 +27,7 @@ export const SOURCES = {
   coachWins: 'Aus der Rolle Coach, der eigenen Antwort «Dabei» zum Spieltag und dem Resultat des Spiels.',
   lead: 'Aus der Sonderberechtigung für das Training: die Person war dabei, und kein Coach des Teams hat «Dabei» geantwortet.',
   byHand: 'Wird nicht ausgewertet: der Plattform fehlen die Daten dazu. Coaches geben es von Hand.',
-  never: 'Wird noch nicht vergeben: swiss unihockey nennt bei einer Strafe nur das Team, nicht die Person.',
+  quick: 'Aus dem Zeitpunkt, zu dem ein Anlass erfasst wurde, und der eigenen ersten Antwort darauf.',
 } as const;
 
 export type Source = keyof typeof SOURCES;
@@ -35,7 +35,7 @@ export type Source = keyof typeof SOURCES;
 /** The source of every achievement. Fails the build when the backend knows one that has none. */
 export const EVALUATED: Record<AchievementId, Source> = {
   WEEK_DONE: 'answers',
-  LIGHTNING: 'byHand',
+  LIGHTNING: 'quick',
   FIRST: 'answers',
   NO_REMINDER: 'reminders',
   PLANNER: 'absences',
@@ -110,7 +110,6 @@ export const EVALUATED: Record<AchievementId, Source> = {
   HALL_ALLERGY: 'presence',
   GHOST_RETURN: 'pause',
   PENALTY_BOX: 'report',
-  PENALTY_HOLDER: 'never',
 };
 
 /** How an achievement is evaluated, in a sentence. */

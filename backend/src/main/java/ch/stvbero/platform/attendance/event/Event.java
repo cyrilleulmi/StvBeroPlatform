@@ -60,6 +60,13 @@ public class Event extends PanacheEntityBase {
 
     public String notes;
 
+    /**
+     * When it was created on its own, or {@code null} for an event of a series, a match day loaded from swiss
+     * unihockey and an event from before V47 («Blitzmerker», ERR-23).
+     */
+    @Column(name = "created_at")
+    public Instant createdAt;
+
     @Column(name = "response_deadline_hours")
     public int responseDeadlineHours = EventRules.DEFAULT_RESPONSE_DEADLINE;
 
