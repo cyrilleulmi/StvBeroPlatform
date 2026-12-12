@@ -6,14 +6,15 @@ Until they are clarified, sensible assumptions apply and are named with the resu
 
 | No. | Question | Remark |
 |---|---|---|
-| O-01 | **Login:** How do members log in? | E-mail and password, magic link or Keycloak/OIDC. |
-| O-02 | **Hosting:** Where does the platform run in production, where does the preview for verification run? | Previews and a test environment of `develop` with live club data are decided (E-91, [deployment.md](deployment.md)). Open: production with real data, after the login (O-01). |
+| O-01 | ~~**Login:** How do members log in?~~ | Decided: a code by e-mail (E-254, [20-login.md](requirements/20-login.md)). Open: the e-mail provider for production (O-02). |
+| O-02 | **Hosting:** Where does the platform run in production, where does the preview for verification run? | Previews and a test environment of `develop` with live club data are decided (E-91, [deployment.md](deployment.md)). Open: production with real data, and the provider for e-mails (notifications and login codes, LGN-11). |
 | O-03 | **Data protection:** Which data is stored, who sees what (nDSG)? | For now the app is meant for adults. If minors are added, reassess. |
 | O-04 | **Multi-tenancy:** Are several clubs needed in one installation? | Several teams within the club are part of the core. |
 | O-05 | ~~**Notifications:** E-mail, push via the PWA or both?~~ | Decided: both (E-71, F-19). |
 | O-06 | **Size:** Roughly how many teams and members? | |
 | O-07 | ~~**Backend language:** Java or Kotlin?~~ | Decided: Java 21 (E-57). |
 | O-08 | ~~**Migrations:** Flyway or Liquibase?~~ | Decided: Flyway (E-57). |
+| O-111 | Login: the limit per network address (LGN-04) | Assumption E-254: it reads the client from the header `Fly-Client-IP`, which the proxy of Fly.io sets; elsewhere it uses the direct peer. If production runs behind another proxy, the header has to come from there (or the limit counts the proxy). The limit per e-mail address works anywhere. |
 
 ## Core
 
@@ -32,7 +33,7 @@ Until they are clarified, sensible assumptions apply and are named with the resu
 | O-17 | Who is notified of a late cancellation if an event has several teams? | Assumption: only the coaches of the teams in which the person is a player ([BEN-02](requirements/08-notifications.md)). |
 | O-18 | When is the reminder sent? | Assumption: 12 hours before the response deadline ([states.md](states.md#event)). |
 | O-19 | What happens to series events that fall into a new series exception? | Assumption: removed if they have no responses, cancelled if they have responses ([states.md](states.md#series)). |
-| O-34 | Does a newly created person automatically get an account? | Assumption F-01: no. The account is created with the login method (O-01). New people cannot log in in test mode. |
+| O-34 | ~~Does a newly created person automatically get an account?~~ | Decided (E-254): no, the account is created at her first login (LGN-06). |
 | O-35 | May old seasons be corrected afterwards? | Assumption F-01: no, seasons before the current one are read-only (SAI-02). A planned season after the current one can be changed. |
 | O-36 | How is the first current season created in a fresh installation? | Without a current season the app shows everyone, admins included, only the notice `/keine-saison` (follow-up fix #13). The season administration is then not reachable. Assumption: the first season is created during setup (seed or migration at production start). Alternative: admins see a link to `/verwaltung/saisons` on the notice. |
 | O-37 | May two lines of a team have the same name? | Assumption F-02: no, names are unique per team (case-insensitive), so that the selection field is unambiguous (409, LIN-09). |
@@ -70,7 +71,7 @@ Until they are clarified, sensible assumptions apply and are named with the resu
 | O-30 | ~~Preview URL for trying things out~~ | Decided (E-91): every pull request gets a preview, the link is in a comment of the pull request. |
 | O-31 | ~~Java and migration tool for F-00~~ | Decided: Java 21 and Flyway (E-57). |
 | O-32 | Contrast of the active navigation entry | `primary` on `primary-soft` only reaches 3.97:1 in light mode (WCAG AA requires 4.5:1 for small text). Assumption F-00: icon in `primary`, text in `text`. Alternative: make `primary` slightly darker in light mode. |
-| O-33 | How long does a session last? | Assumption F-00: until logout, without expiry. Depends on the login method (O-01). |
+| O-33 | ~~How long does a session last?~~ | Decided (E-256): 90 days without use, one year at the latest (LGN-09; the durations are an assumption). |
 | O-54 | ~~The status page (`status/index.html`) detects agent comments and follow-up titles partly by German words: «gemergt» (merge icon), «startet»/«gestartet»/«beansprucht» (start comments), the title prefix «Nachbesserung · ».~~ | Resolved in F-11 (E-68): the status page also detects `✅ merged`, «started»/«claimed» and the prefix `Follow-up fix · `. The German words still match older comments and titles. |
 
 ## swiss unihockey

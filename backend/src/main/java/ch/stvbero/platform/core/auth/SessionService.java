@@ -11,11 +11,16 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Sessions via the cookie {@value #COOKIE}. The production login method is still open (O-01). */
+/**
+ * Sessions via the cookie {@value #COOKIE} (LGN-08, LGN-09). The database holds only the SHA-256 of the token, so a
+ * token read from the database does not sign anybody in. A session ends after 90 days without use and after one year
+ * at the latest.
+ */
 @ApplicationScoped
 public class SessionService {
 
@@ -29,26 +34,47 @@ public class SessionService {
     @ConfigProperty(name = "stv.session.cookie-secure")
     boolean cookieSecure;
 
+    /** Opens a session for the account and notes the login on it (LGN-10). Returns the token for the cookie. */
     @Transactional
     public String open(Account account) {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        Instant now = clock.instant();
+        Account managed = Account.getEntityManager().merge(account);
         Session session = new Session();
-        session.token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        session.account = account;
-        session.createdAt = clock.instant();
+        session.tokenHash = LoginRules.sha256(token);
+        session.account = managed;
+        session.createdAt = now;
+        session.lastUsedAt = now;
         session.persist();
-        return session.token;
+        if (managed.firstSignedInAt == null) {
+            managed.firstSignedInAt = now;
+        }
+        managed.lastSignedInAt = now;
+        return token;
     }
 
+    @Transactional
     public Optional<CurrentUser> find(String token) {
-        if (token == null || token.isBlank()) {
+        if (token == null || token.isBlank() || token.length() > 100) {
             return Optional.empty();
         }
-        return Session.<Session>findByIdOptional(token)
-                .map(session -> new CurrentUser(session.account.id, session.account.person.id,
-                        session.account.person.firstName, session.account.person.admin,
-                        isCoach(session.account.person.id)));
+        Session session = Session.findById(LoginRules.sha256(token));
+        if (session == null) {
+            return Optional.empty();
+        }
+        Instant now = clock.instant();
+        if (!LoginRules.sessionValid(session.createdAt, session.lastUsedAt, now)) {
+            Session.delete("tokenHash", session.tokenHash);
+            return Optional.empty();
+        }
+        if (LoginRules.touchDue(session.lastUsedAt, now)) {
+            session.lastUsedAt = now;
+        }
+        return Optional.of(new CurrentUser(session.account.id, session.account.person.id,
+                session.account.person.firstName, session.account.person.admin,
+                isCoach(session.account.person.id)));
     }
 
     /** Coach of at least one team in the current season (RR-03, E-69). Without a current season: no. */
@@ -64,7 +90,7 @@ public class SessionService {
      */
     @Transactional
     public void end(String token) {
-        Session.delete("token", token);
+        Session.delete("tokenHash", LoginRules.sha256(token));
     }
 
     public NewCookie cookie(String token) {
@@ -74,6 +100,7 @@ public class SessionService {
                 .httpOnly(true)
                 .secure(cookieSecure)
                 .sameSite(NewCookie.SameSite.LAX)
+                .maxAge((int) LoginRules.SESSION_MAX.toSeconds())
                 .build();
     }
 

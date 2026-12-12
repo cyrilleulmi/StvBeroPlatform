@@ -35,7 +35,7 @@ Running locally: Swagger UI at `http://localhost:8080/q/swagger-ui`.
 | Permissions | Checked in the backend (RR-07). The UI only hides what the API refuses anyway. Helper field: `canEdit`. |
 | Visibility | Data someone may not see (comments, ANM-07) is missing from the response. It is not just hidden in the frontend. |
 | Sorting | The API returns data in display order. The frontend does not re-sort. |
-| Login | Session cookie `stv_session`. The production method is open (O-01). |
+| Login | A code by e-mail: `POST /api/login/code`, then `POST /api/login` sets the session cookie `stv_session` (LGN, E-254). |
 
 ## Test endpoints
 

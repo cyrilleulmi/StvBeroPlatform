@@ -132,12 +132,13 @@ test('F-01 K5 PTF-07: /teams/:id shows coaches and players separately', async ({
   const coaches = page.getByTestId('team-coaches');
   const players = page.getByTestId('team-players');
   await expect(coaches.getByRole('listitem')).toHaveText(['Petra Keller']);
-  // Since F-02 by line: Linie 1, Linie 2, Goalies, Ohne Linie; within by last name (LIN-09)
+  // Since F-02 by line: Linie 1, Linie 2, Goalies, Ohne Linie; within by last name (LIN-09). Sara has never signed
+  // in, which the coach sees (LGN-10)
   await expect(players.getByRole('listitem')).toHaveText([
     'Mia Frei',
     'Lea Graf',
     'Anna Muster',
-    'Sara Brun',
+    'Sara Brun Noch nie angemeldet',
     'Nina Roth',
     'Jana Wyss',
     'Kim Baumann',

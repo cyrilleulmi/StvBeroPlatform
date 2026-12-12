@@ -1291,6 +1291,13 @@ export const TEXTS = {
   },
   teams: {
     title: 'Meine Teams',
+    /** LGN-10: only coaches and admins see it */
+    neverSignedIn: 'Noch nie angemeldet',
+    withoutEmail: 'Keine E-Mail-Adresse',
+    neverSignedInCount: (n: number) =>
+      n === 1
+        ? '1 Person hat sich noch nie angemeldet.'
+        : `${n} Personen haben sich noch nie angemeldet.`,
     empty: 'Du bist noch in keinem Team.',
     coaches: 'Coaches',
     players: 'Spielerinnen',
@@ -1992,7 +1999,25 @@ export const TEXTS = {
   },
   login: {
     title: 'Anmelden',
-    methodOpen: 'Die Anmeldung für alle Mitglieder wird gerade eingerichtet.',
+    intro:
+      'Gib deine E-Mail-Adresse ein. Wir schicken dir einen Code, mit dem du dich anmeldest. Ein Passwort brauchst du nicht.',
+    email: 'E-Mail-Adresse',
+    emailRequired: 'Bitte gib deine E-Mail-Adresse ein.',
+    sendCode: 'Code senden',
+    codeSent: (email: string) => `Wir haben einen Code an ${email} geschickt. Er gilt 10 Minuten.`,
+    noMail:
+      'Keine E-Mail bekommen? Schau im Spam-Ordner nach. Kommt trotzdem nichts, ist deine Adresse bei uns nicht hinterlegt: Frag deinen Coach.',
+    code: 'Code aus der E-Mail',
+    codeRequired: 'Bitte gib den Code aus der E-Mail ein.',
+    submit: 'Anmelden',
+    newCode: 'Neuen Code senden',
+    newCodeSent: 'Wir haben dir einen neuen Code geschickt. Der alte gilt nicht mehr.',
+    otherEmail: 'Andere E-Mail-Adresse',
+    choose: 'Wer meldet sich an?',
+    chooseText: 'Mehrere Personen haben diese E-Mail-Adresse. Wähle, wer du bist.',
+    testMode: 'Testmodus: Es wird keine E-Mail verschickt.',
+    testModeCode: 'Code der E-Mail',
+    useCode: 'Code einsetzen',
     toTestMode: 'Zur Anmeldung im Testmodus',
   },
   noSeason: {
@@ -2075,6 +2100,7 @@ export const TEXTS = {
     title: 'Anmelden als …',
     notice: 'Testmodus',
     explanation: 'Nur für Entwicklung und Tests. Ein Klick meldet dich als diese Person an.',
+    emailLogin: 'Mit E-Mail-Code anmelden, wie die Mitglieder',
     admin: 'Admin',
     noTeam: 'Ohne Team',
     quick: 'Oft gebraucht',

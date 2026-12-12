@@ -58,6 +58,9 @@ public class DataSets {
     SeedPins pins;
 
     @Inject
+    SeedSignIns signIns;
+
+    @Inject
     SeedPreTrainings preTrainings;
 
     @Inject
@@ -74,6 +77,12 @@ public class DataSets {
 
     @Inject
     DeliverySimulator deliverySimulator;
+
+    @Inject
+    ch.stvbero.platform.core.auth.RecordedLoginMails loginMails;
+
+    @Inject
+    ch.stvbero.platform.core.auth.AddressLimiter loginLimiter;
 
     @Inject
     RoutingSimulator routingSimulator;
@@ -95,6 +104,7 @@ public class DataSets {
             if (dataSet == DataSet.TEST) {
                 retryOnDeadlock(seed::reset);
                 pins.test();
+                signIns.test();
                 achievements.test();
             } else {
                 retryOnDeadlock(club::reset);
@@ -105,6 +115,8 @@ public class DataSets {
             suSimulator.reset();
             deliverySimulator.reset();
             routingSimulator.reset();
+            loginMails.clear();
+            loginLimiter.clear();
         });
         LOG.infof("Data set %s loaded", dataSet);
         if (dataSet == DataSet.CLUB) {

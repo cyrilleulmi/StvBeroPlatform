@@ -457,18 +457,25 @@ stateDiagram-v2
 stateDiagram-v2
     direction LR
     [*] --> LOGGED_OUT
-    LOGGED_OUT --> LOGGED_IN: POST /api/test/login (dev/test) · production method open (O-01)
-    LOGGED_IN --> LOGGED_OUT: POST /api/logout
+    LOGGED_OUT --> CODE_SENT: POST /api/login/code
+    CODE_SENT --> CODE_SENT: wrong code (422, at most 5) · new code replaces the old one
+    CODE_SENT --> CHOOSING: right code, several people at the address
+    CODE_SENT --> LOGGED_IN: right code, one person
+    CHOOSING --> LOGGED_IN: POST /api/login with personId
+    LOGGED_OUT --> LOGGED_IN: POST /api/test/login (dev/test/preview)
+    LOGGED_IN --> LOGGED_OUT: POST /api/logout · 90 days without use · one year
     LOGGED_IN --> LOGGED_IN: another login (new session, old one stays valid)
 ```
 
 | Rule | Reference |
 |---|---|
-| Without a valid session, all domain endpoints answer 401 (Problem Details). Only `GET /api/session`, `POST /api/logout` and the test endpoints are public. | RR-07 |
+| Without a valid session, all domain endpoints answer 401 (Problem Details). Only `GET /api/session`, `POST /api/login/code`, `POST /api/login`, `POST /api/logout` and the test endpoints are public. | RR-07, LGN |
 | `GET /api/session` always answers 200 with `signedIn: true/false`. | F-00 |
 | Logout deletes the session and the cookie, 204 also without a valid session. Idempotent: several (also concurrent) logouts with the same cookie all answer 204, never 500. | F-00, follow-up fix #26 |
 | Logout ends push on this device: the push subscription named in the body is removed (also with an expired session) and the browser unsubscribes; neither can make the logout fail or hang. | BEN-16, E-137 |
-| A session does not expire (assumption, O-33). | O-01 |
+| `POST /api/login/code` answers 204 for every plausible address, also one nobody has; only a known address gets an e-mail. A new code makes the earlier ones of the address invalid. More than 5 codes per address and hour or 20 requests per network address and 15 minutes: 429 (rule LGN-04). | LGN-02, LGN-04 |
+| `POST /api/login` with a wrong, expired, used or replaced code: 422 (rule LGN-03), counts as an attempt; after 5 the code is used up. With several people at the address and no `personId`: 200 with `signedIn: false` and `choices`, the code stays valid. Right: 200 with `signedIn: true`, Set-Cookie, the account is created at the first login and its first and last login are noted. | LGN-03, LGN-06, LGN-07, LGN-10 |
+| A session expires after 90 days without use and one year after its start; an expired session counts as none (401) and is deleted. The database holds only the SHA-256 of the token. | LGN-08, LGN-09 (E-256) |
 
 ## Flows
 
@@ -482,10 +489,13 @@ sequenceDiagram
     P->>F: opens /profil
     F->>B: GET /api/session
     B-->>F: {signedIn: false}
-    F-->>P: /dev-login?ziel=/profil (prod: /anmelden?ziel=/profil)
-    P->>F: selects «Petra Keller»
-    F->>B: POST /api/test/login {loginKey: petra}
-    B-->>F: 204, Set-Cookie stv_session
+    F-->>P: /anmelden?ziel=/profil (test mode: /dev-login?ziel=/profil)
+    P->>F: types petra@example.ch, «Code senden»
+    F->>B: POST /api/login/code {email}
+    B-->>P: e-mail with the code (test mode: recorded, shown on the page)
+    P->>F: types the code, «Anmelden»
+    F->>B: POST /api/login {email, code}
+    B-->>F: 200 {signedIn: true}, Set-Cookie stv_session
     F->>B: GET /api/me
     B-->>F: person, current season
     F-->>P: /profil

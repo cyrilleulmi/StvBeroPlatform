@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import type { Me, Session } from '../api/types';
+import type { LoginResult, Me, Session } from '../api/types';
 import { logoutDevice } from './push';
 
 /**
@@ -79,6 +79,32 @@ export class AuthService {
         throw error;
       }
     }
+  }
+
+  /** Sends a code to the address (LGN-02). Answers the same whether somebody has it or not (LGN-04). */
+  async requestLoginCode(email: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>('/api/login/code', { email }));
+  }
+
+  /**
+   * Signs in with the code (LGN-03). With several people at the address and no `personId` yet, the answer names
+   * them in `choices` and nobody is signed in (LGN-07).
+   */
+  async loginWithCode(email: string, code: string, personId?: string): Promise<LoginResult> {
+    const result = await firstValueFrom(
+      this.http.post<LoginResult>('/api/login', { email, code, ...(personId ? { personId } : {}) }),
+    );
+    if (result.signedIn) {
+      try {
+        await this.load();
+      } catch (error) {
+        // Without a current season the login is still valid; the guard shows the notice.
+        if (!(error instanceof NoCurrentSeasonError)) {
+          throw error;
+        }
+      }
+    }
+    return result;
   }
 
   /** Also ends push on this device for the person who leaves (E-137). */

@@ -12,7 +12,7 @@ Technology decisions and guardrails for the architecture. The foundation (F-00) 
 | «Now» | Inject `java.time.Clock`. In the dev/test profile controllable via `PUT /api/test/clock` |
 | Test helpers | Build property `stv.test-support` (`true` only in `%dev`/`%test`). Resources with `@IfBuildProperty`, not present in the prod profile |
 | Outside world | swiss unihockey and routing sit behind an interface with a real client and a simulator. A switch (`SuSource`, `RoutingSwitch`) picks at runtime: the simulator while `Simulation` is on (test data set), the real client otherwise. Production has no simulators. `POST /api/test/reset?dataset=` switches (E-85) |
-| Login | Cookie `stv_session` (HttpOnly, SameSite=Lax), sessions in the database. Resources without `@Public` require a session (401) |
+| Login | A code by e-mail (LGN, E-254): `POST /api/login/code`, `POST /api/login`. Cookie `stv_session` (HttpOnly, SameSite=Lax), sessions in the database as SHA-256 of the token, expiring after 90 days without use and one year at the latest. Login e-mails over the SMTP of the notifications; in dev, test and preview only recorded (`GET /api/test/login-mails`). Resources without `@Public` require a session (401) |
 | Errors | `DomainError` → Problem Details (`application/problem+json`), validation → 400 with `fields` |
 | Domain rules | One class `…Rules` per area without database access (e.g. `TeamRules`, `SeasonRules`), with unit tests. Services load, rules decide, resources stay thin (F-01). `ConventionsTest` enforces it (E-106) |
 | Season parameter | Endpoints related to a season take `?season=<id>`; without it the current season applies. Seasons before the current one are read-only (409, SAI-02) |
@@ -44,8 +44,7 @@ Technology decisions and guardrails for the architecture. The foundation (F-00) 
 
 | Area | Question |
 |---|---|
-| Login | E-mail and password, magic link or Keycloak/OIDC. |
-| Hosting | Where production with real data runs (test environment and previews: E-91). |
+| Hosting | Where production with real data runs (test environment and previews: E-91), and the provider for e-mails. |
 | Notifications | E-mail, push via the PWA, or both. |
 | Multi-tenancy | Are several clubs needed in one installation? |
 

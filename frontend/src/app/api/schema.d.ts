@@ -254,6 +254,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a login code to an e-mail address
+         * @description Sends a six-digit code, valid for 10 minutes, to the address if a person has it (LGN-02). The answer is the
+         *     same whether somebody has the address or not (LGN-04): only who has it gets an e-mail. A new code replaces
+         *     the earlier ones of the address. At most 5 codes per address and hour, 20 requests per network address and
+         *     15 minutes (429). In dev, test and preview the e-mail is only recorded (`GET /api/test/login-mails`, LGN-11).
+         */
+        post: operations["requestLoginCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with the code from the e-mail. Sets the session cookie.
+         * @description Checks the code (LGN-03). Correct: creates the account at the first login (LGN-06), opens a session and sets
+         *     the cookie `stv_session` (`signedIn: true`). If several people share the address (E-134) and `personId` is
+         *     missing, it answers `signedIn: false` with the people in `choices` and keeps the code; the second call names
+         *     the person (LGN-07). Wrong, expired or replaced: 422 with rule LGN-03; after 5 wrong entries the code is used
+         *     up.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/logout": {
         parameters: {
             query?: never;
@@ -2730,6 +2777,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/test/login-mails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-mails with a login code that were recorded instead of sent (LGN-11), newest first */
+        get: operations["testListLoginMails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/test/persons": {
         parameters: {
             query?: never;
@@ -3583,6 +3647,25 @@ export interface components {
             /** @description The signed-in person is an admin. Lets an admin set a current season while there is none (SAI-03, E-135) */
             admin: boolean;
         };
+        LoginCodeInput: {
+            /** @example anna@example.ch */
+            email: string;
+        };
+        LoginInput: {
+            email: string;
+            /** @example 123456 */
+            code: string;
+            /**
+             * Format: uuid
+             * @description Only when several people share the address: the one who signs in (LGN-07)
+             */
+            personId?: string | null;
+        };
+        LoginResult: {
+            signedIn: boolean;
+            /** @description Only when not yet signed in, the people with this address, by name */
+            choices?: components["schemas"]["PersonSummary"][];
+        };
         LogoutInput: {
             /** @description Push endpoint of this device (`PushSubscription.endpoint`), if it has one (F-19, E-137) */
             pushEndpoint?: string | null;
@@ -3603,6 +3686,13 @@ export interface components {
             color: "primary" | "blue" | "mustard" | "coral" | "teal";
             /** @description Short status, e.g. «2 offen» */
             hint?: string | null;
+        };
+        TestLoginMail: {
+            to?: string;
+            subject?: string;
+            text?: string;
+            code?: string;
+            link?: string;
         };
         /** @description Seed person with key from docs/test-data.md. Only profiles dev and test. */
         TestPerson: {
@@ -3705,6 +3795,10 @@ export interface components {
             warningMinimums?: components["schemas"]["WarningMinimums"];
             /** @description Only for coaches and admins (TML-02) */
             matchDaySettings?: components["schemas"]["MatchDaySettings"];
+            /** @description Only for coaches and admins, members who have never signed in (LGN-10) */
+            neverSignedIn?: string[];
+            /** @description Only for coaches and admins, members without an e-mail address, who cannot sign in (LGN-10) */
+            withoutEmail?: string[];
         };
         /** @description Match day settings of a team (TML-02, TML-03, AUF-32). Defaults: a match takes 50 minutes, arrival 70 minutes before the first match, no usual meeting point. */
         MatchDaySettings: {
@@ -6405,6 +6499,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Too many requests (LGN-04) */
+        TooManyRequests: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Domain rule violated (e.g. `MAYBE` without a comment) */
         RuleViolation: {
             headers: {
@@ -6850,6 +6953,58 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
+        };
+    };
+    requestLoginCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeInput"];
+            };
+        };
+        responses: {
+            /** @description Requested */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description Only with `signedIn: true` */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["RuleViolation"];
         };
     };
     logout: {
@@ -10507,6 +10662,29 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    testListLoginMails: {
+        parameters: {
+            query?: {
+                /** @description Only the e-mails to this address */
+                email?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestLoginMail"][];
+                };
+            };
         };
     };
     testListPersons: {

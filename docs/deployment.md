@@ -1,6 +1,6 @@
 # Deployment
 
-The platform runs as hosted **test environments** on [Fly.io](https://fly.io) (E-91). Production with real data comes later, after the login (O-01, O-02).
+The platform runs as hosted **test environments** on [Fly.io](https://fly.io) (E-91). Production with real data comes later: the login is decided (E-254), the e-mail provider is open (O-02).
 
 | Environment | Address | Deployed |
 |---|---|---|
@@ -10,7 +10,7 @@ The platform runs as hosted **test environments** on [Fly.io](https://fly.io) (E
 Both run the image built with profile `preview` ([Dockerfile](../Dockerfile), [fly.toml](../fly.toml)):
 
 - A throwaway PostgreSQL runs inside the container ([docker/start.sh](../docker/start.sh)). There is no external database.
-- The club data set of [test-data.md](test-data.md): the real teams of the club, live data from swiss unihockey (`https://wc.swissunihockey.ch`, club `STV_SU_CLUB_ID`) and real routes, with the running clock. The data loads in the background after the start. Sign in at `/dev-login` without a password; `POST /api/test/reset?dataset=TEST` switches to the fixed test seed with simulators.
+- The club data set of [test-data.md](test-data.md): the real teams of the club, live data from swiss unihockey (`https://wc.swissunihockey.ch`, club `STV_SU_CLUB_ID`) and real routes, with the running clock. The data loads in the background after the start. Sign in at `/dev-login` without a password, or at `/anmelden` with a code by e-mail: no e-mail is sent, the page shows the code (LGN-11); `POST /api/test/reset?dataset=TEST` switches to the fixed test seed with simulators.
 - E-mail and push stay off (no SMTP or VAPID configuration).
 - Every start begins with an empty database and loads the club data again. Changes made by testers last until the next stop.
 - The machine stops when nobody uses it and starts on the next request (a few seconds, plus the loading of the club data).

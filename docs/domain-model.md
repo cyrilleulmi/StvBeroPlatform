@@ -6,7 +6,8 @@ The terms of the app and how they relate. This is a domain model, not a database
 
 | Term | Meaning |
 |---|---|
-| **Account** | A login. Today each account belongs to exactly one person. Later an account can respond for several people (parents for children). |
+| **Account** | A login. Today each account belongs to exactly one person; it is created at her first login with a code by e-mail and notes her first and last login (LGN-06, LGN-10). Later an account can respond for several people (parents for children). |
+| **Login code** | Six digits sent by e-mail to an address, valid 10 minutes, once; only its hash is stored (LGN-02, LGN-03). |
 | **Person** | A human being in the club. Each person exists exactly once, no matter how many teams they are in. |
 | **Team** | A team of the club. Exists across seasons; the name applies per season, so that the archive keeps the name of the time (SAI-02). |
 | **Season** | Period for which team memberships and lines apply. |

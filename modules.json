@@ -21,6 +21,7 @@
         "nb17-css-selectors",
         "nb23-navigation-narrow",
         "nb26-logout-idempotent",
+        "lgn-email-login",
         "start-layout"
       ]
     },

@@ -11,12 +11,14 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
+/** A session. Only the SHA-256 of its token is stored (LGN-08); the token itself is only in the cookie. */
 @Entity
 @Table(name = "session")
 public class Session extends PanacheEntityBase {
 
     @Id
-    public String token;
+    @Column(name = "token_hash")
+    public String tokenHash;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "account_id")
@@ -24,4 +26,8 @@ public class Session extends PanacheEntityBase {
 
     @Column(name = "created_at")
     public Instant createdAt;
+
+    /** Last use, kept to the hour (LGN-09). */
+    @Column(name = "last_used_at")
+    public Instant lastUsedAt;
 }

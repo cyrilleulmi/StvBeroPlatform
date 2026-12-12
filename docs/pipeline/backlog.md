@@ -45,7 +45,7 @@ flowchart LR
 | Backend language | Java 21 LTS (decided, E-57). Preinstalled in the cloud. |
 | Migrations | Flyway (decided, E-57) |
 | Build | Maven in the backend, npm in the frontend and in `e2e/` |
-| Login (O-01) | Session cookie. In profile `dev`/`test`, login via `/dev-login`. The production method follows once decided. |
+| Login (O-01) | Session cookie. In profile `dev`/`test`, login via `/dev-login`. Production: a code by e-mail (E-254, [20-login.md](../requirements/20-login.md)). |
 
 **Structure:**
 
@@ -203,8 +203,8 @@ scripts/     db-start.sh (exists), start.sh (start everything), test.sh (test ev
 **Acceptance criteria:**
 
 1. Protection against requests from foreign sites (CSRF) for all writing endpoints, e.g. session cookie with `SameSite` plus a check of `Origin`. A writing request with a foreign `Origin` is rejected with 403 (test).
-2. Sessions expire: after inactivity and after a maximum duration (set the values as an assumption and name them in open-points.md). Logging out invalidates the session immediately (test).
-3. Session tokens are stored hashed only. A token from the database alone does not allow a login (test).
+2. ~~Sessions expire: after inactivity and after a maximum duration (set the values as an assumption and name them in open-points.md). Logging out invalidates the session immediately (test).~~ Done with E-256 (LGN-09).
+3. ~~Session tokens are stored hashed only. A token from the database alone does not allow a login (test).~~ Done with E-256 (LGN-08).
 4. Swagger UI is not reachable in profile `prod` (test).
 5. Security headers in profile `prod`: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` (test).
 6. Further security findings collected as comments on this issue until then are fixed or deferred with a reason.

@@ -42,7 +42,7 @@ Status legend: see [README](../../README.md#requirement-status).
 
 ### Configuration for production
 
-Without configuration a channel is off and the app runs normally (only the list in the app). The provider for e-mails is open (O-02, hosting).
+Without configuration a channel is off and the app runs normally (only the list in the app). The provider for e-mails is open (O-02, hosting). The e-mails with a login code (LGN-11) use the same configuration; without it nobody can sign in in production.
 
 | Variable | Meaning |
 |---|---|

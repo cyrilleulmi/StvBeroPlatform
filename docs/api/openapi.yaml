@@ -372,6 +372,56 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
+  /api/login/code:
+    post:
+      tags: [Me]
+      operationId: requestLoginCode
+      summary: Send a login code to an e-mail address
+      description: |
+        Sends a six-digit code, valid for 10 minutes, to the address if a person has it (LGN-02). The answer is the
+        same whether somebody has the address or not (LGN-04): only who has it gets an e-mail. A new code replaces
+        the earlier ones of the address. At most 5 codes per address and hour, 20 requests per network address and
+        15 minutes (429). In dev, test and preview the e-mail is only recorded (`GET /api/test/login-mails`, LGN-11).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginCodeInput' }
+      responses:
+        '204':
+          description: Requested
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/login:
+    post:
+      tags: [Me]
+      operationId: login
+      summary: Sign in with the code from the e-mail. Sets the session cookie.
+      description: |
+        Checks the code (LGN-03). Correct: creates the account at the first login (LGN-06), opens a session and sets
+        the cookie `stv_session` (`signedIn: true`). If several people share the address (E-134) and `personId` is
+        missing, it answers `signedIn: false` with the people in `choices` and keeps the code; the second call names
+        the person (LGN-07). Wrong, expired or replaced: 422 with rule LGN-03; after 5 wrong entries the code is used
+        up.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginInput' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            Set-Cookie:
+              description: 'Only with `signedIn: true`'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/RuleViolation' }
   /api/logout:
     post:
       tags: [Me]
@@ -3377,6 +3427,26 @@ paths:
               schema: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/test/login-mails:
+    get:
+      tags: [Test]
+      operationId: testListLoginMails
+      summary: E-mails with a login code that were recorded instead of sent (LGN-11), newest first
+      security: []
+      parameters:
+        - name: email
+          in: query
+          required: false
+          description: Only the e-mails to this address
+          schema: { type: string }
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TestLoginMail' }
   /api/test/persons:
     get:
       tags: [Test]
@@ -4141,7 +4211,7 @@ components:
       type: apiKey
       in: cookie
       name: stv_session
-      description: Session cookie. The production login method is open (O-01).
+      description: Session cookie from `POST /api/login` (code by e-mail, LGN, E-254). Expires after 90 days without use, at the latest after one year (LGN-09).
 
   parameters:
     season:
@@ -4213,6 +4283,11 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     Conflict:
       description: Conflicts with the current state (e.g. event cancelled, already a member)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Too many requests (LGN-04)
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -4489,6 +4564,30 @@ components:
         admin:
           type: boolean
           description: The signed-in person is an admin. Lets an admin set a current season while there is none (SAI-03, E-135)
+    LoginCodeInput:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, maxLength: 254, minLength: 1, examples: [anna@example.ch] }
+    LoginInput:
+      type: object
+      required: [email, code]
+      properties:
+        email: { type: string, maxLength: 254, minLength: 1 }
+        code: { type: string, maxLength: 20, minLength: 1, examples: ['123456'] }
+        personId:
+          type: [string, 'null']
+          format: uuid
+          description: 'Only when several people share the address: the one who signs in (LGN-07)'
+    LoginResult:
+      type: object
+      required: [signedIn]
+      properties:
+        signedIn: { type: boolean }
+        choices:
+          type: array
+          description: Only when not yet signed in, the people with this address, by name
+          items: { $ref: '#/components/schemas/PersonSummary' }
     LogoutInput:
       type: object
       properties:
@@ -4508,6 +4607,14 @@ components:
           enum: [primary, blue, mustard, coral, teal]
         hint: { type: [string, 'null'], description: 'Short status, e.g. «2 offen»' }
 
+    TestLoginMail:
+      type: object
+      properties:
+        to: { type: string }
+        subject: { type: string }
+        text: { type: string }
+        code: { type: string }
+        link: { type: string }
     TestPerson:
       type: object
       description: Seed person with key from docs/test-data.md. Only profiles dev and test.
@@ -4629,6 +4736,14 @@ components:
             matchDaySettings:
               $ref: '#/components/schemas/MatchDaySettings'
               description: Only for coaches and admins (TML-02)
+            neverSignedIn:
+              type: array
+              description: Only for coaches and admins, members who have never signed in (LGN-10)
+              items: { type: string, format: uuid }
+            withoutEmail:
+              type: array
+              description: Only for coaches and admins, members without an e-mail address, who cannot sign in (LGN-10)
+              items: { type: string, format: uuid }
     MatchDaySettings:
       type: object
       description: >-
