@@ -107,7 +107,7 @@ These helpers exist only in the Quarkus profiles `dev` and `test`. In the `prod`
 | **No current season** | Create the state «no season set as current» (notice `/keine-saison`). Reset restores the seed | `DELETE /api/test/current-season` |
 | **Log in as** | Log in as any seed person without a password | `POST /api/test/login`, page `/dev-login` |
 | **Login codes** | E-mails with a login code, recorded instead of sent, newest first (LGN-11) | `GET /api/test/login-mails?email=` |
-| **Login codes** | E-mails with a login code, recorded instead of sent, newest first (LGN-11) | `GET /api/test/login-mails?email=` |
+| **E-mail limit** | Daily limit of the provider until the next reset, e-mails handed over today, whether reminders still go by e-mail (BEN-24) | `GET`/`PUT /api/test/email-budget` |
 | **Read notifications** | Check who was notified when and about what, with the e-mails and pushes of each notification (channel, address, subject, status, attempts; F-19) | `GET /api/test/notifications` |
 | **Simulate e-mail and push** | Nothing goes out in `dev`/`test`. Let a channel fail (`failing`) or let the push service report devices as gone (`expiredEndpoints`) | `PUT /api/test/delivery` |
 | **Simulate swiss unihockey** | Set the match data that the sync receives «from swiss unihockey», the league view of the league page (`league`, F-17) or an outage | `PUT /api/test/swiss-unihockey/matches` |

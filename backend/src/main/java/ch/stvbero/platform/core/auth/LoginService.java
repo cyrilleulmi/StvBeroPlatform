@@ -1,6 +1,7 @@
 package ch.stvbero.platform.core.auth;
 
 import ch.stvbero.platform.core.error.DomainError;
+import ch.stvbero.platform.core.mail.EmailBudget;
 import ch.stvbero.platform.core.person.Account;
 import ch.stvbero.platform.core.person.Person;
 import ch.stvbero.platform.core.person.PersonSummary;
@@ -38,6 +39,9 @@ public class LoginService {
     @Inject
     LoginMail mail;
 
+    @Inject
+    EmailBudget budget;
+
     @ConfigProperty(name = "stv.app-url")
     String appUrl;
 
@@ -74,6 +78,10 @@ public class LoginService {
             row.expiresAt = now.plus(LoginRules.CODE_VALIDITY);
             row.persist();
             boolean known = Person.count("lower(trim(email)) = ?1", normalized) > 0;
+            if (known) {
+                // Counts toward the daily limit of the provider (BEN-24)
+                budget.count();
+            }
             return new Requested(false, known
                     ? LoginRules.message(normalized, code, LoginRules.link(appUrl, normalized, code)) : null);
         });

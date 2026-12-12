@@ -2777,6 +2777,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/test/email-budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daily e-mail limit, e-mails handed over today (UTC) and whether reminders still go by e-mail (BEN-24) */
+        get: operations["testGetEmailBudget"];
+        /** Set the daily e-mail limit of the provider until the next reset (BEN-24) */
+        put: operations["testSetEmailBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/test/login-mails": {
         parameters: {
             query?: never;
@@ -3686,6 +3704,20 @@ export interface components {
             color: "primary" | "blue" | "mustard" | "coral" | "teal";
             /** @description Short status, e.g. «2 offen» */
             hint?: string | null;
+        };
+        TestEmailBudgetInput: {
+            /**
+             * Format: int32
+             * @description Daily limit of the provider until the next reset; null: the configuration applies
+             */
+            dailyLimit?: number | null;
+        };
+        TestEmailBudget: {
+            /** Format: int32 */
+            dailyLimit?: number | null;
+            /** Format: int32 */
+            sentToday: number;
+            remindersAllowed: boolean;
         };
         TestLoginMail: {
             to?: string;
@@ -10662,6 +10694,48 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    testGetEmailBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestEmailBudget"];
+                };
+            };
+        };
+    };
+    testSetEmailBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestEmailBudgetInput"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     testListLoginMails: {

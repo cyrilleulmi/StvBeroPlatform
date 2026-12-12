@@ -85,6 +85,9 @@ public class DataSets {
     ch.stvbero.platform.core.auth.AddressLimiter loginLimiter;
 
     @Inject
+    ch.stvbero.platform.core.mail.EmailBudget emailBudget;
+
+    @Inject
     RoutingSimulator routingSimulator;
 
     @Inject
@@ -117,6 +120,7 @@ public class DataSets {
             routingSimulator.reset();
             loginMails.clear();
             loginLimiter.clear();
+            emailBudget.setLimitForTest(null);
         });
         LOG.infof("Data set %s loaded", dataSet);
         if (dataSet == DataSet.CLUB) {

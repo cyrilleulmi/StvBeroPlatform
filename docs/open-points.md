@@ -7,7 +7,7 @@ Until they are clarified, sensible assumptions apply and are named with the resu
 | No. | Question | Remark |
 |---|---|---|
 | O-01 | ~~**Login:** How do members log in?~~ | Decided: a code by e-mail (E-254, [20-login.md](requirements/20-login.md)). Open: the e-mail provider for production (O-02). |
-| O-02 | **Hosting:** Where does the platform run in production, where does the preview for verification run? | Previews and a test environment of `develop` with live club data are decided (E-91, [deployment.md](deployment.md)). Open: production with real data, and the provider for e-mails (notifications and login codes, LGN-11). |
+| O-02 | **Hosting:** Where does the platform run in production, where does the preview for verification run? | Previews and a test environment of `develop` with live club data are decided (E-91, [deployment.md](deployment.md)). Open: production with real data. E-mails go through Resend for now (E-257). |
 | O-03 | **Data protection:** Which data is stored, who sees what (nDSG)? | For now the app is meant for adults. If minors are added, reassess. |
 | O-04 | **Multi-tenancy:** Are several clubs needed in one installation? | Several teams within the club are part of the core. |
 | O-05 | ~~**Notifications:** E-mail, push via the PWA or both?~~ | Decided: both (E-71, F-19). |

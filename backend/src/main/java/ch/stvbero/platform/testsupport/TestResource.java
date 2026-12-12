@@ -8,7 +8,6 @@ import ch.stvbero.platform.notification.Delivery;
 import ch.stvbero.platform.notification.DeliverySimulator;
 import ch.stvbero.platform.notification.NotificationChannel;
 import ch.stvbero.platform.notification.Notifications;
-import ch.stvbero.platform.core.auth.RecordedLoginMails;
 import ch.stvbero.platform.core.auth.SessionService;
 import ch.stvbero.platform.core.error.DomainError;
 import ch.stvbero.platform.core.error.Problem;
@@ -78,9 +77,6 @@ public class TestResource {
 
     @Inject
     SessionService sessions;
-
-    @Inject
-    RecordedLoginMails loginMails;
 
     @Inject
     Reminders reminders;
@@ -321,22 +317,6 @@ public class TestResource {
                 .orElseThrow(() -> DomainError.notFound("Keine Person mit dem Schlüssel «" + input.loginKey() + "»."));
         String token = sessions.open(account);
         return Response.noContent().cookie(sessions.cookie(token)).build();
-    }
-
-    @GET
-    @Path("/login-mails")
-    @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "testListLoginMails",
-            summary = "E-mails with a login code that were recorded instead of sent (LGN-11), newest first")
-    @APIResponse(responseCode = "200", description = "Newest first",
-            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = TestLoginMail.class)))
-    public List<TestLoginMail> loginMails(@QueryParam("email") String email) {
-        return loginMails.list(email == null ? "" : email).stream()
-                .map(m -> new TestLoginMail(m.to(), m.subject(), m.text(), m.code(), m.link())).toList();
-    }
-
-    @Schema(name = "TestLoginMail")
-    public record TestLoginMail(String to, String subject, String text, String code, String link) {
     }
 
     @GET

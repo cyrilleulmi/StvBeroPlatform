@@ -3427,6 +3427,31 @@ paths:
               schema: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/test/email-budget:
+    put:
+      tags: [Test]
+      operationId: testSetEmailBudget
+      summary: Set the daily e-mail limit of the provider until the next reset (BEN-24)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TestEmailBudgetInput' }
+      responses:
+        '204':
+          description: Set
+    get:
+      tags: [Test]
+      operationId: testGetEmailBudget
+      summary: Daily e-mail limit, e-mails handed over today (UTC) and whether reminders still go by e-mail (BEN-24)
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TestEmailBudget' }
   /api/test/login-mails:
     get:
       tags: [Test]
@@ -4607,6 +4632,20 @@ components:
           enum: [primary, blue, mustard, coral, teal]
         hint: { type: [string, 'null'], description: 'Short status, e.g. «2 offen»' }
 
+    TestEmailBudgetInput:
+      type: object
+      properties:
+        dailyLimit:
+          type: [integer, 'null']
+          format: int32
+          description: 'Daily limit of the provider until the next reset; null: the configuration applies'
+    TestEmailBudget:
+      type: object
+      required: [sentToday, remindersAllowed]
+      properties:
+        dailyLimit: { type: [integer, 'null'], format: int32 }
+        sentToday: { type: integer, format: int32 }
+        remindersAllowed: { type: boolean }
     TestLoginMail:
       type: object
       properties:

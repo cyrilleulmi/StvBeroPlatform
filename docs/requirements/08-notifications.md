@@ -39,10 +39,13 @@ Status legend: see [README](../../README.md#requirement-status).
 | BEN-19 | A failed delivery does not block the change that caused it and is retried after 1, 5, 30 and 120 minutes; after the fifth attempt it is given up. A push subscription the push service reports as gone (404, 410) is removed. | Decided (criteria), Assumption (retry times) |
 | BEN-20 | One notification leads to at most one e-mail and one push per device. No digest: every notification is sent on its own. | Decided (criteria), Assumption (no digest) |
 | BEN-21 | In the profiles `dev` and `test` nothing is sent to the outside. E-mails and pushes are recorded and can be read with their channel through `GET /api/test/notifications`. | Decided |
+| BEN-24 | **Daily limit of the provider** (E-257). With `STV_MAIL_DAILY_LIMIT` set (e.g. `100`, the free plan of Resend), the app counts every e-mail it hands to the mail server per day in UTC, as the provider counts: login codes and notifications. While fewer than 30 (`STV_MAIL_REMINDER_RESERVE`) are left for the day, reminders (BEN-01) go out without e-mail: they stay in the list in the app and come by push. All other notifications and the login codes still go by e-mail. Without a limit nothing changes. `GET`/`PUT /api/test/email-budget` show and set it in dev and test. | Decided (Cyrille, 12.12.2026), Assumption (only reminders are held back, counted when handed over) |
 
 ### Configuration for production
 
-Without configuration a channel is off and the app runs normally (only the list in the app). The provider for e-mails is open (O-02, hosting). The e-mails with a login code (LGN-11) use the same configuration; without it nobody can sign in in production.
+Without configuration a channel is off and the app runs normally (only the list in the app). The e-mails with a login code (LGN-11) use the same configuration; without it nobody can sign in in production.
+
+**Provider for now: Resend** (E-257), over SMTP, so no code depends on it: `STV_SMTP_HOST=smtp.resend.com`, `STV_SMTP_PORT=587` (STARTTLS, the default), `STV_SMTP_USER=resend`, `STV_SMTP_PASSWORD=<API key with sending access>`, `STV_MAIL_FROM` with an address of the domain verified at Resend, `STV_MAIL_DAILY_LIMIT=100` for the free plan (3000 per month, 100 per day). Another provider only needs other values.
 
 | Variable | Meaning |
 |---|---|
@@ -56,5 +59,7 @@ Without configuration a channel is off and the app runs normally (only the list 
 | `STV_VAPID_SUBJECT` | Contact for the push services, `mailto:…` or `https://…`. Required for push |
 | `STV_PUSH_ALLOWED_HOSTS` | Push services the app accepts and sends to, comma separated; `*.x.y` allows every subdomain of `x.y`. Default `fcm.googleapis.com,*.push.services.mozilla.com,*.notify.windows.com,*.push.apple.com` (Chrome and Android, Firefox, Edge, Safari). `dev`, `test` and `preview` also allow `push.example.test` (seed and tests) (E-138) |
 | `STV_APP_URL` | Address of the app, for the button in the e-mail (also used by the calendar feed) |
+| `STV_MAIL_DAILY_LIMIT` | E-mails per day the provider allows (UTC day), e.g. `100` for Resend free. Empty (default): no limit (BEN-24) |
+| `STV_MAIL_REMINDER_RESERVE` | While fewer e-mails than this are left for the day, reminders go without e-mail. Default `30` (BEN-24) |
 
 In `dev` and `test` the simulator replaces the mail server and the push services; it creates a VAPID key in memory at every start, so the browser can register a device.

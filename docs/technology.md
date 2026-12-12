@@ -44,7 +44,7 @@ Technology decisions and guardrails for the architecture. The foundation (F-00) 
 
 | Area | Question |
 |---|---|
-| Hosting | Where production with real data runs (test environment and previews: E-91), and the provider for e-mails. |
+| Hosting | Where production with real data runs (test environment and previews: E-91). E-mails: Resend for now (E-257). |
 | Notifications | E-mail, push via the PWA, or both. |
 | Multi-tenancy | Are several clubs needed in one installation? |
 
