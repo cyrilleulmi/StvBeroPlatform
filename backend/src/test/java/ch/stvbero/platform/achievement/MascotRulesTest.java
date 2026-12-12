@@ -87,7 +87,7 @@ class MascotRulesTest {
             // What it gives the first time: without the further stars and without the gadgets of single opponents
             List<MascotItem> items = Arrays.stream(MascotItem.values())
                     .filter(item -> item.source == ItemSource.ACHIEVEMENT && item.achievement == achievement
-                            && item.subject == null && (item.star == null || item.star == 1)).toList();
+                            && item.opponent() == null && (item.star == null || item.star == 1)).toList();
             List<MascotItem> gadgets = items.stream().filter(item -> !EXTRAS.contains(item.slot)).toList();
             // One gadget each; the tenth goal pays the cake and the can, the «Phönix» gives a burning set (E-234),
             // «Krakenarm» the glove and the helmet of a goalie (E-241)
@@ -162,38 +162,90 @@ class MascotRulesTest {
             List<Integer> wanted = java.util.stream.IntStream.rangeClosed(1, achievement.stars().size()).boxed().toList();
             assertThat(achievement.name(), stars, equalTo(wanted));
         }
-        Has two = new Has(0, Set.of(Achievement.HOT_STICK), Map.of(Achievement.HOT_STICK, 2), Set.of(), Set.of(), Set.of());
+        Has two = new Has(0, Set.of(Achievement.HOT_STICK), Map.of(Achievement.HOT_STICK, 2), Map.of(), Set.of(), Set.of());
         assertThat(MascotRules.owned(MascotItem.HOBBY_HORSE_1, two), equalTo(true));
         assertThat(MascotRules.owned(MascotItem.HOBBY_HORSE_2, two), equalTo(true));
         assertThat(MascotRules.owned(MascotItem.HOBBY_HORSE_3, two), equalTo(false));
         // The stars of one achievement give nothing of another
         assertThat(MascotRules.owned(MascotItem.CAR_FISH_1, two), equalTo(false));
         // What an achievement that counts gives beside its stars comes with the first one
-        Has driven = new Has(0, Set.of(Achievement.KILOMETRES), Map.of(Achievement.KILOMETRES, 1), Set.of(), Set.of(),
+        Has driven = new Has(0, Set.of(Achievement.KILOMETRES), Map.of(Achievement.KILOMETRES, 1), Map.of(), Set.of(),
                 Set.of());
         assertThat(MascotRules.owned(MascotItem.ROAD, driven), equalTo(true));
         assertThat(MascotRules.owned(MascotItem.CAR_FISH_1, driven), equalTo(true));
         assertThat(MascotRules.owned(MascotItem.CAR_FISH_2, driven), equalTo(false));
     }
 
+    /** What a person has with these wins: «2026 wild goose» → 1. */
+    private static Has beaten(Map<OpponentRewards.Key, Integer> wins) {
+        return new Has(0, Set.of(Achievement.BEATEN), Map.of(), wins, Set.of(), Set.of());
+    }
+
     @Test
-    void err35ABeatenOpponentGivesItsOwnGadget() {
-        List<MascotItem> forOpponents = Arrays.stream(MascotItem.values()).filter(item -> item.subject != null).toList();
-        assertThat(forOpponents, hasSize(19));
-        forOpponents.forEach(item -> assertThat(item.name(), item.achievement, equalTo(Achievement.BEATEN)));
-        // 17 opponents: UH Appenzell II gives two, the recipe and the cheese, HC Weggis-Küssnacht the kiss and the lake
-        assertThat(forOpponents.stream().map(item -> MascotRules.opponent(item.subject)).distinct().count(), equalTo(17L));
-        Has beaten = new Has(0, Set.of(Achievement.BEATEN), Map.of(), Set.of(MascotRules.opponent(" wild goose ")),
-                Set.of(), Set.of());
-        assertThat(MascotRules.owned(MascotItem.SUN_MASK, beaten), equalTo(true));
-        assertThat(MascotRules.owned(MascotItem.DEVIL_HORNS, beaten), equalTo(false));
+    void err35TheRewardsOfTheSeason2026HaveAGadgetForTheFirstAndAnotherForTheSecondWin() {
+        List<OpponentRewards.Reward> rewards = OpponentRewards.all();
+        // 17 opponents: each one gadget per win, UH Appenzell II and HC Weggis-Küssnacht two for the first
+        assertThat(rewards, hasSize(36));
+        assertThat(rewards.stream().map(r -> OpponentRewards.Key.of(r.season(), r.opponent())).distinct().count(),
+                equalTo(17L));
+        assertThat(rewards.stream().filter(r -> r.win() == 1).count(), equalTo(19L));
+        assertThat(rewards.stream().filter(r -> r.win() == 2).count(), equalTo(17L));
+        rewards.forEach(r -> {
+            assertThat(r.item().name(), r.season(), equalTo(2026));
+            assertThat(r.item().name(), r.item().achievement, equalTo(Achievement.BEATEN));
+            assertThat(r.item().name(), r.item().source, equalTo(ItemSource.ACHIEVEMENT));
+            assertThat(r.item().name(), r.item().opponent(), equalTo(r));
+        });
+        // A gadget is given once: no opponent and no win shares one with another
+        assertThat(rewards.stream().map(OpponentRewards.Reward::item).distinct().count(), equalTo(36L));
+        // Every gadget of «<Gegner> besiegt» belongs to an opponent, but the plain one (E-232)
+        List<MascotItem> plain = Arrays.stream(MascotItem.values())
+                .filter(item -> item.achievement == Achievement.BEATEN && item.opponent() == null).toList();
+        assertThat(plain, equalTo(List.of(MascotItem.EYE_PATCH)));
+        // The second win gives another thing, not the first one again: for every opponent it is worn somewhere else
+        // or is at least a gadget of its own
+        assertThat(MascotItem.SUN_MASK.opponent().win(), equalTo(1));
+        assertThat(MascotItem.RED_CLOAK.opponent(), equalTo(new OpponentRewards.Reward(2026, "Wild Goose", 2,
+                MascotItem.RED_CLOAK)));
+        assertThat(OpponentRewards.season(java.time.LocalDate.of(2026, 6, 1)), equalTo(2026));
+    }
+
+    @Test
+    void err35TheFirstWinOfASeasonGivesOneGadgetTheSecondAnother() {
+        Has once = beaten(Map.of(OpponentRewards.Key.of(2026, " wild goose "), 1));
+        assertThat(MascotRules.owned(MascotItem.SUN_MASK, once), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.RED_CLOAK, once), equalTo(false));
+        assertThat(MascotRules.owned(MascotItem.DEVIL_HORNS, once), equalTo(false));
         // The eye patch is only for an opponent without a gadget of its own (E-232)
-        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, beaten), equalTo(false));
-        Has plain = new Has(0, Set.of(Achievement.BEATEN), Map.of(),
-                Set.of(MascotRules.opponent("wild goose"), MascotRules.opponent("UHC Musterdorf")), Set.of(), Set.of());
-        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, plain), equalTo(true));
-        assertThat(MascotRules.owned(MascotItem.SUN_MASK, plain), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, once), equalTo(false));
+        Has twice = beaten(Map.of(OpponentRewards.Key.of(2026, "Wild Goose"), 2));
+        assertThat(MascotRules.owned(MascotItem.SUN_MASK, twice), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.RED_CLOAK, twice), equalTo(true));
+        // An opponent with two gadgets for the first win gives both at once
+        Has appenzell = beaten(Map.of(OpponentRewards.Key.of(2026, "UH Appenzell II"), 1));
+        assertThat(MascotRules.owned(MascotItem.SECRET_RECIPE, appenzell), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.APPENZELLER, appenzell), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.HERDSMAN_HAT, appenzell), equalTo(false));
         assertThat(MascotRules.owned(MascotItem.SUN_MASK, has(0, Set.of(Achievement.BEATEN), Set.of())), equalTo(false));
+    }
+
+    @Test
+    void err35ASeasonNobodySetUpGivesThePlainGadgetOnly() {
+        // The same opponent a season later: its gadgets of 2026/27 are not won again
+        Has next = beaten(Map.of(OpponentRewards.Key.of(2027, "Wild Goose"), 2));
+        assertThat(MascotRules.owned(MascotItem.SUN_MASK, next), equalTo(false));
+        assertThat(MascotRules.owned(MascotItem.RED_CLOAK, next), equalTo(false));
+        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, next), equalTo(true));
+        // What she won in the season before stays hers
+        Has both = beaten(Map.of(OpponentRewards.Key.of(2026, "Wild Goose"), 1, OpponentRewards.Key.of(2027, "Wild Goose"), 1));
+        assertThat(MascotRules.owned(MascotItem.SUN_MASK, both), equalTo(true));
+        assertThat(MascotRules.owned(MascotItem.RED_CLOAK, both), equalTo(false));
+        // An opponent that is not set up, and a win of which the season is not known
+        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, beaten(Map.of(OpponentRewards.Key.of(2026, "UHC Musterdorf"), 1))),
+                equalTo(true));
+        Has unknown = beaten(Map.of(OpponentRewards.Key.of(null, "Wild Goose"), 3));
+        assertThat(MascotRules.owned(MascotItem.SUN_MASK, unknown), equalTo(false));
+        assertThat(MascotRules.owned(MascotItem.EYE_PATCH, unknown), equalTo(true));
     }
 
     @Test

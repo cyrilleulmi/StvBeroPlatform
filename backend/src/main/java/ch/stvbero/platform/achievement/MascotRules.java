@@ -28,45 +28,43 @@ public final class MascotRules {
      * @param best   the highest level of the series she ever reached
      * @param earned every achievement she earned at least once, in any team
      * @param stars  the stars she has of an achievement that counts, the most of any team
-     * @param beaten the opponents she has a banner for, as {@link #opponent(String)} writes them
+     * @param beaten the opponents she has a banner for, season by season, with her wins against each in that
+     *               season: the most of any team (ERR-35)
      * @param titles what she holds right now and wears a design for: the MVP of the last match day (ERR-66)
      */
-    record Has(int best, Set<Achievement> earned, Map<Achievement, Integer> stars, Set<String> beaten,
-               Set<MascotItem> bought, Set<Achievement> titles) {
+    record Has(int best, Set<Achievement> earned, Map<Achievement, Integer> stars,
+               Map<OpponentRewards.Key, Integer> beaten, Set<MascotItem> bought, Set<Achievement> titles) {
 
         /** Without stars and without a beaten opponent. */
         Has(int best, Set<Achievement> earned, Set<MascotItem> bought, Set<Achievement> titles) {
-            this(best, earned, Map.of(), Set.of(), bought, titles);
+            this(best, earned, Map.of(), Map.of(), bought, titles);
         }
     }
 
-    /** The name of an opponent as it is compared: upper and lower case and blanks at the ends do not matter. */
-    static String opponent(String name) {
-        return name.strip().toLowerCase(java.util.Locale.ROOT);
-    }
-
-    /** The opponents that give a gadget of their own, as {@link #opponent(String)} writes them (ERR-35). */
-    private static final Set<String> OWN_GADGET = Arrays.stream(MascotItem.values())
-            .filter(item -> item.subject != null).map(item -> opponent(item.subject))
-            .collect(java.util.stream.Collectors.toUnmodifiableSet());
-
     /**
      * Whether the person has this gadget (ERR-61, ERR-62, ERR-66). A level counts once it was reached, also if lost
-     * again; the gadget of a star needs that star, the one of an opponent the banner of that opponent (ERR-35);
-     * the plain gadget of a beaten opponent needs an opponent without a gadget of its own (E-232); the design of a
-     * title is hers only while she holds the title.
+     * again; the gadget of a star needs that star; the one of an opponent needs as many wins against that opponent
+     * in the season it belongs to as it names, the first or the second (ERR-35); the plain gadget of a beaten
+     * opponent needs an opponent without gadgets of its own in the season of the win (E-232); the design of a title
+     * is hers only while she holds the title.
      */
     static boolean owned(MascotItem item, Has has) {
         return switch (item.source) {
             case FREE -> true;
             case LEVEL -> has.best() >= item.level;
-            case ACHIEVEMENT -> item.subject != null ? has.beaten().contains(opponent(item.subject))
+            case ACHIEVEMENT -> item.opponent() != null ? wins(item.opponent(), has) >= item.opponent().win()
                     : item.star != null ? has.stars().getOrDefault(item.achievement, 0) >= item.star
-                    : item.achievement == Achievement.BEATEN ? has.beaten().stream().anyMatch(o -> !OWN_GADGET.contains(o))
+                    : item.achievement == Achievement.BEATEN
+                    ? has.beaten().keySet().stream().anyMatch(key -> !OpponentRewards.setUp(key))
                     : has.earned().contains(item.achievement);
             case SHOP -> has.bought().contains(item);
             case TITLE -> has.titles().contains(item.achievement);
         };
+    }
+
+    /** Her wins against the opponent of this reward in its season. */
+    private static int wins(OpponentRewards.Reward reward, Has has) {
+        return has.beaten().getOrDefault(OpponentRewards.Key.of(reward.season(), reward.opponent()), 0);
     }
 
     /**

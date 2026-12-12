@@ -95,7 +95,7 @@ export const HIDDEN = [
     id: 'BEATEN', category: 'secret', limit: 'MATCH', icon: 'skull', emoji: '💀',
     name: 'Gegner besiegt', more: [],
     how: 'Ein Spiel gegen dieses Team gewonnen.',
-    note: 'Für jeden Gegner ein eigenes Banner, das die Siege zählt. Ohne eigenen Namen heisst es «<Gegner> besiegt»; die Coaches können jedem Gegner einen Namen geben.',
+    note: 'Für jeden Gegner und jede Saison ein eigenes Banner, das die Siege zählt. Es heisst «<Gegner> besiegt»; die Coaches können jedem Gegner einen eigenen Namen geben. Die Siege der laufenden Saison zählen auch für alle, die erst später dazugekommen sind. Für die Gegner, die für die Saison eingerichtet sind, gibt der erste und der zweite Sieg je ein eigenes Gadget, für alle anderen gibt es die Punkte.',
   },
 
   // --- Löli ----------------------------------------------------------------------------------------------------

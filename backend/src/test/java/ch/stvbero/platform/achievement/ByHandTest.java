@@ -222,7 +222,10 @@ class ByHandTest {
         post(petra, TEAM, give(ANNA, "BEATEN", null)).statusCode(422).body("rule", equalTo("ERR-83"));
         post(petra, TEAM, "{\"personId\":\"" + ANNA + "\",\"achievement\":\"BEATEN\",\"subject\":\" Red Devils \"}")
                 .statusCode(200);
-        assertThat(earned(mine("anna"), false, "BEATEN").get("subject"), equalTo("Red Devils"));
+        Map<String, Object> beaten = earned(mine("anna"), false, "BEATEN");
+        assertThat(beaten.get("subject"), equalTo("Red Devils"));
+        // A win a coach gives is one of the current season (ERR-35)
+        assertThat(beaten.get("season"), equalTo(2026));
     }
 
     @Test

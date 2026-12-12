@@ -12,10 +12,12 @@ import { LEVELS, TOP_LEVEL } from './series';
 /** An achievement as the banners show it for a person. */
 export interface Shown {
   a: Achievement;
-  /** Unique among what a person sees: the achievement, and the opponent for a beaten one. */
+  /** Unique among what a person sees: the achievement, and the season and the opponent for a beaten one. */
   key: string;
   /** The beaten opponent this banner is for (ERR-35). */
   subject?: string;
+  /** The season this banner of a beaten opponent is of, as the year it begins in: its wins count per season. */
+  season?: number;
   name: string;
   /** The name with soft hyphens, for narrow fields. */
   label: string;
@@ -173,17 +175,18 @@ export function shown(
   titles: readonly OpponentTitle[] = [],
 ): Shown {
   const look = looks(a)[setting?.look ?? 0] ?? looks(a)[0];
-  const subject = earned?.subject;
-  const name = subject ? beatenName(subject, titles) : ownName(look.name, setting, gender);
+  const own = ofOpponent(a, earned);
+  const name = own.subject ? beatenName(own.subject, titles) : ownName(look.name, setting, gender);
   const { stars, value, count, has } = counted(a, earned);
   return {
     a,
-    key: subject ? `${a.id}:${subject}` : a.id,
-    subject,
+    key: own.key,
+    subject: own.subject,
+    season: own.season,
     name,
     label: SOFT.reduce((text, [whole, parts]) => text.replace(whole, parts), name),
-    // An opponent of this season with a gadget has a banner of its own (ERR-35)
-    icon: opponentIcon(a, subject) ?? look.icon,
+    // An opponent set up for its season has a banner of its own (ERR-35)
+    icon: own.icon ?? look.icon,
     emoji: look.emoji,
     rarity: rarityOf(a, stars),
     points: pointsOf(a, stars),
@@ -200,6 +203,14 @@ export function shown(
     when: has ? day(earned?.lastEarnedAt) : null,
     category: CATEGORIES.find((c) => c.id === a.category)!,
   };
+}
+
+/** What makes the banner of a beaten opponent one of its own: the opponent, its season, and the icon of its gadget. */
+function ofOpponent(a: Achievement, earned: Partial<AchievementEarned> | undefined): Pick<Shown, 'key' | 'subject' | 'season'> & { icon?: string } {
+  const subject = earned?.subject;
+  if (!subject) return { key: a.id };
+  const season = earned?.season;
+  return { key: [a.id, ...(season ? [season] : []), subject].join(':'), subject, season, icon: opponentIcon(a, subject, season) };
 }
 
 /** «×12» for what was earned more than once; the stars say it themselves. */
@@ -225,7 +236,7 @@ function counted(a: Achievement, earned: Partial<AchievementEarned> | undefined)
 
 /**
  * The banners of a team or of the club: every achievement of this scope that is switched on, in the order of the
- * catalogue. A beaten opponent is a banner of its own; before the first win one «???» stands for all of them.
+ * catalogue. A beaten opponent is a banner of its own in every season; before the first win one «???» stands for all of them.
  * What only another role in the team can earn is left out, unless she has it (ERR-30).
  */
 export function board(
@@ -314,6 +325,7 @@ export function toNews(
   const stars = item.kind === 'STAR' ? (item.level ?? 1) : 0;
   const earned: Partial<AchievementEarned> = {
     subject: item.subject,
+    season: item.season,
     count: a.kind === 'STARS' ? stars : 1,
     value: a.kind === 'STARS' ? (a.stars[stars - 1] ?? 0) : undefined,
     holding: item.kind === 'TROPHY',

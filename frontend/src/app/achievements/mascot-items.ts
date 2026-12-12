@@ -5,6 +5,15 @@ import { HANDS } from './mascot-hands';
 import { levelLook, Look } from './mascot-levels';
 import { BASE_MOVE, MOVES } from './mascot-moves';
 import { OPPONENT_BACKGROUNDS, OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
+import {
+  SECOND_WIN_BACKGROUNDS,
+  SECOND_WIN_FRIENDS,
+  SECOND_WIN_GLASSES,
+  SECOND_WIN_HANDS,
+  SECOND_WIN_HATS,
+  SECOND_WIN_NECKS,
+  SECOND_WIN_TOPPERS,
+} from './mascot-opponents-second';
 import { BOARDS } from './mascot-shelf';
 import { BACKGROUNDS, SKINS } from './mascot-skins';
 import { STAR_FRIENDS, STAR_HANDS, STAR_HATS, STAR_NECKS } from './mascot-stars';
@@ -95,15 +104,15 @@ function inSlot<T extends Record<string, Art>>(slot: MascotSlot, arts: T): { [K 
 /** Every gadget. Fails the build when the backend knows one the frontend has no drawing for. */
 export const ITEMS: Record<MascotItemId, Item> = {
   ...inSlot('SKIN', SKINS),
-  ...inSlot('BACKGROUND', { ...BACKGROUNDS, ...OPPONENT_BACKGROUNDS }),
-  ...inSlot('HAT', { ...HATS, ...STAR_HATS, ...OPPONENT_HATS }),
-  ...inSlot('GLASSES', { ...GLASSES, ...OPPONENT_GLASSES }),
-  ...inSlot('NECK', { ...NECKS, ...STAR_NECKS, ...OPPONENT_NECKS }),
-  ...inSlot('HAND', { ...HANDS, ...STAR_HANDS, ...OPPONENT_HANDS }),
+  ...inSlot('BACKGROUND', { ...BACKGROUNDS, ...OPPONENT_BACKGROUNDS, ...SECOND_WIN_BACKGROUNDS }),
+  ...inSlot('HAT', { ...HATS, ...STAR_HATS, ...OPPONENT_HATS, ...SECOND_WIN_HATS }),
+  ...inSlot('GLASSES', { ...GLASSES, ...OPPONENT_GLASSES, ...SECOND_WIN_GLASSES }),
+  ...inSlot('NECK', { ...NECKS, ...STAR_NECKS, ...OPPONENT_NECKS, ...SECOND_WIN_NECKS }),
+  ...inSlot('HAND', { ...HANDS, ...STAR_HANDS, ...OPPONENT_HANDS, ...SECOND_WIN_HANDS }),
   ...inSlot('BLADE', BLADES),
   ...inSlot('GRIP', GRIPS),
-  ...inSlot('TOPPER', TOPPERS),
-  ...inSlot('FRIEND', { ...FRIENDS, ...STAR_FRIENDS, ...OPPONENT_FRIENDS }),
+  ...inSlot('TOPPER', { ...TOPPERS, ...SECOND_WIN_TOPPERS }),
+  ...inSlot('FRIEND', { ...FRIENDS, ...STAR_FRIENDS, ...OPPONENT_FRIENDS, ...SECOND_WIN_FRIENDS }),
   ...inSlot('ANIMATION', MOVES),
   ...inSlot('SHELF', BOARDS),
 };

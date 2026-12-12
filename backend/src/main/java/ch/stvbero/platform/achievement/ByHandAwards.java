@@ -49,7 +49,10 @@ class ByHandAwards {
         } else if (achievement.kind == AchievementKind.HOLDER && !achievement.token()) {
             trophy(person, team, achievement, note, by, now);
         } else {
-            insert(person, teamId, achievement.name(), HAND + UUID.randomUUID(), subject, null, note, by, now);
+            // A beaten opponent is a win of the current season (ERR-35)
+            Integer season = achievement != Achievement.BEATEN ? null : ch.stvbero.platform.core.season.Season.current()
+                    .map(current -> OpponentRewards.season(current.startDate)).orElse(null);
+            insert(person, teamId, achievement.name(), HAND + UUID.randomUUID(), subject, season, null, note, by, now);
         }
     }
 
@@ -59,7 +62,7 @@ class ByHandAwards {
         List<Object[]> rows = awards.rows("select id, revoked_at from achievement_award where" + OF + " and period = ?4",
                 person, team, achievement.name(), period);
         if (rows.isEmpty()) {
-            insert(person, team, achievement.name(), period, null, level, note, by, now);
+            insert(person, team, achievement.name(), period, null, null, level, note, by, now);
         } else if (rows.get(0)[1] == null) {
             throw DomainError.conflict("Schon vorhanden", "Diese Errungenschaft gibt es nur einmal, und sie ist schon da.",
                     "ERR-73");
@@ -98,17 +101,18 @@ class ByHandAwards {
         return stars == null ? 0 : ((Number) stars).intValue();
     }
 
-    private void insert(UUID person, String team, String achievement, String period, String subject, Integer level,
-                        String note, UUID by, Instant now) {
+    private void insert(UUID person, String team, String achievement, String period, String subject, Integer season,
+                        Integer level, String note, UUID by, Instant now) {
         em.createNativeQuery("""
                         insert into achievement_award (id, person_id, team_id, achievement, period, subject, level,
-                                                       earned_at, given_by, note, points)
+                                                       earned_at, given_by, note, points, season)
                         values (?1, ?2, cast(?3 as uuid), ?4, ?5, cast(?6 as varchar), cast(?7 as integer), ?8, ?9,
-                                cast(?10 as varchar), ?11)""")
+                                cast(?10 as varchar), ?11, cast(?12 as integer))""")
                 .setParameter(1, UUID.randomUUID()).setParameter(2, person).setParameter(3, team)
                 .setParameter(4, achievement).setParameter(5, period).setParameter(6, subject)
                 .setParameter(7, level == null ? null : level.toString()).setParameter(8, now).setParameter(9, by)
-                .setParameter(10, note).setParameter(11, Achievement.pointsOf(achievement, period)).executeUpdate();
+                .setParameter(10, note).setParameter(11, Achievement.pointsOf(achievement, period))
+                .setParameter(12, season == null ? null : season.toString()).executeUpdate();
     }
 
     // ------------------------------------------------------------------ Remove

@@ -22,7 +22,8 @@ import static ch.stvbero.platform.achievement.MascotSlot.TOPPER;
  * Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71) with
  * where it goes and how it is got: free, for a level of the series, for an achievement (every achievement gives at
  * least one; the rare ones also a friend or an animation where one fits; one that counts gives one per star, each
- * bigger than the one before, and for the cone, the tactics board and the hobby horse the fifth one is a friend; a beaten opponent of this season gives one of its own, ERR-35), from the shop for
+ * bigger than the one before, and for the cone, the tactics board and the hobby horse the fifth one is a friend; a
+ * beaten opponent gives one at its first and another one at its second win of a season, ERR-35), from the shop for
  * points, or as the design of a title while it is held. In the shop banal things cost little and special ones get expensive quickly. Names
  * and drawings are texts and pictures of the user interface and live in the frontend.
  */
@@ -283,28 +284,23 @@ public enum MascotItem {
     KOI(FRIEND, SHOP, 1800),
     NARWHAL(FRIEND, SHOP, 2500),
 
-    // --- For beating an opponent of this season (ERR-35): hers once she has the banner of that opponent ------------
-    // The opponents of «Damen KF 1. Liga» ...
-    DEFUSED_CHILI(HAND, "Chilis Rümlang-Regensdorf"),
-    PAPER_BOAT(HAT, "ESV Eschenbach"),
-    PLUSH_MARMOT(HAND, "I. M. Davos-Klosters"),
-    LAUREL_WREATH(HAT, "Legion Wasserschloss"),
-    DEVIL_HORNS(HAT, "Red Devils March-Höfe"),
-    SECRET_RECIPE(HAND, "UH Appenzell II"),
-    APPENZELLER(FRIEND, "UH Appenzell II"),
-    DOWN_SIGN(HAND, "UHCevi Gossau"),
-    BROKEN_CHAIN(NECK, "UHC Winterthur United"),
-    TAME_VIPER(NECK, "Vipers InnerSchwyz"),
-    SUN_MASK(GLASSES, "Wild Goose"),
-    // ... and of «Damen KF 3. Liga II», which plays ESV Eschenbach as well
-    FEATHER_HEADDRESS(HAT, "Black Creek Schwarzenbach"),
-    GOODNIGHT_KISS(GLASSES, "HC Weggis-Küssnacht"),
-    LAKE_LUCERNE(BACKGROUND, "HC Weggis-Küssnacht"),
-    GARDEN_FENCE(HAND, "UHC JW Sursee 86 II"),
-    PENGUIN(FRIEND, "UHC Pinguin Schötz"),
-    EAGLE_FEATHER(HAT, "UH Eagles Sementina"),
-    SLEDGE(HAND, "Unihockey Limmattal"),
-    COW_FISH(FRIEND, "Unihockey Ruswil"),
+    // --- For beating an opponent (ERR-35): which opponent gives which, at its first or its second win of a season,
+    // says OpponentRewards. Season 2026/27, the first wins ...
+    DEFUSED_CHILI(HAND, Achievement.BEATEN), PAPER_BOAT(HAT, Achievement.BEATEN), PLUSH_MARMOT(HAND, Achievement.BEATEN),
+    LAUREL_WREATH(HAT, Achievement.BEATEN), DEVIL_HORNS(HAT, Achievement.BEATEN), SECRET_RECIPE(HAND, Achievement.BEATEN),
+    APPENZELLER(FRIEND, Achievement.BEATEN), DOWN_SIGN(HAND, Achievement.BEATEN), BROKEN_CHAIN(NECK, Achievement.BEATEN),
+    TAME_VIPER(NECK, Achievement.BEATEN), SUN_MASK(GLASSES, Achievement.BEATEN),
+    FEATHER_HEADDRESS(HAT, Achievement.BEATEN), GOODNIGHT_KISS(GLASSES, Achievement.BEATEN),
+    LAKE_LUCERNE(BACKGROUND, Achievement.BEATEN), GARDEN_FENCE(HAND, Achievement.BEATEN),
+    PENGUIN(FRIEND, Achievement.BEATEN), EAGLE_FEATHER(HAT, Achievement.BEATEN), SLEDGE(HAND, Achievement.BEATEN),
+    COW_FISH(FRIEND, Achievement.BEATEN),
+    // ... and the second wins: another thing each, not the first one again (E-254)
+    SOMBRERO(HAT, Achievement.BEATEN), RUBBER_DUCK(FRIEND, Achievement.BEATEN), MAGNET(HAND, Achievement.BEATEN),
+    LEGION_EAGLE(TOPPER, Achievement.BEATEN), DEVIL_RAY(FRIEND, Achievement.BEATEN), HERDSMAN_HAT(HAT, Achievement.BEATEN),
+    DIVING_MASK(GLASSES, Achievement.BEATEN), BOLT_CUTTER(HAND, Achievement.BEATEN), ANTIDOTE(HAND, Achievement.BEATEN),
+    RED_CLOAK(NECK, Achievement.BEATEN), BLACK_CREEK(BACKGROUND, Achievement.BEATEN),
+    BEDTIME_CANDLE(HAND, Achievement.BEATEN), GNOME_CAP(HAT, Achievement.BEATEN), ICE_SKATE(HAND, Achievement.BEATEN),
+    FEATHER_BOA(NECK, Achievement.BEATEN), CABLE_CAR(BACKGROUND, Achievement.BEATEN), COW_BELL(NECK, Achievement.BEATEN),
 
     // --- What it does when it is tapped ---------------------------------------------------------------------------
     WIGGLE(ANIMATION),
@@ -346,44 +342,40 @@ public enum MascotItem {
     public final Integer price;
     /** The star of the achievement that gives it; {@code null}: the achievement gives it the first time (ERR-61). */
     public final Integer star;
-    /** The opponent whose beating gives it, as swiss unihockey names it; {@code null} for every other gadget (ERR-35). */
-    public final String subject;
 
     MascotItem(MascotSlot slot) {
-        this(slot, ItemSource.FREE, null, null, null, null, null);
+        this(slot, ItemSource.FREE, null, null, null, null);
     }
 
     MascotItem(MascotSlot slot, Achievement achievement) {
-        this(slot, ItemSource.ACHIEVEMENT, null, achievement, null, null, null);
+        this(slot, ItemSource.ACHIEVEMENT, null, achievement, null, null);
     }
 
     /** The gadget of one star of an achievement that counts. */
     MascotItem(MascotSlot slot, Achievement achievement, int star) {
-        this(slot, ItemSource.ACHIEVEMENT, null, achievement, null, star, null);
-    }
-
-    /** The gadget of one beaten opponent. */
-    MascotItem(MascotSlot slot, String opponent) {
-        this(slot, ItemSource.ACHIEVEMENT, null, Achievement.BEATEN, null, null, opponent);
+        this(slot, ItemSource.ACHIEVEMENT, null, achievement, null, star);
     }
 
     MascotItem(MascotSlot slot, ItemSource source, Achievement title) {
-        this(slot, source, null, title, null, null, null);
+        this(slot, source, null, title, null, null);
     }
 
     MascotItem(MascotSlot slot, ItemSource source, int number) {
         this(slot, source, source == LEVEL ? Integer.valueOf(number) : null, null,
-                source == SHOP ? Integer.valueOf(number) : null, null, null);
+                source == SHOP ? Integer.valueOf(number) : null, null);
     }
 
-    MascotItem(MascotSlot slot, ItemSource source, Integer level, Achievement achievement, Integer price, Integer star,
-               String subject) {
+    MascotItem(MascotSlot slot, ItemSource source, Integer level, Achievement achievement, Integer price, Integer star) {
         this.slot = slot;
         this.source = source;
         this.level = level;
         this.achievement = achievement;
         this.price = price;
         this.star = star;
-        this.subject = subject;
+    }
+
+    /** The opponent, the season and the win that give it, or {@code null} for every other gadget (ERR-35). */
+    public OpponentRewards.Reward opponent() {
+        return OpponentRewards.of(this);
     }
 }

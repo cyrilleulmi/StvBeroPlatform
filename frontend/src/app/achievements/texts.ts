@@ -96,16 +96,16 @@ export const TEXTS = {
     hint:
       'Alle können ihr Maskottchen einkleiden und ihr Regal für die Wanderpokale einrichten. Jedes Level der Serie und ' +
       'jede Errungenschaft gibt ein eigenes Gadget, die seltenen auch einen fischigen Freund oder eine Animation, ' +
-      'jeder Stern ein grösseres und jeder besiegte Gegner dieser Saison ein eigenes. Weitere gibt es im Shop für Punkte: Einfaches kostet wenig, Besonderes viel. Die Übersicht zeigt alle auf ' +
+      'jeder Stern ein grösseres und jeder Gegner dieser Saison eines für den ersten und ein anderes für den zweiten Sieg. Weitere gibt es im Shop für Punkte: Einfaches kostet wenig, Besonderes viel. Die Übersicht zeigt alle auf ' +
       'einer Seite, auch die geheimen.',
     all: 'Alle Designs und Gadgets ansehen',
     free: 'Für alle',
     level: (level: number) => `Serie: Level ${level}`,
     achievement: (name: string) => `Für «${name}»`,
     star: (name: string, star: number) => `Für «${name}» ${'★'.repeat(star)}`,
-    opponent: (opponent: string) => `Für einen Sieg gegen ${opponent}`,
+    opponent: (opponent: string, win = 1) => (win > 1 ? `Für den ${win}. Sieg der Saison gegen ${opponent}` : `Für einen Sieg gegen ${opponent}`),
     perStar: (name: string, count: number) => `${name} ★ bis ${'★'.repeat(count)} (pro Stern eines, jedes grösser)`,
-    perOpponent: (count: number) => `${count} für einzelne Gegner dieser Saison`,
+    perOpponent: (count: number, season: string) => `${count} für die Gegner der Saison ${season} (der erste und der zweite Sieg geben verschiedene)`,
     otherOpponents: (names: string) => `${names} für die anderen Gegner`,
     forTitle: (name: string) => `Solange man «${name}» ist`,
     shop: (price: number) => `Shop: ${price} Punkte`,
@@ -284,7 +284,8 @@ export const TEXTS = {
       `${achievements} Errungenschaften geben ${gadgets} Gadgets` +
       (trophies > 0 ? ` und ${trophies} ${trophies === 1 ? 'Wanderpokal' : 'Wanderpokale'}` : '') +
       (opponents > 0 ? `, ${opponents} besiegte Gegner haben ein eigenes Banner` : ''),
-    beat: (opponent: string) => `Ein Spiel gegen ${opponent} gewonnen.`,
+    beat: (opponent: string, season: string | null) =>
+      season ? `Ein Spiel der Saison ${season} gegen ${opponent} gewonnen. Der zweite Sieg der Saison gibt ein weiteres Gadget.` : `Ein Spiel gegen ${opponent} gewonnen.`,
     opponent: 'Gegner:',
     opponentOf: (opponent: string, teams: string[]) => (teams.length > 0 ? `${opponent} (${teams.join(', ')})` : opponent),
     jump: 'Springen zu',
@@ -294,7 +295,7 @@ export const TEXTS = {
     trophyNote: 'Regal, solange man ihn hat',
     whileHeld: 'nur solange man den Titel hat',
     forStar: (star: number) => `${star}. Stern`,
-    forOpponent: (opponent: string) => `Sieg gegen ${opponent}`,
+    forWin: (win: number, opponent: string) => `${win}. Sieg gegen ${opponent}`,
     forOtherOpponent: 'Sieg gegen einen Gegner ohne eigenes Gadget',
     lookNames: 'Auch als:',
   },
@@ -374,7 +375,7 @@ export const TEXTS = {
     juniorHint: 'Juniorenteams bekommen zuerst die zahmeren Fassungen. Alles lässt sich ändern.',
     opponents: 'Gegner besiegt',
     opponentsHint:
-      'Für jeden Sieg gegen einen Gegner gibt es ein geheimes Banner. Ohne eigenen Namen heisst es «<Gegner> besiegt».',
+      'Für jeden Sieg gegen einen Gegner gibt es ein geheimes Banner und Punkte. Ohne eigenen Namen heisst es «<Gegner> besiegt».',
     opponentTitle: (opponent: string) => `Name für einen Sieg gegen ${opponent}`,
     opponentPlaceholder: (opponent: string) => `${opponent} besiegt`,
     noOpponents: 'Dieses Team hat in dieser Saison noch keine Gegner.',

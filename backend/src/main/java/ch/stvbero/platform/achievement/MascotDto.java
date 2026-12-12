@@ -22,11 +22,17 @@ public final class MascotDto {
                        @Schema(description = "The star of the achievement that gives it; missing: the achievement "
                                + "gives it the first time (ERR-61)") Integer star,
                        @Schema(description = "The opponent whose beating gives it (BEATEN, ERR-35)") String subject,
+                       @Schema(description = "The season it can be won in, as the year the season begins in: 2026 "
+                               + "for 2026/27 (with `subject`)") Integer season,
+                       @Schema(description = "The win of that season against the opponent that gives it: 1 for the "
+                               + "first, 2 for the second (with `subject`)") Integer win,
                        boolean owned) {
 
         static Item of(MascotItem item, boolean owned) {
+            OpponentRewards.Reward reward = item.opponent();
             return new Item(item, item.slot, item.source, item.level, item.achievement, item.price, item.star,
-                    item.subject, owned);
+                    reward == null ? null : reward.opponent(), reward == null ? null : reward.season(),
+                    reward == null ? null : reward.win(), owned);
         }
     }
 

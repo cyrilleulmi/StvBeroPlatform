@@ -42,7 +42,7 @@ public final class AchievementDto {
                         int points,
                         @Schema(description = "The gadgets of the mascot it gives, at least one (ERR-61); the rare "
                                 + "ones also a friend or an animation, one that counts one per star, a beaten "
-                                + "opponent of this season one of its own") List<Gadget> items,
+                                + "opponent one at its first and another at its second win of a season") List<Gadget> items,
                         @Schema(description = "It wanders and stands on the shelf of trophies while it is held: the "
                                 + "challenge trophies and the MVP (ERR-64)") boolean trophy,
                         @Schema(description = "The role in the team that can earn it; missing: every member "
@@ -61,10 +61,16 @@ public final class AchievementDto {
     public record Gadget(MascotItem item,
                          @Schema(description = "The star that gives it; missing: the first time it is earned")
                          Integer star,
-                         @Schema(description = "The opponent whose beating gives it (BEATEN only)") String subject) {
+                         @Schema(description = "The opponent whose beating gives it (BEATEN only)") String subject,
+                         @Schema(description = "The season it can be won in, as the year the season begins in "
+                                 + "(with `subject`)") Integer season,
+                         @Schema(description = "The win of that season against the opponent that gives it: 1 or 2 "
+                                 + "(with `subject`)") Integer win) {
 
         static Gadget of(MascotItem item) {
-            return new Gadget(item, item.star, item.subject);
+            OpponentRewards.Reward reward = item.opponent();
+            return new Gadget(item, item.star, reward == null ? null : reward.opponent(),
+                    reward == null ? null : reward.season(), reward == null ? null : reward.win());
         }
     }
 
@@ -86,7 +92,10 @@ public final class AchievementDto {
     /**
      * What a person has of an achievement.
      *
-     * @param count        how often it was earned; for stars the number of stars, for a token the tokens she got
+     * @param season       the season of the wins against a beaten opponent, as the year it begins in: an opponent
+     *                     has a banner per season (ERR-35); {@code null} for every other achievement
+     * @param count        how often it was earned; for stars the number of stars, for a token the tokens she got;
+     *                     for a beaten opponent the wins of that season
      * @param value        what counts towards the stars; for a token the tokens of the current season, which
      *                     decide who holds its trophy (ERR-46); {@code null} for other kinds
      * @param holding      holds it right now (a challenge trophy, or the title of the MVP), {@code null} for
@@ -101,6 +110,8 @@ public final class AchievementDto {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Earned(Achievement achievement,
                          @Schema(description = "The beaten opponent (BEATEN only)") String subject,
+                         @Schema(description = "The season of these wins, as the year it begins in: 2026 for "
+                                 + "2026/27 (BEATEN only)") Integer season,
                          int count, Integer value, Boolean holding, Integer held, Integer days,
                          OffsetDateTime lastEarnedAt, int fresh) {
     }
@@ -172,6 +183,8 @@ public final class AchievementDto {
     @Schema(name = "AchievementNews")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record News(UUID id, NewsKind kind, Achievement achievement, UUID teamId, String subject,
+                       @Schema(description = "The season of the win, as the year it begins in (BEATEN only)")
+                       Integer season,
                        @Schema(description = "The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN, WEEKS_LOST)")
                        Integer level,
                        @Schema(description = "Look and own name that apply (ACHIEVEMENT, STAR, TROPHY)") Integer look,

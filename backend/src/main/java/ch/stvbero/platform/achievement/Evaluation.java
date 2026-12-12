@@ -99,6 +99,7 @@ public class Evaluation {
             List<Earned> earned = new ArrayList<>(AnswerRules.earned(team, now));
             earned.addAll(PresenceRules.earned(team, now));
             earned.addAll(FieldRules.earned(team, now));
+            earned.addAll(FieldRules.beaten(team, loader.wins(scope.teamId(), scope.season()), now));
             earned.addAll(votes.earned(team, now));
             earned.addAll(CoachRules.earned(team, now));
             List<Counted> counted = new ArrayList<>(PresenceRules.counted(team, now));

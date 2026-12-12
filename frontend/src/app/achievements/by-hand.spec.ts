@@ -171,6 +171,9 @@ describe('The overview of a team for coaches (ERR-73 to ERR-76, ERR-82 to ERR-85
     expect(list[2].shown).toMatchObject({ stars: 2, rarity: 'EPIC', earned: true });
     expect(list[1].shown).toMatchObject({ held: true, earned: true });
     expect(list[4].shown).toMatchObject({ subject: 'Red Devils', name: 'Red Devils besiegt' });
+    // With the name the team gave that win (ERR-35)
+    const named = feed(CATALOGUE, APPLY, [anna, lea], 12, 3, [{ opponent: 'Red Devils', title: 'Exorzist' }]);
+    expect(named[4].shown.name).toBe('Exorzist');
     expect(feed(CATALOGUE, APPLY, [anna, lea], 2).map((i) => i.award.id)).toEqual(['a4', 'l2']);
     expect(feed(CATALOGUE, APPLY, [])).toEqual([]);
   });

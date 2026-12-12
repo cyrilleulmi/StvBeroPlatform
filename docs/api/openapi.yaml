@@ -7173,7 +7173,7 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/AchievementGadget' }
-          description: The gadgets of the mascot it gives, at least one (ERR-61); the rare ones also a friend or an animation, one that counts one per star, a beaten opponent of this season one of its own
+          description: The gadgets of the mascot it gives, at least one (ERR-61); the rare ones also a friend or an animation, one that counts one per star, a beaten opponent one at its first and another at its second win of a season
         trophy:
           type: boolean
           description: 'It wanders and stands on the shelf of trophies while it is held: the challenge trophies and the MVP (ERR-64)'
@@ -7190,6 +7190,12 @@ components:
         subject:
           type: string
           description: The opponent whose beating gives it (BEATEN only)
+        season:
+          type: integer
+          description: 'The season it can be won in, as the year the season begins in: 2026 for 2026/27 (with `subject`)'
+        win:
+          type: integer
+          description: 'The win of that season against the opponent that gives it: 1 for the first, 2 for the second (with `subject`)'
     MascotWardrobe:
       type: object
       description: 'The points of the person, every gadget, and what her mascot wears. `balance`: points minus what was spent, below zero after a «Löli» or once something is switched off. Without `outfit` the mascot wears what belongs to her level; `forced` is what it wears by itself over that, the design of the MVP while she is one; `shelf` is how her shelf of trophies is arranged (ERR-36, ERR-60 to ERR-66)'
@@ -7231,7 +7237,9 @@ components:
          CAR_FISH_2, CAR_FISH_3, CAR_FISH_4, CAR_FISH_5, GUPPY, CLOWNFISH, CRAB, TURTLE, SHARK, KOI, NARWHAL,
          DEFUSED_CHILI, PAPER_BOAT, PLUSH_MARMOT, LAUREL_WREATH, DEVIL_HORNS, SECRET_RECIPE, APPENZELLER, DOWN_SIGN,
          BROKEN_CHAIN, TAME_VIPER, SUN_MASK, FEATHER_HEADDRESS, GOODNIGHT_KISS, LAKE_LUCERNE, GARDEN_FENCE, PENGUIN,
-         EAGLE_FEATHER, SLEDGE, COW_FISH, WIGGLE, HOP, PIROUETTE, OLA, BUBBLES, LOVE, INK_CLOUD, SOMERSAULT, DISCO_FEVER, GOAL_FIREWORK,
+         EAGLE_FEATHER, SLEDGE, COW_FISH, SOMBRERO, RUBBER_DUCK, MAGNET, LEGION_EAGLE, DEVIL_RAY, HERDSMAN_HAT,
+         DIVING_MASK, BOLT_CUTTER, ANTIDOTE, RED_CLOAK, BLACK_CREEK, BEDTIME_CANDLE, GNOME_CAP, ICE_SKATE, FEATHER_BOA,
+         CABLE_CAR, COW_BELL, WIGGLE, HOP, PIROUETTE, OLA, BUBBLES, LOVE, INK_CLOUD, SOMERSAULT, DISCO_FEVER, GOAL_FIREWORK,
          SLAPSHOT, HAT_TRICK, DASH, STAR_RAIN, ROCKET, TICK_TOCK, CONFETTI, SUPERNOVA, OAK, WALNUT, WHITE_BOARD,
          ROSE_BOARD, JUNGLE_BOARD, GLASS_BOARD, LAVA_BOARD, GOLD_BOARD]
       description: Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71). Names and drawings are texts and pictures of the frontend
@@ -7522,6 +7530,12 @@ components:
         subject:
           type: string
           description: The opponent whose beating gives it (BEATEN, ERR-35)
+        season:
+          type: integer
+          description: 'The season it can be won in, as the year the season begins in: 2026 for 2026/27 (with `subject`)'
+        win:
+          type: integer
+          description: 'The win of that season against the opponent that gives it: 1 for the first, 2 for the second (with `subject`)'
         owned: { type: boolean }
     MascotStickSide:
       type: string
@@ -7573,6 +7587,9 @@ components:
         achievement: { $ref: '#/components/schemas/AchievementId' }
         teamId: { type: string, format: uuid }
         subject: { type: string }
+        season:
+          type: integer
+          description: The season of the win, as the year it begins in (BEATEN only)
         level:
           type: integer
           description: The star reached (STAR) or the level of the series (LEVEL_UP, LEVEL_DOWN, WEEKS_LOST)
@@ -7642,13 +7659,16 @@ components:
       description: 'FREE: everybody has it. LEVEL: for a level of the series, once reached. ACHIEVEMENT: for an achievement, once earned. SHOP: bought with points. TITLE: the design of a title, worn by itself while the person holds it (ERR-61, ERR-62, ERR-66)'
     AchievementEarned:
       type: object
-      description: 'What a person has of an achievement. `count`: how often earned, for STARS the number of stars, for a token (`TOKEN_…`) the tokens she got. `value`: what counts towards the stars; for a token the tokens of the current season, which decide who holds its trophy (ERR-46). `holding`, `held`: challenge trophies only, held right now and how often it came to her'
+      description: 'What a person has of an achievement. A beaten opponent (BEATEN) is one entry per opponent and season, the newest season first (ERR-35). `count`: how often earned, for STARS the number of stars, for a token (`TOKEN_…`) the tokens she got, for a beaten opponent the wins of that season. `value`: what counts towards the stars; for a token the tokens of the current season, which decide who holds its trophy (ERR-46). `holding`, `held`: challenge trophies only, held right now and how often it came to her'
       required: [achievement, count, fresh]
       properties:
         achievement: { $ref: '#/components/schemas/AchievementId' }
         subject:
           type: string
           description: The beaten opponent (BEATEN only)
+        season:
+          type: integer
+          description: 'The season of these wins, as the year it begins in: 2026 for 2026/27 (BEATEN only)'
         count: { type: integer }
         value: { type: integer }
         holding: { type: boolean }

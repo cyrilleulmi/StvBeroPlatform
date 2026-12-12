@@ -137,6 +137,12 @@ describe('an achievement as a person sees it', () => {
     expect(beatenName('Wild Goose', titles)).toBe('Wild Goose besiegt');
     const beaten = shown(of('BEATEN'), setting('BEATEN'), { subject: 'Red Devils March-Höfe', count: 2 }, null, titles);
     expect(beaten).toMatchObject({ key: 'BEATEN:Red Devils March-Höfe', name: 'Exorzist', badge: '×2', hidden: false });
+    // An opponent nobody set up or named is called by its name too, never «Gegner besiegt» (ERR-35)
+    expect(shown(of('BEATEN'), setting('BEATEN'), { subject: 'UHC Musterdorf', season: 2026, count: 1 }, null, titles)).toMatchObject({
+      key: 'BEATEN:2026:UHC Musterdorf',
+      name: 'UHC Musterdorf besiegt',
+      season: 2026,
+    });
   });
 });
 
@@ -156,6 +162,18 @@ describe('the banners of a team', () => {
     ];
     const banners = board(CATALOGUE, 'TEAM', settings, earned, null, [{ opponent: 'Wild Goose', title: 'Gansabhouet' }]);
     expect(banners.filter((s) => s.a.id === 'BEATEN').map((s) => s.name)).toEqual(['Gansabhouet', 'UHC Musterdorf besiegt']);
+  });
+
+  it('ERR-35: the same opponent beaten in two seasons is a banner per season, each with its own wins', () => {
+    const earned = [
+      { achievement: 'BEATEN' as const, subject: 'Wild Goose', season: 2027, count: 1, fresh: 1 },
+      { achievement: 'BEATEN' as const, subject: 'Wild Goose', season: 2026, count: 2, fresh: 0 },
+    ];
+    const banners = board(CATALOGUE, 'TEAM', settings, earned, null).filter((s) => s.a.id === 'BEATEN');
+    expect(banners.map((s) => [s.key, s.season, s.count, s.badge])).toEqual([
+      ['BEATEN:2027:Wild Goose', 2027, 1, null],
+      ['BEATEN:2026:Wild Goose', 2026, 2, '×2'],
+    ]);
   });
 
   it('groups them by category and counts what is earned', () => {
@@ -232,12 +250,12 @@ describe('news', () => {
     const trophy = toNews({ id: 'n5', kind: 'TROPHY', achievement: 'TOP_SCORER', earnedAt: at }, CATALOGUE, null);
     expect(trophy).toMatchObject({ shown: { held: true } });
     const beaten = toNews(
-      { id: 'n6', kind: 'ACHIEVEMENT', achievement: 'BEATEN', subject: 'Wild Goose', name: 'Gansabhouet', earnedAt: at },
+      { id: 'n6', kind: 'ACHIEVEMENT', achievement: 'BEATEN', subject: 'Wild Goose', season: 2026, name: 'Gansabhouet', earnedAt: at },
       CATALOGUE,
       null,
       [{ opponent: 'Wild Goose', title: 'Gansabhouet' }],
     );
-    expect(beaten).toMatchObject({ shown: { name: 'Gansabhouet' } });
+    expect(beaten).toMatchObject({ shown: { name: 'Gansabhouet', season: 2026 } });
   });
 
   it('skips what the frontend has no texts for', () => {

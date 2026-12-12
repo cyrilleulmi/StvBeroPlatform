@@ -40,6 +40,7 @@ class AchievementsTest {
     static final String LEA = "20000000-0000-4000-8000-000000000006";
     static final String SARA = "20000000-0000-4000-8000-000000000008";
     static final String KIM = "20000000-0000-4000-8000-000000000011";
+    static final String ZOE = "20000000-0000-4000-8000-000000000014";
     /** Practice Tue 17.11. (Team 1 + 2), practice Thu 19.11. (Team 1), match days Sun 22.11. (Team 1), Sat 28.11. (Team 2). */
     static final String E01 = "40000000-0000-4000-8000-000000000001";
     static final String E02 = "40000000-0000-4000-8000-000000000002";
@@ -556,6 +557,8 @@ class AchievementsTest {
         Map<String, Object> beaten = earned(eva, TEAM_2, "BEATEN");
         assertThat(beaten.get("subject"), equalTo("UH Testingen"));
         assertThat(beaten.get("count"), equalTo(1));
+        // The win belongs to the season 2026/27 (ERR-35)
+        assertThat(beaten.get("season"), equalTo(2026));
         assertThat(earned(eva, TEAM_2, "CLEAN_SHEET").get("count"), equalTo(1));
         assertThat(earned(eva, TEAM_2, "BLIND_SAVE"), nullValue());
         // Ella is the goalie, Zoe was not there
@@ -585,6 +588,35 @@ class AchievementsTest {
                 .createNativeQuery("update team_membership set joined_on = ?1 where person_id = ?2 and team_id = ?3")
                 .setParameter(1, LocalDate.parse(day)).setParameter(2, UUID.fromString(person))
                 .setParameter(3, UUID.fromString(team)).executeUpdate());
+    }
+
+    @Test
+    void err35AWinOfThisSeasonCountsFromBeforeAchievementsWereUsedAndForWhoJoinedLater() {
+        // The match day of 28.11. is won while the club does not use achievements yet
+        clock("2026-11-28T15:00:00+01:00");
+        put(login("marc"), "/api/events/" + E05 + "/matches/" + MATCH_03, "{\"opponent\":\"UH Testingen\","
+                + "\"startTime\":\"2026-11-28T14:00:00+01:00\",\"home\":true,\"result\":\"6:0\"}").statusCode(200);
+        clock("2026-12-01T12:00:00+01:00");
+        on();
+        // Eva was there: the win of this season is hers, whenever it was. Nothing else counts from before (ERR-06)
+        JsonPath eva = mine("eva");
+        Map<String, Object> beaten = earned(eva, TEAM_2, "BEATEN");
+        assertThat(beaten.get("subject"), equalTo("UH Testingen"));
+        assertThat(beaten.get("season"), equalTo(2026));
+        assertThat(beaten.get("count"), equalTo(1));
+        assertThat(earned(eva, TEAM_2, "CLEAN_SHEET"), nullValue());
+        assertThat(news("eva"), hasItem("ACHIEVEMENT BEATEN"));
+        // Zoe was in the team and not there: no banner
+        assertThat(earned(mine("zoe"), TEAM_2, "BEATEN"), nullValue());
+        // Had she joined the team only after that match day, the win of her team would be hers too (E-254)
+        joined(ZOE, TEAM_2, "2026-11-29");
+        clock("2026-12-01T12:02:00+01:00");
+        Map<String, Object> later = earned(mine("zoe"), TEAM_2, "BEATEN");
+        assertThat(later.get("subject"), equalTo("UH Testingen"));
+        assertThat(later.get("count"), equalTo(1));
+        // Looking again gives nothing twice (ERR-07)
+        clock("2026-12-01T12:04:00+01:00");
+        assertThat(earned(mine("zoe"), TEAM_2, "BEATEN").get("count"), equalTo(1));
     }
 
     @Test
