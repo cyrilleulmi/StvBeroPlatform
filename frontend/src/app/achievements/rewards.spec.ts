@@ -2,12 +2,21 @@ import type { AchievementCatalogueEntry, AchievementId, MascotItemEntry, MascotI
 import { achievements } from './catalogue';
 import { EVALUATED, evaluation, SOURCES } from './catalogue-evaluation';
 import { INFOS } from './catalogue-list';
-import { gadgetsFor, gadgetSummary, nextStarGadget } from './gadgets';
+import { gadgetsFor, gadgetSummary, nextStarGadget, nextWinGadgets } from './gadgets';
 import { GLYPHS } from './glyphs';
 import { ITEMS } from './mascot-items';
 import { OPPONENT_BACKGROUNDS, OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
 import { board } from './model';
-import { OPPONENT_ICONS, opponentIcon } from './opponents';
+import {
+  SECOND_WIN_BACKGROUNDS,
+  SECOND_WIN_FRIENDS,
+  SECOND_WIN_GLASSES,
+  SECOND_WIN_HANDS,
+  SECOND_WIN_HATS,
+  SECOND_WIN_NECKS,
+  SECOND_WIN_TOPPERS,
+} from './mascot-opponents-second';
+import { latestSeason, OPPONENT_ICONS, opponentIcon, seasonName } from './opponents';
 import { CUP, TROPHIES, trophyOf } from './mascot-shelf';
 import { rewardCount, rewardGroups } from './rewards';
 import { groups } from './wardrobe';
@@ -56,7 +65,12 @@ const CATALOGUE = achievements(INFOS, [
   entry('SANTA', { secret: true }),
   entry('BEATEN', {
     secret: true,
-    items: [{ item: 'EYE_PATCH' }, { item: 'SUN_MASK', subject: 'Wild Goose' }, { item: 'DEVIL_HORNS', subject: 'Red Devils March-Höfe' }],
+    items: [
+      { item: 'EYE_PATCH' },
+      { item: 'SUN_MASK', subject: 'Wild Goose', season: 2026, win: 1 },
+      { item: 'DEVIL_HORNS', subject: 'Red Devils March-Höfe', season: 2026, win: 1 },
+      { item: 'RED_CLOAK', subject: 'Wild Goose', season: 2026, win: 2 },
+    ],
   }),
 ]);
 
@@ -84,8 +98,9 @@ const ENTRIES: MascotItemEntry[] = [
   gadget('MVP_STAR', { source: 'TITLE', achievement: 'MVP' }),
   gadget('SANTA_HAT', { achievement: 'SANTA' }),
   gadget('EYE_PATCH', { achievement: 'BEATEN' }),
-  gadget('SUN_MASK', { achievement: 'BEATEN', subject: 'Wild Goose' }),
-  gadget('DEVIL_HORNS', { achievement: 'BEATEN', subject: 'Red Devils March-Höfe' }),
+  gadget('SUN_MASK', { achievement: 'BEATEN', subject: 'Wild Goose', season: 2026, win: 1 }),
+  gadget('DEVIL_HORNS', { achievement: 'BEATEN', subject: 'Red Devils March-Höfe', season: 2026, win: 1 }),
+  gadget('RED_CLOAK', { achievement: 'BEATEN', subject: 'Wild Goose', season: 2026, win: 2 }),
 ];
 
 const rows = () => rewardGroups(CATALOGUE, ENTRIES, 'FEMALE').flatMap((g) => g.rows);
@@ -96,7 +111,7 @@ describe('Which achievement gives which gadget (ERR-77)', () => {
     const groups = rewardGroups(CATALOGUE, ENTRIES, null);
     expect(groups.map((g) => g.category.id)).toEqual(['answers', 'presence', 'statistics', 'driving', 'coaching', 'secret']);
     expect(groups.find((g) => g.category.id === 'coaching')!.rows.map((r) => r.a.id)).toEqual(['COACH_PRACTICES', 'LEAD']);
-    expect(rewardCount(groups)).toEqual({ achievements: 10, gadgets: 18, trophies: 1, opponents: 2 });
+    expect(rewardCount(groups)).toEqual({ achievements: 10, gadgets: 19, trophies: 1, opponents: 2 });
   });
 
   it('ERR-77, E-240: a challenge trophy shows as it stands on the shelf, with its own drawing or the plain cup', () => {
@@ -165,7 +180,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(row('MVP').gadgets.map((g) => g.note)).toEqual(['Hand', 'Farbe, nur solange man den Titel hat']);
   });
 
-  it('ERR-35: an opponent with a gadget has a row and a banner of its own, after the plain one', () => {
+  it('ERR-35: an opponent set up for a season has a row and a banner of its own with what both wins give, after the plain one', () => {
     const teams = [
       { team: 'Damen KF 1. Liga', opponents: [{ opponent: 'Wild Goose', title: 'Gansabhouet' }, { opponent: 'Red Devils March-Höfe' }] },
       { team: 'Damen KF 3. Liga II', opponents: [{ opponent: 'Wild Goose', title: 'Gans gerupft' }] },
@@ -182,16 +197,25 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(goose.banner.name).toBe('Gansabhouet');
     expect(goose.banner.icon).toBe('goose');
     expect(goose.otherNames).toEqual(['Gans gerupft']);
-    expect(goose.how).toBe('Ein Spiel gegen Wild Goose gewonnen.');
+    expect(goose.season).toBe(2026);
+    expect(goose.how).toBe('Ein Spiel der Saison 2026/27 gegen Wild Goose gewonnen. Der zweite Sieg der Saison gibt ein weiteres Gadget.');
     expect(goose.teams).toEqual(['Damen KF 1. Liga', 'Damen KF 3. Liga II']);
-    expect(goose.gadgets.map((g) => [g.item.name, g.note])).toEqual([['Sonnenmaske', 'Gesicht, Sieg gegen Wild Goose']]);
+    // The first win gives one gadget, the second another one: not the same again
+    expect(goose.gadgets.map((g) => [g.item.name, g.win, g.note])).toEqual([
+      ['Sonnenmaske', 1, 'Gesicht, 1. Sieg gegen Wild Goose'],
+      ['Roter Mantel', 2, 'Hals, 2. Sieg gegen Wild Goose'],
+    ]);
     // Without a name of a team it is «<Gegner> besiegt»
     expect(beaten[2].banner.name).toBe('Red Devils March-Höfe besiegt');
     expect(beaten[2].banner.icon).toBe('trident');
     // An opponent that gives two gadgets is one row with both
-    const two = rewardGroups(CATALOGUE, [...ENTRIES, gadget('SECRET_RECIPE', { achievement: 'BEATEN', subject: 'UH Appenzell II' }),
-      gadget('APPENZELLER', { achievement: 'BEATEN', subject: 'UH Appenzell II' })], 'FEMALE').flatMap((g) => g.rows).filter((r) => r.subject === 'UH Appenzell II');
-    expect(two.map((r) => [r.key, r.gadgets.map((g) => g.item.name)])).toEqual([['BEATEN-SECRET_RECIPE', ['Geheimrezept', 'Appenzeller']]]);
+    const of = (item: MascotItemId, season: number, win: number) => gadget(item, { achievement: 'BEATEN', subject: 'UH Appenzell II', season, win });
+    const more = [of('HERDSMAN_HAT', 2026, 2), of('SECRET_RECIPE', 2026, 1), of('APPENZELLER', 2026, 1)];
+    const two = rewardGroups(CATALOGUE, [...ENTRIES, ...more], 'FEMALE').flatMap((g) => g.rows).filter((r) => r.subject === 'UH Appenzell II');
+    expect(two.map((r) => [r.key, r.gadgets.map((g) => g.item.name)])).toEqual([['BEATEN-SECRET_RECIPE', ['Geheimrezept', 'Appenzeller', 'Sennenhut']]]);
+    // Set up again for the next season, the opponent has a row per season, the newest first
+    const next = rewardGroups(CATALOGUE, [...ENTRIES, ...more, of('COW_BELL', 2027, 1)], 'FEMALE').flatMap((g) => g.rows).filter((r) => r.subject === 'UH Appenzell II');
+    expect(next.map((r) => [r.key, r.season, r.gadgets.length])).toEqual([['BEATEN-COW_BELL', 2027, 1], ['BEATEN-SECRET_RECIPE', 2026, 3]]);
     // Without the settings of the teams the rows are there all the same
     expect(rows().filter((r) => r.subject).map((r) => r.banner.name)).toEqual(['Wild Goose besiegt', 'Red Devils March-Höfe besiegt']);
   });
@@ -203,6 +227,20 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(opponentIcon(a('BEATEN'), ' wild goose ')).toBe('goose');
     expect(opponentIcon(a('BEATEN'), 'UHC Musterdorf')).toBeUndefined();
     expect(opponentIcon(a('BEATEN'), undefined)).toBeUndefined();
+    // The banner is of a season: in one nobody set up, the opponent has the plain banner
+    expect(opponentIcon(a('BEATEN'), 'Wild Goose', 2026)).toBe('goose');
+    expect(opponentIcon(a('BEATEN'), 'Wild Goose', 2027)).toBeUndefined();
+  });
+
+  it('ERR-35: the gadget of the second win is a thing of its own, drawn and named unlike every other gadget', () => {
+    const second = { ...SECOND_WIN_HATS, ...SECOND_WIN_GLASSES, ...SECOND_WIN_NECKS, ...SECOND_WIN_HANDS, ...SECOND_WIN_TOPPERS, ...SECOND_WIN_FRIENDS, ...SECOND_WIN_BACKGROUNDS };
+    expect(Object.keys(second)).toHaveLength(17);
+    const names = Object.values(ITEMS).map((item) => item.name);
+    for (const id of Object.keys(second) as MascotItemId[]) {
+      expect(names.filter((name) => name === ITEMS[id].name), id).toHaveLength(1);
+      expect(ITEMS[id].name, id).not.toMatch(/★/);
+      expect((ITEMS[id].shapes ?? ITEMS[id].background?.shapes)?.length, id).toBeGreaterThan(2);
+    }
   });
 
   it('ERR-61: a banner stands for the gadget of the last star she has, and says what the next one brings', () => {
@@ -222,11 +260,30 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
     expect(gadgetsFor(a('BEATEN'), 0)).toEqual(['EYE_PATCH']);
   });
 
+  it('ERR-35: the first win of a season gives one gadget, the second another; a season nobody set up the plain one', () => {
+    expect(gadgetsFor(a('BEATEN'), 0, 'Wild Goose', 2026, 1)).toEqual(['SUN_MASK']);
+    expect(nextWinGadgets(a('BEATEN'), 'Wild Goose', 2026, 1)).toEqual(['RED_CLOAK']);
+    // With the second win she has both, the new one first; a third win gives nothing more
+    expect(gadgetsFor(a('BEATEN'), 0, 'Wild Goose', 2026, 2)).toEqual(['RED_CLOAK', 'SUN_MASK']);
+    expect(gadgetsFor(a('BEATEN'), 0, 'Wild Goose', 2026, 5)).toEqual(['RED_CLOAK', 'SUN_MASK']);
+    expect(nextWinGadgets(a('BEATEN'), 'Wild Goose', 2026, 2)).toEqual([]);
+    // An opponent with a gadget for the first win only, and before the first win
+    expect(nextWinGadgets(a('BEATEN'), 'Red Devils March-Höfe', 2026, 1)).toEqual([]);
+    expect(nextWinGadgets(a('BEATEN'), 'Wild Goose', 2026, 0)).toEqual([]);
+    // The same opponent in a season nobody set up: points and the plain gadget
+    expect(gadgetsFor(a('BEATEN'), 0, 'Wild Goose', 2027, 2)).toEqual(['EYE_PATCH']);
+    expect(nextWinGadgets(a('BEATEN'), 'Wild Goose', 2027, 1)).toEqual([]);
+    expect(latestSeason(a('BEATEN'))).toBe(2026);
+    expect(latestSeason(a('DRIVER'))).toBeUndefined();
+    expect(seasonName(2026)).toBe('2026/27');
+    expect(seasonName(2099)).toBe('2099/00');
+  });
+
   it('the settings sum up what an achievement gives in a line', () => {
     expect(gadgetSummary(a('DRIVER'))).toBe('');
     expect(gadgetSummary(a('PRACTICES'))).toBe('Handtuch ★ bis ★★★ (pro Stern eines, jedes grösser)');
     expect(gadgetSummary(a('KILOMETRES'))).toBe('Landstrasse, Autofisch ★ bis ★★ (pro Stern eines, jedes grösser)');
-    expect(gadgetSummary(a('BEATEN'))).toBe('Augenklappe für die anderen Gegner, 2 für einzelne Gegner dieser Saison');
+    expect(gadgetSummary(a('BEATEN'))).toBe('Augenklappe für die anderen Gegner, 3 für die Gegner der Saison 2026/27 (der erste und der zweite Sieg geben verschiedene)');
   });
 
   it('ERR-61: the wardrobe says which star a gadget waits for; the one of an opponent stays secret', () => {

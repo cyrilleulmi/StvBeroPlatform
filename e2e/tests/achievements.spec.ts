@@ -71,8 +71,8 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gadgets-all').click();
   await expect(page).toHaveURL('/errungenschaften/gadgets');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
-  // The mascots of the 19 levels and the 291 gadgets, each with how it is got, nothing secret
-  await expect(page.getByTestId('gallery-count')).toHaveText('310 Bilder');
+  // The mascots of the 19 levels and the 308 gadgets, each with how it is got, nothing secret
+  await expect(page.getByTestId('gallery-count')).toHaveText('327 Bilder');
   await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
   await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
@@ -113,7 +113,7 @@ test('ERR-77: admins see which achievement gives which gadget and how it is eval
   await expect(page.getByRole('link', { name: /Was gibt welches Gadget|Errungenschaften und ihre Gadgets/ })).toHaveCount(0);
   await page.goto('/errungenschaften/belohnungen');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Errungenschaften und ihre Gadgets');
-  await expect(page.getByTestId('rewards-count')).toHaveText('76 Errungenschaften geben 146 Gadgets und 12 Wanderpokale, 17 besiegte Gegner haben ein eigenes Banner');
+  await expect(page.getByTestId('rewards-count')).toHaveText('76 Errungenschaften geben 163 Gadgets und 12 Wanderpokale, 17 besiegte Gegner haben ein eigenes Banner');
 
   // An achievement with its banner, its gadgets and what it is evaluated from
   const scorer = page.getByTestId('reward-TOP_SCORER');
@@ -151,17 +151,19 @@ test('ERR-77: admins see which achievement gives which gadget and how it is eval
   await expect(page.getByTestId('reward-gadget-CONE_HAT_1')).toContainText(/Hüetli ★\s*Hut, 1\. Stern/);
   await expect(page.getByTestId('reward-gadget-HOBBY_HORSE_5')).toContainText(/Steckenpferd ★★★★★\s*Freund, 5\. Stern/);
   await expect(page.getByTestId('reward-gadget-CAR_FISH_3')).toContainText(/Autofisch ★★★\s*Freund, 3\. Stern/);
-  // ERR-35: a beaten opponent of this season gives a gadget of its own
-  await expect(page.getByTestId('reward-gadget-SUN_MASK')).toContainText(/Sonnenmaske\s*Gesicht, Sieg gegen Wild Goose/);
+  // ERR-35: a beaten opponent of this season gives a gadget for the first win and another one for the second
+  await expect(page.getByTestId('reward-gadget-SUN_MASK')).toContainText(/Sonnenmaske\s*Gesicht, 1\. Sieg gegen Wild Goose/);
+  await expect(page.getByTestId('reward-gadget-RED_CLOAK')).toContainText(/Roter Mantel\s*Hals, 2\. Sieg gegen Wild Goose/);
   // Each of them has a row and a banner of its own after «Gegner besiegt», which keeps the gadget of any opponent
   await expect(page.getByTestId('reward-BEATEN').getByRole('listitem')).toHaveCount(1);
   const goose = page.getByTestId('reward-BEATEN-SUN_MASK');
   await expect(goose.getByRole('heading', { level: 3 })).toHaveText('Wild Goose besiegt');
   await expect(goose.getByTestId('reward-opponent-BEATEN-SUN_MASK')).toHaveText('Gegner: Wild Goose');
-  await expect(goose).toContainText('Ein Spiel gegen Wild Goose gewonnen.');
-  // UH Appenzell II gives two: the recipe for the hand and the cheese as a friend
-  await expect(page.getByTestId('reward-BEATEN-SECRET_RECIPE').getByRole('listitem')).toHaveText([/Geheimrezept\s*Hand/, /Appenzeller\s*Freund/]);
-  await expect(page.getByTestId('reward-gadget-COW_FISH')).toContainText(/Kuhfisch\s*Freund, Sieg gegen Unihockey Ruswil/);
+  await expect(goose).toContainText('Ein Spiel der Saison 2026/27 gegen Wild Goose gewonnen. Der zweite Sieg der Saison gibt ein weiteres Gadget.');
+  await expect(goose.getByRole('listitem')).toHaveText([/Sonnenmaske/, /Roter Mantel/]);
+  // UH Appenzell II gives two for the first win, the recipe for the hand and the cheese as a friend, and a hat for the second
+  await expect(page.getByTestId('reward-BEATEN-SECRET_RECIPE').getByRole('listitem')).toHaveText([/Geheimrezept\s*Hand, 1\. Sieg/, /Appenzeller\s*Freund, 1\. Sieg/, /Sennenhut\s*Hut, 2\. Sieg/]);
+  await expect(page.getByTestId('reward-gadget-COW_FISH')).toContainText(/Kuhfisch\s*Freund, 1\. Sieg gegen Unihockey Ruswil/);
   // «Tag der offenen Tür» is gone (E-222)
   await expect(page.getByTestId('reward-OPEN_DOOR')).toHaveCount(0);
   await expect(page.getByTestId('reward-evaluated-LEAD')).toContainText('Aus der Sonderberechtigung für das Training');
@@ -274,7 +276,7 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await page.getByTestId('settings-junior').uncheck();
   await expect(page.getByTestId('settings-enabled-NO_SHOW')).toBeChecked();
   // ERR-53: every gadget of the mascot with what gives it
-  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 291');
+  await expect(page.getByTestId('settings-gadgets').getByRole('heading', { level: 2 })).toHaveText('Gadgets für Okti: 308');
   await expect(page.getByTestId('gadgets-all')).toHaveText('Alle Designs und Gadgets ansehen');
   // What belongs to the club is for admins
   await page.getByTestId('settings-club-ACTIVE').click();
@@ -286,6 +288,49 @@ test('ERR-02 ERR-03 ERR-35: coaches pick the look and the names of their team', 
   await expect(page.getByTestId('achievement-TENTH_GOAL')).toContainText('Kuuuchen');
   await expect(page.getByTestId('achievement-FIRST')).toContainText('Pole Position');
   await expect(page.getByTestId('achievement-DOUBLE')).toHaveCount(0);
+});
+
+test('ERR-35: a beaten opponent is a banner with its name, and the second win of the season gives another gadget', async ({ page }) => {
+  await switchOn(page);
+  const win = async (subject: string) => {
+    await login(page, 'petra');
+    const given = await page.request.post(`/api/achievements/by-hand/teams/${TEAM_1}`, { data: { personId: ANNA, achievement: 'BEATEN', subject } });
+    expect(given.status()).toBe(200);
+    await login(page, 'anna');
+    await page.goto('/errungenschaften');
+  };
+  const detail = page.getByTestId('achievement-detail');
+
+  // The first win against an opponent that is set up for this season: its banner, its first gadget, what comes next
+  await win('Wild Goose');
+  const goose = page.getByTestId('achievement-BEATEN:2026:Wild Goose');
+  await expect(goose).toContainText('Wild Goose besiegt');
+  await goose.click();
+  await expect(detail.getByRole('heading', { level: 2 })).toHaveText('Wild Goose besiegt');
+  await expect(detail.getByTestId('achievement-season')).toHaveText('Saison 2026/27');
+  await expect(detail.getByTestId('achievement-points')).toHaveText('+25 Punkte');
+  await expect(detail.getByTestId('achievement-gadget')).toContainText('Sonnenmaske');
+  await expect(detail.getByTestId('achievement-gadget-next')).toHaveText('Der 2. Sieg der Saison gegen dieses Team gibt: Roter Mantel');
+  await checkAccessibility(page, 'achievement-detail');
+  await page.keyboard.press('Escape');
+
+  // The second win of the season: another gadget, not the same again
+  await win('Wild Goose');
+  await expect(goose).toContainText('×2');
+  await goose.click();
+  await expect(detail.getByTestId('achievement-gadget')).toContainText('Roter Mantel und Sonnenmaske');
+  await expect(detail.getByTestId('achievement-gadget-next')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // An opponent nobody set up: points, and a banner with its name, not «Gegner besiegt»
+  await win('UHC Musterdorf');
+  const other = page.getByTestId('achievement-BEATEN:2026:UHC Musterdorf');
+  await expect(other).toContainText('UHC Musterdorf besiegt');
+  await other.click();
+  await expect(detail.getByRole('heading', { level: 2 })).toHaveText('UHC Musterdorf besiegt');
+  await expect(detail.getByTestId('achievement-points')).toHaveText('+25 Punkte');
+  await expect(detail.getByTestId('achievement-gadget-next')).toHaveCount(0);
+  await expect(page.getByText('Gegner besiegt', { exact: true })).toHaveCount(0);
 });
 
 test('ERR-40 ERR-44: the team votes its MVP after a match day and she is marked in the list', async ({ page, request }) => {

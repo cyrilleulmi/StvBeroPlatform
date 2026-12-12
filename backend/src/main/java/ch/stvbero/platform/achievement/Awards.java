@@ -19,8 +19,8 @@ import java.util.UUID;
 
 /**
  * The awards as they are stored: gives what the rules found (never twice for the same period, never what is
- * switched off, never again what a coach took back, ERR-74), keeps the counts behind the stars and the holders of the challenge trophies, and reads what a
- * person has (ERR-20 to ERR-22).
+ * switched off, never again what a coach took back, ERR-74), keeps the counts behind the stars and the holders of
+ * the challenge trophies, and reads what a person has (ERR-20 to ERR-22).
  */
 @ApplicationScoped
 public class Awards {
@@ -52,7 +52,7 @@ public class Awards {
         for (Earned e : earned) {
             if (e.achievement().scope == AchievementScope.TEAM && settings.team(teamId, e.achievement()).enabled()
                     && !settings.out(e.person()) && known.add(key(e.person(), e.achievement().name(), e.period()))) {
-                insert(e.person(), teamId, e.achievement().name(), e.period(), e.subject(), level(e.period()), now);
+                insert(e.person(), teamId, e.achievement().name(), e.period(), e.subject(), e.season(), level(e.period()), now);
             }
         }
     }
@@ -67,14 +67,14 @@ public class Awards {
             if (e.achievement().scope == AchievementScope.CLUB && e.person().equals(person) && !settings.out(person)
                     && settings.club(audience, e.achievement()).enabled()
                     && known.add(key(person, e.achievement().name(), e.period()))) {
-                insert(person, null, e.achievement().name(), e.period(), e.subject(), level(e.period()), now);
+                insert(person, null, e.achievement().name(), e.period(), e.subject(), e.season(), level(e.period()), now);
             }
         }
     }
 
     /** A level of the series reached or lost, or weeks of the way lost (ERR-12), told once. */
     void seriesChanged(UUID person, String what, int level, String week, Instant now) {
-        insert(person, null, what, week, null, level, now);
+        insert(person, null, what, week, null, null, level, now);
     }
 
     private static String key(UUID person, String achievement, String period) {
@@ -85,17 +85,19 @@ public class Awards {
         return period.startsWith(STAR) ? Integer.valueOf(period.substring(STAR.length())) : null;
     }
 
-    private void insert(UUID person, UUID teamId, String achievement, String period, String subject, Integer level,
-                        Instant now) {
+    private void insert(UUID person, UUID teamId, String achievement, String period, String subject, Integer season,
+                        Integer level, Instant now) {
         em.createNativeQuery("""
                         insert into achievement_award (id, person_id, team_id, achievement, period, subject, level, earned_at,
-                                                       points)
-                        values (?1, ?2, cast(?3 as uuid), ?4, ?5, ?6, cast(?7 as integer), ?8, ?9) on conflict do nothing""")
+                                                       points, season)
+                        values (?1, ?2, cast(?3 as uuid), ?4, ?5, ?6, cast(?7 as integer), ?8, ?9, cast(?10 as integer))
+                        on conflict do nothing""")
                 .setParameter(1, UUID.randomUUID()).setParameter(2, person)
                 .setParameter(3, teamId == null ? null : teamId.toString()).setParameter(4, achievement)
                 .setParameter(5, period).setParameter(6, subject)
                 .setParameter(7, level == null ? null : level.toString()).setParameter(8, now)
-                .setParameter(9, Achievement.pointsOf(achievement, period)).executeUpdate();
+                .setParameter(9, Achievement.pointsOf(achievement, period))
+                .setParameter(10, season == null ? null : season.toString()).executeUpdate();
     }
 
     // ------------------------------------------------------------------ Stars
@@ -203,7 +205,7 @@ public class Awards {
                         .setParameter(1, id).setParameter(2, teamId).setParameter(3, achievement.name())
                         .setParameter(4, person).setParameter(5, value).setParameter(6, now).executeUpdate();
                 if (inserted == 1) {
-                    insert(person, teamId, achievement.name(), TROPHY + id, null, null, now);
+                    insert(person, teamId, achievement.name(), TROPHY + id, null, null, null, now);
                 }
             });
         });
@@ -245,22 +247,24 @@ public class Awards {
         return since(Achievement.COLLECTOR, different(person), base.isEmpty() ? null : ((Number) base.get(0)).intValue());
     }
 
-    /** What the person has, by team; the key {@code null} is what belongs to the club. */
+    /** What the person has, by team ({@code null}: the club); a beaten opponent once per season (ERR-35). */
     Map<UUID, List<AchievementDto.Earned>> earned(UUID person) {
-        record Key(UUID team, Achievement achievement, String subject) {
+        record Key(UUID team, Achievement achievement, String subject, Integer season) {
         }
         record Sum(int count, Integer stars, Instant last, int fresh, int trophies) {
         }
         Map<Key, Sum> sums = new LinkedHashMap<>();
         for (Object[] row : rows("""
                 select team_id, achievement, subject, count(*), max(level), max(earned_at),
-                       count(*) filter (where viewed_at is null), count(*) filter (where period like 'trophy:%')
+                       count(*) filter (where viewed_at is null), count(*) filter (where period like 'trophy:%'), season
                 from achievement_award
                 where person_id = ?1 and revoked_at is null
-                group by team_id, achievement, subject order by achievement, subject""", person)) {
+                group by team_id, achievement, subject, season
+                order by achievement, season desc nulls last, subject""", person)) {
             Achievement achievement = AchievementSettings.known((String) row[1]);
             if (achievement != null) {
-                sums.put(new Key((UUID) row[0], achievement, (String) row[2]), new Sum(((Number) row[3]).intValue(),
+                sums.put(new Key((UUID) row[0], achievement, (String) row[2],
+                        row[8] == null ? null : ((Number) row[8]).intValue()), new Sum(((Number) row[3]).intValue(),
                         row[4] == null ? null : ((Number) row[4]).intValue(), FactsLoader.instant(row[5]),
                         ((Number) row[6]).intValue(), ((Number) row[7]).intValue()));
             }
@@ -271,13 +275,13 @@ public class Awards {
                 where person_id = ?1 group by team_id, achievement""", person)) {
             Achievement achievement = AchievementSettings.known((String) row[1]);
             if (achievement != null) {
-                values.put(new Key((UUID) row[0], achievement, null), total(achievement, row[2], row[3]));
+                values.put(new Key((UUID) row[0], achievement, null, null), total(achievement, row[2], row[3]));
             }
         }
         for (Object[] row : rows("select team_id, achievement, base from achievement_reset where person_id = ?1", person)) {
             Achievement achievement = AchievementSettings.known((String) row[1]);
             if (achievement != null) {
-                values.computeIfPresent(new Key((UUID) row[0], achievement, null),
+                values.computeIfPresent(new Key((UUID) row[0], achievement, null, null),
                         (key, total) -> since(achievement, total, ((Number) row[2]).intValue()));
             }
         }
@@ -291,7 +295,7 @@ public class Awards {
                     and period not like 'trophy:%' and earned_at >= ?2 group by team_id, achievement""", person, season)) {
                 Achievement achievement = AchievementSettings.known((String) row[1]);
                 if (achievement != null) {
-                    seasonTokens.put(new Key((UUID) row[0], achievement, null), ((Number) row[2]).intValue());
+                    seasonTokens.put(new Key((UUID) row[0], achievement, null, null), ((Number) row[2]).intValue());
                 }
             }
         }
@@ -300,7 +304,7 @@ public class Awards {
                 + " and until_at is null and revoked_at is null", person)) {
             Achievement achievement = AchievementSettings.known((String) row[1]);
             if (achievement != null) {
-                holding.add(new Key((UUID) row[0], achievement, null));
+                holding.add(new Key((UUID) row[0], achievement, null, null));
             }
         }
         Map<UUID, Map<Achievement, Integer>> days = heldDays.of(person, season);
@@ -318,7 +322,7 @@ public class Awards {
             int count = sum == null ? 0 : kind == AchievementKind.STARS ? (sum.stars() == null ? 0 : sum.stars())
                     : token ? sum.count() - sum.trophies() : sum.count();
             earned.computeIfAbsent(key.team(), k -> new ArrayList<>()).add(new AchievementDto.Earned(
-                    key.achievement(), key.subject(), count, value,
+                    key.achievement(), key.subject(), key.season(), count, value,
                     kind == AchievementKind.HOLDER ? holding.contains(key) : null,
                     kind == AchievementKind.HOLDER ? Integer.valueOf(sum == null ? 0 : sum.trophies()) : null,
                     kind != AchievementKind.HOLDER ? null : days.getOrDefault(key.team(), Map.of()).getOrDefault(key.achievement(), 0),
@@ -344,7 +348,7 @@ public class Awards {
     /** What the person has not seen yet, oldest first. */
     List<Object[]> unseen(UUID person) {
         return rows("""
-                select id, team_id, achievement, period, subject, level, earned_at from achievement_award
+                select id, team_id, achievement, period, subject, level, earned_at, season from achievement_award
                 where person_id = ?1 and seen_at is null and revoked_at is null order by earned_at, id limit 30""", person);
     }
 

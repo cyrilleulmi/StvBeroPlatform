@@ -5,6 +5,7 @@ import type { Shape } from './mascot-art';
 import { Item, ITEMS, SPOTS } from './mascot-items';
 import { trophyOf } from './mascot-shelf';
 import { Shown, shown } from './model';
+import { seasonName } from './opponents';
 import { TEXTS } from './texts';
 
 /**
@@ -23,7 +24,9 @@ export interface Reward {
   star?: number;
   /** The opponent whose beating gives it (ERR-35). */
   subject?: string;
-  /** The line under its name: «Hand, 3. Stern», «Hut, Sieg gegen Wild Goose». */
+  /** The win of the season against that opponent that gives it: the first or the second. */
+  win?: number;
+  /** The line under its name: «Hand, 3. Stern», «Hut, 1. Sieg gegen Wild Goose». */
   note: string;
 }
 
@@ -41,6 +44,8 @@ export interface RewardRow {
   how: string;
   /** The beaten opponent this row is for (ERR-35). */
   subject?: string;
+  /** The season the opponent is set up for, as the year it begins in. */
+  season?: number;
   /** The teams that play this opponent. */
   teams: string[];
   /** The banner as it hangs once it is earned, with all its stars. */
@@ -67,30 +72,34 @@ export function inFull(a: Achievement): Partial<AchievementEarned> {
 
 /**
  * The gadgets that are got through this achievement: earned with it, or worn for its title. With `subject` only the
- * gadget of that opponent, without it everything but the gadgets of single opponents.
+ * gadgets of that opponent in that season, the ones of the first win first; without it everything but the gadgets of
+ * single opponents.
  */
-function rewardsOf(a: Achievement, entries: readonly MascotItemEntry[], subject?: string): Reward[] {
+function rewardsOf(a: Achievement, entries: readonly MascotItemEntry[], subject?: string, season?: number): Reward[] {
   // The plain gadget of a beaten opponent is for the opponents without one of their own (E-232)
   const someOwn = entries.some((e) => e.achievement === a.id && e.subject);
   return entries
     .filter((e) => e.achievement === a.id && (e.source === 'ACHIEVEMENT' || e.source === 'TITLE') && ITEMS[e.item])
-    .filter((e) => e.subject === subject)
+    .filter((e) => e.subject === subject && (!subject || e.season === season))
+    .sort((x, y) => (x.win ?? 1) - (y.win ?? 1))
     .map((e) => {
       const t = TEXTS.rewards;
       const place = SPOTS.find((s) => s.slot === e.slot)?.name ?? '';
       const whileHeld = e.source === 'TITLE';
-      const needs = [whileHeld ? t.whileHeld : '', e.star ? t.forStar(e.star) : '', e.subject ? t.forOpponent(e.subject) : someOwn && !e.star ? t.forOtherOpponent : ''];
+      const needs = [whileHeld ? t.whileHeld : '', e.star ? t.forStar(e.star) : '', e.subject ? t.forWin(e.win ?? 1, e.subject) : someOwn && !e.star ? t.forOtherOpponent : ''];
       const note = [place, ...needs].filter((part) => part !== '').join(', ');
-      return { item: ITEMS[e.item], place, whileHeld, star: e.star, subject: e.subject, note };
+      return { item: ITEMS[e.item], place, whileHeld, star: e.star, subject: e.subject, win: e.win, note };
     });
 }
 
-/** The banners of the opponents of this season that give a gadget, each a row of its own (ERR-35). */
+/** The banners of the opponents that are set up for a season, each a row of its own with what both wins give (ERR-35). */
 function opponentRows(a: Achievement, entries: readonly MascotItemEntry[], gender: Gender, teams: readonly TeamOpponents[]): RewardRow[] {
-  const first = entries.filter((e) => e.achievement === a.id && e.subject && ITEMS[e.item]);
+  const first = entries
+    .filter((e) => e.achievement === a.id && e.subject && ITEMS[e.item])
+    .sort((x, y) => (y.season ?? 0) - (x.season ?? 0) || (x.win ?? 1) - (y.win ?? 1));
   return first
-    // One row per opponent, also if it gives more than one gadget
-    .filter((e, i) => first.findIndex((other) => other.subject === e.subject) === i)
+    // One row per opponent and season, named after the first gadget of the first win
+    .filter((e, i) => first.findIndex((other) => other.subject === e.subject && other.season === e.season) === i)
     .map((e) => {
       const subject = e.subject!;
       const playing = teams.filter((t) => t.opponents.some((o) => o.opponent === subject));
@@ -98,22 +107,23 @@ function opponentRows(a: Achievement, entries: readonly MascotItemEntry[], gende
       return {
         a,
         key: `${a.id}-${e.item}`,
-        how: TEXTS.rewards.beat(subject),
+        how: TEXTS.rewards.beat(subject, e.season ? seasonName(e.season) : null),
         subject,
+        season: e.season,
         teams: playing.map((t) => t.team),
-        banner: shown(a, undefined, { subject, count: 1 }, gender, titles),
+        banner: shown(a, undefined, { subject, season: e.season, count: 1 }, gender, titles),
         // What another team calls the same win
         otherNames: [...new Set(titles.slice(1).map((o) => o.title!.trim()))].filter((name) => name !== titles[0].title!.trim()),
         trophy: null,
-        gadgets: rewardsOf(a, entries, subject),
+        gadgets: rewardsOf(a, entries, subject, e.season),
         evaluation: evaluation(a.id),
       };
     });
 }
 
 /**
- * Every achievement by category, in the order of the catalogue. A beaten opponent of this season that gives a gadget
- * follows «Gegner besiegt» as a row of its own, with the banner of that opponent.
+ * Every achievement by category, in the order of the catalogue. A beaten opponent that is set up for a season
+ * follows «Gegner besiegt» as a row of its own, with the banner of that opponent and the gadgets of both wins.
  */
 export function rewardGroups(
   catalogue: readonly Achievement[],

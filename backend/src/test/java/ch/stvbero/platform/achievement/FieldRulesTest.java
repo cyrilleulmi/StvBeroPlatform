@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static ch.stvbero.platform.achievement.TeamFx.at;
@@ -45,10 +46,7 @@ class FieldRulesTest {
         assertThat(people(earned, Achievement.BLIND_SAVE), contains(4L));
         // Eleven goals against give nothing: no «Löli» for a bad day (E-222)
         assertThat(FieldRules.result(lost), org.hamcrest.Matchers.empty());
-        // The beaten opponent is the subject of the award
-        assertThat(earned, hasItem(new Earned(id(1), Achievement.BEATEN, Periods.match(won.id()), "UHC Musterdorf")));
-        assertThat(earned.stream().filter(e -> e.achievement() == Achievement.BEATEN).map(Earned::period).distinct()
-                .toList(), contains(Periods.match(won.id())));
+        assertThat(won.won(), equalTo(true));
         assertThat(lost.won(), equalTo(false));
         // One of two lost: no perfect Sunday
         assertThat(people(earned, Achievement.DOUBLE), empty());
@@ -72,12 +70,42 @@ class FieldRulesTest {
         Ev past = fx.event(EventType.MATCH_DAY, "2026-11-08T10:00");
         Ev future = fx.event(EventType.MATCH_DAY, "2026-12-13T10:00");
         fx.attending(past, 1).attending(future, 1);
-        fx.match(past, "A", 4, 3);
+        fx.match(past, "A", 4, 0);
         fx.match(past, "B", null, null);
         fx.match(future, "C", 9, 0);
         fx.matches.add(new Facts.Match(id(77), id(78), "Unknown event", past.start(), 3, 0, List.of(), 0));
         List<Earned> earned = FieldRules.earned(fx.team(), NOW);
-        assertThat(earned.stream().map(Earned::achievement).toList(), contains(Achievement.BEATEN));
+        assertThat(earned.stream().map(Earned::achievement).toList(), contains(Achievement.CLEAN_SHEET));
+    }
+
+    @Test
+    void err35AWinOfTheSeasonGivesTheBannerOfTheOpponentAlsoToWhoJoinedLater() {
+        // Lea (3) joined the team on 10.11.; Mia (4) was in the team all along
+        TeamFx fx = new TeamFx().players(1, 2).member(3, TeamRole.PLAYER, "2026-11-10", false).players(4);
+        Facts.Win first = win(31, " Wild Goose ", "2026-09-20", 1, 2);
+        Facts.Win second = win(32, "Wild Goose", "2026-11-22", 1);
+        Facts.Win third = win(33, "Red Devils", "2026-11-10", 3);
+        List<Earned> earned = FieldRules.beaten(fx.team(), List.of(first, second, third), NOW);
+        // The award names the opponent and the season: 2026 for the season that begins on 1.7.2026
+        assertThat(earned, hasItem(new Earned(id(1), Achievement.BEATEN, Periods.match(id(31)), "Wild Goose", 2026)));
+        // Who was in the team gets a win she was at: Mia was at none
+        assertThat(who(earned, Achievement.BEATEN), contains(
+                "1 " + Periods.match(id(31)), "1 " + Periods.match(id(32)), "2 " + Periods.match(id(31)),
+                // Lea joined later: the win before her time is hers too (E-254) ...
+                "3 " + Periods.match(id(31)),
+                // ... and from the day she joined, she has to be there like everybody: on 10.11. she was, on 22.11. not
+                "3 " + Periods.match(id(33))));
+        // A match day that is not over, and a match without an opponent, give nothing
+        Facts.Win running = new Facts.Win(id(34), "Wild Goose", LocalDate.parse("2026-12-07"), at("2026-12-07T16:00"),
+                Set.of(id(1)));
+        Facts.Win nameless = win(35, " ", "2026-11-22", 1);
+        assertThat(FieldRules.beaten(fx.team(), List.of(running, nameless), NOW), empty());
+    }
+
+    /** A win on this day that is over, with who was there. */
+    private static Facts.Win win(int match, String opponent, String day, Integer... there) {
+        return new Facts.Win(id(match), opponent, LocalDate.parse(day), at(day + "T16:00"),
+                java.util.Arrays.stream(there).map(TeamFx::id).collect(java.util.stream.Collectors.toSet()));
     }
 
     @Test
@@ -86,7 +114,7 @@ class FieldRulesTest {
         Facts.Match match = new Facts.Match(id(1), id(2), "A", NOW, 2, 1,
                 List.of(other(3, 0, 1), own(9, 1, null, 1, 1), own(20, 1, null, 2, 1)), 10);
         assertThat(FieldRules.result(match),
-                contains(Achievement.BEATEN, Achievement.TURNAROUND, Achievement.PENALTY_BOX));
+                contains(Achievement.TURNAROUND, Achievement.PENALTY_BOX));
         Facts.Match lost = new Facts.Match(id(1), id(2), "A", NOW, 1, 2, List.of(other(3, 0, 1)), 4);
         assertThat(FieldRules.result(lost), empty());
     }

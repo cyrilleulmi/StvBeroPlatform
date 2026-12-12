@@ -43,8 +43,7 @@ public final class FieldRules {
                     .filter(m -> team.counts(event, m) && team.present(event, m.person())).toList();
             String period = Periods.match(match.id());
             for (Achievement achievement : result(match)) {
-                there.forEach(m -> earned.add(new Earned(m.person(), achievement, period,
-                        achievement == Achievement.BEATEN ? match.opponent() : null)));
+                there.forEach(m -> earned.add(new Earned(m.person(), achievement, period)));
             }
             if (match.other() == 0) {
                 there.stream().filter(Member::goalie)
@@ -70,11 +69,30 @@ public final class FieldRules {
         return earned;
     }
 
-    /** What the result and the report of a match give the whole team. */
+    /**
+     * The banner of the beaten opponent for every win of the season (ERR-35), whenever the match was: also before
+     * achievements were first used. Who was in the team on the day of the match gets it if she was there (ERR-05).
+     * Who joined the team later gets it too: the platform knows nothing of her before that day, and a win of her
+     * team in this season is hers (E-254). The award names the opponent and the season.
+     */
+    static List<Earned> beaten(Facts.Team team, List<Facts.Win> wins, Instant now) {
+        int season = OpponentRewards.season(team.season().start());
+        List<Earned> earned = new ArrayList<>();
+        for (Facts.Win win : wins) {
+            if (win.end().isAfter(now) || win.opponent() == null || win.opponent().isBlank()) {
+                continue;
+            }
+            team.members().stream().filter(m -> win.day().isBefore(m.joinedOn()) || win.there().contains(m.person()))
+                    .forEach(m -> earned.add(new Earned(m.person(), Achievement.BEATEN, Periods.match(win.match()),
+                            win.opponent().strip(), season)));
+        }
+        return earned;
+    }
+
+    /** What the result and the report of a match give the whole team; the banner of the opponent: {@link #beaten}. */
     static List<Achievement> result(Match match) {
         List<Achievement> achievements = new ArrayList<>();
         if (match.won()) {
-            achievements.add(Achievement.BEATEN);
             if (match.other() == 0) {
                 achievements.add(Achievement.CLEAN_SHEET);
             }

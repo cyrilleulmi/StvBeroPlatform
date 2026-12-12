@@ -294,7 +294,7 @@ export class GalleryPage {
     const a = this.store.catalogue().find((c) => c.id === entry.achievement);
     const name = a ? form(a.name, this.store.gender()) : '';
     if (entry.source === 'TITLE') return this.sources.forTitle(name);
-    if (entry.subject) return this.sources.opponent(entry.subject);
+    if (entry.subject) return this.sources.opponent(entry.subject, entry.win ?? 1);
     return entry.star ? this.sources.star(name, entry.star) : this.sources.achievement(name);
   }
 }

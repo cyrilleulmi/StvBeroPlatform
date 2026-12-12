@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LIMIT_NAMES, RARITY_NAMES, SCOPE_NAMES } from './catalogue';
-import { gadgetsFor, nextStarGadget } from './gadgets';
+import { gadgetsFor, nextStarGadget, nextWinGadgets } from './gadgets';
 import { Mascot } from './mascot';
 import { ITEMS, Look, PLACES } from './mascot-items';
 import { pointsText, Shown } from './model';
+import { latestSeason, seasonName } from './opponents';
 import { Glyph } from './parts';
 import { Pennant } from './pennant';
 
@@ -26,6 +27,9 @@ import { Pennant } from './pennant';
           <span class="chip rarity" [attr.data-rarity]="shown().rarity" data-testid="achievement-rarity">{{ rarity[shown().rarity] }}</span>
         }
         <span class="chip">{{ scope[shown().a.scope] }}</span>
+        @if (season(); as text) {
+          <span class="chip" data-testid="achievement-season">{{ text }}</span>
+        }
         @if (!shown().hidden) {
           <span class="chip" data-testid="achievement-points">{{ points() }}</span>
         }
@@ -207,11 +211,21 @@ export class Detail {
   /** The gadget of the mascot this achievement gives (ERR-61), and the mascot wearing it. */
   protected readonly gadgets = computed(() => {
     const s = this.shown();
-    return gadgetsFor(s.a, s.stars, s.subject).map((id) => ITEMS[id]);
+    return gadgetsFor(s.a, s.stars, s.subject, s.season, s.count).map((id) => ITEMS[id]);
   });
-  /** Every star gives a bigger one: what the next star brings. */
+  /** «Saison 2026/27» for the banner of a beaten opponent: its wins count per season (ERR-35). */
+  protected readonly season = computed(() => {
+    const season = this.shown().season;
+    return season ? `Saison ${seasonName(season)}` : null;
+  });
+  /** Every star gives a bigger one, the second win of a season against an opponent another one: what comes next. */
   protected readonly nextGadget = computed(() => {
     const s = this.shown();
+    // Only while that season can still be the running one: the newest that is set up
+    const win = s.season && s.season === latestSeason(s.a) ? nextWinGadgets(s.a, s.subject, s.season, s.count) : [];
+    if (win.length > 0) {
+      return `Der ${s.count + 1}. Sieg der Saison gegen dieses Team gibt: ${win.map((id) => ITEMS[id].name).join(' und ')}`;
+    }
     const next = nextStarGadget(s.a, s.stars);
     if (next) return `Mit dem nächsten Stern kommt: ${ITEMS[next].name}`;
     return s.a.kind === 'STARS' && s.stars === 0 && s.a.items.some((g) => g.star) ? 'Jeder weitere Stern gibt ein grösseres.' : null;

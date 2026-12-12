@@ -128,6 +128,16 @@ public final class Facts {
         }
     }
 
+    /**
+     * A match of the season that the team won, whenever it was: also before achievements were first used (ERR-35).
+     *
+     * @param day   the day of its match day
+     * @param end   when its match day was over
+     * @param there who was at the match day (ERR-05)
+     */
+    public record Win(UUID match, String opponent, LocalDate day, Instant end, Set<UUID> there) {
+    }
+
     public record Season(UUID id, LocalDate start, LocalDate end) {
 
         boolean over(LocalDate today) {

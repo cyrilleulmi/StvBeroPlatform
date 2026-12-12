@@ -92,6 +92,44 @@ public class FactsLoader {
         return grants;
     }
 
+    /**
+     * The matches the team won in the season, with who was at their match days (ERR-05). The whole season, also
+     * before achievements were first used: a win of this season counts whenever it was (ERR-35).
+     */
+    public List<Facts.Win> wins(UUID teamId, Season season) {
+        List<Object[]> rows = list(em.createNativeQuery("""
+                        select m.id, m.opponent, m.home, m.result, e.id as event_id, e.starts_at, e.ends_at,
+                               exists (select 1 from attendance_record ar where ar.event_id = e.id)
+                        from match m join event e on e.id = m.event_id
+                        join event_team et on et.event_id = e.id and et.team_id = :team
+                        where e.season_id = :season and e.status = 'PLANNED' and m.result is not null
+                        order by m.start_time, m.id""")
+                .setParameter("team", teamId).setParameter("season", season.id));
+        rows = rows.stream().filter(row -> {
+            int[] goals = FieldRules.goals((String) row[3], (Boolean) row[2]);
+            return goals != null && goals[0] > goals[1];
+        }).toList();
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> events = rows.stream().map(row -> (UUID) row[4]).distinct().toList();
+        Map<UUID, Set<UUID>> attending = there("select event_id, person_id from response where event_id in (:events)"
+                + " and status = 'ATTENDING'", events);
+        Map<UUID, Set<UUID>> checked = there("select event_id, person_id from attendance_entry where event_id in"
+                + " (:events) and status = 'PRESENT'", events);
+        return rows.stream().map(row -> new Facts.Win((UUID) row[0], (String) row[1], Periods.day(instant(row[5])),
+                instant(row[6]), ((Boolean) row[7] ? checked : attending).getOrDefault((UUID) row[4], Set.of()))).toList();
+    }
+
+    /** By event: the persons a query finds for it. */
+    private Map<UUID, Set<UUID>> there(String sql, List<UUID> events) {
+        Map<UUID, Set<UUID>> there = new HashMap<>();
+        for (Object[] row : this.<Object[]>list(em.createNativeQuery(sql).setParameter("events", events))) {
+            there.computeIfAbsent((UUID) row[0], k -> new HashSet<>()).add((UUID) row[1]);
+        }
+        return there;
+    }
+
     /** The played matches of the team in the season that swiss unihockey knows. */
     public List<Played> played(UUID teamId, Season season, LocalDate startedOn) {
         Instant from = startedOn.atStartOfDay(BackendClock.ZONE).toInstant();

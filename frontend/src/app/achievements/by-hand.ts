@@ -1,4 +1,4 @@
-import type { AchievementEarned, AchievementId, AchievementSetting, AchievementSettings, GivenAward, PersonSummary, TeamMemberAwards } from '../api/types';
+import type { AchievementEarned, AchievementId, AchievementSetting, AchievementSettings, GivenAward, OpponentTitle, PersonSummary, TeamMemberAwards } from '../api/types';
 import { Achievement, CATEGORIES, form, Kind, looks } from './catalogue';
 import { pointsRange, shown, Shown } from './model';
 import { TEXTS } from './texts';
@@ -121,17 +121,24 @@ export interface FeedItem {
 }
 
 /** The banner of an award as the team sees it: with the star it is, or as the trophy she holds. */
-function bannerOf(a: Achievement, setting: AchievementSetting | undefined, award: GivenAward): Shown {
+function bannerOf(a: Achievement, setting: AchievementSetting | undefined, award: GivenAward, titles: readonly OpponentTitle[]): Shown {
   const earned: Partial<AchievementEarned> = { subject: award.subject, count: award.level ?? 1, holding: award.trophy };
-  return shown(a, setting, earned, null);
+  return shown(a, setting, earned, null, titles);
 }
 
 /**
  * What the members of a team earned lately (ERR-82), newest first: the newest awards of everybody, in one list.
  * Nobody fills it alone: of one person it takes the newest few. The trophy of a token is told with its token and
- * left out here.
+ * left out here. A beaten opponent is told with its name, as the team calls that win (`titles`, ERR-35).
  */
-export function feed(catalogue: readonly Achievement[], apply: Applying, members: readonly TeamMemberAwards[], most = 12, each = 3): FeedItem[] {
+export function feed(
+  catalogue: readonly Achievement[],
+  apply: Applying,
+  members: readonly TeamMemberAwards[],
+  most = 12,
+  each = 3,
+  titles: readonly OpponentTitle[] = [],
+): FeedItem[] {
   return members
     .flatMap((m) =>
       m.recent
@@ -142,7 +149,7 @@ export function feed(catalogue: readonly Achievement[], apply: Applying, members
     .sort((a, b) => b.award.earnedAt.localeCompare(a.award.earnedAt))
     .flatMap(({ person, award }) => {
       const a = catalogue.find((c) => c.id === award.achievement);
-      return a ? [{ person, award, shown: bannerOf(a, apply.get(a.id), award) }] : [];
+      return a ? [{ person, award, shown: bannerOf(a, apply.get(a.id), award, titles) }] : [];
     })
     .slice(0, most);
 }

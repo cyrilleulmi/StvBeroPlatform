@@ -88,7 +88,7 @@ public class AchievementService {
         Set<UUID> mvpIn = mascot.mvpIn(person, view);
         // The MVP holds her title until the next match day has its own (ERR-44): her banner shows it
         earned.replaceAll((team, list) -> list.stream().map(e -> e.achievement() != Achievement.MVP ? e
-                : new AchievementDto.Earned(e.achievement(), e.subject(), e.count(), e.value(), mvpIn.contains(team),
+                : new AchievementDto.Earned(e.achievement(), e.subject(), null, e.count(), e.value(), mvpIn.contains(team),
                         e.count(), null, e.lastEarnedAt(), e.fresh())).toList());
         List<AchievementDto.TeamBoard> teams = new ArrayList<>();
         for (Object[] row : awards.rows("""
@@ -129,7 +129,7 @@ public class AchievementService {
             OffsetDateTime at = OffsetDateTime.ofInstant(FactsLoader.instant(row[6]), BackendClock.ZONE);
             NewsKind series = SERIES.get(name);
             if (series != null) {
-                news.add(new AchievementDto.News((UUID) row[0], series, null, null, null, level, null, null, at, null));
+                news.add(new AchievementDto.News((UUID) row[0], series, null, null, null, null, level, null, null, at, null));
                 continue;
             }
             Achievement achievement = AchievementSettings.known(name);
@@ -145,14 +145,14 @@ public class AchievementService {
             String subject = (String) row[4];
             // A beaten opponent is told with the name the team gave it (ERR-35)
             String own = achievement == Achievement.BEATEN ? settings.opponentTitle(teamId, subject) : choice.name();
-            news.add(new AchievementDto.News((UUID) row[0], kind, achievement, teamId, subject, level, choice.look(),
-                    own, at, null));
+            news.add(new AchievementDto.News((UUID) row[0], kind, achievement, teamId, subject,
+                    row[7] == null ? null : ((Number) row[7]).intValue(), level, choice.look(), own, at, null));
         }
         // Points a coach gave or took by hand (ERR-86)
         for (Object[] row : awards.rows("""
                 select id, team_id, points, note, given_at from point_gift where person_id = ?1 and seen_at is null
                 order by given_at, seq limit 30""", person)) {
-            news.add(new AchievementDto.News((UUID) row[0], NewsKind.POINTS, null, (UUID) row[1], null, null, null,
+            news.add(new AchievementDto.News((UUID) row[0], NewsKind.POINTS, null, (UUID) row[1], null, null, null, null,
                     (String) row[3], OffsetDateTime.ofInstant(FactsLoader.instant(row[4]), BackendClock.ZONE),
                     ((Number) row[2]).intValue()));
         }

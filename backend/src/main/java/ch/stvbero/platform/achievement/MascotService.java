@@ -276,10 +276,10 @@ public class MascotService {
     private Has has(UUID person) {
         Set<Achievement> earned = EnumSet.noneOf(Achievement.class);
         Map<Achievement, Integer> stars = new java.util.EnumMap<>(Achievement.class);
-        Set<String> beaten = new java.util.HashSet<>();
+        Map<OpponentRewards.Key, Integer> beaten = new java.util.HashMap<>();
         // What a coach took back gives no gadget (ERR-74)
-        for (Object[] row : awards.rows("select achievement, subject, max(level) from achievement_award"
-                + " where person_id = ?1 and revoked_at is null group by achievement, subject", person)) {
+        for (Object[] row : awards.rows("select achievement, subject, max(level), season, count(*) from achievement_award"
+                + " where person_id = ?1 and revoked_at is null group by achievement, subject, season, team_id", person)) {
             Achievement achievement = AchievementSettings.known((String) row[0]);
             if (achievement == null) {
                 continue;
@@ -289,7 +289,9 @@ public class MascotService {
                 stars.merge(achievement, ((Number) row[2]).intValue(), Math::max);
             }
             if (achievement == Achievement.BEATEN && row[1] != null) {
-                beaten.add(MascotRules.opponent((String) row[1]));
+                // The wins of a season against an opponent: the most of any team (ERR-35)
+                beaten.merge(OpponentRewards.Key.of(row[3] == null ? null : ((Number) row[3]).intValue(),
+                        (String) row[1]), ((Number) row[4]).intValue(), Math::max);
             }
         }
         Set<MascotItem> bought = EnumSet.noneOf(MascotItem.class);

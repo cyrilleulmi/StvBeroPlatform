@@ -27,6 +27,7 @@ import {
   workingOn,
 } from './by-hand';
 import { Mascots } from './mascots';
+import { beatenName } from './model';
 import { Pennant } from './pennant';
 import { AchievementsStore } from './store';
 import { TEXTS } from './texts';
@@ -83,10 +84,12 @@ export class ByHandPage {
 
   /** What can be given in the team that is picked (by-hand.ts). */
   protected readonly choices = computed(() => choicesFor(this.store.catalogue(), this.settings(), this.teamId()));
+  /** The names the team that is picked gave the beating of its opponents (ERR-35). */
+  private readonly titles = computed(() => this.settings()?.teams.find((t) => t.team.id === this.teamId())?.opponents ?? []);
   /** The settings that apply in the team that is picked. */
   private readonly apply = computed(() => applying(this.store.catalogue(), this.settings(), this.teamId()));
   /** What the team earned lately, newest first (ERR-82). */
-  protected readonly feed = computed(() => feed(this.store.catalogue(), this.apply(), this.members() ?? []));
+  protected readonly feed = computed(() => feed(this.store.catalogue(), this.apply(), this.members() ?? [], 12, 3, this.titles()));
   /** The challenge trophies of the team with who holds them (ERR-82). */
   protected readonly trophies = computed(() => trophies(this.store.catalogue(), this.apply(), this.members() ?? []));
   /** How many awards everybody got in the last four weeks, and who stands out (ERR-85). */
@@ -175,7 +178,8 @@ export class ByHandPage {
     const team = this.settings()?.teams.find((t) => t.team.id === this.teamId());
     const setting = team?.settings.find((s) => s.achievement === a.id);
     const name = choiceOf(a, setting?.look ?? 0, setting?.name).name;
-    return award.subject ? `${name}: ${award.subject}` : name;
+    // A beaten opponent by its name, not as «Gegner besiegt» (ERR-35)
+    return award.subject ? beatenName(award.subject, this.titles()) : name;
   }
 
   protected async give(event: Event, member: TeamMemberAwards): Promise<void> {

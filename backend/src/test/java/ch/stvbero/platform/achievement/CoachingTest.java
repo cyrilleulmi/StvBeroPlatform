@@ -28,6 +28,7 @@ class CoachingTest {
     static final String TEAM_1 = AchievementsTest.TEAM_1;
     static final String TEAM_2 = AchievementsTest.TEAM_2;
     static final String LEA = AchievementsTest.LEA;
+    static final String PETRA = "20000000-0000-4000-8000-000000000002";
     static final String E01 = AchievementsTest.E01;
     static final String E05 = AchievementsTest.E05;
     static final String MATCH_03 = AchievementsTest.MATCH_03;
@@ -126,7 +127,13 @@ class CoachingTest {
         given().cookie("stv_session", login("petra")).get("/api/achievements/mascot").then().statusCode(200)
                 .body("items.find { it.item == 'SUN_MASK' }.owned", equalTo(true))
                 .body("items.find { it.item == 'SUN_MASK' }.subject", equalTo("Wild Goose"))
+                .body("items.find { it.item == 'SUN_MASK' }.season", equalTo(2026))
+                .body("items.find { it.item == 'SUN_MASK' }.win", equalTo(1))
                 .body("items.find { it.item == 'SUN_MASK' }.achievement", equalTo("BEATEN"))
+                // The second win of the season gives another gadget: not hers yet
+                .body("items.find { it.item == 'RED_CLOAK' }.owned", equalTo(false))
+                .body("items.find { it.item == 'RED_CLOAK' }.subject", equalTo("Wild Goose"))
+                .body("items.find { it.item == 'RED_CLOAK' }.win", equalTo(2))
                 // The eye patch is for an opponent without a gadget of its own (E-232)
                 .body("items.find { it.item == 'EYE_PATCH' }.owned", equalTo(false))
                 .body("items.find { it.item == 'DEVIL_HORNS' }.owned", equalTo(false));
@@ -134,7 +141,22 @@ class CoachingTest {
         given().cookie("stv_session", login("petra")).get("/api/achievements/catalogue").then().statusCode(200)
                 .body("find { it.achievement == 'BEATEN' }.items.find { it.item == 'SUN_MASK' }.subject",
                         equalTo("Wild Goose"))
-                .body("find { it.achievement == 'BEATEN' }.items.find { it.item == 'EYE_PATCH' }.subject", nullValue());
+                .body("find { it.achievement == 'BEATEN' }.items.find { it.item == 'RED_CLOAK' }.win", equalTo(2))
+                .body("find { it.achievement == 'BEATEN' }.items.find { it.item == 'RED_CLOAK' }.season", equalTo(2026))
+                .body("find { it.achievement == 'BEATEN' }.items.find { it.item == 'EYE_PATCH' }.subject", nullValue())
+                .body("find { it.achievement == 'BEATEN' }.items.find { it.item == 'EYE_PATCH' }.win", nullValue());
+
+        // The second win of the season against the same opponent, here given by a coach: the other gadget (E-254)
+        given().cookie("stv_session", login("marc")).contentType(ContentType.JSON)
+                .body("{\"personId\":\"" + PETRA + "\",\"achievement\":\"BEATEN\",\"subject\":\"Wild Goose\"}")
+                .post("/api/achievements/by-hand/teams/" + TEAM_2).then().statusCode(200);
+        Map<String, Object> twice = earned(mine("petra"), TEAM_2, "BEATEN");
+        assertThat(twice.get("count"), equalTo(2));
+        assertThat(twice.get("season"), equalTo(2026));
+        given().cookie("stv_session", login("petra")).get("/api/achievements/mascot").then().statusCode(200)
+                .body("items.find { it.item == 'SUN_MASK' }.owned", equalTo(true))
+                .body("items.find { it.item == 'RED_CLOAK' }.owned", equalTo(true))
+                .body("items.find { it.item == 'EYE_PATCH' }.owned", equalTo(false));
     }
 
     @Test
