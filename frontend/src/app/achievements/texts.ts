@@ -105,6 +105,7 @@ export const TEXTS = {
     star: (name: string, star: number) => `Für «${name}» ${'★'.repeat(star)}`,
     opponent: (opponent: string, win = 1) => (win > 1 ? `Für den ${win}. Sieg der Saison gegen ${opponent}` : `Für einen Sieg gegen ${opponent}`),
     perStar: (name: string, count: number) => `${name} ★ bis ${'★'.repeat(count)} (pro Stern eines, jedes grösser)`,
+    eachStar: (names: string[]) => `${names.map((name, i) => `${name} ${'★'.repeat(i + 1)}`).join(', ')} (pro Stern etwas anderes)`,
     perOpponent: (count: number, season: string) => `${count} für die Gegner der Saison ${season} (der erste und der zweite Sieg geben verschiedene)`,
     otherOpponents: (names: string) => `${names} für die anderen Gegner`,
     forTitle: (name: string) => `Solange man «${name}» ist`,

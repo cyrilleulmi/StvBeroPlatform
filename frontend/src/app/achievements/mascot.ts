@@ -81,6 +81,8 @@ export class Mascot {
   protected readonly stickHand = STICK_HAND;
   protected readonly topper = `translate(${STICK_TOP.x} ${STICK_TOP.y})`;
   protected readonly mirror = 'translate(120 0) scale(-1 1)';
+  /** Mirrors a friend around its own middle (116): on the mirrored side it is the right way round again. */
+  protected readonly unmirror = 'translate(232 0) scale(-1 1)';
   /** The left edge of the picture: the room for the stick is on its side; an outline has none and stands in the middle. */
   private readonly left = computed(() => {
     if (this.secret()) return -12 - STICK_ROOM / 2;

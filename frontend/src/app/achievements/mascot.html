@@ -28,9 +28,12 @@
     <svg:g class="orbit" [class.behind]="back">
       <!-- Drawn larger than measured, so that it shows beside the octopus -->
       <svg:g transform="translate(116 95) scale(1.3) translate(-116 -95)">
-        <svg:g class="turn">
+        <!-- One with writing on it never turns round, and is turned back where its side mirrors it -->
+        <svg:g class="turn" [class.upright]="dressed().friend?.upright">
           <svg:g class="friend">
-            <ng-container *ngTemplateOutlet="draw; context: { $implicit: shapes }" />
+            <svg:g [attr.transform]="dressed().friend?.upright && dressed().stickRight ? unmirror : null">
+              <ng-container *ngTemplateOutlet="draw; context: { $implicit: shapes }" />
+            </svg:g>
           </svg:g>
         </svg:g>
       </svg:g>
@@ -187,6 +190,8 @@
               [style.fill]="s.f ?? 'none'"
               [style.stroke]="s.s ?? null"
               [attr.stroke-width]="s.w ?? null"
+              stroke-linecap="round"
+              stroke-linejoin="round"
               [style.--d]="delay(parts.kind, i)"
               [style.--a]="angle(i, parts.shapes.length)"
             />

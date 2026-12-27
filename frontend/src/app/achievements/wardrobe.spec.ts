@@ -111,7 +111,7 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
 
   it('a shape moves in a way the stylesheet knows, around a point if it turns, and never against its own transform', () => {
     // What mascot-fx.css has a rule for
-    const known = ['glow', 'spin', 'turn', 'sway', 'nod', 'bob', 'float', 'rise', 'fall'];
+    const known = ['glow', 'spin', 'turn', 'sway', 'nod', 'bob', 'float', 'rise', 'fall', 'frame'];
     const turning = ['spin', 'turn', 'sway', 'nod'];
     const drawings: [string, Shape[]][] = [
       ...Object.values(ITEMS).map((item): [string, Shape[]] => [item.id, shapesOf(item)]),
@@ -244,7 +244,7 @@ describe('The gadgets of the mascot (ERR-60, ERR-61)', () => {
       move: { css: 'wiggle' },
     });
     // Every animation names a way to move that the stylesheet knows
-    const known = ['wiggle', 'hop', 'pirouette', 'ola', 'swoon', 'hide', 'somersault', 'disco', 'cheer', 'shot', 'shots', 'dash', 'rocket', 'ticktock', 'nova'];
+    const known = ['wiggle', 'hop', 'pirouette', 'ola', 'swoon', 'hide', 'somersault', 'disco', 'cheer', 'shot', 'shots', 'dash', 'rocket', 'ticktock', 'nova', 'shrug'];
     for (const item of Object.values(ITEMS)) {
       if (item.slot === 'ANIMATION') expect(known, item.id).toContain(item.move?.css);
     }

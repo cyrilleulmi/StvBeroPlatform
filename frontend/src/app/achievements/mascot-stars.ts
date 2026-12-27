@@ -1,11 +1,12 @@
-import { Art, c, el, held, rc, shapes, sparkle, star, worn } from './mascot-art';
+import { Art, c, el, held, rc, shapes, star, turnOf, worn } from './mascot-art';
 
 /**
  * The gadgets of the achievements that count (ERR-61): every star gives one of its own, the same thing a size
  * bigger than the one before, so that it grows with the stars. What is worn round the neck does not grow: the towel
  * gets a stripe and the sash a pin per star. The fifth cone, tactics board and hobby horse have come alive: they are
- * friends that swim round the octopus (ERR-70); the fifth dosimeter stays in the hand. Which star gives which, the
- * backend says.
+ * friends that swim round the octopus (ERR-70). The three stars of the draws give three different things (E-256):
+ * a shrug (mascot-moves.ts), a glass that is half full, and a scoreboard that came alive. Which star gives which,
+ * the backend says.
  */
 const INK = '#3b1a12';
 const STARS = ['★', '★★', '★★★', '★★★★', '★★★★★'];
@@ -70,28 +71,80 @@ function coffee(n: number): Art {
     'f #a0522d M-8 4h16l-1 7h-14z', `o #495057 ${rc(-10.5, -6, 21, 4, 2)}`);
 }
 
-// --- «Not great, not terrible»: a dosimeter. Its needle stands in the middle of the dial, between the green and the
-// red: nobody won, nobody lost. The fifth one has a golden handle and glints ------------------------------------------------
-const DOSE = [0.6, 0.8, 1, 1.2, 1.4];
-function dosimeter(n: number): Art {
-  const k = DOSE[n - 1];
-  const lines = [
-    `l2.2 ${n === 5 ? '#f08c00' : '#495057'} M-5.5-15q5.5-7 11 0`,
-    `o #ffd43b ${rc(-11, -15, 22, 30, 3.5)}`,
-    // The dial: green on the left, red on the right, and the needle straight up
-    `o #ffffff ${rc(-8.5, -12, 17, 12, 2)}`,
-    'l1.8 #2f9e44 M-6-2.5A6 6 0 0 1-3-7.7',
-    'l1.8 #ced4da M-3-7.7A6 6 0 0 1 3-7.7',
-    'l1.8 #e03131 M3-7.7A6 6 0 0 1 6-2.5',
-    `l1.5 ${INK} M0-2.5V-9.2 | fx=nod | at=0px -2.5px`,
-    `f ${INK} ${c(0, -2.5, 1.3)}`,
-    // A knob and the grille of its loudspeaker
-    `o #495057 ${c(-4.8, 8, 2.9)}`,
-    'l1 #ffffff M-4.8 8V5.6',
-    'l1.2 #a17a00 M1.5 5.5h6.5M1.5 8h6.5M1.5 10.5h6.5',
-  ];
-  if (n === 5) lines.push(`o #fff3bf ${sparkle(11, -15, 5.5)} | fx=glow`);
-  return held(named('Dosimeter', n), `translate(0 ${round(-14 * k)}) scale(${k})`, ...lines);
+// --- «Not great, not terrible»: nobody won, nobody lost (E-256). The second star gives a glass that is exactly half
+// full; whether that is half empty, everybody decides for herself ----------------------------------------------------------
+const GLASS = held('Halbvolles Glas', 'translate(0 -14)',
+  'o #f1f9ff M-8.5-13h17l-2 23.5a2.5 2.5 0 0 1-2.5 2.5h-8a2.5 2.5 0 0 1-2.5-2.5z',
+  'f #4dabf7 M-6.2 0h12.4l-.75 9.6a1.6 1.6 0 0 1-1.6 1.6h-7.7a1.6 1.6 0 0 1-1.6-1.6z',
+  `f #a5d8ff ${el(0, 0, 6.2, 1.3)}`,
+  'l1.3 #ffffff M-4.6-9.6v6 | op=0.9',
+  `f #e7f5ff ${c(-2.2, 8.4, 1)} | fx=rise`,
+  `f #e7f5ff ${c(2.6, 9, 0.8)} | fx=rise | wait=-1.4`);
+
+// --- The third star gives a scoreboard that came alive. It shows 10:10, and the match on it goes on: one side scores,
+// the other one catches up, and it is a draw again; after 13:13 the next match begins at 10:10. Where nothing moves
+// it shows 10:10 ---------------------------------------------------------------------------------------------------------
+const LED = '#ffd43b';
+/**
+ * The digits of the display: how big one is, the gap between two, and how far a score stands from the colon in the
+ * middle of the board. A «1» is only a line and takes no width.
+ */
+const DIGITS = { y: 81.6, w: 5.4, h: 8.4, gap: 1.9, colon: 116, off: 2 };
+/** The seven lines of a digit: top, the two on the right, bottom, the two on the left, middle. */
+const LINES: Record<string, (x: number, y: number, w: number, half: number) => string> = {
+  a: (x, y, w) => `M${x} ${y}h${w}`,
+  b: (x, y, w, half) => `M${round(x + w)} ${y}v${half}`,
+  c: (x, y, w, half) => `M${round(x + w)} ${y + half}v${half}`,
+  d: (x, y, w, half) => `M${x} ${y + 2 * half}h${w}`,
+  e: (x, y, _w, half) => `M${x} ${y + half}v${half}`,
+  f: (x, y, _w, half) => `M${x} ${y}v${half}`,
+  g: (x, y, w, half) => `M${x} ${y + half}h${w}`,
+};
+/** Which lines are lit for a digit. The scores of the board need no more than these. */
+const LIT: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd' };
+
+/** The lines of a number, from `x` to the right; and how wide it is. */
+function number(value: number, x: number): { d: string; width: number } {
+  let d = '';
+  let at = x;
+  for (const digit of `${value}`) {
+    const w = digit === '1' ? 0 : DIGITS.w;
+    d += LIT[digit].split('').map((line) => LINES[line](round(at), DIGITS.y, w, DIGITS.h / 2)).join('');
+    at += w + DIGITS.gap;
+  }
+  return { d, width: at - DIGITS.gap - x };
+}
+
+/** A score on the display, as the lines of its digits: `score(10, 10)` is 10:10, the two numbers close to the colon. */
+export function score(home: number, away: number): string {
+  const left = DIGITS.colon - DIGITS.off - number(home, 0).width;
+  return number(home, left).d + number(away, DIGITS.colon + DIGITS.off).d;
+}
+
+/** The match on the board, turn by turn (FRAMES in mascot-art.ts): it begins as a draw and always ends as one. */
+export const MATCH: [number, number][] = [[10, 10], [10, 10], [11, 10], [11, 11], [11, 12], [12, 12], [13, 12], [13, 13]];
+/** Covers the two scores of the display, not the colon between them. */
+const BLANK = `${rc(102.7, 80.6, 12.3, 10.3)}${rc(117, 80.6, 12.3, 10.3)}`;
+
+function scoreboard(): Art {
+  const [first, ...later] = MATCH;
+  const frames = later.flatMap(([home, away], i) =>
+    // The turns that show what stands there anyway need no frame
+    home === first[0] && away === first[1] ? [] : [`f #212529 ${BLANK} | fx=frame | wait=${turnOf(i + 1)}`, `l1.1 ${LED} ${score(home, away)} | fx=frame | wait=${turnOf(i + 1)}`]);
+  return {
+    name: 'Anzeigetafel',
+    // Its digits would not read mirrored
+    upright: true,
+    shapes: shapes(
+      `l1.8 ${INK} M111 100v6.4M121 100v6.4`, `l2.2 ${INK} M109.2 106.8h3.6M119.2 106.8h3.6`,
+      `o #ff6b6b ${c(116, 77.4, 2)} | fx=glow`,
+      `o #495057 ${rc(100, 78, 32, 23, 3)}`, `f #212529 ${rc(102, 80, 28, 11.5, 1.5)}`,
+      `l1.1 ${LED} ${score(...first)}`, `f ${LED} ${c(116, 84, 0.75)}${c(116, 87.6, 0.75)} | fx=glow`,
+      ...frames,
+      // It looks straight ahead: it shows the same face on both sides of the octopus
+      `f #ffffff ${c(112, 95.2, 2.1)}${c(120, 95.2, 2.1)}`, `f ${INK} ${c(112, 95.4, 1.1)}${c(120, 95.4, 1.1)}`, 'l1.1 #ffffff M113.6 98.4h4.8',
+    ),
+  };
 }
 
 // --- «Plan uufgange»: a board with the plan that won the match ---------------------------------------------------------------
@@ -199,11 +252,7 @@ export const STAR_HANDS = {
   HOBBY_HORSE_2: hobbyHorse(2),
   HOBBY_HORSE_3: hobbyHorse(3),
   HOBBY_HORSE_4: hobbyHorse(4),
-  DOSIMETER_1: dosimeter(1),
-  DOSIMETER_2: dosimeter(2),
-  DOSIMETER_3: dosimeter(3),
-  DOSIMETER_4: dosimeter(4),
-  DOSIMETER_5: dosimeter(5),
+  HALF_FULL_GLASS: GLASS,
 } satisfies Record<string, Art>;
 
 export const STAR_FRIENDS = {
@@ -216,4 +265,6 @@ export const STAR_FRIENDS = {
   CONE_HAT_5: cone(5),
   TACTICS_BOARD_5: tactics(5),
   HOBBY_HORSE_5: hobbyHorse(5),
+  // The third star of the draws
+  SCOREBOARD: scoreboard(),
 } satisfies Record<string, Art>;

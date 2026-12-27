@@ -58,7 +58,7 @@ public enum Achievement {
     DOUBLE(TEAM, REPEAT, RARE, 1),
     TEN_GOALS(TEAM, REPEAT, EPIC, 1),
     /** «Not great, not terrible»: the matches that ended in a draw. A draw is no win: it beats nobody (ERR-35). */
-    DRAWS(TEAM, STARS, 1, new int[] {1, 2, 4, 7, 10}),
+    DRAWS(TEAM, STARS, 1, new int[] {1, 4, 10}),
 
     // Driving
     DRIVER(TEAM, REPEAT, COMMON, 1),

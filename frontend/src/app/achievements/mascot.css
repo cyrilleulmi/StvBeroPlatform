@@ -214,6 +214,10 @@ svg {
   .turn {
     animation: turn 18s steps(1) infinite;
   }
+  /* One with writing on it does not turn round: it could not be read */
+  .turn.upright {
+    animation: none;
+  }
   .eyes {
     transform-origin: 60px 56px;
     animation: blink 4.6s infinite;

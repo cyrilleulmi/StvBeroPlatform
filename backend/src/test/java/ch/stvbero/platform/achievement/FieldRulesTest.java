@@ -111,18 +111,17 @@ class FieldRulesTest {
     }
 
     @Test
-    void err28TheStarsOfTheDrawsAreAtOneTwoFourSevenAndTen() {
-        assertThat(Achievement.DRAWS.stars(), contains(1, 2, 4, 7, 10));
+    void err28TheThreeStarsOfTheDrawsAreAtOneFourAndTen() {
+        assertThat(Achievement.DRAWS.stars(), contains(1, 4, 10));
         assertThat(Achievement.DRAWS.starsFor(0), equalTo(0));
         assertThat(Achievement.DRAWS.starsFor(1), equalTo(1));
-        assertThat(Achievement.DRAWS.starsFor(2), equalTo(2));
-        assertThat(Achievement.DRAWS.starsFor(3), equalTo(2));
-        assertThat(Achievement.DRAWS.starsFor(4), equalTo(3));
-        assertThat(Achievement.DRAWS.starsFor(6), equalTo(3));
-        assertThat(Achievement.DRAWS.starsFor(7), equalTo(4));
-        assertThat(Achievement.DRAWS.starsFor(9), equalTo(4));
-        assertThat(Achievement.DRAWS.starsFor(10), equalTo(5));
-        assertThat(Achievement.DRAWS.starsFor(25), equalTo(5));
+        assertThat(Achievement.DRAWS.starsFor(3), equalTo(1));
+        assertThat(Achievement.DRAWS.starsFor(4), equalTo(2));
+        assertThat(Achievement.DRAWS.starsFor(9), equalTo(2));
+        assertThat(Achievement.DRAWS.starsFor(10), equalTo(3));
+        assertThat(Achievement.DRAWS.starsFor(25), equalTo(3));
+        // With three stars there is no everyday one (E-235)
+        assertThat(Achievement.DRAWS.starRarities(), contains(Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY));
     }
 
     @Test

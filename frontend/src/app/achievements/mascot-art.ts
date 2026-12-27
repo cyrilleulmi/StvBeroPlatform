@@ -16,8 +16,20 @@
  * `sway` it swings widely and `nod` a little, `bob` it hops, `float` it rises far and sinks again, `rise` it goes
  * up and fades (steam, bubbles), `fall` it comes down and fades (snow, a drop). A shape with a `t` of its own can
  * only glow: a movement would replace its transform.
+ *
+ * `frame` is one picture of a display that shows several in turn (a scoreboard): it shows only while it is its
+ * turn, which `wait` says (see `FRAMES` and `turnOf`). Where nothing moves no frame shows: what is drawn below them
+ * stays, so a frame covers what it replaces.
  */
-export type Fx = 'glow' | 'spin' | 'turn' | 'sway' | 'nod' | 'bob' | 'float' | 'rise' | 'fall';
+export type Fx = 'glow' | 'spin' | 'turn' | 'sway' | 'nod' | 'bob' | 'float' | 'rise' | 'fall' | 'frame';
+
+/** A display shows this many pictures in turn, each for this many seconds (mascot-fx.css: `fx-frame`). */
+export const FRAMES = { count: 8, seconds: 2 };
+
+/** The `wait` of the frame that shows in the n-th turn of a display, counted from 0: it is already on its way. */
+export function turnOf(n: number): number {
+  return (n - FRAMES.count) * FRAMES.seconds;
+}
 
 export interface Shape {
   d: string;
@@ -107,6 +119,8 @@ export interface Art {
   background?: Background;
   /** Friends only: what shows behind the octopus, on its whole canvas. */
   back?: Shape[];
+  /** Friends only: it carries writing, so it is never shown mirrored, on neither side and in neither direction. */
+  upright?: boolean;
   /** Animations only. */
   move?: Move;
 }

@@ -579,7 +579,7 @@ class AchievementsTest {
 
         clock("2026-11-28T17:00:00+01:00");
         JsonPath eva = mine("eva");
-        // The first draw is the first of five stars; the second star needs two
+        // The first draw is the first of three stars; the second star needs four
         Map<String, Object> draws = earned(eva, TEAM_2, "DRAWS");
         assertThat(draws.get("value"), equalTo(1));
         assertThat(draws.get("count"), equalTo(1));
@@ -592,16 +592,18 @@ class AchievementsTest {
         // Zoe was not there
         Map<String, Object> zoe = earned(mine("zoe"), TEAM_2, "DRAWS");
         assertThat(zoe == null ? 0 : zoe.get("count"), equalTo(0));
-        // Every star gives a gadget of its own (ERR-61): the first one is hers, the second not yet
+        // Every star gives something else (ERR-61, E-256): the shrug of the first one is hers, the glass not yet
         given().cookie("stv_session", login("eva")).get("/api/achievements/mascot").then().statusCode(200)
-                .body("items.find { it.item == 'DOSIMETER_1' }.owned", equalTo(true))
-                .body("items.find { it.item == 'DOSIMETER_1' }.star", equalTo(1))
-                .body("items.find { it.item == 'DOSIMETER_2' }.owned", equalTo(false));
+                .body("items.find { it.item == 'SHRUG' }.owned", equalTo(true))
+                .body("items.find { it.item == 'SHRUG' }.slot", equalTo("ANIMATION"))
+                .body("items.find { it.item == 'SHRUG' }.star", equalTo(1))
+                .body("items.find { it.item == 'HALF_FULL_GLASS' }.owned", equalTo(false))
+                .body("items.find { it.item == 'SCOREBOARD' }.slot", equalTo("FRIEND"));
         JsonPath catalogue = get(login("eva"), "/api/achievements/catalogue").statusCode(200).extract().jsonPath();
         assertThat(catalogue.getString("find { it.achievement == 'DRAWS' }.kind"), equalTo("STARS"));
-        assertThat(catalogue.getList("find { it.achievement == 'DRAWS' }.stars"), contains(1, 2, 4, 7, 10));
-        assertThat(catalogue.getList("find { it.achievement == 'DRAWS' }.items.item"), contains("DOSIMETER_1",
-                "DOSIMETER_2", "DOSIMETER_3", "DOSIMETER_4", "DOSIMETER_5"));
+        assertThat(catalogue.getList("find { it.achievement == 'DRAWS' }.stars"), contains(1, 4, 10));
+        assertThat(catalogue.getList("find { it.achievement == 'DRAWS' }.items.item"), contains("SHRUG",
+                "HALF_FULL_GLASS", "SCOREBOARD"));
         // Looking again gives nothing twice (ERR-07)
         clock("2026-11-28T17:02:00+01:00");
         assertThat(earned(mine("eva"), TEAM_2, "DRAWS").get("count"), equalTo(1));

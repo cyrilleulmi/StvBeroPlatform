@@ -52,6 +52,14 @@
   :host([data-tickled][data-move='nova']) .okti {
     animation: m-nova 2.2s ease-in-out;
   }
+  /* A shrug: the head tilts and sinks between the shoulders while the arms go up, the outer ones the most (`--i` counts
+     them from the outside in), and stay so for a moment */
+  :host([data-tickled][data-move='shrug']) .body {
+    animation: m-shrug 1.6s ease-in-out;
+  }
+  :host([data-tickled][data-move='shrug']) .arm {
+    animation: m-shrug-arm 1.6s ease-in-out;
+  }
 
   /* The particles: each sets off after its own delay, a burst flies in its own direction */
   [data-kind='rise'] .part {
@@ -221,6 +229,20 @@
   60% {
     transform: scale(1.06);
     filter: brightness(1.2) drop-shadow(0 0 8px #b197fc);
+  }
+}
+
+@keyframes m-shrug {
+  22%,
+  68% {
+    transform: translateY(3px) rotate(-7deg) scale(1.04, 0.95);
+  }
+}
+
+@keyframes m-shrug-arm {
+  22%,
+  68% {
+    transform: rotate(calc((4.5 - var(--i)) * 8deg));
   }
 }
 

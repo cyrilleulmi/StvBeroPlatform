@@ -4,7 +4,8 @@ import { EVALUATED, evaluation, SOURCES } from './catalogue-evaluation';
 import { INFOS } from './catalogue-list';
 import { gadgetsFor, gadgetSummary, nextStarGadget, nextWinGadgets } from './gadgets';
 import { GLYPHS } from './glyphs';
-import { ITEMS } from './mascot-items';
+import { FRAMES, turnOf } from './mascot-art';
+import { dress, ITEMS } from './mascot-items';
 import { OPPONENT_BACKGROUNDS, OPPONENT_FRIENDS, OPPONENT_GLASSES, OPPONENT_HANDS, OPPONENT_HATS, OPPONENT_NECKS } from './mascot-opponents';
 import { board } from './model';
 import {
@@ -18,6 +19,7 @@ import {
 } from './mascot-opponents-second';
 import { latestSeason, OPPONENT_ICONS, opponentIcon, seasonName } from './opponents';
 import { CUP, TROPHIES, trophyOf } from './mascot-shelf';
+import { MATCH, score } from './mascot-stars';
 import { rewardCount, rewardGroups } from './rewards';
 import { groups } from './wardrobe';
 
@@ -299,7 +301,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
   });
 
   it('ERR-61: a gadget of a star is named after its stars and is bigger than the one before', () => {
-    for (const series of ['CONE_HAT', 'TOWEL', 'COFFEE', 'TACTICS_BOARD', 'HOBBY_HORSE', 'DOSIMETER', 'CAR_FISH'] as const) {
+    for (const series of ['CONE_HAT', 'TOWEL', 'COFFEE', 'TACTICS_BOARD', 'HOBBY_HORSE', 'CAR_FISH'] as const) {
       for (let n = 1; n <= 5; n++) {
         const item = ITEMS[`${series}_${n}` as MascotItemId];
         expect(item.name, `${series} ${n}`).toMatch(new RegExp(` ★{${n}}$`));
@@ -316,10 +318,6 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
       expect(ITEMS[`${series}_5`].slot, series).toBe('FRIEND');
     }
     expect(ITEMS.COFFEE_5.slot).toBe('HAND');
-    // The dosimeter of the draws stays in the hand too, and grows like the coffee
-    expect(ITEMS.DOSIMETER_5.slot).toBe('HAND');
-    expect(ITEMS.DOSIMETER_1.t).toBe('translate(0 -8.4) scale(0.6)');
-    expect(ITEMS.DOSIMETER_5.t).toBe('translate(0 -19.6) scale(1.4)');
     expect(ITEMS.TOWEL_4.shapes![2].d.split('M')).toHaveLength(5);
   });
 });
@@ -337,21 +335,62 @@ describe('«Not great, not terrible» (ERR-28)', () => {
     expect(ids.indexOf('DRAWS')).toBe(ids.indexOf('TEN_GOALS') + 1);
   });
 
-  it('ERR-28, ERR-61: every star of the draws says what it takes and which dosimeter it gives', () => {
-    const items = [1, 2, 3, 4, 5].map((star) => ({ item: `DOSIMETER_${star}` as MascotItemId, star }));
+  it('ERR-28, ERR-61: every star of the draws says what it takes and gives something else', () => {
+    const items: { item: MascotItemId; star: number }[] = [
+      { item: 'SHRUG', star: 1 },
+      { item: 'HALF_FULL_GLASS', star: 2 },
+      { item: 'SCOREBOARD', star: 3 },
+    ];
     const draws = achievements(INFOS, [
-      entry('DRAWS', { kind: 'STARS', stars: [1, 2, 4, 7, 10], starRarities: ['COMMON', 'RARE', 'RARE', 'EPIC', 'LEGENDARY'], starPoints: [10, 25, 25, 50, 100], items }),
+      entry('DRAWS', { kind: 'STARS', stars: [1, 4, 10], starRarities: ['RARE', 'EPIC', 'LEGENDARY'], starPoints: [25, 50, 100], items }),
     ])[0];
-    expect(gadgetsFor(draws, 0)).toEqual(['DOSIMETER_1']);
-    expect(gadgetsFor(draws, 2)).toEqual(['DOSIMETER_2']);
-    expect(nextStarGadget(draws, 2)).toBe('DOSIMETER_3');
-    expect(nextStarGadget(draws, 5)).toBeNull();
-    expect(gadgetSummary(draws)).toBe('Dosimeter ★ bis ★★★★★ (pro Stern eines, jedes grösser)');
+    expect(gadgetsFor(draws, 0)).toEqual(['SHRUG']);
+    expect(gadgetsFor(draws, 2)).toEqual(['HALF_FULL_GLASS']);
+    expect(nextStarGadget(draws, 2)).toBe('SCOREBOARD');
+    expect(nextStarGadget(draws, 3)).toBeNull();
+    expect(gadgetSummary(draws)).toBe('Schulterzucken ★, Halbvolles Glas ★★, Anzeigetafel ★★★ (pro Stern etwas anderes)');
+    // An animation, something for the hand and a friend: each is found where it goes
+    expect(ITEMS.SHRUG.slot).toBe('ANIMATION');
+    expect(ITEMS.HALF_FULL_GLASS.slot).toBe('HAND');
+    expect(ITEMS.SCOREBOARD.slot).toBe('FRIEND');
     const wardrobe = { points: 0, spent: 0, balance: 0, shelf: {}, items: items.map((i) => gadget(i.item, { achievement: 'DRAWS', star: i.star })) };
-    const hand = { id: 'hand', slot: 'HAND', name: 'Hand' } as Parameters<typeof groups>[1];
-    const locked = groups(wardrobe, hand, { look: {}, shelf: {} }, [draws], 'FEMALE').find((g) => g.id === 'locked')!.tiles;
-    expect(locked.find((t) => t.item.id === 'DOSIMETER_4')!.how).toBe('Gibt es für den 4. Stern von «Not great, not terrible»: ab 7 Unentschieden.');
-    expect(locked.find((t) => t.item.id === 'DOSIMETER_5')!.how).toBe('Gibt es für den 5. Stern von «Not great, not terrible»: ab 10 Unentschieden.');
+    const locked = (id: string, slot: string, name: string) =>
+      groups(wardrobe, { id, slot, name } as Parameters<typeof groups>[1], { look: {}, shelf: {} }, [draws], 'FEMALE').find((g) => g.id === 'locked')!.tiles;
+    expect(locked('hand', 'HAND', 'Hand').find((t) => t.item.id === 'HALF_FULL_GLASS')!.how).toBe('Gibt es für den 2. Stern von «Not great, not terrible»: ab 4 Unentschieden.');
+    expect(locked('friend', 'FRIEND', 'Freund').find((t) => t.item.id === 'SCOREBOARD')!.how).toBe('Gibt es für den 3. Stern von «Not great, not terrible»: ab 10 Unentschieden.');
+  });
+
+  it('ERR-61, E-256: the scoreboard shows 10:10, and its match always ends as a draw again', () => {
+    const board = ITEMS.SCOREBOARD;
+    // Mirrored its digits would not read
+    expect(board.upright).toBe(true);
+    expect(dress({ friend: 'SCOREBOARD' }).friend!.upright).toBe(true);
+    expect(dress({ friend: 'GOLDFISH' }).friend!.upright).toBe(false);
+    // One turn per frame of the display; it begins at 10:10 and never leads by more than a goal
+    expect(MATCH).toHaveLength(FRAMES.count);
+    expect(MATCH[0]).toEqual([10, 10]);
+    const last = MATCH[MATCH.length - 1];
+    expect(last[0]).toBe(last[1]);
+    MATCH.forEach(([home, away], i) => {
+      expect(Math.abs(home - away), `turn ${i}`).toBeLessThanOrEqual(1);
+      const [beforeHome, beforeAway] = MATCH[Math.max(0, i - 1)];
+      // A goal at a time, and who is behind scores next: no lead lasts longer than a turn
+      expect(home + away - beforeHome - beforeAway, `turn ${i}`).toBeLessThanOrEqual(1);
+      if (beforeHome !== beforeAway) expect(home, `turn ${i}`).toBe(away);
+    });
+    // What shows where nothing moves is 10:10; every other score is a frame with its own turn, over a cover
+    const shapes = board.shapes!;
+    const still = shapes.filter((s) => s.fx !== 'frame');
+    expect(still.some((s) => s.d === score(10, 10))).toBe(true);
+    const frames = shapes.filter((s) => s.fx === 'frame');
+    expect(frames).toHaveLength(2 * MATCH.filter(([home, away]) => home !== 10 || away !== 10).length);
+    expect(frames.find((s) => s.d === score(11, 10))!.wait).toBe(turnOf(2));
+    expect(frames.find((s) => s.d === score(13, 13))!.wait).toBe(turnOf(7));
+    expect(new Set(frames.map((s) => s.wait)).size).toBe(frames.length / 2);
+    // A turn is 2 of 16 seconds, already on its way: the first frame starts 12 seconds «ago»
+    expect(turnOf(2)).toBe(-12);
+    // «1» lights the two lines on the right, «0» all but the middle one
+    expect(score(10, 10).split('M')).toHaveLength(1 + 2 + 6 + 2 + 6);
   });
 });
 

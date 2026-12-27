@@ -2,6 +2,11 @@
  * How a shape of a drawing moves by itself (`fx` in mascot-art.ts). One definition for the octopus with what it wears
  * and for what stands on the shelf. `--wait` shifts the start, so that neighbours do not move in step.
  */
+/* A frame of a display shows only while it is its turn. Where nothing moves, what is drawn below the frames stays */
+path[data-fx='frame'] {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   path[data-fx='glow'] {
     animation: fx-glow 1.8s ease-in-out var(--wait, 0s) infinite alternate;
@@ -29,6 +34,10 @@
   }
   path[data-fx='fall'] {
     animation: fx-fall 3.2s linear var(--wait, 0s) infinite;
+  }
+  /* 8 turns of 2 seconds (FRAMES in mascot-art.ts): a frame shows for one of them */
+  path[data-fx='frame'] {
+    animation: fx-frame 16s step-end var(--wait, 0s) infinite;
   }
   /* Many on one page, or a memory of something: nothing moves */
   :host([data-still]) * {
@@ -89,6 +98,16 @@
   100% {
     opacity: 0;
     transform: translateY(-11px);
+  }
+}
+
+@keyframes fx-frame {
+  0% {
+    opacity: 1;
+  }
+  12.5%,
+  100% {
+    opacity: 0;
   }
 }
 

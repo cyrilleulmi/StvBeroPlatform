@@ -29,6 +29,11 @@ const ABOVE: [number, number][] = [[-2, -42], [14, -50], [30, -40], [46, -52], [
   [6, -64], [38, -68], [70, -64], [102, -68]];
 /** As many shapes in the middle as there are directions to fly to. */
 const middle = (count: number, draw: (i: number) => string): string[] => Array.from({ length: count }, (_, i) => draw(i));
+/** A question mark around a point, as a line: the hook, and a dot below it. */
+const QUESTION = (x: number, y: number, k: number): string => {
+  const n = (value: number): number => Math.round(value * k * 100) / 100;
+  return `M${x - n(4)} ${y - n(5)}q0 ${-n(5)} ${n(4)} ${-n(5)}t${n(4)} ${n(5)}q0 ${n(3)} ${-n(4)} ${n(5)}v${n(2)}${c(x, y + n(7), n(0.4))}`;
+};
 /** The ball lies at the heel of the blade, where the swing meets it. */
 const BALL = `f #ffffff ${c(4, 103, 4.4)}`;
 
@@ -55,6 +60,12 @@ export const MOVES = {
   DISCO_FEVER: move('Disco-Fieber', 'disco', 2400, {
     kind: 'burst',
     shapes: shapes(...middle(14, (i) => `f ${colour(i)} ${c(60, 48, 3.6 + (i % 2) * 1.6)}`)),
+  }),
+
+  // --- For the first draw: «Not great, not terrible» (E-256). The arms go up, the head tilts, and it does not know either
+  SHRUG: move('Schulterzucken', 'shrug', 1700, {
+    kind: 'cloud',
+    shapes: shapes(...each([[13, 14], [108, 10], [96, -10]], (x, y, i) => `l${i === 2 ? 2.4 : 3.2} #f08c00 ${QUESTION(x, y, i === 2 ? 0.7 : 1)}`)),
   }),
 
   // --- For rare achievements -----------------------------------------------------------------------------------------

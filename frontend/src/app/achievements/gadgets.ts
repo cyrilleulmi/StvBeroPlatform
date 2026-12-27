@@ -43,7 +43,10 @@ export function nextStarGadget(a: Achievement, stars: number): MascotItemId | nu
   return stars > 0 && next ? next.item : null;
 }
 
-/** Everything an achievement gives, in a line: «Landstrasse, Autofisch ★ bis ★★★★★ (pro Stern eines, jedes grösser)». */
+/**
+ * Everything an achievement gives, in a line: «Landstrasse, Autofisch ★ bis ★★★★★ (pro Stern eines, jedes grösser)».
+ * Where the stars give different things, each is named with its stars (E-256).
+ */
 export function gadgetSummary(a: Achievement): string {
   const known = a.items.filter((g) => ITEMS[g.item]);
   const season = latestSeason(a);
@@ -52,7 +55,9 @@ export function gadgetSummary(a: Achievement): string {
   // With gadgets of single opponents, the plain one is for the others (E-232)
   const parts = opponents > 0 && names.length > 0 ? [TEXTS.gadgets.otherOpponents(names.join(', '))] : names;
   const starred = known.filter((g) => g.star);
-  if (starred.length > 0) parts.push(TEXTS.gadgets.perStar(plain(ITEMS[starred[0].item].name), starred.length));
+  const perStar = [...starred].sort((x, y) => x.star! - y.star!).map((g) => plain(ITEMS[g.item].name));
+  if (new Set(perStar).size > 1) parts.push(TEXTS.gadgets.eachStar(perStar));
+  else if (perStar.length > 0) parts.push(TEXTS.gadgets.perStar(perStar[0], perStar.length));
   if (opponents > 0 && season) parts.push(TEXTS.gadgets.perOpponent(opponents, seasonName(season)));
   return parts.join(', ');
 }

@@ -164,6 +164,8 @@ export interface Held {
 export interface Friend {
   shapes: Shape[];
   back: Shape[];
+  /** It carries writing: it is never shown mirrored. */
+  upright: boolean;
 }
 
 /** A look, ready to draw. */
@@ -202,7 +204,7 @@ function heldIn(id: MascotItemId | undefined): Held | null {
 
 function friendOf(id: MascotItemId | undefined): Friend | null {
   const item = id ? ITEMS[id] : undefined;
-  return item?.slot === 'FRIEND' ? { shapes: item.shapes ?? [], back: item.back ?? [] } : null;
+  return item?.slot === 'FRIEND' ? { shapes: item.shapes ?? [], back: item.back ?? [], upright: item.upright === true } : null;
 }
 
 /** Looks up the drawings of a look. A gadget in the wrong place, or one this version does not know, is left out. */
