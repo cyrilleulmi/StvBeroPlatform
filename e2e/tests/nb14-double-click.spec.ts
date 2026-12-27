@@ -9,6 +9,14 @@ import { expect, login, reset, test } from './helpers';
  * back briefly. During that time the button must be `disabled` and `aria-busy`.
  */
 
+/**
+ * Without the service worker: these tests hold a request back right after the page loaded, which is when the
+ * service worker takes the page over. Now and then (seen in about one of sixty runs) Chrome then sends the requests
+ * of the page past Playwright, so the request is neither held back nor counted, and the test fails although the app
+ * did everything right. Nothing here depends on the service worker.
+ */
+test.use({ serviceWorkers: 'block' });
+
 const TEAM_1 = '10000000-0000-4000-8000-000000000001';
 const ANNA = '20000000-0000-4000-8000-000000000005';
 

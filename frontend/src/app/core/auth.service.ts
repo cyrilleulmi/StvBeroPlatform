@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type { Me, Session } from '../api/types';
 import { logoutDevice } from './push';
@@ -15,6 +15,12 @@ export class NoCurrentSeasonError extends Error {
     this.name = 'NoCurrentSeasonError';
   }
 }
+
+/**
+ * Signing out, as the requests of the page see it (sign-out.interceptor.ts): it started, it is done (nobody is
+ * signed in any more) or it failed (the person is still signed in).
+ */
+export type SignOutStep = 'started' | 'done' | 'failed';
 
 /** Who is logged in. The source is always the backend (`GET /api/me`). */
 @Injectable({ providedIn: 'root' })
@@ -34,6 +40,16 @@ export class AuthService {
    * swiss unihockey and the admin flag stay with the admins (RR-04, RR-08): use `isAdmin` for those.
    */
   readonly canManage = computed(() => this.me()?.admin === true || this.me()?.coach === true);
+
+  private readonly signOutSteps = new Subject<SignOutStep>();
+  /** Tells when signing out starts and how it ends (E-262). */
+  readonly signOut$ = this.signOutSteps.asObservable();
+  private leaving = 0;
+
+  /** True from the start of signing out until it is done or failed. */
+  get signingOut(): boolean {
+    return this.leaving > 0;
+  }
 
   /**
    * Loads the logged-in person. Returns `null` when nobody is logged in, and throws
@@ -81,14 +97,28 @@ export class AuthService {
     }
   }
 
-  /** Also ends push on this device for the person who leaves (E-137). */
+  /**
+   * Also ends push on this device for the person who leaves (E-137). From the first moment on nothing is read with
+   * her session any more (`signOut$`, E-262): what a page was still loading would otherwise be answered with 401
+   * once the session is gone.
+   */
   async logout(): Promise<void> {
-    await logoutDevice((pushEndpoint) =>
-      firstValueFrom(this.http.post<void>('/api/logout', { pushEndpoint })),
-    );
+    this.leaving++;
+    this.signOutSteps.next('started');
+    try {
+      await logoutDevice((pushEndpoint) =>
+        firstValueFrom(this.http.post<void>('/api/logout', { pushEndpoint })),
+      );
+    } catch (error) {
+      this.leaving--;
+      this.signOutSteps.next('failed');
+      throw error;
+    }
     this.me.set(null);
     // An admin who signs out while no season is current is no admin for the next person (E-135)
     this.adminWithoutSeason.set(false);
+    this.leaving--;
+    this.signOutSteps.next('done');
   }
 
   /** Route of the login: /dev-login in test mode, otherwise /anmelden. */

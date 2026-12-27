@@ -11,6 +11,7 @@ import { authGuard } from './core/auth.guard';
 import { handleNavigationError } from './core/navigation-error';
 import { noSeasonGuard } from './core/no-season.guard';
 import { sessionInterceptor } from './core/session.interceptor';
+import { signOutInterceptor } from './core/sign-out.interceptor';
 import { TEXTS } from './core/texts';
 import { Unreachable } from './pages/unreachable/unreachable';
 import { achievementNewsInterceptor } from './shared/achievement-news.interceptor';
@@ -78,7 +79,7 @@ export function frameConfig(routes: Routes, frontends: Provider[]): ApplicationC
         // A failed navigation never leaves a blank page or a dead tap (E-171)
         withNavigationErrorHandler(handleNavigationError),
       ),
-      provideHttpClient(withFetch(), withInterceptors([sessionInterceptor, achievementNewsInterceptor])),
+      provideHttpClient(withFetch(), withInterceptors([signOutInterceptor, sessionInterceptor, achievementNewsInterceptor])),
       { provide: LOCALE_ID, useValue: 'de-CH' },
       ...frontends,
     ],

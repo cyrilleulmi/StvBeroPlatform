@@ -49,6 +49,10 @@ test('Follow-up fix #26 K2: signing out in two tabs at the same time leads both 
   const secondConsole = collectConsoleErrors(second);
   await page.goto('/profil');
   await second.goto('/profil');
+  // Both tabs have finished loading before the first one signs out. A tab that is still loading when the other ends
+  // their session is answered with 401 and goes to the sign-in by itself (session interceptor), before its tap lands:
+  // right, but not what this test is about.
+  await Promise.all([page, second].map((tab) => tab.waitForLoadState('networkidle')));
 
   await Promise.all([
     page.getByRole('button', { name: 'Abmelden' }).click(),
