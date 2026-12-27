@@ -1,9 +1,9 @@
 import { provideAchievementsApi } from '../shared/achievements-port';
 import { provideSlot } from '../shared/slot';
 import { MASCOT, MATCH_DAY_VOTE, NEWS_HOST } from '../shared/slots';
-import type { Frontend } from './frontend';
+import type { Frontend } from '../shared/frontend';
 
-const load = () => import('../achievements/public-api');
+const load = () => import('@stv/achievements');
 
 /** The achievements («Errungenschaften»). */
 export const ACHIEVEMENTS: Frontend = {

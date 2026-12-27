@@ -10,7 +10,11 @@
     "build": "ng build",
     "lint": "ng lint",
     "test": "ng test --no-watch",
-    "test:watch": "ng test --watch"
+    "test:watch": "ng test frontend --watch",
+    "start:achievements": "ng serve achievements",
+    "build:achievements": "ng build achievements",
+    "lint:achievements": "ng lint achievements",
+    "test:achievements": "ng test achievements --no-watch"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

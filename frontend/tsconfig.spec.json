@@ -5,5 +5,7 @@
   "compilerOptions": {
     "types": ["vitest/globals"]
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  // What puts the frontends together needs the code of all of them; the build checks it
+  "exclude": ["src/main.ts", "src/app/app.ts", "src/app/app.*.ts", "src/app/frame.ts", "src/app/frontends/**"]
 }

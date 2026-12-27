@@ -12,7 +12,16 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "module": "preserve",
+    // How the frontends reach what they share, and how the app reaches a frontend (docs/architecture.md, «Micro
+    // frontends»). ESLint says who may use which.
+    "paths": {
+      "@stv/api/*": ["./src/app/api/*"],
+      "@stv/core/*": ["./src/app/core/*"],
+      "@stv/shared/*": ["./src/app/shared/*"],
+      "@stv/frontends/*": ["./src/app/frontends/*"],
+      "@stv/achievements": ["./projects/achievements/src/public-api.ts"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
