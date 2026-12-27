@@ -90,7 +90,7 @@ function dosimeter(n: number): Art {
     'l1 #ffffff M-4.8 8V5.6',
     'l1.2 #a17a00 M1.5 5.5h6.5M1.5 8h6.5M1.5 10.5h6.5',
   ];
-  if (n === 5) lines.push(`f #ffffff ${sparkle(10.5, -14.5, 4.2)} | fx=glow`);
+  if (n === 5) lines.push(`o #fff3bf ${sparkle(11, -15, 5.5)} | fx=glow`);
   return held(named('Dosimeter', n), `translate(0 ${round(-14 * k)}) scale(${k})`, ...lines);
 }
 
