@@ -363,6 +363,7 @@ class DriverListTest {
     // ------------------------------------------------------------------ Passengers
 
     @Test
+    // DRV-11: the driver is told in the app when someone rides along or gets out
     void drv03MembersRideAlongAndLeave() {
         String jana = login("jana");
         JsonPath json = ride(jana, T04, CAR_SARA, JANA).statusCode(200).extract().jsonPath();
