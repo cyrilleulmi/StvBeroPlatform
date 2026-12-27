@@ -10,7 +10,8 @@ If a term is missing, add it here in the same style before using it.
 
 | German | English | Notes |
 |---|---|---|
-| Konto | account | one login; today exactly one person per account |
+| Konto | account | one login; today exactly one person per account; created at the first login (LGN-06) |
+| Code (Anmeldecode) | login code | six digits by e-mail to sign in, valid 10 minutes (LGN-02) |
 | Person | person | |
 | Team | team | |
 | Saison | season | |

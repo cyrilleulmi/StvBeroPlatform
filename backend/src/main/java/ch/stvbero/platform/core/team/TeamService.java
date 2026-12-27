@@ -5,6 +5,7 @@ import ch.stvbero.platform.core.clock.BackendClock;
 import ch.stvbero.platform.core.error.Unique;
 import ch.stvbero.platform.core.error.DomainError;
 import ch.stvbero.platform.core.line.LineService;
+import ch.stvbero.platform.core.person.Account;
 import ch.stvbero.platform.core.person.Person;
 import ch.stvbero.platform.core.person.PersonSummary;
 import ch.stvbero.platform.core.person.PersonService;
@@ -77,7 +78,19 @@ public class TeamService {
         // Players by line, then goalies, then «Ohne Linie» (LIN-06, LIN-09)
         return new TeamDetailDto(team.id, team.nameIn(season), team.suTeamIdIn(season), mine.orElse(null),
                 split.coaches(), LineService.lineup(team, season, memberships),
-                user.allTeams() ? team.minimums() : null, user.allTeams() ? team.matchDaySettings() : null);
+                user.allTeams() ? team.minimums() : null, user.allTeams() ? team.matchDaySettings() : null,
+                user.allTeams() ? neverSignedIn(memberships) : null, user.allTeams() ? withoutEmail(memberships) : null);
+    }
+
+    /** Members who have never signed in (LGN-10), in the order of the memberships. */
+    private static List<UUID> neverSignedIn(List<TeamMembership> memberships) {
+        java.util.Set<UUID> never = Account.neverSignedIn(memberships.stream().map(m -> m.person.id).toList());
+        return memberships.stream().map(m -> m.person.id).filter(never::contains).distinct().toList();
+    }
+
+    private static List<UUID> withoutEmail(List<TeamMembership> memberships) {
+        return memberships.stream().filter(m -> m.person.email == null || m.person.email.isBlank())
+                .map(m -> m.person.id).distinct().toList();
     }
 
     /**

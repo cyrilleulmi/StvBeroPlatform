@@ -51,9 +51,11 @@ class SeriesHorizonTest {
         return (Map<String, Object>) overview(seriesId).get("series");
     }
 
-    private static void clock(String now) {
+    /** Moves the clock; a jump of more than 90 days ends the sessions (LGN-09), so Petra signs in again. */
+    private void clock(String now) {
         given().contentType(ContentType.JSON).body("{\"now\":\"" + now + "\"}").put("/api/test/clock").then()
                 .statusCode(204);
+        petra = login("petra");
     }
 
     /** Mondays from {@code from} to {@code until}, both included. */
@@ -179,7 +181,7 @@ class SeriesHorizonTest {
                 .body("{\"name\":\"2027/28\",\"startDate\":\"2027-07-01\",\"endDate\":\"2028-06-30\"" + copy + "}")
                 .post("/api/seasons").then().statusCode(201).extract().path("id");
         clock("2027-07-05T06:00:00+02:00");
-        given().cookie("stv_session", alex).post("/api/seasons/" + next + "/activate").then().statusCode(204);
+        given().cookie("stv_session", login("alex")).post("/api/seasons/" + next + "/activate").then().statusCode(204);
         return next;
     }
 
@@ -218,6 +220,7 @@ class SeriesHorizonTest {
         String alex = login("alex");
         // The new season starts without teams: Team 1 is not part of it
         season(alex, null);
+        alex = login("alex");
 
         // The current season lists the series that still runs; Alex may end it, not change it (E-161)
         JsonPath list = given().cookie("stv_session", alex).queryParam("team", TEAM_1).get("/api/series").then()

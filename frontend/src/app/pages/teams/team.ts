@@ -53,6 +53,21 @@ import { TEXTS } from '../../core/texts';
       }
     </ng-template>
 
+    <!-- Picture and name; coaches and admins see who has never signed in and who has no e-mail (LGN-10) -->
+    <ng-template #personTpl let-p>
+      <ng-container *ngTemplateOutlet="mascotTpl; context: { $implicit: p }" />
+      <span class="person-name">
+        {{ name(p) }}
+        @if (neverSignedIn().has(p.id)) {
+          <span class="sign-in-status" [attr.data-testid]="'team-never-signed-in-' + p.id">
+            {{ texts.teams.neverSignedIn }}@if (withoutEmail().has(p.id)) {
+              · {{ texts.teams.withoutEmail }}
+            }
+          </span>
+        }
+      </span>
+    </ng-template>
+
     <div class="header">
       <a class="back" routerLink="/teams">{{ texts.teams.allTeams }}</a>
       <h1>{{ team()?.name ?? texts.teams.title }}</h1>
@@ -87,6 +102,12 @@ import { TEXTS } from '../../core/texts';
       @if (loading()) {
         <p class="empty">{{ texts.common.loading }}</p>
       } @else if (team(); as t) {
+        @if (neverSignedIn().size > 0) {
+          <!-- LGN-10: coaches and admins see at a glance how many have never signed in -->
+          <p class="secondary-text sign-in-summary" data-testid="team-never-signed-in-count">
+            {{ texts.teams.neverSignedInCount(neverSignedIn().size) }}
+          </p>
+        }
         <section class="card" aria-labelledby="team-coaches-title" data-testid="team-coaches">
           <h2 id="team-coaches-title" class="section-title">
             {{ texts.teams.coaches }} <span class="count">{{ t.coaches.length }}</span>
@@ -96,9 +117,12 @@ import { TEXTS } from '../../core/texts';
           } @else {
             <ul class="list" [attr.aria-label]="texts.teams.coaches">
               @for (p of t.coaches; track p.id) {
-                <li class="row person-row" [attr.data-testid]="'team-person-' + p.id">
-                  <ng-container *ngTemplateOutlet="mascotTpl; context: { $implicit: p }" />
-                  {{ name(p) }}
+                <li
+                  class="row person-row"
+                  [class.never-signed-in]="neverSignedIn().has(p.id)"
+                  [attr.data-testid]="'team-person-' + p.id"
+                >
+                  <ng-container *ngTemplateOutlet="personTpl; context: { $implicit: p }" />
                 </li>
               }
             </ul>
@@ -138,10 +162,13 @@ import { TEXTS } from '../../core/texts';
               <h3 class="group-title" [id]="'team-group-' + g.key">{{ g.name }}</h3>
               <ul class="list" [attr.aria-labelledby]="'team-group-' + g.key">
                 @for (p of g.players; track p.id) {
-                  <li class="row person-row" [attr.data-testid]="'team-person-' + p.id">
-                  <ng-container *ngTemplateOutlet="mascotTpl; context: { $implicit: p }" />
-                  {{ name(p) }}
-                </li>
+                  <li
+                    class="row person-row"
+                    [class.never-signed-in]="neverSignedIn().has(p.id)"
+                    [attr.data-testid]="'team-person-' + p.id"
+                  >
+                    <ng-container *ngTemplateOutlet="personTpl; context: { $implicit: p }" />
+                  </li>
                 }
               </ul>
             }
@@ -250,6 +277,29 @@ import { TEXTS } from '../../core/texts';
       align-items: center;
       gap: 8px;
     }
+    .person-name {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    /* LGN-10: greyed out, and named in words so it does not depend on the colour */
+    .never-signed-in {
+      color: var(--muted);
+    }
+    .never-signed-in app-achievement-avatar,
+    .never-signed-in .mascot-link {
+      opacity: 0.45;
+      filter: grayscale(1);
+    }
+    .sign-in-status {
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+    .sign-in-summary {
+      margin: 0;
+      font-weight: 400;
+    }
     .mascot-link {
       display: inline-flex;
       border-radius: 50%;
@@ -320,6 +370,9 @@ export class Team {
   private readonly pageTitle = inject(Title);
   protected readonly auth = inject(AuthService);
   protected readonly mascots = inject(Mascots);
+  /** Only for coaches and admins (LGN-10); for players the API leaves both out. */
+  protected readonly neverSignedIn = computed(() => new Set(this.team()?.neverSignedIn ?? []));
+  protected readonly withoutEmail = computed(() => new Set(this.team()?.withoutEmail ?? []));
   protected readonly texts = TEXTS;
   protected readonly name = name;
   protected readonly teamRole = teamRoleText;

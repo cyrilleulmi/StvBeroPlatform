@@ -3,6 +3,8 @@ import type { components } from './schema';
 /** Types from docs/api/openapi.yaml (generated with `npm run api-types`). */
 export type Me = components['schemas']['Me'];
 export type Session = components['schemas']['Session'];
+export type LoginResult = components['schemas']['LoginResult'];
+export type TestLoginMail = components['schemas']['TestLoginMail'];
 export type Tile = components['schemas']['Tile'];
 export type TestPerson = components['schemas']['TestPerson'];
 export type Problem = components['schemas']['Problem'];

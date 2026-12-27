@@ -2,6 +2,12 @@
   <p class="test-mode" data-testid="test-mode-notice">{{ t.notice }}</p>
   <h1>{{ t.title }}</h1>
   <p class="secondary-text">{{ t.explanation }}</p>
+  <!-- The real login with a code by e-mail, with the code shown in test mode (LGN-11) -->
+  <p>
+    <a routerLink="/anmelden" [queryParams]="target() ? { ziel: target() } : {}" data-testid="dev-login-email">{{
+      t.emailLogin
+    }}</a>
+  </p>
 
   @if (success(); as message) {
     <p class="message-success" role="status">{{ message }}</p>
