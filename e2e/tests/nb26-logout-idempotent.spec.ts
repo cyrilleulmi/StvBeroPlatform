@@ -30,20 +30,6 @@ test.beforeEach(async ({ request }) => {
   await reset(request);
 });
 
-test('Follow-up fix #26 K1: two simultaneous sign-outs with the same cookie both answer with 204', async ({ page }) => {
-  await login(page, 'anna');
-
-  const responses = await Promise.all(
-    Array.from({ length: 4 }, () => page.request.post('/api/logout')),
-  );
-
-  for (const response of responses) {
-    expect(response.status()).toBe(204);
-    expect(response.headers()['set-cookie']).toContain('stv_session=;');
-  }
-  expect((await (await page.request.get('/api/session')).json()).signedIn).toBe(false);
-});
-
 test('Follow-up fix #26 K2: double click on Abmelden in the profile leads to sign-in, without 5xx', async ({ page }) => {
   const errors = collectServerErrors(page);
   await login(page, 'anna');

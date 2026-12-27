@@ -186,6 +186,13 @@ class MascotRulesTest {
         assertThat(MascotRules.owned(MascotItem.SCOREBOARD, drawn), equalTo(false));
     }
 
+    /** E-241: «Krakenarm» gives the goalie helmet too. */
+    @Test
+    void err77TheKrakenArmGivesTheGoalieHelmetAsWell() {
+        assertThat(MascotItem.GOALIE_HELMET.achievement, equalTo(Achievement.TOKEN_ARMS));
+        assertThat(MascotItem.GOALIE_HELMET.slot, equalTo(MascotSlot.HAT));
+    }
+
     /** What a person has with these wins: «2026 wild goose» → 1. */
     private static Has beaten(Map<OpponentRewards.Key, Integer> wins) {
         return new Has(0, Set.of(Achievement.BEATEN), Map.of(), wins, Set.of(), Set.of());
@@ -236,6 +243,11 @@ class MascotRulesTest {
         assertThat(MascotRules.owned(MascotItem.SECRET_RECIPE, appenzell), equalTo(true));
         assertThat(MascotRules.owned(MascotItem.APPENZELLER, appenzell), equalTo(true));
         assertThat(MascotRules.owned(MascotItem.HERDSMAN_HAT, appenzell), equalTo(false));
+        // ERR-77: which gadget the overview shows for which opponent and win
+        assertThat(MascotItem.HERDSMAN_HAT.opponent().opponent(), equalTo("UH Appenzell II"));
+        assertThat(MascotItem.HERDSMAN_HAT.opponent().win(), equalTo(2));
+        assertThat(MascotItem.COW_FISH.opponent().opponent(), equalTo("Unihockey Ruswil"));
+        assertThat(MascotItem.COW_FISH.opponent().win(), equalTo(1));
         assertThat(MascotRules.owned(MascotItem.SUN_MASK, has(0, Set.of(Achievement.BEATEN), Set.of())), equalTo(false));
     }
 

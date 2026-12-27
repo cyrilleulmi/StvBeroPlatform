@@ -173,6 +173,13 @@ class WarningsTest {
         clock("2026-11-19T21:00:00+01:00");
         overview(petra, T02).statusCode(200).body("warnings", empty());
         given().cookie("stv_session", petra).get("/api/events/" + T02).then().statusCode(200).body("warningCount", equalTo(0));
+        // F-16 criterion 5 in the event list: none while the event is still among the upcoming ones (E-188) ...
+        given().cookie("stv_session", petra).get("/api/events").then().statusCode(200)
+                .body("find { it.id == '" + T02 + "' }.warningCount", equalTo(0));
+        // ... and none once it is among the past ones
+        clock("2026-11-20T06:00:00+01:00");
+        given().cookie("stv_session", petra).get("/api/events?view=past").then().statusCode(200)
+                .body("find { it.id == '" + T02 + "' }.warningCount", equalTo(0));
     }
 
     @Test

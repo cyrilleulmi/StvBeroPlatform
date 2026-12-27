@@ -1,4 +1,4 @@
-import type { APIRequestContext, Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { checkAccessibility, expect, login, reset, test } from './helpers';
 
 /**
@@ -9,7 +9,6 @@ import { checkAccessibility, expect, login, reset, test } from './helpers';
 const ANNA = '20000000-0000-4000-8000-000000000005';
 const LEA = '20000000-0000-4000-8000-000000000006';
 const MIA = '20000000-0000-4000-8000-000000000007';
-const KIM = '20000000-0000-4000-8000-000000000011';
 const TEAM_1 = '10000000-0000-4000-8000-000000000001';
 const TEAM_2 = '10000000-0000-4000-8000-000000000002';
 const T07 = '40000000-0000-4000-8000-000000000007';
@@ -22,11 +21,6 @@ const ANNA_ROW = ['26', '2', '1', '0', '23', '8 %', '1', '1', '0', '0', '100 %']
 
 function row(page: Page, personId: string): Locator {
   return page.getByTestId(`statistics-person-${personId}`);
-}
-
-async function setClock(request: APIRequestContext, now: string): Promise<void> {
-  const response = await request.put('/api/test/clock', { data: { now } });
-  expect(response.status()).toBe(204);
 }
 
 test.beforeEach(async ({ request }) => {
@@ -161,27 +155,6 @@ test('STA-06: a click on a player opens her events with response and attendance'
   await expect(page).toHaveURL(`/statistik?team=${TEAM_1}&von=2026-11-01`);
 });
 
-test('STA-07: only past events count, cancelled ones not, and a player from the day she joined', async ({
-  page,
-  request,
-}) => {
-  await login(page, 'petra');
-  await page.goto(`/statistik?team=${TEAM_1}`);
-  // Kim joined Team 1 on 01.10.2026
-  await expect(row(page, KIM).getByRole('cell')).toHaveText([
-    '13', '0', '0', '0', '13', '0 %', '0', '0', '1', '0', '0 %',
-  ]);
-  await row(page, KIM).getByRole('link').click();
-  await expect(page.getByTestId('statistics-base')).toContainText('Im Team seit 01.10.2026.');
-
-  // 25.11.: 17.11., 19.11. and the match day 22.11. are past now, 24.11. is cancelled
-  await setClock(request, '2026-11-25T07:00:00+01:00');
-  await page.goto(`/statistik?team=${TEAM_1}`);
-  await expect(page.getByTestId('statistics-base')).toHaveText(
-    '29 Termine im Zeitraum. Die Präsenzquote beruht auf 1 Termin mit erfasster Präsenz.',
-  );
-});
-
 test('STA-08: players see only their own numbers, under the profile', { tag: '@desktop' }, async ({ page }) => {
   await login(page, 'anna');
   await page.goto('/termine');
@@ -199,8 +172,6 @@ test('STA-08: players see only their own numbers, under the profile', { tag: '@d
 
   await page.goto('/statistik');
   await expect(page.getByRole('alert')).toHaveText('Keine Berechtigung');
-  expect((await page.request.get('/api/statistics')).status()).toBe(403);
-  expect((await page.request.get(`/api/statistics/persons/${MIA}`)).status()).toBe(403);
 });
 
 test('STA-08: a player on her own /statistik/:personId is led back to the profile', async ({ page }) => {

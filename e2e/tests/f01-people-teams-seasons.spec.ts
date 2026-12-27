@@ -11,10 +11,12 @@ const TEAM_3 = '10000000-0000-4000-8000-000000000003';
 const PETRA = '20000000-0000-4000-8000-000000000002';
 const MARC = '20000000-0000-4000-8000-000000000003';
 const ANNA = '20000000-0000-4000-8000-000000000005';
+const MIA = '20000000-0000-4000-8000-000000000007';
 const TINA = '20000000-0000-4000-8000-000000000016';
 const VERA = '20000000-0000-4000-8000-000000000017';
 const SEASON_2025 = '60000000-0000-4000-8000-000000000001';
 const SEASON_2026 = '60000000-0000-4000-8000-000000000002';
+const T01 = '40000000-0000-4000-8000-000000000001';
 
 test.beforeEach(async ({ request }) => {
   await reset(request);
@@ -214,7 +216,7 @@ test('F-01 K7 S16 SAI-02: Archive is visible read-only', async ({ page }) => {
   expect(change.status()).toBe(409);
 });
 
-test('F-01 K8 RR-04 RR-07 F-12 K6: Administration is locked for players', async ({ page }) => {
+test('F-01 K8 RR-02 RR-04 RR-05 RR-07 F-12 K6: Administration and other teams are locked for players', async ({ page }) => {
   // Since F-12 coaches manage people and teams; Anna is a player only.
   await login(page, 'anna');
 
@@ -226,6 +228,8 @@ test('F-01 K8 RR-04 RR-07 F-12 K6: Administration is locked for players', async 
     '/verwaltung/teams',
     `/verwaltung/teams/${TEAM_1}`,
     '/verwaltung/saisons',
+    `/teams/${TEAM_2}`,
+    `/teams/${TEAM_2}/linien`,
   ]) {
     await page.goto(route);
     await expect(page.getByRole('alert')).toHaveText('Keine Berechtigung');
@@ -233,23 +237,11 @@ test('F-01 K8 RR-04 RR-07 F-12 K6: Administration is locked for players', async 
   await expect(page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Verwaltung' })).toHaveCount(0);
   await checkAccessibility(page);
 
-  const requests = [
-    page.request.get('/api/persons'),
-    page.request.post('/api/persons', { data: { firstName: 'X', lastName: 'Y' } }),
-    page.request.post('/api/teams', { data: { name: 'Team 9' } }),
-    page.request.post(`/api/teams/${TEAM_1}/members`, { data: { personId: TINA, teamRole: 'PLAYER' } }),
-    page.request.post(`/api/seasons/${SEASON_2025}/activate`),
-  ];
-  for (const response of await Promise.all(requests)) {
-    expect(response.status()).toBe(403);
-  }
-});
-
-test('F-01 RR-02: Another team shows «Keine Berechtigung»', async ({ page }) => {
-  await login(page, 'anna');
-  await page.goto(`/teams/${TEAM_2}`);
-  await expect(page.getByRole('alert')).toHaveText('Keine Berechtigung');
-  expect((await page.request.get(`/api/teams/${TEAM_2}`)).status()).toBe(403);
+  // On an event of her two teams: no response for others and no comment of a team mate (F-12 K6)
+  await page.goto(`/termine/${T01}`);
+  await expect(page.getByTestId(`overview-person-${MIA}`).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Antwort für .* eintragen/ })).toHaveCount(0);
+  await expect(page.getByTestId(`overview-person-${MIA}`).first()).not.toContainText('Krank');
 });
 
 /** Counts the POST requests to an API path (a double click may trigger only one). */

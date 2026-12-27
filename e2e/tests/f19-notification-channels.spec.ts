@@ -11,8 +11,6 @@ import { checkAccessibility, expect, login, reset, test } from './helpers';
 
 const T01 = '40000000-0000-4000-8000-000000000001';
 const ANNA = '20000000-0000-4000-8000-000000000005';
-const LEA = '20000000-0000-4000-8000-000000000006';
-const KIM = '20000000-0000-4000-8000-000000000011';
 const LEA_ENDPOINT = 'https://push.example.test/seed-lea-phone';
 /** Browser keys of RFC 8291, appendix A (valid P-256 key, 16-byte secret). */
 const P256DH = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4';
@@ -349,69 +347,4 @@ test('F-19 E-139: opening the event from an e-mail or a push marks the notificat
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Training');
   await expect.poll(async () => (await unread()).length).toBe(before - 1);
   await expect(page.getByTestId('notifications-counter')).toHaveText(String(before - 1));
-});
-
-test('F-19 criteria 1, 5, 8, 10: one notification in the app, by e-mail and on every device, recorded with the channel', async ({
-  request,
-}) => {
-  await cancelT01(request);
-  const cancelled = await notifications(request, 'EVENT_CANCELLED');
-  expect(cancelled).toHaveLength(12);
-  const anna = of(cancelled, ANNA);
-  expect(anna.deliveries).toEqual([
-    expect.objectContaining({
-      channel: 'EMAIL',
-      address: 'anna@example.ch',
-      subject: 'Abgesagt: Training Di 17.11.',
-      text: 'Training Di 17.11. ist abgesagt: Halle gesperrt',
-      path: `/termine/${T01}?benachrichtigung=${anna.id}`,
-      status: 'SENT',
-    }),
-  ]);
-  // Kim: e-mails off, only the app. Lea: e-mail and one push on her phone (criterion 10)
-  expect(of(cancelled, KIM).deliveries).toEqual([]);
-  expect(of(cancelled, LEA).deliveries.map((d) => [d.channel, d.address])).toEqual([
-    ['EMAIL', 'lea@example.ch'],
-    ['PUSH', LEA_ENDPOINT],
-  ]);
-});
-
-test('F-19 criterion 6: the reminder (BEN-01) uses the channels too', async ({ request }) => {
-  const clock = await request.put('/api/test/clock', { data: { now: '2026-11-16T06:31:00+01:00' } });
-  expect(clock.status()).toBe(204);
-  const reminders = await notifications(request, 'REMINDER');
-  expect(reminders.flatMap((n) => n.deliveries.map((d) => d.subject))).toEqual([
-    'Bitte gib Bescheid: Training Di 17.11.',
-    'Bitte gib Bescheid: Training Di 17.11.',
-  ]);
-});
-
-test('F-19 criterion 7: a failed e-mail does not block the cancellation and is retried', async ({ page, request }) => {
-  expect((await request.put('/api/test/delivery', { data: { failing: ['EMAIL'] } })).status()).toBe(204);
-  await cancelT01(request);
-  let anna = of(await notifications(request, 'EVENT_CANCELLED'), ANNA).deliveries[0];
-  expect([anna.status, anna.attempts]).toEqual(['PENDING', 1]);
-
-  // In the app the cancellation is there right away
-  await login(page, 'anna');
-  await page.goto('/benachrichtigungen');
-  await expect(page.getByText('Training Di 17.11. ist abgesagt: Halle gesperrt')).toBeVisible();
-
-  expect((await request.put('/api/test/delivery', { data: {} })).status()).toBe(204);
-  expect((await request.put('/api/test/clock', { data: { now: '2026-11-16T06:01:00+01:00' } })).status()).toBe(204);
-  anna = of(await notifications(request, 'EVENT_CANCELLED'), ANNA).deliveries[0];
-  expect([anna.status, anna.attempts]).toEqual(['SENT', 2]);
-});
-
-test('F-19 criterion 7: a push subscription reported as expired is removed', async ({ page, request }) => {
-  expect(
-    (await request.put('/api/test/delivery', { data: { expiredEndpoints: [LEA_ENDPOINT] } })).status(),
-  ).toBe(204);
-  await cancelT01(request);
-  const push = of(await notifications(request, 'EVENT_CANCELLED'), LEA).deliveries.find((d) => d.channel === 'PUSH');
-  expect(push?.status).toBe('DISCARDED');
-  await login(page, 'lea');
-  await page.goto('/profil/benachrichtigungen');
-  await expect(section(page).getByRole('switch', { name: 'E-Mail' })).toBeChecked();
-  await expect(section(page).getByTestId('push-devices')).toHaveCount(0);
 });

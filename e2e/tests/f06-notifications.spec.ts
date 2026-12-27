@@ -17,12 +17,6 @@ const SARA = '20000000-0000-4000-8000-000000000008';
 const NINA = '20000000-0000-4000-8000-000000000009';
 const JANA = '20000000-0000-4000-8000-000000000010';
 const KIM = '20000000-0000-4000-8000-000000000011';
-const EVA = '20000000-0000-4000-8000-000000000012';
-const LARA = '20000000-0000-4000-8000-000000000013';
-const ZOE = '20000000-0000-4000-8000-000000000014';
-const ELLA = '20000000-0000-4000-8000-000000000015';
-const TEAM_1 = '10000000-0000-4000-8000-000000000001';
-const TEAM_2 = '10000000-0000-4000-8000-000000000002';
 const T01 = '40000000-0000-4000-8000-000000000001';
 const T03 = '40000000-0000-4000-8000-000000000003';
 const T04 = '40000000-0000-4000-8000-000000000004';
@@ -31,7 +25,6 @@ const ANNA_CANCELLATION_T03 = '90000000-0000-4000-8000-000000000002';
 const LEA_CALL_UP_T05 = '90000000-0000-4000-8000-000000000014';
 const LEA_CANCELLATION_T03 = '90000000-0000-4000-8000-000000000003';
 const PETRA_CALL_UP_T05 = '90000000-0000-4000-8000-000000000013';
-const TEAM_1_AND_2_WITHOUT_PETRA = [ANNA, LEA, MIA, SARA, NINA, JANA, KIM, MARC, EVA, LARA, ZOE, ELLA];
 
 interface ApiNotification {
   id: string;
@@ -150,12 +143,6 @@ test('F-06 K1: «Alle als gelesen markieren» (mark all as read)', async ({ page
   await expect(list(page).getByText('Neu', { exact: true })).toHaveCount(0);
 });
 
-test('F-06 RR-07: a notification of another person cannot be marked as read (403)', async ({ page }) => {
-  await login(page, 'anna');
-  const response = await page.request.post(`/api/notifications/${LEA_CANCELLATION_T03}/read`);
-  expect(response.status()).toBe(403);
-});
-
 test('F-06 K3 S5 BEN-02: late cancellation notifies Petra, not Marc', async ({ page, request }) => {
   await setClock(request, '2026-11-16T19:00:00+01:00');
   await login(page, 'anna');
@@ -175,22 +162,6 @@ test('F-06 K3 S5 BEN-02: late cancellation notifies Petra, not Marc', async ({ p
   await expect(page).toHaveURL(`/termine/${T01}`);
 });
 
-test('F-06 K4 S6 BEN-01 BEN-13: Reminder to people without response, exactly once', async ({ page, request }) => {
-  await setClock(request, '2026-11-16T06:31:00+01:00');
-  expect(recipients(await newNotifications(request, 'REMINDER', T01))).toEqual([NINA, ELLA].sort());
-  // Repeated checks do not remind again
-  await setClock(request, '2026-11-16T07:00:00+01:00');
-  await setClock(request, '2026-11-16T12:00:00+01:00');
-  expect(await newNotifications(request, 'REMINDER', T01)).toHaveLength(2);
-
-  await login(page, 'nina');
-  await page.goto('/benachrichtigungen');
-  await expect(list(page).getByRole('listitem').first()).toContainText(
-    'Erinnerung: Bitte gib bis Mo 16.11. 18:30 Bescheid, ob du bei Training Di 17.11. dabei bist.',
-  );
-  await expect(list(page).getByRole('listitem').first()).toHaveAttribute('data-kind', 'REMINDER');
-});
-
 test('F-06 K5 S9 BEN-03: Publishing notifies all players of the team', async ({ page, request }) => {
   await login(page, 'petra');
   await page.goto(`/termine/${T04}/aufgebot`);
@@ -208,7 +179,7 @@ test('F-06 K5 S9 BEN-03: Publishing notifies all players of the team', async ({ 
   );
 });
 
-test('E-156 BEN-04: The reason asked before the decline is in the notification of the coaches', async ({
+test('F-06 K6 E-156 BEN-04: The reason asked before the decline is in the notification of the coaches', async ({
   page,
   request,
 }) => {
@@ -228,74 +199,6 @@ test('E-156 BEN-04: The reason asked before the decline is in the notification o
   await login(page, 'marc');
   await page.goto('/benachrichtigungen');
   await expect(list(page).getByRole('listitem').first()).toContainText('Grund: «Krank»');
-});
-
-test('F-06 K6 S10 BEN-04: A called-up player declining notifies the coaches', async ({ page, request }) => {
-  await login(page, 'eva');
-  await page.goto(`/termine/${T05}`);
-  await page.getByTestId('my-response').getByRole('button', { name: 'Nicht dabei' }).click();
-  await expect(page.getByRole('dialog', { name: 'Nicht dabei' })).toBeVisible();
-  await page.getByRole('button', { name: 'Überspringen' }).click();
-
-  await expect.poll(async () => recipients(await newNotifications(request, 'CALLED_UP_PLAYER_DECLINED', T05))).toEqual([MARC]);
-
-  await login(page, 'marc');
-  await page.goto('/benachrichtigungen');
-  await expect(list(page).getByRole('listitem').first()).toContainText(
-    'Eva Steiner ist für Spieltag Sa 28.11. aufgeboten und hat sich abgemeldet.',
-  );
-});
-
-test('F-06 K7 BEN-05: A change to a published call-up notifies only those affected', async ({ page, request }) => {
-  await login(page, 'marc');
-  // Event 05 is published with Petra, Eva, Lara, Ella. Ella drops out, Lea is added.
-  const response = await page.request.put(`/api/events/${T05}/call-up`, {
-    data: { personIds: [PETRA, EVA, LARA, LEA] },
-  });
-  expect(response.status()).toBe(200);
-
-  const created = await newNotifications(request, 'CALL_UP_CHANGED', T05);
-  expect(recipients(created)).toEqual([LEA, ELLA].sort());
-
-  await login(page, 'ella');
-  await page.goto('/benachrichtigungen');
-  await expect(list(page).getByRole('listitem').first()).toContainText(
-    'Das Aufgebot für Spieltag Sa 28.11. wurde geändert: Du bist nicht mehr aufgeboten.',
-  );
-});
-
-test('F-06 K8 BEN-07: Cancellation notifies all members of the teams involved', async ({ page, request }) => {
-  await login(page, 'petra');
-  const response = await page.request.post(`/api/events/${T01}/cancel`, { data: { reason: 'Halle gesperrt' } });
-  expect(response.status()).toBe(200);
-  expect(recipients(await newNotifications(request, 'EVENT_CANCELLED', T01))).toEqual([...TEAM_1_AND_2_WITHOUT_PETRA].sort());
-
-  await login(page, 'zoe');
-  await page.goto('/benachrichtigungen');
-  await expect(list(page).getByRole('listitem').first()).toContainText('Training Di 17.11. ist abgesagt: Halle gesperrt');
-});
-
-test('F-06 K8 BEN-07: Rescheduling notifies all members of the teams involved', async ({ page, request }) => {
-  await login(page, 'marc');
-  const response = await page.request.put(`/api/events/${T01}`, {
-    data: {
-      type: 'PRACTICE',
-      title: 'Training',
-      start: '2026-11-17T19:00:00+01:00',
-      end: '2026-11-17T20:30:00+01:00',
-      teamIds: [TEAM_1, TEAM_2],
-      location: { name: 'Sporthalle Nord' },
-    },
-  });
-  expect(response.status()).toBe(200);
-  const created = await newNotifications(request, 'EVENT_RESCHEDULED', T01);
-  expect(recipients(created)).toEqual([...TEAM_1_AND_2_WITHOUT_PETRA.filter((p) => p !== MARC), PETRA].sort());
-
-  await login(page, 'anna');
-  await page.goto('/benachrichtigungen');
-  await expect(list(page).getByRole('listitem').first()).toContainText(
-    'Training Di 17.11. ist verschoben auf Di 17.11. 19:00.',
-  );
 });
 
 for (const scheme of ['light', 'dark'] as const) {

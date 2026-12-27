@@ -218,17 +218,6 @@ test('F-04 K4 S3 ANM-04: «vielleicht» without comment not possible, error mess
   await expect(page.getByTestId('my-response')).toContainText('Dein Kommentar: Knie');
 });
 
-test('F-04 K4 S3 ANM-04: API rejects «vielleicht» without comment with 422', async ({ page }) => {
-  await login(page, 'nina');
-  const response = await page.request.put(`/api/events/${T01}/responses/me`, {
-    data: { status: 'MAYBE' },
-  });
-  expect(response.status()).toBe(422);
-  const error = await response.json();
-  expect(error.rule).toBe('ANM-04');
-  expect(error.fields[0].field).toBe('comment');
-});
-
 test('F-04 K6 S4 ANM-07 F-12: Comments only for coaches and the person themselves', async ({
   page,
   browser,

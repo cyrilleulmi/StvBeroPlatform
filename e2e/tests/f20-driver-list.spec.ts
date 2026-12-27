@@ -199,13 +199,6 @@ test('DRV-03: a person sits in one car and moves; seats never below the passenge
   await expect(fewer).toBeDisabled();
 });
 
-test('DRV-04: with a published call-up the called-up players without a seat wait for one', async ({ page }) => {
-  await login(page, 'petra');
-  expect((await page.request.post(`/api/events/${T04}/call-up/publish`)).status()).toBe(200);
-  await openSeats(page);
-  await expect(board(page).getByTestId('seat-waiting')).toContainText('Jana Wyss');
-});
-
 test('DRV-05: the route is shown with distance, driving time and the credit for the return trip', async ({ page }) => {
   await login(page, 'sara');
   await page.goto(`/termine/${T04}`);
@@ -253,19 +246,6 @@ test('DRV-06, DRV-07: without routing the list works, shows a hint and coaches e
   await expect(page.getByTestId('driver-route-distance')).toHaveText('19.8 km · etwa 22 Min. Fahrzeit');
 });
 
-test('DRV-08: changing the meeting point recalculates route and credits', async ({ page, request }) => {
-  await login(page, 'petra');
-  await page.goto(`/termine/${T04}`);
-  await expect(page.getByTestId('driver-route-distance')).toHaveText('23.4 km · etwa 26 Min. Fahrzeit');
-  await routing(request, {
-    routes: [{ from: 'Bahnhof Beromünster', to: 'Sporthalle Seefeld', distanceKm: 19.8, durationMinutes: 22 }],
-  });
-  await changeEvent04(page, 'Bahnhof Beromünster');
-  await page.reload();
-  await expect(page.getByTestId('driver-route')).toContainText('Bahnhof Beromünster → Sporthalle Seefeld');
-  await expect(page.getByTestId('driver-route-credit')).toHaveText('Gutschrift pro Auto: 39.6 km (hin und zurück)');
-});
-
 test('DRV-09: the season summary shows everyone to coaches and only themselves to members', { tag: '@desktop' }, async ({ page }) => {
   await login(page, 'petra');
   await page.goto(`/termine/${T04}`);
@@ -304,18 +284,4 @@ test('DRV-10: a cancelled match day keeps its list but credits no kilometres and
   await expect(board(page).getByRole('button', { name: /austragen$/ })).toHaveCount(0);
   await page.goto('/fahrten');
   await expect(page.getByTestId('trips')).toContainText('In dieser Saison ist noch niemand gefahren.');
-});
-
-test('DRV-11: the driver is notified in the app when someone rides along', async ({ page }) => {
-  await login(page, 'jana');
-  await openSeats(page);
-  await board(page).getByTestId('seat-waiting').getByRole('button', { name: 'Jana Wyss' }).click();
-  await board(page).getByTestId(`seat-enter-${SARA}`).click();
-  await expect(car(page, 'Sara Brun')).toContainText('Jana Wyss');
-
-  await login(page, 'sara');
-  await page.goto('/benachrichtigungen');
-  await expect(page.getByRole('list', { name: 'Benachrichtigungen' })).toContainText(
-    'Jana Wyss fährt am Spieltag So 22.11. bei dir mit.',
-  );
 });

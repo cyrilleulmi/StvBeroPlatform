@@ -3,8 +3,8 @@
 #   Changes    which parts a pull request touches (scripts/affected.mjs); a job nothing can affect is skipped
 #   Backend    API contract, unit, REST and architecture tests, coverage gate
 #   Frontend   lint with module boundaries and size limits, unit tests, build
-#   E2E        Playwright on parallel stacks (scripts/e2e.sh). Pull requests: fast run (every test on mobile,
-#              the @desktop tests on desktop). Pushes to develop and main: full run (every test on both).
+#   E2E        Playwright on parallel stacks (scripts/e2e.sh), in three shards on a runner each. Pull requests: fast
+#              run (every test on mobile, the @desktop tests on desktop). Pushes to develop and main: full run.
 #   Build und Tests   the one check that says whether all of the above passed
 name: CI
 
@@ -134,6 +134,12 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # A third of the tests each (E-258). Every shard builds for itself: a build job of its own would have to finish
+    # before the first shard starts, which costs more waiting than the parallel builds.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:16
@@ -178,13 +184,13 @@ jobs:
             -c "alter system set full_page_writes = off" -c "select pg_reload_conf()"
 
       - name: E2E tests (scripts/e2e.sh)
-        run: scripts/e2e.sh ${{ github.event_name == 'push' && '--full' || '' }}
+        run: scripts/e2e.sh ${{ github.event_name == 'push' && '--full' || '' }} --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             e2e/playwright-report
             .local/e2e-backend-*.log

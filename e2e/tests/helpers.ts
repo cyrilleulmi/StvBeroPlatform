@@ -52,7 +52,9 @@ export async function login(page: Page, key: string): Promise<void> {
  * that draws hundreds of pictures, where the check of everything takes longer than a test may.
  */
 export async function checkAccessibility(page: Page, ...within: string[]): Promise<void> {
-  const check = within.reduce((axe, id) => axe.include(`[data-testid="${id}"]`), new AxeBuilder({ page }));
+  // Only the violations are collected in full: axe then spends no time on describing what passed
+  const axe = new AxeBuilder({ page }).options({ resultTypes: ['violations'] });
+  const check = within.reduce((builder, id) => builder.include(`[data-testid="${id}"]`), axe);
   const result = await check.analyze();
   const findings = result.violations
     .filter((v) => v.impact === 'critical' || v.impact === 'serious')
