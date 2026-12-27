@@ -108,6 +108,8 @@ Every behaviour is tested at the lowest level that can show it. Lower levels ans
 Rules for E2E tests, in addition to [testability.md](testability.md):
 
 - One E2E test per acceptance criterion **that needs the browser**. A rule, a permission or a validation is tested in the backend; the E2E test shows once that the page reports the result, not every case again.
+- Tests run in any order and side by side (`fullyParallel`, E-258): every test resets the database itself and relies on nothing another test did.
+- One accessibility check per page state in a test; checking the same state again finds nothing new.
 - **Viewports.** Every test runs on `mobile`. A test also runs on `desktop` when it is tagged: `test('…', { tag: '@desktop' }, async …)`. Tag a test when it checks something the desktop layout does differently (navigation, tables and grids, drag and drop, elements that exist only at a breakpoint), when it asks for the viewport or is skipped on mobile, and one test per page that opens it with the accessibility check. The **full run** (every test on both viewports) happens in the CI after every merge to `develop` and `main`.
 - Every spec belongs to a module: its name is in `e2e` of that module in `modules.json` (in several, if it crosses modules). `scripts/affected.mjs --check` fails otherwise.
 
@@ -123,7 +125,7 @@ cd backend && mvn quarkus:test     # reruns the backend tests a saved class touc
 cd frontend && npm run test:watch  # reruns the frontend unit tests on save
 ```
 
-`scripts/test-affected.sh` asks git what changed, maps the files to modules and follows the dependencies: a change in the backend of `driver` runs the backend tests of `driver` and its 4 E2E specs; a change in `core`, in the seed, in a migration or in a build file runs everything. `scripts/e2e.sh` builds the app once and starts one backend with its own database per worker, so the tests run in parallel although each resets «its» database, and an app you are trying out by hand is left alone.
+`scripts/test-affected.sh` asks git what changed, maps the files to modules and follows the dependencies: a change in the backend of `driver` runs the backend tests of `driver` and its 4 E2E specs; a change in `core`, in the seed, in a migration or in a build file runs everything. `scripts/e2e.sh` builds the app once and starts one backend with its own database per worker, so the tests run in parallel although each resets «its» database, and an app you are trying out by hand is left alone. It starts no more backends than the run has tests, warms each one up, and builds the frontend or the backend again only when their inputs changed (`--rebuild` forces it, `--no-build` reuses the last build unchecked).
 
 ## Fitness functions
 
@@ -154,7 +156,7 @@ Checks that fail the build when the architecture erodes. All of them run in `scr
 | Changes | `scripts/affected.mjs`: which sides a pull request touches | always |
 | Backend | API contract, `mvn verify -Pcoverage` | the pull request touches the backend or the contract; every push to `develop`, `main` |
 | Frontend | lint, unit tests, build | the pull request touches the frontend or the contract; every push |
-| E2E | `scripts/e2e.sh`: fast run on a pull request, full run on a push | the pull request touches code; every push |
+| E2E | `scripts/e2e.sh` in three shards, a runner each: fast run on a pull request, full run on a push | the pull request touches code; every push |
 | Build und Tests | green if none of the above failed | always |
 
 A pull request that changes only documents, skills or scripts of the pipeline runs no tests. The pipeline's merge check (`scripts/pipeline.sh mergebar`) accepts skipped jobs.
