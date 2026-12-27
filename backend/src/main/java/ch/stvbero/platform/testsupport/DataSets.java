@@ -2,11 +2,13 @@ package ch.stvbero.platform.testsupport;
 
 import ch.stvbero.platform.driver.LiveRouting;
 import ch.stvbero.platform.driver.RoutingSimulator;
+import ch.stvbero.platform.core.clock.BackendClock;
 import ch.stvbero.platform.core.mode.Simulation;
 import ch.stvbero.platform.notification.Deliveries;
 import ch.stvbero.platform.notification.DeliverySimulator;
 import ch.stvbero.platform.swissunihockey.SuSimulator;
 import io.quarkus.arc.properties.IfBuildProperty;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -47,6 +49,12 @@ public class DataSets {
 
     @Inject
     Seed seed;
+
+    @Inject
+    SeedSnapshot snapshot;
+
+    @Inject
+    BackendClock clock;
 
     @Inject
     ClubSeed club;
@@ -93,9 +101,7 @@ public class DataSets {
             simulation.set(dataSet == DataSet.TEST);
             current = dataSet;
             if (dataSet == DataSet.TEST) {
-                retryOnDeadlock(seed::reset);
-                pins.test();
-                achievements.test();
+                loadTest();
             } else {
                 retryOnDeadlock(club::reset);
                 pins.club();
@@ -110,6 +116,22 @@ public class DataSets {
         if (dataSet == DataSet.CLUB) {
             loader.start();
         }
+    }
+
+    /**
+     * The seed runs once per start of the app; after that its copy is restored, which gives the same state. Seed and
+     * copy are one transaction, so that nothing a request writes in between gets into the copy.
+     */
+    private void loadTest() {
+        retryOnDeadlock(() -> QuarkusTransaction.requiringNew().run(() -> {
+            if (!snapshot.restore()) {
+                seed.reset();
+                pins.test();
+                achievements.test();
+                snapshot.take();
+            }
+        }));
+        clock.fixAt(Seed.DEFAULT_NOW.atZone(BackendClock.ZONE).toInstant());
     }
 
     /**
