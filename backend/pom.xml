@@ -19,9 +19,10 @@
     <surefire-plugin.version>3.5.3</surefire-plugin.version>
     <archunit.version>1.4.1</archunit.version>
     <jacoco.version>0.8.15</jacoco.version>
-    <!-- Test JVMs that run side by side, each on a database of its own (ForkDatabase, E-257): half as many
-         as the CPU has threads, a number of your own with -Dtest.forks=2 -->
-    <test.forks>0.5C</test.forks>
+    <!-- Test JVMs that run side by side, each on a database of its own (ForkDatabase, E-257): one per
+         group of test classes. Fewer with -Dtest.forks=2; -Dtest.forks=1 see the profile one-test-jvm -->
+    <test.forks>4</test.forks>
+    <test.classes>**/*TestGroup.java</test.classes>
     <!-- Coverage gate of the profile «coverage» (docs/architecture.md, E-106): share of covered lines and branches
          of the whole backend without the test support. A ratchet: raise it when the coverage rises, never lower it
          to get a change through. -->
@@ -160,7 +161,7 @@
           <!-- Quarkus starts anew for everything Surefire hands to a JVM, so it hands out groups of classes and not
                single ones (TestGroupsTest). -Dtest=… goes past the groups, see the profile selected-tests -->
           <includes>
-            <include>**/*TestGroup.java</include>
+            <include>${test.classes}</include>
           </includes>
           <!-- A test JVM lives a minute or two: the quick compiler alone starts sooner and leaves the CPU to the
                tests. @{argLine}: what Quarkus and JaCoCo add -->
@@ -187,6 +188,21 @@
       </activation>
       <properties>
         <test.forks>1</test.forks>
+      </properties>
+    </profile>
+    <!-- mvn test -Dtest.forks=1: a single JVM gets everything at once. Then the classes run without their groups:
+         Quarkus cannot start again for the second group of the same launch. (A share of the CPUs such as 0.5C must not
+         be the default for this reason: it is 1 on a small machine.) -->
+    <profile>
+      <id>one-test-jvm</id>
+      <activation>
+        <property>
+          <name>test.forks</name>
+          <value>1</value>
+        </property>
+      </activation>
+      <properties>
+        <test.classes>**/*Test.java</test.classes>
       </properties>
     </profile>
     <!-- mvn package -Pe2e -Dquarkus.profile=dev: the app as scripts/e2e.sh starts it for the E2E tests, with the
