@@ -1,6 +1,6 @@
 # Test plan SUH-16 · swiss unihockey opens the team overview
 
-Requirement SUH-16, decision E-116 · Tests: `../tests/su-overview.spec.ts`
+Requirement SUH-16, decision E-116 · Tests: `../tests/swissunihockey/su-overview.spec.ts`
 
 Seed (docs/test-data.md): Team 1 is linked (`900001`) and has league data, Team 2 and Team 3 are not linked. `anna` plays in Team 1, `eva` in
 Team 2, `petra` coaches Team 1 and plays in Team 2, `marc` coaches Team 2, `alex` is admin without a team. Views: 375×812 and 1280×800, light and dark.

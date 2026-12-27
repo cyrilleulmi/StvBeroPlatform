@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { checkAccessibility, expect, login, reset, test } from './helpers';
+import { checkAccessibility, expect, login, reset, test } from '../helpers';
 
 /**
  * Achievements (ERR, docs/requirements/19-achievements.md). The rules are tested in the backend; here: what only

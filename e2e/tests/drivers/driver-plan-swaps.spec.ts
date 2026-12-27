@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { checkAccessibility, expect, login, reset, test } from './helpers';
+import { checkAccessibility, expect, login, reset, test } from '../helpers';
 
 /**
  * E-92 · Start page and driver plan (AUF-35, DRV-21 to DRV-24; the swiss unihockey page is tested in su-overview.spec.ts). Swaps, other

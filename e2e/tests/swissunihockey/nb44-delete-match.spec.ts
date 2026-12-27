@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { checkAccessibility, expect, login, reset, test } from "./helpers";
+import { checkAccessibility, expect, login, reset, test } from "../helpers";
 
 /**
  * Follow-up fix #44 · Delete matches no longer delivered by swiss unihockey in the UI (SUH-06,

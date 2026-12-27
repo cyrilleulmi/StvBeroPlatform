@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { checkAccessibility, expect, login, reset, test } from './helpers';
+import { checkAccessibility, expect, login, reset, test } from '../helpers';
 
 /**
  * Driver list «Raster» (E-98: DRV-29 to DRV-33, docs/proposals/driver-list.md). Seed from

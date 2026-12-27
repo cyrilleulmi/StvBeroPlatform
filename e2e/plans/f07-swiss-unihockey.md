@@ -1,7 +1,7 @@
 # Test plan F-07 · swiss unihockey connection
 
 Issue #8 · Requirements SUH-02 to SUH-10, BEN-06, RR-07 · Scenario S12 ·
-Tests: `../tests/f07-swiss-unihockey.spec.ts`, backend `backend/src/test/java/ch/stvbero/platform/core/swissunihockey/SwissUnihockeyTest.java`
+Tests: `../tests/swissunihockey/f07-swiss-unihockey.spec.ts`, backend `backend/src/test/java/ch/stvbero/platform/core/swissunihockey/SwissUnihockeyTest.java`
 (sync against the simulator), `…/SyncRulesTest.java` (domain rules), `…/SuApiTest.java` (real client with recorded
 responses), `…/core/testsupport/ProdWithoutTestSupportTest.java` (profile prod without simulator).
 

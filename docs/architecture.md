@@ -133,7 +133,7 @@ Rules for E2E tests, in addition to [testability.md](testability.md):
 - Tests run in any order and side by side (`fullyParallel`, E-258): every test resets the database itself and relies on nothing another test did.
 - One accessibility check per page state in a test; checking the same state again finds nothing new.
 - **Viewports.** Every test runs on `mobile`. A test also runs on `desktop` when it is tagged: `test('…', { tag: '@desktop' }, async …)`. Tag a test when it checks something the desktop layout does differently (navigation, tables and grids, drag and drop, elements that exist only at a breakpoint), when it asks for the viewport or is skipped on mobile, and one test per page that opens it with the accessibility check. The **full run** (every test on both viewports) happens in the CI after every merge to `develop` and `main`.
-- Every spec belongs to a module: its name is in `e2e` of that module in `modules.json` (in several, if it crosses modules). For a frontend of its own the list has two parts: `own` are its specs, `integration` the specs of others that meet it inside the app through a slot. `scripts/affected.mjs --check` fails when a spec belongs to nobody.
+- Every spec belongs to a module: its name is in `e2e` of that module in `modules.json` (in several, if it crosses modules). For a frontend of its own the list has two parts: `own` are its specs, `integration` the specs of others that meet it inside the app through a slot. The own specs of a frontend lie in a folder of its name, `e2e/tests/<project>/`, all others in `e2e/tests/` (E-261). `scripts/affected.mjs --check` fails when a spec belongs to nobody or lies in the wrong folder.
 
 ## Commands
 
@@ -143,6 +143,7 @@ scripts/test-affected.sh --no-e2e  # backend and frontend only
 scripts/test.sh                    # before handing over: everything, E2E fast run
 scripts/test.sh --full             # everything, E2E on both viewports
 scripts/e2e.sh tests/f04-responses.spec.ts   # E2E tests in parallel, on stacks of their own
+scripts/e2e.sh --frontend achievements       # the E2E tests of one frontend: its own and its integration specs
 cd backend && mvn quarkus:test     # reruns the backend tests a saved class touches
 cd frontend && npm run test:watch  # reruns the unit tests of the app on save
 
@@ -164,6 +165,8 @@ In the frontend it selects by Angular project (E-260):
 | Shared code (`src/app/core`, `api`, `shared`, `shell`), the API contract, `angular.json`, styles | everything | the app | everything (the contract: none by itself) |
 
 `scripts/e2e.sh` builds the app once and starts one backend with its own database per worker, so the tests run in parallel although each resets «its» database, and an app you are trying out by hand is left alone. It starts no more backends than the run has tests, warms each one up, and builds the frontend or the backend again only when their inputs changed (`--rebuild` forces it, `--no-build` reuses the last build unchecked).
+
+Several runs of `scripts/e2e.sh` can go at the same time, e.g. one per frontend or one per worktree (E-261): every run claims a port range of its own for the whole machine (8180, 8190, …) and with it its databases (`stv_e2e_<port − 8180>`); runs of the same checkout share one build, the second waits for the first. On one machine a single run with several frontends (`--frontend drivers,swissunihockey`) is quicker than two runs side by side, because both share the same processor cores; runs side by side pay off on machines of their own, as in the CI.
 
 ## Fitness functions
 
@@ -196,7 +199,7 @@ Checks that fail the build when the architecture erodes. All of them run in `scr
 | Changes | `scripts/affected.mjs`: which sides a pull request touches | always |
 | Backend | API contract, `mvn verify -Pcoverage` | the pull request touches the backend or the contract; every push to `develop`, `main` |
 | Frontend | lint and unit tests of every frontend, build of the app | the pull request touches the frontend or the contract; every push |
-| E2E | `scripts/e2e.sh` in three shards, a runner each: fast run on a pull request, full run on a push | the pull request touches code; every push |
+| E2E | `scripts/e2e.sh`. Pull request: fast run of the specs the change can break (`scripts/affected.mjs`: for a frontend of its own its `own` and `integration` specs), on one runner up to 12 specs, otherwise in three shards. Push: full run of every spec in three shards, a runner each | the pull request touches code; every push |
 | Build und Tests | green if none of the above failed | always |
 
 A pull request that changes only documents, skills or scripts of the pipeline runs no tests. The pipeline's merge check (`scripts/pipeline.sh mergebar`) accepts skipped jobs.

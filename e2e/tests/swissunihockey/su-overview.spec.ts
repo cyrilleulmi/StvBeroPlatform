@@ -1,4 +1,4 @@
-import { checkAccessibility, expect, login, reset, test } from './helpers';
+import { checkAccessibility, expect, login, reset, test } from '../helpers';
 
 /**
  * SUH-16, E-116 · The page «swiss unihockey» opens the overview of the current team. Seed from docs/test-data.md:

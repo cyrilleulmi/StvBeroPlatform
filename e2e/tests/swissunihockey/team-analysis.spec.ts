@@ -1,4 +1,4 @@
-import { checkAccessibility, expect, login, reset, test } from "./helpers";
+import { checkAccessibility, expect, login, reset, test } from "../helpers";
 
 /**
  * SUH-17 · The team analysis: a team of swiss unihockey over a time span, on request next to the own team. Seed from

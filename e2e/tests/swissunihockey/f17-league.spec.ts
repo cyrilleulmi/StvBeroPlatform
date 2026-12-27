@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import { checkAccessibility, expect, login, reset, test } from './helpers';
+import { checkAccessibility, expect, login, reset, test } from '../helpers';
 
 /**
  * F-17 · Team overview with data from swiss unihockey (SUH, SUH-09). Acceptance criteria from issue #56 and

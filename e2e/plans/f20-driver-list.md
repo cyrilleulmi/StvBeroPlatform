@@ -1,6 +1,6 @@
 # Test plan F-20 · Driver list for match days
 
-Issue #59 · PR #74 · File `e2e/tests/f20-driver-list.spec.ts` · Requirements DRV-01 to DRV-13 (`docs/requirements/14-driver-list.md`), states in `docs/states.md` «Driver list of a match day», scenarios S60–S63 in `docs/test-data.md`.
+Issue #59 · PR #74 · File `e2e/tests/drivers/f20-driver-list.spec.ts` · Requirements DRV-01 to DRV-13 (`docs/requirements/14-driver-list.md`), states in `docs/states.md` «Driver list of a match day», scenarios S60–S63 in `docs/test-data.md`.
 
 Starting point for every case: database running (`scripts/db-start.sh`), backend profile `test`, frontend on port 4200, `POST /api/test/reset` (clock Mon 16.11.2026 06:00, routing simulator default pairs), login via `POST /api/test/login` or `/dev-login`. Viewport mobile 375×812 unless stated otherwise.
 

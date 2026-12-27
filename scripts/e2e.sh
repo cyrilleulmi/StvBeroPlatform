@@ -9,6 +9,9 @@
 #   scripts/e2e.sh                                # fast run: every test on mobile, the @desktop tests on desktop
 #   scripts/e2e.sh --full                         # every test on mobile and on desktop
 #   scripts/e2e.sh tests/f04-responses.spec.ts    # other arguments go to «playwright test»
+#   scripts/e2e.sh --frontend achievements        # one frontend of its own: its specs (e2e/tests/achievements) and
+#                                                 # the ones of others that meet it inside the app (modules.json)
+#   scripts/e2e.sh --frontend drivers,swissunihockey
 #   scripts/e2e.sh --workers 2 --project=mobile
 #   scripts/e2e.sh --no-build tests/seed.spec.ts  # reuse the last build, whatever changed since
 #   scripts/e2e.sh --rebuild                      # build again although no input changed
@@ -16,12 +19,17 @@
 # Build: skipped for the frontend and the backend whose inputs are those of the last build (a hash next to the
 # build output, E-258).
 #
-#   stack i   backend http://localhost:<8180+i> (profile dev, test data set, simulators), database stv_e2e_<i>
+#   stack i   backend http://localhost:<first port + i> (profile dev, test data set, simulators), database
+#             stv_e2e_<port - 8180>: stv_e2e_0 … for the first run, stv_e2e_10 … for one beside it
 #
 # Workers: --workers or E2E_WORKERS; default: CPU cores minus one, at least 1, at most 4, and never more than the
-# run has tests. First port: the first
-# free range from 8180 on (steps of 10), so the app on :8080/:4200 keeps running; a fixed one with
-# E2E_BASE_PORT. Logs: .local/e2e-backend-<i>.log. Everything is stopped when the tests are done.
+# run has tests. First port: the first free range from 8180 on (steps of 10), so the app on :8080/:4200 keeps
+# running; a fixed one with E2E_BASE_PORT. Logs: .local/e2e-backend-<port>.log. Everything is stopped when the
+# tests are done.
+#
+# Several runs at the same time (E-261), e.g. one per frontend or one per worktree: each takes a port range and
+# with it databases of its own. Runs of the same checkout share one build: the second waits for the first to
+# build and then finds nothing to do. Do not change the sources while a run of the same checkout is going.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -32,6 +40,7 @@ FULL=false
 BUILD=true
 REBUILD=false
 WORKERS="${E2E_WORKERS:-}"
+FRONTENDS=""
 ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -40,6 +49,8 @@ while [ $# -gt 0 ]; do
     --rebuild) REBUILD=true ;;
     --workers) WORKERS="$2"; shift ;;
     --workers=*) WORKERS="${1#--workers=}" ;;
+    --frontend) FRONTENDS="$2"; shift ;;
+    --frontend=*) FRONTENDS="${1#--frontend=}" ;;
     *) ARGS+=("$1") ;;
   esac
   shift
@@ -51,6 +62,11 @@ if [ -z "$WORKERS" ]; then
   [ "$WORKERS" -gt 4 ] && WORKERS=4
 fi
 mkdir -p "$LOGS"
+if [ -n "$FRONTENDS" ]; then
+  SPECS="$(node "$ROOT/scripts/affected.mjs" --frontend "$FRONTENDS")"
+  # shellcheck disable=SC2206 # one argument per spec, no spaces in their names
+  ARGS+=($SPECS)
+fi
 
 # ---------------------------------------------------------------- types of the tests, how many there are
 [ -d "$ROOT/e2e/node_modules" ] || (cd "$ROOT/e2e" && npm ci --no-audit --no-fund)
@@ -77,18 +93,33 @@ sql() { # runs one statement as the user stv on the maintenance database, prints
     docker exec "${E2E_DB_CONTAINER:-stv-db}" psql -U "${STV_DB_USER:-stv}" -d postgres -tAc "$1"
   fi
 }
-for i in $(seq 0 $((WORKERS - 1))); do
-  if [ "$(sql "select 1 from pg_database where datname = 'stv_e2e_$i'")" != "1" ]; then
-    echo "Creating database stv_e2e_$i …"
-    sql "create database stv_e2e_$i owner ${STV_DB_USER:-stv}" >/dev/null
-  fi
-  # Scratch data that every test resets: no commit has to wait for the disk. For these databases only.
-  sql "alter database stv_e2e_$i set synchronous_commit = off" >/dev/null \
-    || echo "Could not switch off synchronous_commit for stv_e2e_$i (not its owner?); the run is only slower." >&2
-done
+database_of() { # port: the database of the stack on that port, so two runs never share one
+  if [ "$1" -ge 8180 ]; then echo "stv_e2e_$(($1 - 8180))"; else echo "stv_e2e_p$1"; fi
+}
 
 # ---------------------------------------------------------------- stop what this script started
 PIDS=()
+LOCKS=()
+# A lock is a folder with the process id of its owner: «mkdir» either makes it or fails, also for two runs that
+# start in the same moment. The lock of a run that is gone (killed, crashed) is taken over.
+lock() { # folder: 0 if this run holds it now
+  if mkdir "$1" 2>/dev/null; then
+    echo $$ >"$1/pid"
+    LOCKS+=("$1")
+    return 0
+  fi
+  local owner
+  owner="$(cat "$1/pid" 2>/dev/null || true)"
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
+    rm -rf "$1"
+    lock "$1"
+    return
+  fi
+  return 1
+}
+unlock() { # folder
+  if [ "$(cat "$1/pid" 2>/dev/null || true)" = "$$" ]; then rm -rf "$1"; fi
+}
 stop_port() { # on Windows a killed shell leaves its java child behind: stop whoever listens
   if command -v taskkill >/dev/null 2>&1; then
     for pid in $(netstat -ano 2>/dev/null | grep -E ":$1 " | grep LISTEN | awk '{print $NF}' | sort -u); do
@@ -100,10 +131,15 @@ cleanup() {
   for pid in "${PIDS[@]}"; do
     kill "$pid" 2>/dev/null || true
   done
-  for i in $(seq 0 $((WORKERS - 1))); do
-    stop_port $((BASE_PORT + i))
-  done
+  if [ "${#PIDS[@]}" -gt 0 ]; then
+    for i in $(seq 0 $((WORKERS - 1))); do
+      stop_port $((BASE_PORT + i))
+    done
+  fi
   wait 2>/dev/null || true
+  for folder in ${LOCKS[@]+"${LOCKS[@]}"}; do
+    unlock "$folder"
+  done
 }
 trap cleanup EXIT INT TERM
 
@@ -111,9 +147,16 @@ port_taken() { # something answers or listens there
   curl -s -o /dev/null --max-time 2 "http://localhost:$1" && return 0
   netstat -an 2>/dev/null | grep -E "[:.]$1 " | grep -q LISTEN
 }
-range_free() { # first port: all ports of the workers are free
+# The ports are claimed for the whole machine, not for this checkout: a run in another worktree uses the same
+# ports and databases. Claimed before looking, so a run that is still building already holds its range.
+PORT_LOCKS="${TMPDIR:-/tmp}"
+range_free() { # first port: nobody claimed the range and all ports of the workers are free
+  lock "$PORT_LOCKS/stv-e2e-ports-$1.lock" || return 1
   for i in $(seq 0 $((WORKERS - 1))); do
-    if port_taken $(($1 + i)); then return 1; fi
+    if port_taken $(($1 + i)); then
+      unlock "$PORT_LOCKS/stv-e2e-ports-$1.lock"
+      return 1
+    fi
   done
 }
 if [ -n "${E2E_BASE_PORT:-}" ]; then
@@ -137,6 +180,17 @@ else
   done
 fi
 
+for i in $(seq 0 $((WORKERS - 1))); do
+  database="$(database_of $((BASE_PORT + i)))"
+  if [ "$(sql "select 1 from pg_database where datname = '$database'")" != "1" ]; then
+    echo "Creating database $database …"
+    sql "create database $database owner ${STV_DB_USER:-stv}" >/dev/null
+  fi
+  # Scratch data that every test resets: no commit has to wait for the disk. For these databases only.
+  sql "alter database $database set synchronous_commit = off" >/dev/null \
+    || echo "Could not switch off synchronous_commit for $database (not its owner?); the run is only slower." >&2
+done
+
 # ---------------------------------------------------------------- build: frontend into the backend
 # Build configuration «preview» (test mode with /dev-login) and backend profile dev (test endpoints). Both go
 # into folders of their own (frontend/dist-e2e, backend/target-e2e), so a running «ng serve», «quarkus:dev» or
@@ -157,6 +211,17 @@ unchanged() { # stamp-file hash output
 }
 JAR="$ROOT/backend/target-e2e/quarkus-app/quarkus-run.jar"
 if [ "$BUILD" = true ]; then
+  # One build at a time in this checkout: a second run waits and then finds the build of the first
+  waited=0
+  until lock "$LOGS/e2e-build.lock"; do
+    [ "$waited" -gt 0 ] || echo "Another run of this checkout is building: waiting for it …"
+    waited=$((waited + 1))
+    if [ "$waited" -gt 900 ]; then
+      echo "The other build did not finish within 15 minutes. If none is running, delete $LOGS/e2e-build.lock." >&2
+      exit 1
+    fi
+    sleep 1
+  done
   [ -d "$ROOT/frontend/node_modules" ] || (cd "$ROOT/frontend" && npm ci --no-audit --no-fund)
   # .package-lock.json is what is really installed, which can differ from the lock file
   FRONTEND_HASH="$(inputs_hash "node $(node --version) $(cat "$ROOT/frontend/node_modules/.package-lock.json" 2>/dev/null | git hash-object --stdin)" \
@@ -184,6 +249,7 @@ if [ "$BUILD" = true ]; then
     (cd "$ROOT/backend" && mvn -B -q clean package -Pe2e -Dmaven.test.skip=true -Dquarkus.profile=dev)
     echo "$BACKEND_HASH" >"$BACKEND_STAMP"
   fi
+  unlock "$LOGS/e2e-build.lock"
 fi
 [ -f "$JAR" ] || { echo "No build found ($JAR). Run without --no-build once." >&2; exit 1; }
 
@@ -200,12 +266,12 @@ wait_for() { # url name seconds
   done
 }
 STACKS=""
-echo "Starting $WORKERS backend(s) from :$BASE_PORT (databases stv_e2e_0 … stv_e2e_$((WORKERS - 1)), test data set) …"
+echo "Starting $WORKERS backend(s) from :$BASE_PORT (databases $(database_of "$BASE_PORT") … $(database_of $((BASE_PORT + WORKERS - 1))), test data set) …"
 for i in $(seq 0 $((WORKERS - 1))); do
   port=$((BASE_PORT + i))
-  (cd "$ROOT/backend" && STV_SIMULATION=true STV_ROUTE_WARM_UP=false STV_DB_URL="jdbc:postgresql://localhost:$PGPORT/stv_e2e_$i" \
+  (cd "$ROOT/backend" && STV_SIMULATION=true STV_ROUTE_WARM_UP=false STV_DB_URL="jdbc:postgresql://localhost:$PGPORT/$(database_of "$port")" \
     STV_APP_URL="http://localhost:$port" \
-    exec java -Dquarkus.http.port="$port" -jar "$JAR") >"$LOGS/e2e-backend-$i.log" 2>&1 &
+    exec java -Dquarkus.http.port="$port" -jar "$JAR") >"$LOGS/e2e-backend-$port.log" 2>&1 &
   PIDS+=($!)
   STACKS="${STACKS:+$STACKS,}http://localhost:$port"
 done
@@ -238,4 +304,5 @@ wait "${WARM_UPS[@]}"
 
 # ---------------------------------------------------------------- tests
 cd "$ROOT/e2e"
-E2E_STACKS="$STACKS" E2E_FULL="$FULL" npx playwright test --trace off ${ARGS[@]+"${ARGS[@]}"}
+# A folder of its own for what a failed test leaves behind: Playwright empties it at the start of a run
+E2E_STACKS="$STACKS" E2E_FULL="$FULL" npx playwright test --trace off --output "test-results/run-$BASE_PORT" ${ARGS[@]+"${ARGS[@]}"}

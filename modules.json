@@ -83,8 +83,8 @@
         "dependsOn": ["core"]
       },
       "e2e": {
-        "own": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "su-overview", "team-analysis"],
-        "integration": ["administration-hub", "club-data", "driver-plan-swaps", "nb14-double-click", "team-assistant-rework"]
+        "own": ["swissunihockey/f07-swiss-unihockey", "swissunihockey/f17-league", "swissunihockey/nb44-delete-match", "swissunihockey/su-overview", "swissunihockey/team-analysis"],
+        "integration": ["administration-hub", "club-data", "drivers/driver-plan-swaps", "nb14-double-click", "team-assistant-rework"]
       }
     },
     "driver": {
@@ -99,7 +99,7 @@
         "dependsOn": ["core"]
       },
       "e2e": {
-        "own": ["f20-driver-list", "driver-list-simple", "driver-plan-swaps"],
+        "own": ["drivers/f20-driver-list", "drivers/driver-list-simple", "drivers/driver-plan-swaps"],
         "integration": ["club-data", "event-variants", "f05-match-days"]
       }
     },
@@ -127,7 +127,7 @@
         "dependsOn": ["core"]
       },
       "e2e": {
-        "own": ["achievements", "achievements-participation"],
+        "own": ["achievements/achievements", "achievements/achievements-participation"],
         "integration": ["f00-foundation", "f01-people-teams-seasons", "f05-match-days", "profile-hub", "start-layout"]
       }
     },

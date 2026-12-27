@@ -7,6 +7,7 @@
 //   node scripts/affected.mjs --files a.ts b.java  # these files instead of asking git
 //   node scripts/affected.mjs --json               # the plan as JSON
 //   node scripts/affected.mjs --check              # only checks that modules.json is complete
+//   node scripts/affected.mjs --frontend drivers   # the E2E specs of one frontend of its own, one per line
 //
 // How a change spreads:
 //   backend file of module M   → backend tests of M and of every module whose backend depends on M
@@ -16,7 +17,7 @@
 //   file of a frontend of its own (frontend/projects/<project>)
 //                              → lint and unit tests of that frontend, the build of the app (the check that they fit),
 //                                its own E2E specs and the ones that meet it inside the app («integration»)
-//   E2E spec                   → that spec
+//   E2E spec                   → that spec (e2e/tests, or e2e/tests/<project> for a frontend of its own, E-261)
 //   seed and test endpoints, migrations, build files, modules.json, unknown files → everything
 //   documents, skills, deployment → nothing
 import { execFileSync } from 'node:child_process';
@@ -31,6 +32,8 @@ const FRONTEND_APP = 'frontend/src/app/';
 const PROJECT = /^frontend\/projects\/([^/]+)\//;
 /** The app in frontend/angular.json: the shell with every area that is no frontend of its own. */
 const APP = 'frontend';
+/** Up to this many specs the E2E job of the CI runs on one runner instead of three. */
+const FEW_SPECS = 12;
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -38,7 +41,12 @@ const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : u
 
 const manifest = JSON.parse(readFileSync(join(ROOT, 'modules.json'), 'utf8')).modules;
 const names = Object.keys(manifest);
-const specsOnDisk = readdirSync(join(ROOT, 'e2e/tests'))
+/** The specs by name: «seed» is e2e/tests/seed.spec.ts, «drivers/f20-driver-list» lies in the folder of a frontend. */
+const SPEC = /^e2e\/tests\/((?:[^/]+\/)?[^/]+)\.spec\.ts$/;
+const specsOnDisk = readdirSync(join(ROOT, 'e2e/tests'), { withFileTypes: true })
+  .flatMap((entry) =>
+    entry.isDirectory() ? readdirSync(join(ROOT, 'e2e/tests', entry.name)).map((file) => `${entry.name}/${file}`) : [entry.name],
+  )
   .filter((file) => file.endsWith('.spec.ts'))
   .map((file) => file.replace(/\.spec\.ts$/, ''));
 
@@ -61,6 +69,20 @@ function check() {
   }
   for (const spec of listed) {
     if (!specsOnDisk.includes(spec)) problems.push(`modules.json lists the E2E spec «${spec}», which does not exist`);
+  }
+  // The folder says whose spec it is: e2e/tests/<project> holds the own specs of that frontend and nothing else
+  for (const name of names) {
+    const project = manifest[name].frontend?.project;
+    for (const spec of ownSpecsOf(name)) {
+      const folder = spec.includes('/') ? spec.split('/')[0] : undefined;
+      if (folder !== project) {
+        problems.push(
+          project
+            ? `e2e/tests/${spec}.spec.ts is a spec of the frontend «${project}»: it belongs in e2e/tests/${project}/`
+            : `e2e/tests/${spec}.spec.ts belongs to «${name}», which is no frontend of its own: it belongs in e2e/tests/`,
+        );
+      }
+    }
   }
   for (const name of names) {
     for (const side of ['backend', 'frontend']) {
@@ -216,8 +238,9 @@ function plan(files) {
         allFrontend = allE2e = true;
         reasons.push(`${file}: build, configuration or global styles of the frontend`);
       }
-    } else if (/^e2e\/tests\/[^/]+\.spec\.ts$/.test(file)) {
-      specs.add(file.replace(/^e2e\/tests\//, '').replace(/\.spec\.ts$/, ''));
+    } else if (SPEC.test(file)) {
+      // A deleted or renamed spec is still in the diff: it has nothing left to run
+      if (specsOnDisk.includes(SPEC.exec(file)[1])) specs.add(SPEC.exec(file)[1]);
     } else if (file.startsWith('e2e/plans/')) {
       ignored.push(file);
     } else if (file.startsWith('e2e/')) {
@@ -307,13 +330,30 @@ if (flag('--check')) {
   console.log(`modules.json: ${names.length} modules, ${projects.length} frontends of their own, ${specsOnDisk.length} E2E specs, all assigned.`);
   process.exit(0);
 }
+if (flag('--frontend')) {
+  // scripts/e2e.sh --frontend <project>: its own specs and the ones of others that meet it inside the app
+  const wanted = (option('--frontend') ?? '').split(',').filter(Boolean);
+  const unknown = wanted.filter((project) => !projects.includes(project));
+  if (!wanted.length || unknown.length) {
+    console.error(`Unknown frontend «${unknown.join(', ')}». Frontends of their own: ${projects.join(', ')}`);
+    process.exit(2);
+  }
+  const modules = names.filter((name) => wanted.includes(manifest[name].frontend?.project));
+  const specs = flag('--own') ? modules.flatMap(ownSpecsOf) : modules.flatMap(specsOf);
+  [...new Set(specs)].sort().forEach((spec) => console.log(`tests/${spec}.spec.ts`));
+  process.exit(0);
+}
 
 const result = plan(changedFiles());
 
 if (process.env.GITHUB_OUTPUT && flag('--github-output')) {
+  // The E2E job of a pull request runs the affected specs only (E-261). Few specs: one runner, because every
+  // runner builds the app for itself, which takes longer than a handful of specs.
+  const few = !result.e2e.all && result.e2e.count <= FEW_SPECS;
   appendFileSync(
     process.env.GITHUB_OUTPUT,
-    `backend=${result.backend.run}\nfrontend=${result.frontend.run}\ne2e=${result.e2e.run}\n`,
+    `backend=${result.backend.run}\nfrontend=${result.frontend.run}\ne2e=${result.e2e.run}\n` +
+      `e2e_specs=${result.e2e.specs.join(' ')}\ne2e_shards=${JSON.stringify(few ? [1] : [1, 2, 3])}\n`,
   );
 }
 

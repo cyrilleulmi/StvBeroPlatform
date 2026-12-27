@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { checkAccessibility, expect, login, reset, test } from './helpers';
+import { checkAccessibility, expect, login, reset, test } from '../helpers';
 
 /**
  * Switching the achievements off per team and per person (ERR-78, ERR-79), the «Teamfoto» (ERR-80) and the picture

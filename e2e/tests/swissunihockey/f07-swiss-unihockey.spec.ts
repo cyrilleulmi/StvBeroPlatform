@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { checkAccessibility, expect, login, reset, test } from './helpers';
+import { checkAccessibility, expect, login, reset, test } from '../helpers';
 
 /**
  * F-07 · swiss unihockey connection (SUH). Acceptance criteria from issue #8 and docs/pipeline/backlog.md,
