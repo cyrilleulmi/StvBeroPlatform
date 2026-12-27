@@ -194,6 +194,8 @@ export class AchievementsStore {
   }
 
   private async askForNews(): Promise<void> {
+    // Nobody is signed in (any more): a question that was planned before she signed out is not asked
+    if (!this.auth.me()) return;
     const started = Date.now();
     this.asked = started;
     try {
