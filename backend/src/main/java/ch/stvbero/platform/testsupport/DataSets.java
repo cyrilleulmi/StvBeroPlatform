@@ -16,6 +16,9 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.jboss.logging.Logger;
 
+import java.time.Duration;
+import java.util.Set;
+
 /**
  * The two data sets of the profiles dev and test (docs/test-data.md), switched at runtime:
  * <ul>
@@ -31,6 +34,11 @@ import org.jboss.logging.Logger;
 public class DataSets {
 
     private static final Logger LOG = Logger.getLogger(DataSets.class);
+
+    /** SQL states of a deadlock and of a lock that was not free in time. */
+    private static final Set<String> BLOCKED = Set.of("40P01", "55P03");
+
+    private static final Duration RETRY_FOR = Duration.ofSeconds(10);
 
     /** Which data the app holds. */
     @Schema(name = "DataSet")
@@ -115,7 +123,7 @@ public class DataSets {
             if (dataSet == DataSet.TEST) {
                 loadTest();
             } else {
-                retryOnDeadlock(club::reset);
+                retryWhenBlocked(club::reset);
                 pins.club();
                 preTrainings.club();
                 achievements.club();
@@ -138,7 +146,7 @@ public class DataSets {
      * copy are one transaction, so that nothing a request writes in between gets into the copy.
      */
     private void loadTest() {
-        retryOnDeadlock(() -> QuarkusTransaction.requiringNew().run(() -> {
+        retryWhenBlocked(() -> QuarkusTransaction.requiringNew().run(() -> {
             if (!snapshot.restore()) {
                 seed.reset();
                 pins.test();
@@ -152,25 +160,27 @@ public class DataSets {
 
     /**
      * A request or a job of the app that is still running may hold a table the reset empties; PostgreSQL then ends
-     * one of the two as a deadlock. The reset is a new transaction each time, so it simply tries again.
+     * one of the two as a deadlock, or the reset gives its locks back first (SeedSnapshot). The reset is a new
+     * transaction each time, so it simply tries again.
      */
-    private static void retryOnDeadlock(Runnable reset) {
+    private static void retryWhenBlocked(Runnable reset) {
+        long giveUpAt = System.nanoTime() + RETRY_FOR.toNanos();
         for (int attempt = 1; ; attempt++) {
             try {
                 reset.run();
                 return;
             } catch (RuntimeException e) {
-                if (attempt == 3 || !deadlock(e)) {
+                if (System.nanoTime() > giveUpAt || !blocked(e)) {
                     throw e;
                 }
-                LOG.infof("The reset met a deadlock, trying again (attempt %d)", attempt);
+                LOG.infof("The reset met requests that are still running, trying again (attempt %d)", attempt);
             }
         }
     }
 
-    private static boolean deadlock(Throwable error) {
+    private static boolean blocked(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-            if (cause instanceof java.sql.SQLException sql && "40P01".equals(sql.getSQLState())) {
+            if (cause instanceof java.sql.SQLException sql && BLOCKED.contains(sql.getSQLState())) {
                 return true;
             }
         }

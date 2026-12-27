@@ -88,7 +88,11 @@ public class SeedSnapshot {
         }
         // Waits for requests that are still writing, as emptying every table did. Without it they could commit into
         // a table that looks untouched now.
-        execute(List.of("lock table " + String.join(", ", all) + " in access exclusive mode"));
+        // A request that holds one table and waits for another would be a deadlock: whoever does not get all locks
+        // soon gives them back and tries again (DataSets), well before PostgreSQL looks for deadlocks (1 s).
+        execute(List.of("set local lock_timeout = '100ms'",
+                "lock table " + String.join(", ", all) + " in access exclusive mode",
+                "set local lock_timeout to default"));
         Map<String, String> now = marks(all);
         Set<String> written = withReferring(all.stream().filter(t -> !now.get(t).equals(marks.get(t))).toList());
         List<String> script = new ArrayList<>();
