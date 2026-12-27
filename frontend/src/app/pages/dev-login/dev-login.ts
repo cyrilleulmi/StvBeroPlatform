@@ -9,7 +9,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { DataSet, DataSetState, TestPerson } from '../../api/types';
 import { AuthService, safeTarget } from '../../core/auth.service';
@@ -27,7 +27,7 @@ import { quickPersonas, rolesLine, searchPeople } from './quick-personas';
 @Component({
   selector: 'app-dev-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, RouterLink],
   templateUrl: './dev-login.html',
   styleUrl: './dev-login.css',
 })

@@ -22,7 +22,8 @@ import { FEATURES } from '../../core/features';
 import { teamRoleText, name } from '../../core/format';
 import { Icon } from '../../core/icon';
 import { TEXTS } from '../../core/texts';
-import { SuConnectionSection } from '../../swissunihockey/su-connection';
+import { SlotOutlet } from '../../shared/slot';
+import { SU_CONNECTION } from '../../shared/slots';
 import { teamArea, teamAreaLinks } from './team-area';
 import { type Member, TeamMembers } from './team-members';
 
@@ -37,7 +38,7 @@ const TEAM_ROLES: TeamRole[] = ['PLAYER', 'COACH'];
 @Component({
   selector: 'app-team-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, SuConnectionSection, EventVariantsSection, MatchDaySettingsForm, TeamMembers, ConfirmDialog],
+  imports: [RouterLink, Icon, SlotOutlet, EventVariantsSection, MatchDaySettingsForm, TeamMembers, ConfirmDialog],
   templateUrl: './team-admin.html',
   styleUrls: ['../rows.css', './team-admin.css'],
 })
@@ -45,6 +46,8 @@ export class TeamAdmin {
   private readonly http = inject(HttpClient);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
+  /** The links of the team to swiss unihockey, a frontend of their own. */
+  protected readonly su = { slot: SU_CONNECTION, handlers: { changed: () => this.suChanged() } };
   protected readonly name = name;
   protected readonly teamRole = teamRoleText;
   protected readonly teamRoles = TEAM_ROLES;

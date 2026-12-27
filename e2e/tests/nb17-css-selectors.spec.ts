@@ -16,8 +16,12 @@ const FORBIDDEN: { pattern: RegExp; reason: string }[] = [
 const THIS_FILE = 'nb17-css-selectors.spec.ts';
 const EXCEPTIONS = new Set(['helpers.ts', THIS_FILE]);
 
+/** Every test file, also the ones in the folder of a frontend of its own (e2e/tests/<project>, E-261). */
 function testFiles(): string[] {
-  return readdirSync(__dirname).filter((d) => d.endsWith('.ts') && !EXCEPTIONS.has(d));
+  return readdirSync(__dirname, { recursive: true, encoding: 'utf8' })
+    .map((file) => file.replace(/\\/g, '/'))
+    .filter((file) => file.endsWith('.ts') && !EXCEPTIONS.has(file))
+    .sort();
 }
 
 test('Follow-up fix #17 AK1: The exception for document elements is encapsulated in helpers.ts', () => {

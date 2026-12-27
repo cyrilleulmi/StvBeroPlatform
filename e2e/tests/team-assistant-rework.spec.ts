@@ -63,6 +63,9 @@ test('PTF-13 PTF-14: the assistant leads a coach from the name to a team that is
   await people.getByRole('radio', { name: 'Coach' }).check();
   await cell(RUTH).click();
   await expect(cell(RUTH)).toHaveAttribute('data-role', 'COACH');
+  // Saved before the next tap: the field shows at once, the message tells what was saved last, and two requests
+  // on their way at the same time may be answered in either order
+  await expect(page.getByTestId('membership-status')).toHaveText('Ruth Meier ist Coach in Team 4.');
   await people.getByRole('radio', { name: 'Spielerin oder Spieler' }).check();
   await cell(KIM).click();
   await expect(cell(KIM)).toHaveAttribute('data-role', 'PLAYER');

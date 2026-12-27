@@ -189,7 +189,7 @@
             </button>
           </form>
           <!-- swiss unihockey: coaches and admins (SUH-02, E-84) -->
-          <app-su-connection [teamId]="t.id" [teamName]="t.name" (changed)="suChanged()" />
+          <ng-container [appSlot]="su.slot" [appSlotInputs]="{ teamId: t.id, teamName: t.name }" [appSlotHandlers]="su.handlers" />
         }
       }
     </div>

@@ -19,14 +19,17 @@ const full = process.env.E2E_FULL === 'true';
 
 export default defineConfig({
   testDir: './tests',
-  // The tests of one file share a worker and run in order; the files are spread over the workers.
-  fullyParallel: false,
+  // Every test resets «its» database first and depends on no other test, so the tests themselves are spread over
+  // the workers, not only the files (E-258). A new test without a reset in `beforeEach` must not rely on an order.
+  fullyParallel: true,
   // Every worker has a backend and a database of its own (tests/helpers.ts): never more workers than stacks.
   workers: stacks.length || 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  timeout: 30_000,
+  // Beside the other workers and their backends a long test with several axe checks takes more than 30 s although
+  // it passes (E-258). A test that passes is not slowed down by the limit.
+  timeout: 60_000,
   expect: { timeout: 10_000 },
   use: {
     // With stacks the address comes per worker from tests/helpers.ts

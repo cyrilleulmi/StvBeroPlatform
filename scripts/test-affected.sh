@@ -3,7 +3,8 @@
 # scripts/test.sh still runs everything, and so does the CI.
 #
 # The modules and their dependencies come from modules.json (docs/architecture.md): a change in the backend of the
-# driver list runs the backend tests and the E2E specs of the driver list, not the 300 others.
+# driver list runs the backend tests and the E2E specs of the driver list, not the 300 others; a change in a frontend
+# of its own (frontend/projects) runs lint and unit tests of that one and the build of the app.
 #
 #   scripts/test-affected.sh                 # everything changed compared with origin/develop, plus uncommitted work
 #   scripts/test-affected.sh --base HEAD     # uncommitted work only
@@ -12,7 +13,7 @@
 #
 # Even quicker, while typing (they rerun what a saved file touches):
 #   cd backend && mvn quarkus:test           # continuous testing of Quarkus
-#   cd frontend && npm run test:watch        # Vitest in watch mode
+#   cd frontend && npm run test:watch        # Vitest in watch mode; one frontend: npx ng test achievements
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -52,7 +53,16 @@ fi
 
 if [ "$(get frontend.run)" = "true" ]; then
   echo "== Frontend =="
-  (cd "$ROOT/frontend" && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run lint && npm test && npm run build)
+  cd "$ROOT/frontend"
+  [ -d node_modules ] || npm ci --no-audit --no-fund
+  # Only the Angular projects the change touches (E-260); the build of the app contains all of them and shows that
+  # they fit together
+  for project in $(node -e 'console.log(JSON.parse(process.argv[1]).frontend.projects.join(" "))' "$PLAN"); do
+    npx ng lint "$project"
+    npx ng test "$project" --no-watch
+  done
+  npm run build
+  cd "$ROOT"
 fi
 
 if [ "$E2E" = true ] && [ "$(get e2e.run)" = "true" ]; then

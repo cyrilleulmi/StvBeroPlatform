@@ -15,7 +15,7 @@ import { TEXTS } from '../../core/texts';
     </div>
     <app-calendar-subscription />
   `,
-  styleUrl: './subpage.css',
+  styleUrl: '../../shared/subpage.css',
 })
 export class ProfileCalendarPage {
   protected readonly texts = TEXTS;

@@ -83,6 +83,8 @@ This way the test agent jumps straight to the right place instead of clicking it
 - Empty states have a text («Keine kommenden Termine»), never an empty area.
 - Errors from the backend are shown visibly, not only written to the console.
 
+- What another frontend puts into a page (a slot, [architecture.md](architecture.md#micro-frontends)) may show a moment after the rest. Tests wait for the element, as for data; the page never waits for it.
+
 ### 7. Usable without hover and without drag and drop
 
 - No action is reachable only by hover.
@@ -106,6 +108,8 @@ These helpers exist only in the Quarkus profiles `dev` and `test`. In the `prod`
 | **Fixed clock** | Set «now» to check response deadlines, late cancellations and reminders | `PUT /api/test/clock`, `DELETE /api/test/clock` |
 | **No current season** | Create the state «no season set as current» (notice `/keine-saison`). Reset restores the seed | `DELETE /api/test/current-season` |
 | **Log in as** | Log in as any seed person without a password | `POST /api/test/login`, page `/dev-login` |
+| **Login codes** | E-mails with a login code, recorded instead of sent, newest first (LGN-11) | `GET /api/test/login-mails?email=` |
+| **E-mail limit** | Daily limit of the provider until the next reset, e-mails handed over today, whether reminders still go by e-mail (BEN-24) | `GET`/`PUT /api/test/email-budget` |
 | **Read notifications** | Check who was notified when and about what, with the e-mails and pushes of each notification (channel, address, subject, status, attempts; F-19) | `GET /api/test/notifications` |
 | **Simulate e-mail and push** | Nothing goes out in `dev`/`test`. Let a channel fail (`failing`) or let the push service report devices as gone (`expiredEndpoints`) | `PUT /api/test/delivery` |
 | **Simulate swiss unihockey** | Set the match data that the sync receives «from swiss unihockey», the league view of the league page (`league`, F-17) or an outage | `PUT /api/test/swiss-unihockey/matches` |
@@ -131,8 +135,9 @@ Conventions for E2E tests:
 - `e2e/tests/nb17-css-selectors.spec.ts` checks this statically: `locator()`, `$()`, `$$()`, `$eval()`, `waitForSelector()` as well as `css=`/`xpath=` outside `helpers.ts` make the test fail.
 - No `waitForTimeout`. Wait for states (`expect(...).toBeVisible()` etc.).
 - Every test starts with `POST /api/test/reset` and logs in via `POST /api/test/login`.
+- A test that holds back or answers requests itself (`page.route`) runs without the service worker: `test.use({ serviceWorkers: 'block' })`. While the service worker takes a freshly loaded page over, Chrome now and then sends the requests of the page past Playwright, and the test fails although the app did everything right (E-262).
 - Two projects: `mobile` (375×812, touch) and `desktop` (1280×800). Every test runs on `mobile`. A test tagged `{ tag: '@desktop' }` also runs on `desktop`: tag it when it checks something the desktop layout does differently, when it asks for the viewport or is skipped on mobile, and one test per page that opens it with the accessibility check. The full run (`scripts/test.sh --full`, `E2E_FULL=true`) runs every test on both; the CI does it after every merge (E-107, [architecture.md](architecture.md#tests)).
 - An E2E test is for what only the browser shows: a journey, the wiring of a page, semantics and accessibility, layout. Rules, permissions and validations are tested in the backend, logic of the frontend in its unit tests ([architecture.md](architecture.md#tests)).
-- Every spec file is listed under `e2e` of its module in [modules.json](../modules.json).
+- Every spec file is listed under `e2e` of its module in [modules.json](../modules.json), for a frontend of its own under `own`; a spec of another module that shows one of its slots is also under its `integration` (E-260).
 - The test name states the requirement ID: `test('ANM-04: «vielleicht» requires a comment', …)`. Titles are English; UI text quoted in them stays German in «…».
 - `e2e/tests/seed.spec.ts` is the entry test (reset, login, dashboard visible). It also serves as the template when tests are generated with the Playwright test agents (planner/generator/healer).

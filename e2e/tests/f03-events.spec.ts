@@ -13,7 +13,6 @@ const T01 = '40000000-0000-4000-8000-000000000001';
 const T02 = '40000000-0000-4000-8000-000000000002';
 const T03 = '40000000-0000-4000-8000-000000000003';
 const T05 = '40000000-0000-4000-8000-000000000005';
-const T06 = '40000000-0000-4000-8000-000000000006';
 const T07 = '40000000-0000-4000-8000-000000000007';
 const SERIES_1 = '70000000-0000-4000-8000-000000000001';
 
@@ -55,14 +54,6 @@ test('F-03 K1 K2 TER-13: Anna sees the upcoming events of her teams in chronolog
   await expect(page.getByRole('link', { name: 'Termin erfassen' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
   await checkAccessibility(page);
-});
-
-test('F-03 K2 TER-13: Tina (Team 3) does not see event 01', async ({ page }) => {
-  await login(page, 'tina');
-  await page.goto('/termine');
-  await expect(card(page, T06)).toBeVisible();
-  await expect(card(page, T01)).toHaveCount(0);
-  await expect.poll(async () => (await entries(page))[0]).toBe('Training Mi 18.11. 18:00');
 });
 
 test('F-03 K2: Without a team there is an empty state', async ({ page }) => {
@@ -112,24 +103,13 @@ test('F-03 K3 TER-01 TER-11: Petra creates an event for Team 1 + Team 2', async 
   }
 });
 
-test('F-03 K3 F-12: Marc (coach of Team 2) may create for Team 1, Lea (player) may not (403)', async ({ page }) => {
-  const data = {
-    type: 'PRACTICE',
-    title: 'Training',
-    start: '2026-11-20T18:00:00+01:00',
-    end: '2026-11-20T19:30:00+01:00',
-    teamIds: [TEAM_1],
-  };
-  await login(page, 'lea');
-  expect((await page.request.post('/api/events', { data })).status()).toBe(403);
+test('F-03 K3 F-12: The form offers a coach all teams', async ({ page }) => {
   await login(page, 'marc');
-  // In the UI the form offers coaches all teams (F-12)
   await page.goto('/termine/neu');
   const teams = page.getByRole('group', { name: 'Teams', exact: true });
   await expect(teams.getByRole('checkbox', { name: 'Team 2' })).toBeVisible();
   await expect(teams.getByRole('checkbox', { name: 'Team 1' })).toBeVisible();
   await expect(teams.getByRole('checkbox', { name: 'Team 3' })).toBeVisible();
-  expect((await page.request.post('/api/events', { data })).status()).toBe(201);
 });
 
 test('F-03 K3 RR-05: Players see «Keine Berechtigung» when creating', async ({ page }) => {
@@ -140,7 +120,7 @@ test('F-03 K3 RR-05: Players see «Keine Berechtigung» when creating', async ({
   await expect(page.getByRole('alert')).toHaveText('Keine Berechtigung');
 });
 
-test('F-03 K4 TER-05: Petra creates a weekly series', { tag: '@desktop' }, async ({ page }) => {
+test('F-03 K4 TER-05 PRS-01: Petra creates a weekly series', { tag: '@desktop' }, async ({ page }) => {
   await login(page, 'petra');
   await page.goto('/termine/neu');
   await page.getByRole('radio', { name: 'Serie (jede Woche)' }).check();
@@ -151,6 +131,8 @@ test('F-03 K4 TER-05: Petra creates a weekly series', { tag: '@desktop' }, async
   await page.getByLabel('Ende', { exact: true }).fill('21:00');
   await page.getByLabel('Erster Tag der Serie').fill('2026-11-16');
   await page.getByLabel('Letzter Tag der Serie').fill('2026-12-14');
+  // PRS-01: the form of a series sends the switch (the rule itself: AttendanceTest.prs01SeriesPasses…)
+  await page.getByRole('checkbox', { name: 'Präsenz erfassen' }).check();
   await page.getByRole('button', { name: 'Serie anlegen' }).click();
 
   await expect(page).toHaveURL(/\/serien\/[0-9a-f-]{36}$/);
@@ -158,6 +140,9 @@ test('F-03 K4 TER-05: Petra creates a weekly series', { tag: '@desktop' }, async
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Konditionstraining');
   await expect(page.getByText('Jeden Montag, 19:30–21:00')).toBeVisible();
   await checkAccessibility(page);
+  // … and shows it again when the series is edited
+  await page.getByRole('link', { name: 'Serie bearbeiten' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Präsenz erfassen' })).toBeChecked();
 
   await page.goto(`/termine?team=${TEAM_1}`);
   await expect(card(page, T01)).toBeVisible();

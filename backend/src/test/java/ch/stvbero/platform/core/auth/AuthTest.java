@@ -156,7 +156,7 @@ public class AuthTest {
         given().cookie("stv_session", session).get("/api/me").then().statusCode(401);
     }
 
-    /** Rework #26 K1: concurrent logouts with the same cookie never end with 500. */
+    /** Follow-up fix #26 K1 and its rework: concurrent logouts with the same cookie all answer 204, never 500. */
     @Test
     void concurrentLogoutWithSameSessionAlwaysGives204() throws Exception {
         int parallel = 8;

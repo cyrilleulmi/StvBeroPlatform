@@ -11,7 +11,8 @@ import { TEXTS } from '../../core/texts';
 import { isOver } from '../../attendance/event-markers';
 import { EventVariantsSection } from '../../attendance/event-variants';
 import { MatchDaySettingsForm } from '../../attendance/match-day-settings-form';
-import { SuConnectionSection } from '../../swissunihockey/su-connection';
+import { SlotOutlet } from '../../shared/slot';
+import { SU_CONNECTION } from '../../shared/slots';
 import { SeriesCard } from '../../attendance/series-card';
 import { SeriesNew } from '../../attendance/series-new';
 import { clockTime, eventDate, yearOf } from '../../core/time';
@@ -26,7 +27,7 @@ type Overview = components['schemas']['SeriesOverview'];
 @Component({
   selector: 'app-events-rework',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, SeriesCard, SeriesNew, MatchDaySettingsForm, SuConnectionSection, EventVariantsSection],
+  imports: [RouterLink, Icon, SeriesCard, SeriesNew, MatchDaySettingsForm, SlotOutlet, EventVariantsSection],
   template: `
     <div class="header">
       <a class="back" routerLink="/termine">{{ texts.events.allEvents }}</a>
@@ -117,7 +118,7 @@ type Overview = components['schemas']['SeriesOverview'];
             <app-match-day-settings [teamId]="t.id" [settings]="t.matchDaySettings" />
           </section>
 
-          <app-su-connection [teamId]="t.id" [teamName]="t.name" (changed)="reload()" />
+          <ng-container [appSlot]="su.slot" [appSlotInputs]="{ teamId: t.id, teamName: t.name }" [appSlotHandlers]="su.handlers" />
 
           <details class="card variants" data-testid="rework-variants">
             <summary>
@@ -189,6 +190,8 @@ export class EventsRework {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
+  /** The links of the team to swiss unihockey, a frontend of their own. */
+  protected readonly su = { slot: SU_CONNECTION, handlers: { changed: () => this.reload() } };
   protected readonly r = TEXTS.rework;
 
   /** Query `?team=<id>`; without it the first team the person coaches. */

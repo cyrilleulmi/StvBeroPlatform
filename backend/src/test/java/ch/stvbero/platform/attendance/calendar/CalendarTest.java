@@ -131,6 +131,8 @@ class CalendarTest {
         assertFalse(result.hasErrors(), result.toString());
         List<VEvent> events = calendar.getComponents(Component.VEVENT);
         assertEquals(events(feed(ANNA_FEED)).size(), events.size());
+        // CAL-03, CAL-05: the times refer to the time zone the calendar brings along
+        assertTrue(feed(ANNA_FEED).contains("BEGIN:VTIMEZONE\r\nTZID:Europe/Zurich"));
         assertTrue(events.size() > 50);
     }
 

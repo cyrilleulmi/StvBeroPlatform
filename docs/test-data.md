@@ -58,6 +58,7 @@ The seed grows with the features. What is in the seed today:
 | Feature | Content |
 |---|---|
 | F-00 | Seasons, all people with account and key, clock at the default "now". E-mail of every person: `<loginKey>@example.ch` |
+| LGN | **Sara** (08) and **Zoe** (14) have never signed in (LGN-10): their coaches see «Noch nie angemeldet». Everyone else signed in first on 01.11.2026 20:00. Signing in (also `POST /api/test/login`) notes the login. The e-mails with a login code are kept in memory and emptied by the reset. In the club data set nobody has signed in yet |
 | F-01 | Teams 01–03 (season 2026/27), Team 01 also in season 2025/26, team memberships with team role as in the table "People", still **without lines** (all players «ohne Linie»). Vera: player in Team 1, only season 2025/26. Alex is in no team. The team name applies per season: if Team 1 is renamed, 2025/26 still shows «Team 1» (SAI-02, follow-up fix #21) |
 | F-02 | Groups 01–08 and line assignments as in the tables "Groups" and "People". Kim has no line. In addition group 09: goalies of Team 1 in season 2025/26 (empty, Vera has no line there) |
 | F-03 | Series 01–03 with all their events within the validity period (including past ones), exception «Weihnachtsferien» for series 01, events 01–08 as in the table "Events with fixed IDs". Event 03 cancelled («Halle besetzt»). Match days 04 and 05 with venue, Google Maps link and meeting point, still without matches and call-up. Response deadline 24 hours everywhere |

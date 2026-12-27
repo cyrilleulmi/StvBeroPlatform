@@ -5,6 +5,7 @@
   "compilerOptions": {
     "types": []
   },
-  "include": ["src/**/*.ts"],
+  // The build also checks the types of the frontends on their own: nothing else sees their main.ts
+  "include": ["src/**/*.ts", "projects/*/src/main.ts"],
   "exclude": ["src/**/*.spec.ts", "src/**/*.testing.ts"]
 }

@@ -126,6 +126,11 @@ public final class Facts {
         boolean won() {
             return played() && own > other;
         }
+
+        /** Nobody won: it counts for «Not great, not terrible» and never as a win (ERR-28, ERR-35). */
+        boolean drawn() {
+            return played() && own.intValue() == other.intValue();
+        }
     }
 
     /**

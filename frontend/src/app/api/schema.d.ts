@@ -254,6 +254,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a login code to an e-mail address
+         * @description Sends a six-digit code, valid for 10 minutes, to the address if a person has it (LGN-02). The answer is the
+         *     same whether somebody has the address or not (LGN-04): only who has it gets an e-mail. A new code replaces
+         *     the earlier ones of the address. At most 5 codes per address and hour, 20 requests per network address and
+         *     15 minutes (429). In dev, test and preview the e-mail is only recorded (`GET /api/test/login-mails`, LGN-11).
+         */
+        post: operations["requestLoginCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with the code from the e-mail. Sets the session cookie.
+         * @description Checks the code (LGN-03). Correct: creates the account at the first login (LGN-06), opens a session and sets
+         *     the cookie `stv_session` (`signedIn: true`). If several people share the address (E-134) and `personId` is
+         *     missing, it answers `signedIn: false` with the people in `choices` and keeps the code; the second call names
+         *     the person (LGN-07). Wrong, expired or replaced: 422 with rule LGN-03; after 5 wrong entries the code is used
+         *     up.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/logout": {
         parameters: {
             query?: never;
@@ -2730,6 +2777,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/test/email-budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daily e-mail limit, e-mails handed over today (UTC) and whether reminders still go by e-mail (BEN-24) */
+        get: operations["testGetEmailBudget"];
+        /** Set the daily e-mail limit of the provider until the next reset (BEN-24) */
+        put: operations["testSetEmailBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/test/login-mails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-mails with a login code that were recorded instead of sent (LGN-11), newest first */
+        get: operations["testListLoginMails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/test/persons": {
         parameters: {
             query?: never;
@@ -3583,6 +3665,25 @@ export interface components {
             /** @description The signed-in person is an admin. Lets an admin set a current season while there is none (SAI-03, E-135) */
             admin: boolean;
         };
+        LoginCodeInput: {
+            /** @example anna@example.ch */
+            email: string;
+        };
+        LoginInput: {
+            email: string;
+            /** @example 123456 */
+            code: string;
+            /**
+             * Format: uuid
+             * @description Only when several people share the address: the one who signs in (LGN-07)
+             */
+            personId?: string | null;
+        };
+        LoginResult: {
+            signedIn: boolean;
+            /** @description Only when not yet signed in, the people with this address, by name */
+            choices?: components["schemas"]["PersonSummary"][];
+        };
         LogoutInput: {
             /** @description Push endpoint of this device (`PushSubscription.endpoint`), if it has one (F-19, E-137) */
             pushEndpoint?: string | null;
@@ -3603,6 +3704,27 @@ export interface components {
             color: "primary" | "blue" | "mustard" | "coral" | "teal";
             /** @description Short status, e.g. «2 offen» */
             hint?: string | null;
+        };
+        TestEmailBudgetInput: {
+            /**
+             * Format: int32
+             * @description Daily limit of the provider until the next reset; null: the configuration applies
+             */
+            dailyLimit?: number | null;
+        };
+        TestEmailBudget: {
+            /** Format: int32 */
+            dailyLimit?: number | null;
+            /** Format: int32 */
+            sentToday: number;
+            remindersAllowed: boolean;
+        };
+        TestLoginMail: {
+            to?: string;
+            subject?: string;
+            text?: string;
+            code?: string;
+            link?: string;
         };
         /** @description Seed person with key from docs/test-data.md. Only profiles dev and test. */
         TestPerson: {
@@ -3705,6 +3827,10 @@ export interface components {
             warningMinimums?: components["schemas"]["WarningMinimums"];
             /** @description Only for coaches and admins (TML-02) */
             matchDaySettings?: components["schemas"]["MatchDaySettings"];
+            /** @description Only for coaches and admins, members who have never signed in (LGN-10) */
+            neverSignedIn?: string[];
+            /** @description Only for coaches and admins, members without an e-mail address, who cannot sign in (LGN-10) */
+            withoutEmail?: string[];
         };
         /** @description Match day settings of a team (TML-02, TML-03, AUF-32). Defaults: a match takes 50 minutes, arrival 70 minutes before the first match, no usual meeting point. */
         MatchDaySettings: {
@@ -5992,7 +6118,7 @@ export interface components {
          * @description Every gadget of the mascot and of the shelf of trophies (ERR-61, ERR-62, ERR-65, ERR-66, ERR-69 to ERR-71). Names and drawings are texts and pictures of the frontend
          * @enum {string}
          */
-        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "CAMO" | "WATERMELON" | "DOTTY" | "NEON" | "LAVA" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "SWISS" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "AURORA" | "DEEP_SEA" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "BURNING_HELMET" | "GOALIE_HELMET" | "HEADPHONES" | "TAXI_SIGN" | "CONE_HAT_1" | "CONE_HAT_2" | "CONE_HAT_3" | "CONE_HAT_4" | "CONE_HAT_5" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "FISHBOWL" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL_1" | "TOWEL_2" | "TOWEL_3" | "TOWEL_4" | "TOWEL_5" | "BRONZE_MEDAL" | "LIFE_RING" | "BOSS_BADGE" | "SASH_1" | "SASH_2" | "SASH_3" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE_1" | "COFFEE_2" | "COFFEE_3" | "COFFEE_4" | "COFFEE_5" | "DRINK" | "TACTICS_BOARD_1" | "TACTICS_BOARD_2" | "TACTICS_BOARD_3" | "TACTICS_BOARD_4" | "TACTICS_BOARD_5" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "CAN" | "HOBBY_HORSE_1" | "HOBBY_HORSE_2" | "HOBBY_HORSE_3" | "HOBBY_HORSE_4" | "HOBBY_HORSE_5" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "BURNING_SHIELD" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "CLASSIC_BLADE" | "BLACK_BLADE" | "RED_BLADE" | "BLUE_BLADE" | "PINK_BLADE" | "NEON_BLADE" | "ICE_BLADE" | "FLAME_BLADE" | "RAINBOW_BLADE" | "GOLDEN_BLADE" | "EMBER_BLADE" | "SWORD_BLADE" | "LASER_BLADE" | "CLASSIC_GRIP" | "WHITE_GRIP" | "RED_GRIP" | "BLUE_GRIP" | "GREEN_GRIP" | "PINK_GRIP" | "WOOD_GRIP" | "CARBON_GRIP" | "CANDY_GRIP" | "GOLD_GRIP" | "FRESH_GRIP" | "BURNING_GRIP" | "SWISS_GRIP" | "SCEPTRE" | "LASER_GRIP" | "RIBBON" | "FEATHER" | "PENNANT" | "BELL" | "STAR_TOPPER" | "PROPELLER" | "TORCH" | "DISCO_BALL" | "SWISS_FLAG" | "ORB" | "COMET" | "GOLDFISH" | "SEAHORSE" | "ANGELFISH" | "JELLYFISH" | "SWORDFISH" | "UFO_SQUID" | "SPACE_WHALE" | "HERMIT_CRAB" | "ARCHERFISH" | "PILOT_FISH" | "PUFFERFISH" | "BLIND_FISH" | "ANGLERFISH" | "CATSHARK" | "PIZZA_RAY" | "PHOENIX" | "CAR_FISH_1" | "CAR_FISH_2" | "CAR_FISH_3" | "CAR_FISH_4" | "CAR_FISH_5" | "GUPPY" | "CLOWNFISH" | "CRAB" | "TURTLE" | "SHARK" | "KOI" | "NARWHAL" | "DEFUSED_CHILI" | "PAPER_BOAT" | "PLUSH_MARMOT" | "LAUREL_WREATH" | "DEVIL_HORNS" | "SECRET_RECIPE" | "APPENZELLER" | "DOWN_SIGN" | "BROKEN_CHAIN" | "TAME_VIPER" | "SUN_MASK" | "FEATHER_HEADDRESS" | "GOODNIGHT_KISS" | "LAKE_LUCERNE" | "GARDEN_FENCE" | "PENGUIN" | "EAGLE_FEATHER" | "SLEDGE" | "COW_FISH" | "SOMBRERO" | "RUBBER_DUCK" | "MAGNET" | "LEGION_EAGLE" | "DEVIL_RAY" | "HERDSMAN_HAT" | "DIVING_MASK" | "BOLT_CUTTER" | "ANTIDOTE" | "RED_CLOAK" | "BLACK_CREEK" | "BEDTIME_CANDLE" | "GNOME_CAP" | "ICE_SKATE" | "FEATHER_BOA" | "CABLE_CAR" | "COW_BELL" | "WIGGLE" | "HOP" | "PIROUETTE" | "OLA" | "BUBBLES" | "LOVE" | "INK_CLOUD" | "SOMERSAULT" | "DISCO_FEVER" | "GOAL_FIREWORK" | "SLAPSHOT" | "HAT_TRICK" | "DASH" | "STAR_RAIN" | "ROCKET" | "TICK_TOCK" | "CONFETTI" | "SUPERNOVA" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "JUNGLE_BOARD" | "GLASS_BOARD" | "LAVA_BOARD" | "GOLD_BOARD";
+        MascotItemId: "CORAL" | "MINT" | "SKY" | "LILAC" | "LEMON" | "BUBBLEGUM" | "SLATE" | "CAMO" | "WATERMELON" | "DOTTY" | "NEON" | "LAVA" | "SUNBURN" | "WHITE_VEST" | "TIGER" | "MIDNIGHT" | "RAINBOW_SKIN" | "BLACK_CAT" | "GHOST" | "FROZEN" | "GOLD" | "SWISS" | "DIPLOMAT" | "PEARL" | "MYSTIC" | "MARBLE" | "STEEL" | "HOLOGRAM" | "COSMOS" | "MVP_STAR" | "SUNSET" | "OCEAN" | "MEADOW" | "HEARTS" | "HALL" | "DISCO" | "AURORA" | "DEEP_SEA" | "BEACH" | "SPOTLIGHT" | "GRANDSTAND" | "CHECKS" | "SUNDAY" | "TARGET" | "ROAD" | "BRICKS" | "STATION_CLOCK" | "FIREWORKS" | "DESERT" | "STARDUST" | "SEEDLING" | "CHECK_MARK" | "HARD_HAT" | "HEADSET" | "TOP_HAT" | "STATION_CAP" | "BERET" | "HALO" | "THIRD_EYE" | "WIG" | "KNIGHT_HELMET" | "SPACE_HELMET" | "CROWN" | "TROOPER_HELMET" | "TIARA" | "SWEATBAND" | "FLAME" | "BURNING_HELMET" | "GOALIE_HELMET" | "HEADPHONES" | "TAXI_SIGN" | "CONE_HAT_1" | "CONE_HAT_2" | "CONE_HAT_3" | "CONE_HAT_4" | "CONE_HAT_5" | "ARCHER_HAT" | "WIZARD_HAT" | "PARTY_HAT" | "PROPELLER_CAP" | "MUSHROOM" | "FOX_EARS" | "ANTENNA" | "ROOSTER_COMB" | "SANTA_HAT" | "JESTER_HAT" | "MINI_OKTI" | "NIGHTCAP" | "FLOWER" | "CAP" | "BEANIE" | "CHEF_HAT" | "COWBOY_HAT" | "PIRATE_HAT" | "UNICORN_HORN" | "FISHBOWL" | "ROUND_GLASSES" | "SUNGLASSES" | "MONOCLE" | "STAR_GLASSES" | "RACING_GOGGLES" | "BLINDFOLD" | "LASER_VISOR" | "EYE_BAGS" | "EYE_PATCH" | "SLEEP_MASK" | "NERD_GLASSES" | "CLOWN_NOSE" | "MOUSTACHE" | "HEART_GLASSES" | "SKI_GOGGLES" | "TIE" | "BOW_TIE" | "CHAIN" | "TOWEL_1" | "TOWEL_2" | "TOWEL_3" | "TOWEL_4" | "TOWEL_5" | "BRONZE_MEDAL" | "LIFE_RING" | "BOSS_BADGE" | "SASH_1" | "SASH_2" | "SASH_3" | "HEART_PENDANT" | "STOPWATCH" | "DIAMOND" | "SCARF" | "WHISTLE" | "LEI" | "PENCIL" | "ALARM_CLOCK" | "CALENDAR" | "CRYSTAL_BALL" | "LIGHTNING_BOLT" | "FINISH_FLAG" | "DUMBBELL" | "HALL_KEY" | "COFFEE_1" | "COFFEE_2" | "COFFEE_3" | "COFFEE_4" | "COFFEE_5" | "DRINK" | "TACTICS_BOARD_1" | "TACTICS_BOARD_2" | "TACTICS_BOARD_3" | "TACTICS_BOARD_4" | "TACTICS_BOARD_5" | "LOLLIPOP" | "BALL" | "STOP_SIGN" | "CAKE" | "CAN" | "HOBBY_HORSE_1" | "HOBBY_HORSE_2" | "HOBBY_HORSE_3" | "HOBBY_HORSE_4" | "HOBBY_HORSE_5" | "SHRUG" | "HALF_FULL_GLASS" | "SCOREBOARD" | "TROPHY" | "WRENCH" | "GOALIE_GLOVE" | "MEGAPHONE" | "DICE" | "PINWHEEL" | "PIZZA" | "SIGNAL" | "RED_LANTERN" | "BURNING_SHIELD" | "WATER_BOTTLE" | "BALLOON" | "ICE_CREAM" | "BOUQUET" | "CHEESE" | "POMPOM" | "UMBRELLA" | "FOAM_FINGER" | "MAGIC_WAND" | "CLASSIC_BLADE" | "BLACK_BLADE" | "RED_BLADE" | "BLUE_BLADE" | "PINK_BLADE" | "NEON_BLADE" | "ICE_BLADE" | "FLAME_BLADE" | "RAINBOW_BLADE" | "GOLDEN_BLADE" | "EMBER_BLADE" | "SWORD_BLADE" | "LASER_BLADE" | "CLASSIC_GRIP" | "WHITE_GRIP" | "RED_GRIP" | "BLUE_GRIP" | "GREEN_GRIP" | "PINK_GRIP" | "WOOD_GRIP" | "CARBON_GRIP" | "CANDY_GRIP" | "GOLD_GRIP" | "FRESH_GRIP" | "BURNING_GRIP" | "SWISS_GRIP" | "SCEPTRE" | "LASER_GRIP" | "RIBBON" | "FEATHER" | "PENNANT" | "BELL" | "STAR_TOPPER" | "PROPELLER" | "TORCH" | "DISCO_BALL" | "SWISS_FLAG" | "ORB" | "COMET" | "GOLDFISH" | "SEAHORSE" | "ANGELFISH" | "JELLYFISH" | "SWORDFISH" | "UFO_SQUID" | "SPACE_WHALE" | "HERMIT_CRAB" | "ARCHERFISH" | "PILOT_FISH" | "PUFFERFISH" | "BLIND_FISH" | "ANGLERFISH" | "CATSHARK" | "PIZZA_RAY" | "PHOENIX" | "CAR_FISH_1" | "CAR_FISH_2" | "CAR_FISH_3" | "CAR_FISH_4" | "CAR_FISH_5" | "GUPPY" | "CLOWNFISH" | "CRAB" | "TURTLE" | "SHARK" | "KOI" | "NARWHAL" | "DEFUSED_CHILI" | "PAPER_BOAT" | "PLUSH_MARMOT" | "LAUREL_WREATH" | "DEVIL_HORNS" | "SECRET_RECIPE" | "APPENZELLER" | "DOWN_SIGN" | "BROKEN_CHAIN" | "TAME_VIPER" | "SUN_MASK" | "FEATHER_HEADDRESS" | "GOODNIGHT_KISS" | "LAKE_LUCERNE" | "GARDEN_FENCE" | "PENGUIN" | "EAGLE_FEATHER" | "SLEDGE" | "COW_FISH" | "SOMBRERO" | "RUBBER_DUCK" | "MAGNET" | "LEGION_EAGLE" | "DEVIL_RAY" | "HERDSMAN_HAT" | "DIVING_MASK" | "BOLT_CUTTER" | "ANTIDOTE" | "RED_CLOAK" | "BLACK_CREEK" | "BEDTIME_CANDLE" | "GNOME_CAP" | "ICE_SKATE" | "FEATHER_BOA" | "CABLE_CAR" | "COW_BELL" | "WIGGLE" | "HOP" | "PIROUETTE" | "OLA" | "BUBBLES" | "LOVE" | "INK_CLOUD" | "SOMERSAULT" | "DISCO_FEVER" | "GOAL_FIREWORK" | "SLAPSHOT" | "HAT_TRICK" | "DASH" | "STAR_RAIN" | "ROCKET" | "TICK_TOCK" | "CONFETTI" | "SUPERNOVA" | "OAK" | "WALNUT" | "WHITE_BOARD" | "ROSE_BOARD" | "JUNGLE_BOARD" | "GLASS_BOARD" | "LAVA_BOARD" | "GOLD_BOARD";
         /** @description What the mascot wears: at most one gadget per place, each of the slot of the same name. It always holds a stick: `stick` says on which side of the picture (RIGHT without a choice), the other hand holds `hand`. Without `blade`, `grip` or `animation` it has the plain ones (ERR-60, ERR-69 to ERR-71) */
         MascotOutfit: {
             skin?: components["schemas"]["MascotItemId"];
@@ -6115,7 +6241,7 @@ export interface components {
          * @description Every achievement there is (ERR-20). Names, icons and descriptions are texts of the frontend
          * @enum {string}
          */
-        AchievementId: "WEEK_DONE" | "LIGHTNING" | "FIRST" | "NO_REMINDER" | "PLANNER" | "MONTH_ALL" | "PRACTICES" | "SEASON_80" | "SEASON_90" | "SEASON_95" | "PRE_TRAINING" | "VOLUNTARY" | "MATCH_DAYS" | "COMEBACK" | "HOLIDAY_RETURN" | "SOCIAL" | "FULL_HOUSE" | "ALL_ANSWERED" | "CLEAN_SHEET" | "TURNAROUND" | "DOUBLE" | "TEN_GOALS" | "DRIVER" | "KILOMETRES" | "RESCUE" | "COACH_PRACTICES" | "COACH_WINS" | "LEAD" | "READY" | "COLLECTOR" | "TOP_SCORER" | "GOAL_RECORD" | "ASSISTS" | "HATTRICK" | "FIRST_GOAL" | "PARTY_STARTED" | "MEEP" | "NO_YOU_DONT" | "TENTH_GOAL" | "HOT_STICK" | "BLIND_SAVE" | "MVP" | "MIP" | "TOKEN_ENGINE" | "TOKEN_LEVEL_UP" | "TOKEN_PASS" | "TOKEN_WALL" | "TOKEN_ARMS" | "TOKEN_MOOD" | "TOKEN_FIGHT" | "TOKEN_TRICK" | "TOKEN_FAIR" | "WORD_KEPT" | "CLOCKWORK" | "NIGHT_OWL" | "THREE_AM" | "ROOSTER" | "REPDIGIT" | "BUZZER" | "YES_NO" | "RAINBOW" | "FRIDAY_13" | "SANTA" | "CARNIVAL" | "NEW_YEAR" | "HARD_CORE" | "MASCOT" | "HUNDRED" | "BEATEN" | "GERMAN_RAIL" | "NO_SHOW" | "REMINDER_SUB" | "LAST_ONE" | "HALL_ALLERGY" | "GHOST_RETURN" | "PENALTY_BOX";
+        AchievementId: "WEEK_DONE" | "LIGHTNING" | "FIRST" | "NO_REMINDER" | "PLANNER" | "MONTH_ALL" | "PRACTICES" | "SEASON_80" | "SEASON_90" | "SEASON_95" | "PRE_TRAINING" | "VOLUNTARY" | "MATCH_DAYS" | "COMEBACK" | "HOLIDAY_RETURN" | "SOCIAL" | "FULL_HOUSE" | "ALL_ANSWERED" | "CLEAN_SHEET" | "TURNAROUND" | "DOUBLE" | "TEN_GOALS" | "DRAWS" | "DRIVER" | "KILOMETRES" | "RESCUE" | "COACH_PRACTICES" | "COACH_WINS" | "LEAD" | "READY" | "COLLECTOR" | "TOP_SCORER" | "GOAL_RECORD" | "ASSISTS" | "HATTRICK" | "FIRST_GOAL" | "PARTY_STARTED" | "MEEP" | "NO_YOU_DONT" | "TENTH_GOAL" | "HOT_STICK" | "BLIND_SAVE" | "MVP" | "MIP" | "TOKEN_ENGINE" | "TOKEN_LEVEL_UP" | "TOKEN_PASS" | "TOKEN_WALL" | "TOKEN_ARMS" | "TOKEN_MOOD" | "TOKEN_FIGHT" | "TOKEN_TRICK" | "TOKEN_FAIR" | "WORD_KEPT" | "CLOCKWORK" | "NIGHT_OWL" | "THREE_AM" | "ROOSTER" | "REPDIGIT" | "BUZZER" | "YES_NO" | "RAINBOW" | "FRIDAY_13" | "SANTA" | "CARNIVAL" | "NEW_YEAR" | "HARD_CORE" | "MASCOT" | "HUNDRED" | "BEATEN" | "GERMAN_RAIL" | "NO_SHOW" | "REMINDER_SUB" | "LAST_ONE" | "HALL_ALLERGY" | "GHOST_RETURN" | "PENALTY_BOX";
         AchievementSettingInput: {
             enabled: boolean;
             look: number;
@@ -6410,6 +6536,15 @@ export interface components {
         };
         /** @description Conflicts with the current state (e.g. event cancelled, already a member) */
         Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Too many requests (LGN-04) */
+        TooManyRequests: {
             headers: {
                 [name: string]: unknown;
             };
@@ -6862,6 +6997,58 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
+        };
+    };
+    requestLoginCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeInput"];
+            };
+        };
+        responses: {
+            /** @description Requested */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description Only with `signedIn: true` */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["RuleViolation"];
         };
     };
     logout: {
@@ -10519,6 +10706,71 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    testGetEmailBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestEmailBudget"];
+                };
+            };
+        };
+    };
+    testSetEmailBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestEmailBudgetInput"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    testListLoginMails: {
+        parameters: {
+            query?: {
+                /** @description Only the e-mails to this address */
+                email?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestLoginMail"][];
+                };
+            };
         };
     };
     testListPersons: {

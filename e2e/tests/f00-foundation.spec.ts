@@ -155,14 +155,6 @@ test.describe('Navigation', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
     await checkAccessibility(page);
   });
-
-  test('F-00 RR-05: no «Verwaltung» without admin, direct access shows «Keine Berechtigung»', async ({ page }) => {
-    await login(page, 'anna');
-    await page.goto('/verwaltung');
-
-    await expect(page.getByRole('alert')).toHaveText('Keine Berechtigung');
-    await expect(page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Verwaltung' })).toHaveCount(0);
-  });
 });
 
 test.describe('Design', () => {

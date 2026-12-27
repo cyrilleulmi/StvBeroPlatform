@@ -25,7 +25,7 @@ After F-10 a local database created before F-10 must be reset once with `scripts
 | Folder | Content |
 |---|---|
 | `backend/` | Quarkus, Java 21. One package per module under `ch.stvbero.platform.<module>`, shared core under `ch.stvbero.platform.core` ([docs/architecture.md](docs/architecture.md)). Migrations: `src/main/resources/db/migration` (Flyway) |
-| `frontend/` | Angular (standalone, signals). One folder per module, the pages compose them; unit tests with Vitest |
+| `frontend/` | Angular (standalone, signals). One folder per module, the pages compose them; achievements, driver list and swiss unihockey are frontends of their own in `projects/`; unit tests with Vitest |
 | `e2e/` | Playwright Test (`tests/`, `plans/`): every test on `mobile`, the tests tagged `@desktop` also on `desktop` |
 | `modules.json` | The modules and what each may depend on; read by the architecture test, ESLint and `test-affected.sh` |
 | `scripts/` | `db-start.sh`, `start.sh`, `test.sh`, `test-affected.sh`, `e2e.sh`, `pipeline.sh`, `check-links.py`, `deploy.sh` |
@@ -87,6 +87,7 @@ In addition: coaches respond as well, but do not appear as players. And a person
 | 17 | [Calendar view](docs/requirements/17-calendar-view.md) | KAL |
 | 18 | [Absences](docs/requirements/18-absences.md) | ABS |
 | 19 | [Achievements](docs/requirements/19-achievements.md) | ERR |
+| 20 | [Login](docs/requirements/20-login.md) | LGN |
 
 The prefixes are the original German abbreviations and stay unchanged, so that old commits, PRs and issues remain traceable.
 

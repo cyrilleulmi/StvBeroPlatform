@@ -569,6 +569,47 @@ class AchievementsTest {
     }
 
     @Test
+    void err28ADrawCountsForNotGreatNotTerribleAndBeatsNobody() {
+        on();
+        clock("2026-11-28T15:00:00+01:00");
+        put(login("marc"), "/api/events/" + E05 + "/matches/" + MATCH_03, "{\"opponent\":\"UH Testingen\","
+                + "\"startTime\":\"2026-11-28T14:00:00+01:00\",\"home\":true,\"result\":\"4:4\"}").statusCode(200);
+        // The match day is not over yet
+        assertThat(earned(mine("eva"), TEAM_2, "DRAWS"), nullValue());
+
+        clock("2026-11-28T17:00:00+01:00");
+        JsonPath eva = mine("eva");
+        // The first draw is the first of three stars; the second star needs four
+        Map<String, Object> draws = earned(eva, TEAM_2, "DRAWS");
+        assertThat(draws.get("value"), equalTo(1));
+        assertThat(draws.get("count"), equalTo(1));
+        assertThat(news("eva"), hasItem("STAR DRAWS 1"));
+        // A draw is no win: no banner of the opponent, and nothing a win gives
+        assertThat(earned(eva, TEAM_2, "BEATEN"), nullValue());
+        assertThat(earned(eva, TEAM_2, "CLEAN_SHEET"), nullValue());
+        assertThat(news("eva"), not(hasItem("ACHIEVEMENT BEATEN")));
+        assertThat(earned(mine("marc"), TEAM_2, "COACH_WINS"), nullValue());
+        // Zoe was not there
+        Map<String, Object> zoe = earned(mine("zoe"), TEAM_2, "DRAWS");
+        assertThat(zoe == null ? 0 : zoe.get("count"), equalTo(0));
+        // Every star gives something else (ERR-61, E-256): the shrug of the first one is hers, the glass not yet
+        given().cookie("stv_session", login("eva")).get("/api/achievements/mascot").then().statusCode(200)
+                .body("items.find { it.item == 'SHRUG' }.owned", equalTo(true))
+                .body("items.find { it.item == 'SHRUG' }.slot", equalTo("ANIMATION"))
+                .body("items.find { it.item == 'SHRUG' }.star", equalTo(1))
+                .body("items.find { it.item == 'HALF_FULL_GLASS' }.owned", equalTo(false))
+                .body("items.find { it.item == 'SCOREBOARD' }.slot", equalTo("FRIEND"));
+        JsonPath catalogue = get(login("eva"), "/api/achievements/catalogue").statusCode(200).extract().jsonPath();
+        assertThat(catalogue.getString("find { it.achievement == 'DRAWS' }.kind"), equalTo("STARS"));
+        assertThat(catalogue.getList("find { it.achievement == 'DRAWS' }.stars"), contains(1, 4, 10));
+        assertThat(catalogue.getList("find { it.achievement == 'DRAWS' }.items.item"), contains("SHRUG",
+                "HALF_FULL_GLASS", "SCOREBOARD"));
+        // Looking again gives nothing twice (ERR-07)
+        clock("2026-11-28T17:02:00+01:00");
+        assertThat(earned(mine("eva"), TEAM_2, "DRAWS").get("count"), equalTo(1));
+    }
+
+    @Test
     void err26DrivingToAMatchDayCounts() {
         on();
         // Opening the driver list works out the route to the venue

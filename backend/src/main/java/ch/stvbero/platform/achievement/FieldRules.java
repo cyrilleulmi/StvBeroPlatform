@@ -163,6 +163,25 @@ public final class FieldRules {
     }
 
     /**
+     * «Not great, not terrible»: the matches of the season that ended in a draw, for every member who was at the
+     * match day (ERR-05, ERR-28) and in the team on that day (ERR-06). A draw is no win: it gives no banner of the
+     * opponent (ERR-35) and no win of a coach (ERR-30).
+     */
+    static List<Counted> draws(Facts.Team team, Instant now) {
+        Map<UUID, Integer> draws = new HashMap<>();
+        for (Match match : team.matches()) {
+            Ev event = team.event(match.event());
+            if (event == null || event.end().isAfter(now) || !match.drawn()) {
+                continue;
+            }
+            team.members().stream().filter(m -> team.counts(event, m) && team.present(event, m.person()))
+                    .forEach(m -> draws.merge(m.person(), 1, Integer::sum));
+        }
+        return team.members().stream()
+                .map(m -> new Counted(m.person(), Achievement.DRAWS, draws.getOrDefault(m.person(), 0))).toList();
+    }
+
+    /**
      * Who leads a challenge trophy of the season (ERR-22): most goals, most assists, and the most goals in one
      * match. Several people with the same number share it; nobody holds a trophy for nothing.
      *

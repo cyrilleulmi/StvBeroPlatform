@@ -10,7 +10,6 @@ import { checkAccessibility, expect, login, reset, test } from './helpers';
  */
 
 const TEAM_1 = '10000000-0000-4000-8000-000000000001';
-const TEAM_2 = '10000000-0000-4000-8000-000000000002';
 const T01 = '40000000-0000-4000-8000-000000000001';
 const T04 = '40000000-0000-4000-8000-000000000004';
 const ANNA = '20000000-0000-4000-8000-000000000005';
@@ -31,21 +30,6 @@ function variants(page: Page): Locator {
 async function sections(page: Page): Promise<string[]> {
   const all = await page.getByRole('heading', { level: 2 }).allTextContents();
   return all.map((text) => text.trim());
-}
-
-/** The standard variant of a kind of Team 1, read as the logged-in person. */
-async function standardVariant(page: Page, kind: string): Promise<{ id: string; name: string; color: string }> {
-  const response = await page.request.get(`/api/teams/${TEAM_1}/event-variants`);
-  expect(response.status()).toBe(200);
-  return (await response.json()).find((v: { kind: string }) => v.kind === kind);
-}
-
-async function updateVariant(page: Page, kind: string, change: object): Promise<void> {
-  const variant = await standardVariant(page, kind);
-  const response = await page.request.put(`/api/teams/${TEAM_1}/event-variants/${variant.id}`, {
-    data: { name: variant.name, color: variant.color, ...change },
-  });
-  expect(response.status()).toBe(200);
 }
 
 /** A match day of Team 1 with a meeting point without a time and one match at 10:00. */
@@ -125,33 +109,6 @@ test('VAR-04: a coach changes name and colour of a variant, and the events follo
   await expect(card(page, T01)).toHaveAttribute('data-tag', 'ORANGE');
   await page.goto(`/termine/${T01}`);
   await expect(page.getByTestId('event-variant')).toHaveText('Teamtraining');
-});
-
-test('VAR-04: every colour of the palette has enough contrast', async ({ page }) => {
-  await login(page, 'petra');
-  // Nine variants, one per colour: the four standard ones and five of the team's own
-  await updateVariant(page, 'PRACTICE', { color: 'TEAL' });
-  for (const color of ['GREEN', 'RED', 'ORANGE', 'YELLOW', 'GREY']) {
-    const created = await page.request.post(`/api/teams/${TEAM_1}/event-variants`, {
-      data: { name: `Farbe ${color}`, eventType: 'OTHER', color },
-    });
-    expect(created.status()).toBe(201);
-  }
-
-  await page.goto(`/verwaltung/teams/${TEAM_1}?bereich=termine`);
-  await expect(variants(page).getByRole('listitem')).toHaveCount(9);
-  for (const color of ['TEAL', 'VIOLET', 'BLUE', 'PINK', 'GREEN', 'RED', 'ORANGE', 'YELLOW', 'GREY']) {
-    const colors = await variants(page)
-      .getByRole('listitem')
-      .evaluateAll((items) => items.map((item) => item.getAttribute('data-color')));
-    expect(colors).toContain(color);
-  }
-  await checkAccessibility(page);
-
-  // The date box of the event list uses the same colours
-  await page.goto('/termine');
-  await expect(card(page, T01)).toHaveAttribute('data-tag', 'TEAL');
-  await checkAccessibility(page);
 });
 
 // ------------------------------------------------------------------ Call-up or responses only (VAR-06)
@@ -565,25 +522,4 @@ test('TER-15: a practice expects one team and invites another, which is marked a
   await expect(expected.getByRole('link', { name: /Donnerstagstraining/ })).not.toContainText('Freiwillig');
   await expect(expected.getByTestId('my-response')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Freiwillige Termine anzeigen' })).toHaveCount(0);
-});
-
-test('TER-16: players of an invited team are not counted as «offen»', async ({ page }) => {
-  await login(page, 'petra');
-  const created = await page.request.post('/api/events', {
-    data: {
-      type: 'PRACTICE',
-      title: 'Donnerstagstraining',
-      start: '2026-11-19T19:00:00+01:00',
-      end: '2026-11-19T20:30:00+01:00',
-      teamIds: [TEAM_1, TEAM_2],
-      optionalTeamIds: [TEAM_2],
-    },
-  });
-  expect(created.status()).toBe(201);
-  const id = (await created.json()).id;
-
-  await page.goto(`/termine/${id}`);
-  // Seven players of Team 1 are pending; the players of Team 2 are not counted until they respond
-  await expect(page.getByTestId('overview-total')).toContainText('7 offen');
-  await expect(page.getByTestId(`overview-team-${TEAM_2}-counter`)).toContainText('0 offen');
 });

@@ -15,7 +15,7 @@ import { NotificationSettingsSection } from '../../notifications/notification-se
     </div>
     <app-notification-settings />
   `,
-  styleUrl: './subpage.css',
+  styleUrl: '../../shared/subpage.css',
 })
 export class ProfileNotificationsPage {
   protected readonly texts = TEXTS;

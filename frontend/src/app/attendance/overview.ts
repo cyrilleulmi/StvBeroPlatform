@@ -25,9 +25,9 @@ import { RESPONSE_ICON, ResponseService, responseKey } from './response';
 import { ChoiceKey, choiceInput, chosenKey, onBehalfChoices } from './response-choice';
 import { Warnings } from './warnings';
 import { showModal } from '../core/dialog';
-import { Avatar } from '../achievements/avatar';
-import { Mascots } from '../achievements/mascots';
-import { MvpMarks } from '../achievements/mvp';
+import { Avatar } from '../shared/avatar';
+import { Mascots } from '../shared/mascots';
+import { MvpMarks } from './mvp';
 
 interface Target {
   person: PersonSummary;

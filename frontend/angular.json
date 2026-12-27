@@ -108,6 +108,213 @@
           }
         }
       }
+    },
+    "achievements": {
+      "projectType": "application",
+      "root": "projects/achievements",
+      "sourceRoot": "projects/achievements/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/achievements/src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "projects/achievements/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "achievements:build:production"
+            },
+            "development": {
+              "buildTarget": "achievements:build:development"
+            }
+          },
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4201,
+            "proxyConfig": "proxy.conf.json"
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/achievements/src/**/*.ts",
+              "projects/achievements/src/**/*.html"
+            ]
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/achievements/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "achievements:build:development"
+          }
+        }
+      }
+    },
+    "swissunihockey": {
+      "projectType": "application",
+      "root": "projects/swissunihockey",
+      "sourceRoot": "projects/swissunihockey/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/swissunihockey/src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "projects/swissunihockey/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "swissunihockey:build:production"
+            },
+            "development": {
+              "buildTarget": "swissunihockey:build:development"
+            }
+          },
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4202,
+            "proxyConfig": "proxy.conf.json"
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/swissunihockey/src/**/*.ts",
+              "projects/swissunihockey/src/**/*.html"
+            ]
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/swissunihockey/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "swissunihockey:build:development"
+          }
+        }
+      }
+    },
+    "drivers": {
+      "projectType": "application",
+      "root": "projects/drivers",
+      "sourceRoot": "projects/drivers/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/drivers/src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "projects/drivers/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "drivers:build:production"
+            },
+            "development": {
+              "buildTarget": "drivers:build:development"
+            }
+          },
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4203,
+            "proxyConfig": "proxy.conf.json"
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/drivers/src/**/*.ts",
+              "projects/drivers/src/**/*.html"
+            ]
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/drivers/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "drivers:build:development"
+          }
+        }
+      }
     }
   }
 }

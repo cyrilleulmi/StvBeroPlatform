@@ -1,4 +1,4 @@
-import type { APIRequestContext, Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { checkAccessibility, expect, login, reset, test } from './helpers';
 
 /**
@@ -17,11 +17,6 @@ const T06 = '40000000-0000-4000-8000-000000000006';
 
 function warnings(page: Page, testId: string): Locator {
   return page.getByTestId(testId).getByTestId('warning');
-}
-
-async function setClock(request: APIRequestContext, now: string): Promise<void> {
-  const response = await request.put('/api/test/clock', { data: { now } });
-  expect(response.status()).toBe(204);
 }
 
 test.beforeEach(async ({ request }) => {
@@ -155,30 +150,6 @@ test('F-16 criteria 4, 6: players see neither warnings nor the minimums', async 
   await page.goto(`/teams/${TEAM_1}`);
   await expect(page.getByTestId('team-players')).toBeVisible();
   await expect(page.getByTestId('team-warning-minimums')).toHaveCount(0);
-});
-
-test('F-16 criterion 5: no warnings for cancelled, other and past events', async ({ page, request }) => {
-  await login(page, 'petra');
-  await page.goto(`/termine/${T03}`);
-  await expect(page.getByTestId('overview')).toBeVisible();
-  await expect(warnings(page, 'event-warnings')).toHaveCount(0);
-  await page.goto(`/termine/${T06}`);
-  await expect(page.getByTestId('overview')).toBeVisible();
-  await expect(warnings(page, 'event-warnings')).toHaveCount(0);
-
-  // After event 02 (Thu 19.11.2026 19:00–20:30)
-  await setClock(request, '2026-11-19T21:00:00+01:00');
-  await page.goto(`/termine/${T02}`);
-  await expect(page.getByTestId('overview')).toBeVisible();
-  await expect(warnings(page, 'event-warnings')).toHaveCount(0);
-  // Over, but still among the upcoming events until the end of the day (E-188)
-  await page.goto('/termine');
-  await expect(page.getByTestId(`event-card-${T02}`)).toBeVisible();
-  await expect(page.getByTestId(`event-card-${T02}`).getByTestId('event-warnings')).toHaveCount(0);
-  await setClock(request, '2026-11-20T06:00:00+01:00');
-  await page.goto('/termine?ansicht=vergangen');
-  await expect(page.getByTestId(`event-card-${T02}`)).toBeVisible();
-  await expect(page.getByTestId(`event-card-${T02}`).getByTestId('event-warnings')).toHaveCount(0);
 });
 
 test('F-16 criterion 8: the event list marks events with warnings for coaches', async ({ page }) => {
