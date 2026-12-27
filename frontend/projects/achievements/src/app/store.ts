@@ -215,7 +215,9 @@ export class AchievementsStore {
       // Much at once (the first visit after a long time): one banner says so, the page marks what is new
       this.queue.update((queue) => [...queue, ...toTell(fresh)]);
     } catch {
-      // News are a nicety: without them the app works as before
+      // News are a nicety: without them the app works as before. Not answered is not asked: the next page asks
+      // again, also after a sign-out gave the question up (E-262)
+      if (this.asked === started) this.asked = 0;
     }
   }
 

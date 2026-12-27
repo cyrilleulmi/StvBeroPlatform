@@ -22,7 +22,11 @@ export class Pictures {
     this.loaded = Date.now();
     firstValueFrom(this.http.get<PersonPicture[]>('/api/pictures')).then(
       (pictures) => this.all.set(new Map(pictures.map((p) => [p.personId, p]))),
-      () => this.all.set(new Map()),
+      () => {
+        // Not loaded is not fresh: the next list asks again (also what a sign-out gave up, E-262)
+        this.loaded = 0;
+        this.all.set(new Map());
+      },
     );
   }
 

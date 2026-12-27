@@ -30,4 +30,19 @@ describe('The news of the achievements (ERR-51)', () => {
     await store.refreshNews();
     backend.expectNone('/api/achievements/news');
   });
+
+  it('are asked for again on the next page when the question was not answered (E-262)', async () => {
+    auth.me.set({ id: 'anna' } as Me);
+    const first = store.refreshNews();
+    backend.expectOne('/api/achievements/news').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await first;
+
+    store.pageChanged();
+    backend.expectOne('/api/achievements/news').flush({ enabled: true, fresh: 0, news: [] });
+    await store.refreshNews();
+
+    // Answered a moment ago: the next page does not ask
+    store.pageChanged();
+    backend.expectNone('/api/achievements/news');
+  });
 });

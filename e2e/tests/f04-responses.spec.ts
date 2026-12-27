@@ -329,7 +329,8 @@ test('F-04 K8 S7 ANM-04: «vielleicht» on behalf requires a comment', async ({ 
 });
 
 test.describe('Response on behalf with a field error from the API', () => {
-  test.use({ expectedConsoleErrors: [/status of 422/] });
+  // Answers a request itself: without the service worker (docs/testability.md, E-262)
+  test.use({ expectedConsoleErrors: [/status of 422/], serviceWorkers: 'block' });
 
   test('F-04 K8 S7 ANM-04: API field error for the comment appears in the dialog at the field', async ({ page }) => {
     // The API reports field errors with the English field name "comment" (Problem Details, NF-40).

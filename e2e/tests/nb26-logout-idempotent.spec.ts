@@ -26,6 +26,29 @@ function collectConsoleErrors(tab: Page, allowed: RegExp[] = []): string[] {
   return errors;
 }
 
+/**
+ * Call it before the tab loads. What it returns resolves once the tab has had no request on its way for half a
+ * second: the page has asked for everything, also what its parts ask for a moment later.
+ */
+function watchRequests(tab: Page): () => Promise<void> {
+  let open = 0;
+  let last = Date.now();
+  tab.on('request', () => {
+    open++;
+    last = Date.now();
+  });
+  const closed = () => {
+    open = Math.max(0, open - 1);
+    last = Date.now();
+  };
+  tab.on('requestfinished', closed);
+  tab.on('requestfailed', closed);
+  return () =>
+    expect
+      .poll(() => open === 0 && Date.now() - last >= 500, { message: 'The tab keeps loading', timeout: 20_000 })
+      .toBe(true);
+}
+
 test.beforeEach(async ({ request }) => {
   await reset(request);
 });
@@ -47,12 +70,14 @@ test('Follow-up fix #26 K2: signing out in two tabs at the same time leads both 
   const second = await context.newPage();
   const errors = [page, second].map(collectServerErrors);
   const secondConsole = collectConsoleErrors(second);
+  const loaded = [page, second].map(watchRequests);
   await page.goto('/profil');
   await second.goto('/profil');
   // Both tabs have finished loading before the first one signs out. A tab that is still loading when the other ends
   // their session is answered with 401 and goes to the sign-in by itself (session interceptor), before its tap lands:
   // right, but not what this test is about.
-  await Promise.all([page, second].map((tab) => tab.waitForLoadState('networkidle')));
+  for (const tab of [page, second]) await expect(tab.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+  await Promise.all(loaded.map((quiet) => quiet()));
 
   await Promise.all([
     page.getByRole('button', { name: 'Abmelden' }).click(),
@@ -64,6 +89,40 @@ test('Follow-up fix #26 K2: signing out in two tabs at the same time leads both 
   expect(errors.flat()).toEqual([]);
   expect(secondConsole, 'Errors in the console of the second tab').toEqual([]);
   await second.close();
+});
+
+test.describe('while the page is still loading', () => {
+  // Holds a request back right after the page loaded: without the service worker (docs/testability.md, E-262)
+  test.use({ serviceWorkers: 'block' });
+
+  test('E-262: a read that is still on its way when she taps Abmelden is given up, not answered with 401', async ({ page }) => {
+    const isRead = (address: string) => new URL(address).pathname === '/api/me/absences';
+    let release!: () => void;
+    const released = new Promise<void>((r) => (release = r));
+    await login(page, 'anna');
+    await page.route(
+      (url) => isRead(url.href),
+      async (route) => {
+        await released;
+        // The page gave the request up meanwhile: there is nothing left to send
+        await route.fallback().catch(() => undefined);
+      },
+    );
+    const asked = page.waitForRequest((r) => isRead(r.url()));
+    const givenUp = page.waitForEvent('requestfailed', { predicate: (r) => isRead(r.url()), timeout: 20_000 });
+    await page.goto('/profil');
+    await asked;
+
+    const signedOut = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/logout');
+    await page.getByRole('button', { name: 'Abmelden' }).click();
+    // Given up before the server is asked to end the session, so it can never arrive after that
+    await givenUp;
+    expect((await signedOut).status()).toBe(204);
+    release();
+
+    await expect(page).toHaveURL('/dev-login');
+    // `helpers.ts` fails the test if the console shows the 401 of a read that came too late
+  });
 });
 
 test.describe('without current season', () => {

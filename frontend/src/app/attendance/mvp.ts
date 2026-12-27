@@ -22,7 +22,11 @@ export class MvpMarks {
     this.loaded = Date.now();
     firstValueFrom(this.http.get<TeamMvp[]>('/api/achievements/mvps')).then(
       (marks) => this.marks.set(marks),
-      () => this.marks.set([]),
+      () => {
+        // Not loaded is not fresh: the next list asks again (also what a sign-out gave up, E-262)
+        this.loaded = 0;
+        this.marks.set([]);
+      },
     );
   }
 

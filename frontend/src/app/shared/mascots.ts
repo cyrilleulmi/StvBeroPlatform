@@ -26,7 +26,11 @@ export class Mascots {
     this.loaded = Date.now();
     firstValueFrom(this.http.get<PersonMascot[]>('/api/achievements/mascots')).then(
       (mascots) => this.all.set(new Map(mascots.map((m) => [m.personId, m]))),
-      () => this.all.set(new Map()),
+      () => {
+        // Not loaded is not fresh: the next list asks again (also what a sign-out gave up, E-262)
+        this.loaded = 0;
+        this.all.set(new Map());
+      },
     );
   }
 

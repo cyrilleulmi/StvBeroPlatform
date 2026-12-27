@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Subject, firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom, throwError, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type { Me, Session } from '../api/types';
 import { logoutDevice } from './push';
@@ -15,6 +15,12 @@ export class NoCurrentSeasonError extends Error {
     this.name = 'NoCurrentSeasonError';
   }
 }
+
+/**
+ * How long the server may take to answer the sign-out. After that it counts as failed, like a lost connection: the
+ * reads that wait for it (sign-out.interceptor.ts) go on and the person can try again.
+ */
+export const SIGN_OUT_WAIT_MS = 15_000;
 
 /**
  * Signing out, as the requests of the page see it (sign-out.interceptor.ts): it started, it is done (nobody is
@@ -44,11 +50,12 @@ export class AuthService {
   private readonly signOutSteps = new Subject<SignOutStep>();
   /** Tells when signing out starts and how it ends (E-262). */
   readonly signOut$ = this.signOutSteps.asObservable();
-  private leaving = 0;
+  private leaving: Promise<void> | null = null;
+  private busy = false;
 
   /** True from the start of signing out until it is done or failed. */
   get signingOut(): boolean {
-    return this.leaving > 0;
+    return this.busy;
   }
 
   /**
@@ -102,23 +109,39 @@ export class AuthService {
    * her session any more (`signOut$`, E-262): what a page was still loading would otherwise be answered with 401
    * once the session is gone.
    */
-  async logout(): Promise<void> {
-    this.leaving++;
+  logout(): Promise<void> {
+    // Asked again while it is running: the same sign-out, one request, one outcome for everybody
+    return (this.leaving ??= this.signOut());
+  }
+
+  private async signOut(): Promise<void> {
+    this.busy = true;
     this.signOutSteps.next('started');
     try {
       await logoutDevice((pushEndpoint) =>
-        firstValueFrom(this.http.post<void>('/api/logout', { pushEndpoint })),
+        firstValueFrom(
+          this.http.post<void>('/api/logout', { pushEndpoint }).pipe(
+            timeout({
+              first: SIGN_OUT_WAIT_MS,
+              with: () => throwError(() => new HttpErrorResponse({ status: 0, url: '/api/logout' })),
+            }),
+          ),
+        ),
       );
     } catch (error) {
-      this.leaving--;
-      this.signOutSteps.next('failed');
+      this.signedOut('failed');
       throw error;
     }
     this.me.set(null);
     // An admin who signs out while no season is current is no admin for the next person (E-135)
     this.adminWithoutSeason.set(false);
-    this.leaving--;
-    this.signOutSteps.next('done');
+    this.signedOut('done');
+  }
+
+  private signedOut(step: 'done' | 'failed'): void {
+    this.busy = false;
+    this.leaving = null;
+    this.signOutSteps.next(step);
   }
 
   /** Route of the login: /dev-login in test mode, otherwise /anmelden. */

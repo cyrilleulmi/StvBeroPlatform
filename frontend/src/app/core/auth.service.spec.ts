@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { Me } from '../api/types';
-import { AuthService, safeTarget } from './auth.service';
+import { AuthService, SIGN_OUT_WAIT_MS, safeTarget } from './auth.service';
 
 describe('safeTarget', () => {
   it('keeps targets inside the app, with query and fragment', () => {
@@ -67,5 +67,41 @@ describe('AuthService.logout tells the requests of the page (E-262)', () => {
     await expect(done).rejects.toMatchObject({ status: 500 });
     expect(steps).toEqual(['started:signed in:true', 'failed:signed in:false']);
     expect(auth.signingOut).toBe(false);
+  });
+
+  it('is one sign-out when it is asked for again while it runs: one request, one outcome', async () => {
+    const { auth, steps, ctrl } = setup();
+    const first = auth.logout();
+    const second = auth.logout();
+    await vi.waitFor(() => ctrl.expectOne('/api/logout').flush(null));
+    await Promise.all([first, second]);
+    expect(steps).toEqual(['started:signed in:true', 'done:nobody:false']);
+    ctrl.verify();
+  });
+
+  it('can be tried again after it failed', async () => {
+    const { auth, steps, ctrl } = setup();
+    const failed = auth.logout();
+    await vi.waitFor(() => ctrl.expectOne('/api/logout').flush(null, { status: 500, statusText: 'x' }));
+    await expect(failed).rejects.toBeDefined();
+    const done = auth.logout();
+    await vi.waitFor(() => ctrl.expectOne('/api/logout').flush(null));
+    await done;
+    expect(steps.slice(2)).toEqual(['started:signed in:true', 'done:nobody:false']);
+  });
+
+  it('counts as failed when the server does not answer in time, like a lost connection', async () => {
+    vi.useFakeTimers();
+    try {
+      const { auth, steps, ctrl } = setup();
+      const done = auth.logout();
+      const outcome = expect(done).rejects.toMatchObject({ status: 0 });
+      await vi.waitFor(() => ctrl.expectOne('/api/logout'));
+      await vi.advanceTimersByTimeAsync(SIGN_OUT_WAIT_MS);
+      await outcome;
+      expect(steps).toEqual(['started:signed in:true', 'failed:signed in:false']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

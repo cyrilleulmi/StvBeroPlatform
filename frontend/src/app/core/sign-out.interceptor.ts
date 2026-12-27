@@ -4,8 +4,9 @@ import { Observable, Subscription } from 'rxjs';
 import { AuthService } from './auth.service';
 
 /**
- * Nothing is read with a session that is about to end (E-262). A page that is still loading when the person taps
- * «Abmelden» has requests on their way; the server would answer those that arrive after the sign-out with 401.
+ * The app reads nothing with a session that is about to end (E-262). A page that is still loading when the person
+ * taps «Abmelden» has requests on their way; the server would answer those that arrive after the sign-out with 401.
+ * This covers what the app asks through `HttpClient`, not what the browser loads by itself (a photo in an `<img>`).
  *
  * - When signing out starts, the reads in flight are cancelled, and a read that starts meanwhile is not sent.
  * - Signed out: they end as the server would have ended them, with 401, without having asked it.
@@ -32,7 +33,7 @@ export const signOutInterceptor: HttpInterceptorFn = (request, next) => {
         running = undefined;
         return;
       }
-      // Already sent again (several sign-outs at once): it gets its own answer
+      // Already on its way again: it gets its own answer
       if (running) return;
       if (step === 'failed') send();
       else subscriber.error(signedOut(request));
