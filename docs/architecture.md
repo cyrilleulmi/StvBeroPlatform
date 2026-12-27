@@ -100,7 +100,7 @@ Every behaviour is tested at the lowest level that can show it. Lower levels ans
 | Level | What belongs here | Where | Speed |
 |---|---|---|---|
 | Unit, backend | Every domain rule, with its edge cases (`…RulesTest`) | `backend/src/test`, plain JUnit | milliseconds |
-| REST, backend | Every endpoint: permissions with the forbidden case (403), validation, status codes, what is stored, the API contract | `backend/src/test`, `@QuarkusTest` | 0.5–1 s per test with four JVMs at once, of which the reset is 25–70 ms |
+| REST, backend | Every endpoint: permissions with the forbidden case (403), validation, status codes, what is stored, the API contract | `backend/src/test`, `@QuarkusTest` | 0.6 s per test in one JVM, about 1 s each with four at once; 25–70 ms of it are the reset |
 | Architecture, backend | Module boundaries, conventions, class size, groups of tests | `backend/src/test/…/architecture` | seconds |
 | Unit, frontend | Logic in the browser: formatting, dates, stores, pure functions of components | `frontend/src/**/*.spec.ts`, Vitest | milliseconds |
 | E2E | What only the browser shows: a journey over several screens or roles, the wiring of a page to the API, semantics and accessibility (axe), layout, behaviour of the browser (double click, themes, PWA) | `e2e/tests`, Playwright | 2–3 s per test |
