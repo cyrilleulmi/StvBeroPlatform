@@ -25,7 +25,6 @@ import { TEXTS } from '../core/texts';
 import { Grants } from './grants';
 import { MyResponse } from './my-response';
 import { MatchDay } from './match-day';
-import { MatchDayVote } from '../achievements/vote';
 import { DriverListSection } from '../drivers/driver-list';
 import { TimelineSection } from '../drivers/timeline';
 import { EventLineupsSection } from './event-lineups';
@@ -35,6 +34,8 @@ import { PreTrainingDisplay } from './pre-training';
 import { yearOf, eventDate, clockTime, periodText } from '../core/time';
 import { choosesRole, pinnedNow, teamsLine } from './event-markers';
 import { EventPlace } from './event-place';
+import { SlotOutlet } from '../shared/slot';
+import { MATCH_DAY_VOTE } from '../shared/slots';
 
 /** Sections of a match day if the variant names none; «Anmeldungen» first (VAR-07). */
 const DEFAULT_SECTIONS: EventSection[] = [
@@ -72,7 +73,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
     PinnedChip,
     PreTrainingDisplay,
     EventPlace,
-    MatchDayVote,
+    SlotOutlet,
   ],
   template: `
     <div class="header">
@@ -377,7 +378,7 @@ const DEFAULT_SECTIONS: EventSection[] = [
         }
         @if (t.type === 'MATCH_DAY' && t.status !== 'CANCELLED') {
           <!-- After the match day: the MVP and the tokens (ERR-40) -->
-          <app-match-day-vote [eventId]="t.id" [teams]="t.teams" />
+          <ng-container [appSlot]="slots.vote" [appSlotInputs]="{ eventId: t.id, teams: t.teams }" />
         }
       }
     </div>
@@ -396,6 +397,8 @@ export class EventPage {
   }
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
+  /** What other frontends add to the page (shared/slots.ts). */
+  protected readonly slots = { vote: MATCH_DAY_VOTE };
   protected readonly clockTime = clockTime;
 
   /** Route `/termine/:eventId` */

@@ -10,8 +10,8 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Avatar } from '../../achievements/avatar';
-import { Mascots } from '../../achievements/mascots';
+import { Avatar } from '../../shared/avatar';
+import { Mascots } from '../../shared/mascots';
 import { absenceSummary } from '../../attendance/absence-summary';
 import type { Absence, AchievementParticipation, Driving, MyPicture, NotificationSettings, Picture } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
@@ -22,7 +22,7 @@ import { currentSubscription } from '../../core/push';
 import { TEXTS } from '../../core/texts';
 import { ThemeMode, ThemeService } from '../../core/theme.service';
 import { dayKey } from '../../core/time';
-import { drivingSummary } from '../../drivers/driving-summary';
+import { drivingSummary } from './driving-summary';
 import { notificationSummary } from '../../notifications/notification-summary';
 
 /** One choice in the switch. `preview` is the value of `data-theme` in which the choice shows itself. */

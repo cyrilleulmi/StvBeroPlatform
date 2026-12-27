@@ -15,7 +15,7 @@ import { INFOS } from './catalogue-list';
 import type { Shelf } from './mascot-items';
 import { Look, wornLook } from './mascot-levels';
 import { board, idsOf, News, Shown, toNews, toTell } from './model';
-import { Mascots } from './mascots';
+import { Mascots } from '../shared/mascots';
 
 /** How long the news are not asked for again when only the page changed. */
 const QUIET = 60_000;

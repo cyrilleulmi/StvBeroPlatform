@@ -8,7 +8,7 @@
         "dependsOn": []
       },
       "frontend": {
-        "paths": ["core", "api", "shell"],
+        "paths": ["core", "api", "shared", "shell"],
         "dependsOn": []
       },
       "e2e": [
@@ -44,7 +44,7 @@
       },
       "frontend": {
         "paths": ["attendance"],
-        "dependsOn": ["core", "driver", "achievement"]
+        "dependsOn": ["core", "driver"]
       },
       "e2e": [
         "f03-events",
@@ -131,7 +131,7 @@
     "app": {
       "purpose": "Composition in the frontend: the pages that combine several modules (start, profile, teams, administration, assistants) and the routes.",
       "frontend": {
-        "paths": ["pages", "app.ts", "app.config.ts", "app.routes.ts"],
+        "paths": ["pages", "frontends", "frame.ts", "app.ts", "app.config.ts", "app.routes.ts"],
         "dependsOn": ["core", "notification", "attendance", "swissunihockey", "driver", "statistics", "achievement"]
       },
       "e2e": [

@@ -1,20 +1,23 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import type { Picture } from '../api/types';
 import { initials } from '../core/format';
 import { Pictures } from '../core/pictures';
-import { Mascot } from './mascot';
-import { wornLook } from './mascot-levels';
 import { Mascots } from './mascots';
 import { photoUrl, shownPicture } from './picture';
+import { SlotOutlet } from './slot';
+import { MASCOT } from './slots';
 
 /**
  * The picture of a person, small, beside her name (ERR-81): her mascot as it is dressed (ERR-67), the photo she
- * picked, or her initials, which she also has while there is no mascot of hers to show.
+ * picked, or her initials, which she also has while there is no mascot of hers to show. The drawing of the mascot
+ * belongs to the achievements and loads with them (slot `mascot`): until it is there, and if it cannot be loaded, the
+ * initials stand in its place, at the same size.
  */
 @Component({
   selector: 'app-achievement-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Mascot],
+  imports: [NgTemplateOutlet, SlotOutlet],
   host: { '[attr.data-picture]': 'kind()' },
   template: `
     @switch (kind()) {
@@ -23,15 +26,18 @@ import { photoUrl, shownPicture } from './picture';
       }
       @case ('MASCOT') {
         @if (mascot(); as m) {
-          <app-achievement-mascot [size]="size()" [look]="look()" [level]="m.level" [decor]="true" [still]="true" />
+          <ng-container [appSlot]="slot" [appSlotInputs]="{ mascot: m, size: size() }" [appSlotFallback]="lettersTpl" />
         }
       }
       @default {
-        <span class="initials" [style.width.px]="size()" [style.height.px]="size()" [style.font-size.px]="size() * 0.4" aria-hidden="true">{{
-          letters()
-        }}</span>
+        <ng-container [ngTemplateOutlet]="lettersTpl" />
       }
     }
+    <ng-template #lettersTpl>
+      <span class="initials" [style.width.px]="size()" [style.height.px]="size()" [style.font-size.px]="size() * 0.4" aria-hidden="true">{{
+        letters()
+      }}</span>
+    </ng-template>
   `,
   styles: `
     :host {
@@ -77,9 +83,5 @@ export class Avatar {
   });
   protected readonly photo = computed(() => photoUrl(this.person().id, this.pictures.of(this.person().id)?.photoVersion ?? 0));
   protected readonly letters = computed(() => initials(this.person()));
-  /** What she dressed it in and what it wears by itself; without both the level decides. */
-  protected readonly look = computed(() => {
-    const m = this.mascot();
-    return m ? wornLook(m.outfit ?? null, m.forced ?? {}, m.level) : null;
-  });
+  protected readonly slot = MASCOT;
 }

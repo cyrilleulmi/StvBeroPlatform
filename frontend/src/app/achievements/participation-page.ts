@@ -2,11 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Mascots } from '../../achievements/mascots';
-import { AchievementsStore } from '../../achievements/store';
-import type { AchievementParticipation } from '../../api/types';
-import { errorText } from '../../core/error-text';
-import { TEXTS } from '../../core/texts';
+import { Mascots } from '../shared/mascots';
+import { AchievementsStore } from './store';
+import type { AchievementParticipation } from '../api/types';
+import { errorText } from '../core/error-text';
+import { TEXTS } from '../core/texts';
 
 /**
  * `/profil/errungenschaften` (ERR-79): she switches the achievements off for herself, or on again, and sees which
@@ -111,9 +111,9 @@ import { TEXTS } from '../../core/texts';
       opacity: 0.75;
     }
   `,
-  styleUrl: './subpage.css',
+  styleUrl: '../shared/subpage.css',
 })
-export class ProfileAchievementsPage {
+export class ParticipationPage {
   private readonly http = inject(HttpClient);
   private readonly store = inject(AchievementsStore);
   private readonly mascots = inject(Mascots);

@@ -1,15 +1,15 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { tap } from 'rxjs';
-import { AchievementsStore } from './store';
+import { AchievementsPort } from './achievements-port';
 
 /**
  * After something was changed through the API the news are asked for: an answer, a vote or a result may have
- * earned something. Reading, the test endpoints and the achievements themselves change nothing here. In a file of
- * its own, so that the app starts without the banner and the drawings of the mascot (they load when idle).
+ * earned something. Reading, the test endpoints and the achievements themselves change nothing here. It only knows the
+ * port: the app starts without the store, the banner and the drawings of the mascot.
  */
 export const achievementNewsInterceptor: HttpInterceptorFn = (request, next) => {
-  const store = inject(AchievementsStore);
+  const achievements = inject(AchievementsPort);
   const counts =
     request.method !== 'GET' &&
     request.url.includes('/api/') &&
@@ -19,7 +19,7 @@ export const achievementNewsInterceptor: HttpInterceptorFn = (request, next) => 
     !request.url.includes('/api/session');
   return next(request).pipe(
     tap((event) => {
-      if (counts && event instanceof HttpResponse && event.ok) store.somethingDone();
+      if (counts && event instanceof HttpResponse && event.ok) achievements.somethingDone();
     }),
   );
 };

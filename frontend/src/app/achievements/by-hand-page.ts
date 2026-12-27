@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { errorStatus, errorText } from '../core/error-text';
 import { date } from '../core/format';
 import { LoadError } from '../core/load-error';
-import { Avatar } from './avatar';
+import { Avatar } from '../shared/avatar';
 import {
   Action,
   actionHints,
@@ -26,7 +26,7 @@ import {
   trophies,
   workingOn,
 } from './by-hand';
-import { Mascots } from './mascots';
+import { Mascots } from '../shared/mascots';
 import { beatenName } from './model';
 import { Pennant } from './pennant';
 import { AchievementsStore } from './store';

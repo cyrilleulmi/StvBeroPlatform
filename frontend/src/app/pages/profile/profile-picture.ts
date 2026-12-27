@@ -2,9 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Avatar } from '../../achievements/avatar';
-import { Mascots } from '../../achievements/mascots';
-import { photoUrl, squareJpeg } from '../../achievements/picture';
+import { Avatar } from '../../shared/avatar';
+import { Mascots } from '../../shared/mascots';
+import { photoUrl, squareJpeg } from '../../shared/picture';
 import type { AchievementParticipation, MyPicture, Picture } from '../../api/types';
 import { AuthService } from '../../core/auth.service';
 import { errorText } from '../../core/error-text';
@@ -87,7 +87,7 @@ import { TEXTS } from '../../core/texts';
       </section>
     }
   `,
-  styleUrls: ['./subpage.css', './profile-picture.css'],
+  styleUrls: ['../../shared/subpage.css', './profile-picture.css'],
 })
 export class ProfilePicturePage {
   protected readonly auth = inject(AuthService);
