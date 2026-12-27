@@ -61,6 +61,19 @@ function rememberReload(now: number): void {
   }
 }
 
+/**
+ * A part of a page that is loaded by itself (a slot, E-259) could not be loaded. If it is missing because a new
+ * version was deployed, the page is loaded afresh once, as for a navigation (E-171); `true` then. Offline, a second
+ * time within {@link RELOAD_GUARD_MS} and for any other error nothing happens: the page shows without the part.
+ */
+export function reloadForMissingPart(error: unknown, url = location.pathname + location.search): boolean {
+  const now = Date.now();
+  if (navigationFailure(error, url, navigator.onLine, readLastReload(), now).kind !== 'reload') return false;
+  rememberReload(now);
+  location.assign(url);
+  return true;
+}
+
 /** For `withNavigationErrorHandler`: runs in the injection context of the router. */
 export function handleNavigationError(event: NavigationError): RedirectCommand | void {
   const router = inject(Router);

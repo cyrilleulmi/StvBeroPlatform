@@ -74,14 +74,14 @@ The achievements, the driver list and «swiss unihockey» are frontends of their
 How the parts meet:
 
 - **One entry.** The app reaches a frontend only through its `src/public-api.ts`, with `import('@stv/<project>')`, in one file: `src/app/frontends/<project>.ts`. It names the routes of the frontend, the slots it fills and the ports it stands behind. What the entry exports is small; pages and drawings stay behind an `import()` of their own.
-- **Slots.** A page that shows something of another frontend leaves a place for it: `<ng-container [appSlot]="…" [appSlotInputs]="{ … }" />` (`shared/slot.ts`). `shared/slots.ts` lists the slots with what goes in and comes out; the build fails if a page or a component does not fit. The component loads when the place first shows. If it cannot be loaded, the place stays empty or shows its fallback, and the page works.
+- **Slots.** A page that shows something of another frontend leaves a place for it: `<ng-container [appSlot]="…" [appSlotInputs]="{ … }" />` (`shared/slot.ts`). `shared/slots.ts` lists the slots with what goes in and comes out; the build fails if a page does not pass every input of the slot with the right type, or if the component lacks an input or output the slot names (an input the component requires beyond the slot is not seen by the build: who adds one adds it to the slot). The component loads when the place first shows. If it cannot be loaded, the place stays empty or shows its fallback, and the page works; if it is missing because a new version was deployed, the page is loaded afresh once, as for a navigation (E-171).
 - **A port** where the app needs an answer at once: `shared/achievements-port.ts`. It takes every call from the start and passes it on when the achievements have loaded.
 - **Shared code** is `core`, `api` and `shared` in `frontend/src/app`. The frontends reach it as `@stv/core/…`, `@stv/api/…` and `@stv/shared/…`. A change there concerns every frontend and runs everything: put into `shared` only what several frontends need.
 - **Alone.** `npm run start:achievements` starts a frontend by itself with the same frame, sign-in and wiring as in the app (`frontends/alone.ts`). Pages of others are not found there, slots of others stay empty. It is for developing and testing, never deployed.
 
 Before an area becomes a frontend of its own, its edges are cut: nobody imports it any more. `attendance` and the administration are not there yet (O-116).
 
-A new frontend of its own needs: the folder `projects/<project>/src` with `main.ts`, `public-api.ts` and `app/`, its two `tsconfig` files, its entry in `angular.json` and its path in `tsconfig.json`, `src/app/frontends/<project>.ts` wired in `app.routes.ts` and `app.config.ts`, the commands in `package.json`, and `frontend.project` and `composes` in `modules.json`. `scripts/affected.mjs --check` names what is missing.
+A new frontend of its own needs: the folder `projects/<project>/src` with `main.ts`, `public-api.ts` and `app/`, its two `tsconfig` files, its entry in `angular.json` and its path in `tsconfig.json`, `src/app/frontends/<project>.ts` wired in `app.routes.ts` and `app.config.ts`, the commands in `package.json`, and `frontend.project` and `composes` in `modules.json`. `scripts/affected.mjs --check` names a missing target in `angular.json`, a missing `main.ts`, `public-api.ts` or `frontends/<project>.ts`, a frontend that `app.routes.ts` or `app.config.ts` does not take in, and a missing `composes`; a missing path in `tsconfig.json` fails the build. A frontend built alone (`npm run build:<project>`) is built by no check: the app that contains it is.
 
 ### Rules
 
@@ -161,7 +161,7 @@ In the frontend it selects by Angular project (E-260):
 | Changed | Lint and unit tests of | Build | E2E specs |
 |---|---|---|---|
 | A frontend of its own (`projects/<project>`) | that frontend | the app, which contains it | its `own` and `integration` |
-| The app (`src/app/attendance`, `pages`, …) | the app | the app | the module and every module that imports it |
+| The app (`src/app/attendance`, `pages`, …) | the app | the app | the module and every module that imports it, and the specs of a frontend whose parts show on its pages (`integration` of `app` and `attendance`) |
 | Shared code (`src/app/core`, `api`, `shared`, `shell`), the API contract, `angular.json`, styles | everything | the app | everything (the contract: none by itself) |
 
 `scripts/e2e.sh` builds the app once and starts one backend with its own database per worker, so the tests run in parallel although each resets «its» database, and an app you are trying out by hand is left alone. It starts no more backends than the run has tests, warms each one up, and builds the frontend or the backend again only when their inputs changed (`--rebuild` forces it, `--no-build` reuses the last build unchecked).
@@ -182,8 +182,8 @@ Checks that fail the build when the architecture erodes. All of them run in `scr
 | Coverage, backend | less than 94 % of the lines or 83 % of the branches are covered (without test support) | `mvn verify -Pcoverage` (JaCoCo), `coverage.*.minimum` in `backend/pom.xml` |
 | API contract | the backend differs from `docs/api/openapi.yaml` | `OpenApiContractTest`, `redocly lint` |
 | Bundle size, frontend | the first load exceeds 1 MB | budgets in `frontend/angular.json` |
-| Slots fit | a page or a component does not fit the slot (inputs, outputs); a frontend on its own no longer starts from what the app offers | `npx ng build` |
-| Frontends complete | `modules.json` and `angular.json` name different frontends, or one lacks a target, its entry or its wiring | `scripts/affected.mjs --check` |
+| Slots fit | a page does not pass what the slot names, or a component lacks an input or output of the slot; a frontend on its own no longer starts from what the app offers | `npx ng build` |
+| Frontends complete | `modules.json` and `angular.json` name different frontends, or one lacks a target, `main.ts`, `public-api.ts`, `frontends/<project>.ts`, its place in `app.routes.ts` and `app.config.ts` or its `composes`; a spec lies in the wrong folder | `scripts/affected.mjs --check` |
 | Specs assigned | an E2E spec belongs to no module | `scripts/affected.mjs --check` |
 | Dialogs, frontend | a dialog is opened with `.showModal()` instead of `showModal(dialog, changes)` from `core/dialog.ts`, which renders the content first | `frontend/eslint.config.js` (`no-restricted-syntax`) |
 | Types of the E2E tests | a test has a type error (Playwright itself only strips the types) | `scripts/e2e.sh` (`tsc --noEmit`, before the build) |

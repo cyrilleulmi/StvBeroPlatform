@@ -120,7 +120,7 @@ test('F-03 K3 RR-05: Players see «Keine Berechtigung» when creating', async ({
   await expect(page.getByRole('alert')).toHaveText('Keine Berechtigung');
 });
 
-test('F-03 K4 TER-05: Petra creates a weekly series', { tag: '@desktop' }, async ({ page }) => {
+test('F-03 K4 TER-05 PRS-01: Petra creates a weekly series', { tag: '@desktop' }, async ({ page }) => {
   await login(page, 'petra');
   await page.goto('/termine/neu');
   await page.getByRole('radio', { name: 'Serie (jede Woche)' }).check();
@@ -131,6 +131,8 @@ test('F-03 K4 TER-05: Petra creates a weekly series', { tag: '@desktop' }, async
   await page.getByLabel('Ende', { exact: true }).fill('21:00');
   await page.getByLabel('Erster Tag der Serie').fill('2026-11-16');
   await page.getByLabel('Letzter Tag der Serie').fill('2026-12-14');
+  // PRS-01: the form of a series sends the switch (the rule itself: AttendanceTest.prs01SeriesPasses…)
+  await page.getByRole('checkbox', { name: 'Präsenz erfassen' }).check();
   await page.getByRole('button', { name: 'Serie anlegen' }).click();
 
   await expect(page).toHaveURL(/\/serien\/[0-9a-f-]{36}$/);
@@ -138,6 +140,9 @@ test('F-03 K4 TER-05: Petra creates a weekly series', { tag: '@desktop' }, async
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Konditionstraining');
   await expect(page.getByText('Jeden Montag, 19:30–21:00')).toBeVisible();
   await checkAccessibility(page);
+  // … and shows it again when the series is edited
+  await page.getByRole('link', { name: 'Serie bearbeiten' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Präsenz erfassen' })).toBeChecked();
 
   await page.goto(`/termine?team=${TEAM_1}`);
   await expect(card(page, T01)).toBeVisible();

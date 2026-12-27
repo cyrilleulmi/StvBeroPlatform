@@ -108,14 +108,18 @@ lock() { # folder: 0 if this run holds it now
     LOCKS+=("$1")
     return 0
   fi
-  local owner
+  # Taking over is guarded by a folder of its own, and the owner is read again inside the guard: of two runs that
+  # find the same stale lock in the same moment only one gets it
+  mkdir "$1.takeover" 2>/dev/null || return 1
+  local owner taken=1
   owner="$(cat "$1/pid" 2>/dev/null || true)"
-  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
-    rm -rf "$1"
-    lock "$1"
-    return
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$1" && mkdir "$1" 2>/dev/null; then
+    echo $$ >"$1/pid"
+    LOCKS+=("$1")
+    taken=0
   fi
-  return 1
+  rmdir "$1.takeover" 2>/dev/null || true
+  return "$taken"
 }
 unlock() { # folder
   if [ "$(cat "$1/pid" 2>/dev/null || true)" = "$$" ]; then rm -rf "$1"; fi
@@ -150,11 +154,15 @@ port_taken() { # something answers or listens there
 # The ports are claimed for the whole machine, not for this checkout: a run in another worktree uses the same
 # ports and databases. Claimed before looking, so a run that is still building already holds its range.
 PORT_LOCKS="${TMPDIR:-/tmp}"
-range_free() { # first port: nobody claimed the range and all ports of the workers are free
-  lock "$PORT_LOCKS/stv-e2e-ports-$1.lock" || return 1
+range_free() { # first port: nobody claimed a port of the workers and all of them are free
+  local i j
   for i in $(seq 0 $((WORKERS - 1))); do
-    if port_taken $(($1 + i)); then
-      unlock "$PORT_LOCKS/stv-e2e-ports-$1.lock"
+    # Every port has its lock, so a range that starts elsewhere (E2E_BASE_PORT) or is longer than ten ports
+    # cannot overlap with another run either
+    if ! lock "$PORT_LOCKS/stv-e2e-port-$(($1 + i)).lock" || port_taken $(($1 + i)); then
+      for j in $(seq 0 "$i"); do
+        unlock "$PORT_LOCKS/stv-e2e-port-$(($1 + j)).lock"
+      done
       return 1
     fi
   done
@@ -180,11 +188,22 @@ else
   done
 fi
 
+# The scratch databases are shared by every checkout on the machine. One that was last used with other migrations
+# (another branch in another worktree) is made anew: Flyway would refuse to start on it. The note on the database
+# says which migrations it was made for.
+MIGRATIONS="$(cd "$ROOT/backend/src/main/resources/db/migration" && for f in $(ls | LC_ALL=C sort); do echo "$f"; cat "$f"; done | git hash-object --stdin)"
 for i in $(seq 0 $((WORKERS - 1))); do
   database="$(database_of $((BASE_PORT + i)))"
-  if [ "$(sql "select 1 from pg_database where datname = '$database'")" != "1" ]; then
-    echo "Creating database $database …"
+  made_for="$(sql "select coalesce(shobj_description(oid, 'pg_database'), '-') from pg_database where datname = '$database'")"
+  if [ "$made_for" != "migrations $MIGRATIONS" ]; then
+    if [ -n "$made_for" ]; then
+      echo "Database $database was used with other migrations: making it anew …"
+      sql "drop database if exists $database with (force)" >/dev/null
+    else
+      echo "Creating database $database …"
+    fi
     sql "create database $database owner ${STV_DB_USER:-stv}" >/dev/null
+    sql "comment on database $database is 'migrations $MIGRATIONS'" >/dev/null
   fi
   # Scratch data that every test resets: no commit has to wait for the disk. For these databases only.
   sql "alter database $database set synchronous_commit = off" >/dev/null \
@@ -200,7 +219,7 @@ done
 inputs_hash() { # extra-text paths... : every file under the paths that is not ignored, with its content
   local extra="$1" files
   shift
-  files="$(cd "$ROOT" && git -c core.quotePath=false ls-files -co --exclude-standard -- "$@" | sort -u \
+  files="$(cd "$ROOT" && git -c core.quotePath=false ls-files -co --exclude-standard -- "$@" | LC_ALL=C sort -u \
     | while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done)"
   [ -n "$files" ] || { echo "No input files found for: $*" >&2; exit 1; }
   { printf '%s\n%s\n' "$extra" "$files"; printf '%s\n' "$files" | (cd "$ROOT" && git hash-object --stdin-paths); } \
@@ -225,7 +244,7 @@ if [ "$BUILD" = true ]; then
   [ -d "$ROOT/frontend/node_modules" ] || (cd "$ROOT/frontend" && npm ci --no-audit --no-fund)
   # .package-lock.json is what is really installed, which can differ from the lock file
   FRONTEND_HASH="$(inputs_hash "node $(node --version) $(cat "$ROOT/frontend/node_modules/.package-lock.json" 2>/dev/null | git hash-object --stdin)" \
-    frontend docs/api/openapi.yaml)"
+    frontend docs/api/openapi.yaml scripts/e2e.sh)" # this script: it holds the build commands
   FRONTEND_STAMP="$ROOT/frontend/dist-e2e/.inputs-hash"
   if unchanged "$FRONTEND_STAMP" "$FRONTEND_HASH" "$ROOT/frontend/dist-e2e/browser/index.html"; then
     echo "Frontend unchanged since the last build: not built again."
@@ -237,7 +256,7 @@ if [ "$BUILD" = true ]; then
     echo "$FRONTEND_HASH" >"$FRONTEND_STAMP"
   fi
   # The jar holds the frontend build (backend/pom.xml, profile e2e), so the frontend is an input of the backend
-  BACKEND_HASH="$(inputs_hash "frontend $FRONTEND_HASH $(java -version 2>&1 | head -1) $(env | grep '^QUARKUS_' | sort || true)" \
+  BACKEND_HASH="$(inputs_hash "frontend $FRONTEND_HASH $(java -version 2>&1 | head -1) $(env | grep '^QUARKUS_' | LC_ALL=C sort || true)" \
     backend/pom.xml backend/src/main)"
   BACKEND_STAMP="$ROOT/backend/target-e2e/.inputs-hash"
   if unchanged "$BACKEND_STAMP" "$BACKEND_HASH" "$JAR"; then
@@ -254,12 +273,18 @@ fi
 [ -f "$JAR" ] || { echo "No build found ($JAR). Run without --no-build once." >&2; exit 1; }
 
 # ---------------------------------------------------------------- one backend per worker
-wait_for() { # url name seconds
+wait_for() { # url name seconds [pid log-file]
   local i=0
   until curl -fsS -o /dev/null "$1" 2>/dev/null; do
     i=$((i + 1))
     if [ "$i" -ge "$3" ]; then
       echo "$2 is not reachable after $3 seconds. Logs: $LOGS" >&2
+      exit 1
+    fi
+    # Its process is gone (e.g. Flyway refused the database): say so now, with what it wrote last
+    if [ -n "${4:-}" ] && ! kill -0 "$4" 2>/dev/null; then
+      echo "$2 stopped while starting. The end of ${5:-its log}:" >&2
+      tail -n 30 "${5:-/dev/null}" >&2 || true
       exit 1
     fi
     sleep 1
@@ -276,7 +301,7 @@ for i in $(seq 0 $((WORKERS - 1))); do
   STACKS="${STACKS:+$STACKS,}http://localhost:$port"
 done
 for i in $(seq 0 $((WORKERS - 1))); do
-  wait_for "http://localhost:$((BASE_PORT + i))/api/test/clock" "Backend $i" 180
+  wait_for "http://localhost:$((BASE_PORT + i))/api/test/clock" "Backend $i" 180 "${PIDS[$i]}" "$LOGS/e2e-backend-$((BASE_PORT + i)).log"
 done
 
 # A backend that just started is slow on its first requests (classes, connections, first queries): without this

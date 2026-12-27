@@ -19,6 +19,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { reloadForMissingPart } from '../core/navigation-error';
 
 /**
  * A place in a page that another frontend fills (docs/architecture.md, «Micro frontends»). The page knows only the
@@ -35,7 +36,10 @@ export function slot<I extends object, O extends object = object>(name: string):
   return { name };
 }
 
-/** A component that takes and tells exactly what the slot says. */
+/**
+ * A component that takes and tells at least what the slot says. An input it requires beyond the slot is not seen
+ * by the build: who adds one adds it to the slot (`slots.ts`) as well.
+ */
 export type SlotComponent<I extends object, O extends object> = { [K in keyof I]: InputSignal<I[K]> } & {
   [K in keyof O]: OutputRef<O[K]>;
 };
@@ -49,6 +53,12 @@ interface SlotEntry {
 }
 
 const SLOT_ENTRIES = new InjectionToken<SlotEntry[]>('slots');
+
+/** What happens when the component of a slot cannot be loaded: after a new version the page is loaded afresh. */
+export const MISSING_PART = new InjectionToken<(error: unknown) => boolean>('missing part', {
+  providedIn: 'root',
+  factory: () => reloadForMissingPart,
+});
 
 /** Fills a slot. The build fails if the component does not fit the slot. */
 export function provideSlot<I extends object, O extends object>(
@@ -64,8 +74,13 @@ export class Slots {
   private readonly entries = new Map((inject(SLOT_ENTRIES, { optional: true }) ?? []).map((e) => [e.name, e]));
   private readonly components = new Map<string, WritableSignal<Type<unknown> | null>>();
   private readonly settled = new Set<string>();
+  private readonly missingPart = inject(MISSING_PART);
 
-  /** `null` while it loads, when nobody fills the slot, and when loading failed: then the next place tries again. */
+  /**
+   * `null` while it loads, when nobody fills the slot, and when loading failed: then the next place tries again.
+   * A component that is gone because a new version was deployed loads the page afresh (E-171), so a page never
+   * stays without its parts for good.
+   */
   component(name: string): Signal<Type<unknown> | null> {
     let found = this.components.get(name);
     if (!found) this.components.set(name, (found = signal(null)));
@@ -75,7 +90,10 @@ export class Slots {
       const target = found;
       entry.load().then(
         (type) => target.set(type),
-        () => this.settled.delete(name),
+        (error: unknown) => {
+          this.settled.delete(name);
+          this.missingPart(error);
+        },
       );
     }
     return found;

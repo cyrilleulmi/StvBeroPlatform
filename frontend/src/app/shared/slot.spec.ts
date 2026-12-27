@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Provider, input, output, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { SlotOutlet, provideSlot, slot } from './slot';
+import { MISSING_PART, SlotOutlet, provideSlot, slot } from './slot';
 
 const GREETING = slot<{ name: string }, { greeted: string }>('greeting');
 
@@ -89,5 +89,18 @@ describe('A slot that another frontend fills (E-259)', () => {
     // The first place gets it as well
     await shows(fixture, 'Seite Hoi Anna Hoi Lea');
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('hands a component that cannot be loaded to the reload for a missing part of the app (E-171)', async () => {
+    // What the browser says when the file of the old version is gone after a deployment
+    const gone = new TypeError('Failed to fetch dynamically imported module: /chunk-OLD.js');
+    const missingPart = vi.fn(() => true);
+    const fixture = show(
+      provideSlot(GREETING, () => Promise.reject(gone)),
+      { provide: MISSING_PART, useValue: missingPart },
+    );
+    await fixture.whenStable();
+    expect(missingPart).toHaveBeenCalledExactlyOnceWith(gone);
+    expect(text(fixture)).toBe('Seite lädt');
   });
 });

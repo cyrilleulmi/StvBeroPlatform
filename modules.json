@@ -46,30 +46,33 @@
         "paths": ["attendance"],
         "dependsOn": ["core"]
       },
-      "e2e": [
-        "f03-events",
-        "f04-responses",
-        "coaching-title",
-        "role-choice",
-        "start-layout",
-        "time-bar-responsive",
-        "pre-training-responses",
-        "f05-match-days",
-        "f13-start-practices",
-        "f14-attendance-check",
-        "f16-warnings",
-        "f18-calendar",
-        "calendar-absences",
-        "calendar-filter",
-        "decline-reason",
-        "event-grants",
-        "event-variants",
-        "nb75-result-label",
-        "team-assistant-rework",
-        "events-list",
-        "event-pin",
-        "pre-training"
-      ]
+      "e2e": {
+        "own": [
+          "f03-events",
+          "f04-responses",
+          "coaching-title",
+          "role-choice",
+          "start-layout",
+          "time-bar-responsive",
+          "pre-training-responses",
+          "f05-match-days",
+          "f13-start-practices",
+          "f14-attendance-check",
+          "f16-warnings",
+          "f18-calendar",
+          "calendar-absences",
+          "calendar-filter",
+          "decline-reason",
+          "event-grants",
+          "event-variants",
+          "nb75-result-label",
+          "team-assistant-rework",
+          "events-list",
+          "event-pin",
+          "pre-training"
+        ],
+        "integration": ["drivers/f20-driver-list"]
+      }
     },
     "swissunihockey": {
       "purpose": "Match days, matches and league tables from swiss unihockey, behind their own layer with a simulator.",
@@ -84,7 +87,7 @@
       },
       "e2e": {
         "own": ["swissunihockey/f07-swiss-unihockey", "swissunihockey/f17-league", "swissunihockey/nb44-delete-match", "swissunihockey/su-overview", "swissunihockey/team-analysis"],
-        "integration": ["administration-hub", "club-data", "drivers/driver-plan-swaps", "nb14-double-click", "team-assistant-rework"]
+        "integration": ["administration-hub", "club-data", "drivers/driver-plan-swaps", "event-variants", "f12-coach-rights", "nb14-double-click", "team-assistant-rework"]
       }
     },
     "driver": {
@@ -100,7 +103,7 @@
       },
       "e2e": {
         "own": ["drivers/f20-driver-list", "drivers/driver-list-simple", "drivers/driver-plan-swaps"],
-        "integration": ["club-data", "event-variants", "f05-match-days"]
+        "integration": ["club-data", "event-variants", "f05-match-days", "profile-hub"]
       }
     },
     "statistics": {
@@ -147,19 +150,22 @@
         "dependsOn": ["core", "notification", "attendance", "statistics"],
         "composes": ["achievement", "driver", "swissunihockey"]
       },
-      "e2e": [
-        "f01-people-teams-seasons",
-        "f02-lines",
-        "f12-coach-rights",
-        "f13-start-practices",
-        "nb21-team-name-archive",
-        "team-assignment",
-        "team-assistant-rework",
-        "club-data",
-        "profile-hub",
-        "administration-hub",
-        "dev-login"
-      ]
+      "e2e": {
+        "own": [
+          "f01-people-teams-seasons",
+          "f02-lines",
+          "f12-coach-rights",
+          "f13-start-practices",
+          "nb21-team-name-archive",
+          "team-assignment",
+          "team-assistant-rework",
+          "club-data",
+          "profile-hub",
+          "administration-hub",
+          "dev-login"
+        ],
+        "integration": ["achievements/achievements", "achievements/achievements-participation"]
+      }
     }
   }
 }

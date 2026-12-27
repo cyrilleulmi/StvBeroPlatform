@@ -87,6 +87,8 @@ test('F-06 K1: List newest first, unread marked, count in the navigation', { tag
   // Newest first: call-up (15.11.) before cancellation (14.11.)
   await expect(entries.nth(0)).toHaveAttribute('data-testid', `notification-${LEA_CALL_UP_T05}`);
   await expect(entries.nth(1)).toHaveAttribute('data-testid', `notification-${LEA_CANCELLATION_T03}`);
+  // The kind of a notification is told to test agents by an attribute
+  await expect(entries.nth(0)).toHaveAttribute('data-kind', 'CALL_UP_PUBLISHED');
   await expect(entries.nth(0)).toContainText('Das Aufgebot für Spieltag Sa 28.11. ist da: Du bist nicht aufgeboten.');
   await expect(entries.nth(0)).toContainText('So 15.11. 21:00');
   await expect(entries.nth(1)).toContainText('Training Di 24.11. ist abgesagt: Halle besetzt');

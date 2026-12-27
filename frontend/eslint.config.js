@@ -71,7 +71,8 @@ const projectBlocks = modules
           {
             patterns: [
               {
-                regex: `^@stv/(?!(${allowed.join('|')})/)`,
+                // Also a way back out behind an allowed alias: @stv/core/../pages/…
+                regex: `^@stv/(?!(${allowed.join('|')})/)|^@stv/.*/\\.\\.(/|$)`,
                 message: `Frontend boundary: «${name}» may use ${allowed.map((path) => `@stv/${path}/…`).join(', ')} and its own files. See docs/architecture.md.`,
               },
               {
@@ -99,6 +100,11 @@ const loadsFrontend = (which) => ({
   message: `Frontend boundary: ${inTheApp}. See docs/architecture.md.`,
 });
 const ANY_FRONTEND = '^@stv\\u002F|projects\\u002F';
+/** A relative `import()` that leaves the frontend it stands in: the rule for `import … from` does not see it. */
+const leavesFrontend = {
+  selector: 'ImportExpression[source.value=/^\\..*\\u002Fsrc\\u002F/]',
+  message: 'Frontend boundary: a relative import() stays inside the frontend; shared code is reached as @stv/…. See docs/architecture.md.',
+};
 
 // --- Size limits --------------------------------------------------------------
 const MAX_LINES = 500;
@@ -170,7 +176,7 @@ module.exports = defineConfig([
   {
     files: CODE,
     ignores: ['src/app/core/dialog.ts', '**/*.spec.ts'],
-    rules: { 'no-restricted-syntax': ['error', dialogs, loadsFrontend(ANY_FRONTEND)] },
+    rules: { 'no-restricted-syntax': ['error', dialogs, loadsFrontend(ANY_FRONTEND), leavesFrontend] },
   },
   ...projects.map((project) => ({
     files: [`src/app/frontends/${project}.ts`],

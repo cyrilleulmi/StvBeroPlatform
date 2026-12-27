@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { RELOAD_GUARD_MS, isChunkLoadError, navigationFailure } from './navigation-error';
+import { RELOAD_GUARD_MS, isChunkLoadError, navigationFailure, reloadForMissingPart } from './navigation-error';
 
 const chunk = new TypeError(
   'Failed to fetch dynamically imported module: https://stv.example/chunk-ABC.js',
@@ -69,6 +69,13 @@ describe('navigation-error (E-171)', () => {
         kind: 'reload',
         url: '/',
       });
+    });
+  });
+
+  describe('reloadForMissingPart (a slot, E-259)', () => {
+    it('leaves the page alone when the part is missing for another reason than a new version', () => {
+      expect(reloadForMissingPart(new Error('offline'), '/termine/5')).toBe(false);
+      expect(reloadForMissingPart(new HttpErrorResponse({ status: 502 }), '/termine/5')).toBe(false);
     });
   });
 });

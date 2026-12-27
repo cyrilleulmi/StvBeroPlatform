@@ -32,6 +32,8 @@ const FRONTEND_APP = 'frontend/src/app/';
 const PROJECT = /^frontend\/projects\/([^/]+)\//;
 /** The app in frontend/angular.json: the shell with every area that is no frontend of its own. */
 const APP = 'frontend';
+/** The spec that checks the test files themselves. */
+const SELECTOR_CHECK = 'nb17-css-selectors';
 /** Up to this many specs the E2E job of the CI runs on one runner instead of three. */
 const FEW_SPECS = 12;
 
@@ -43,10 +45,8 @@ const manifest = JSON.parse(readFileSync(join(ROOT, 'modules.json'), 'utf8')).mo
 const names = Object.keys(manifest);
 /** The specs by name: «seed» is e2e/tests/seed.spec.ts, «drivers/f20-driver-list» lies in the folder of a frontend. */
 const SPEC = /^e2e\/tests\/((?:[^/]+\/)?[^/]+)\.spec\.ts$/;
-const specsOnDisk = readdirSync(join(ROOT, 'e2e/tests'), { withFileTypes: true })
-  .flatMap((entry) =>
-    entry.isDirectory() ? readdirSync(join(ROOT, 'e2e/tests', entry.name)).map((file) => `${entry.name}/${file}`) : [entry.name],
-  )
+const specsOnDisk = readdirSync(join(ROOT, 'e2e/tests'), { recursive: true, encoding: 'utf8' })
+  .map((file) => file.replace(/\\/g, '/'))
   .filter((file) => file.endsWith('.spec.ts'))
   .map((file) => file.replace(/\.spec\.ts$/, ''));
 
@@ -65,7 +65,8 @@ function check() {
   const owned = new Set(names.flatMap(ownSpecsOf));
   const listed = new Set(names.flatMap(specsOf));
   for (const spec of specsOnDisk) {
-    if (!owned.has(spec)) problems.push(`e2e/tests/${spec}.spec.ts belongs to no module: add it to "e2e" of its module in modules.json`);
+    if (spec.split('/').length > 2) problems.push(`e2e/tests/${spec}.spec.ts lies too deep: a spec lies in e2e/tests/ or in e2e/tests/<project>/`);
+    else if (!owned.has(spec)) problems.push(`e2e/tests/${spec}.spec.ts belongs to no module: add it to "e2e" of its module in modules.json`);
   }
   for (const spec of listed) {
     if (!specsOnDisk.includes(spec)) problems.push(`modules.json lists the E2E spec «${spec}», which does not exist`);
@@ -119,6 +120,12 @@ function checkProjects() {
       if (!existsSync(join(ROOT, file))) problems.push(`${file} is missing: every frontend of its own has it`);
     }
     if (!composed.includes(name)) problems.push(`modules.json: no frontend.composes names «${name}», so the app does not show it`);
+    // Its pages and its slots reach the app only where its routes and its providers are taken in
+    for (const file of [`${FRONTEND_APP}app.routes.ts`, `${FRONTEND_APP}app.config.ts`]) {
+      if (!readFileSync(join(ROOT, file), 'utf8').includes(`'./frontends/${project}'`)) {
+        problems.push(`${file} does not import ./frontends/${project}: the app does not show the frontend «${project}»`);
+      }
+    }
     for (const other of names) {
       if ((manifest[other].frontend?.dependsOn ?? []).includes(name)) problems.push(`modules.json: ${other}.frontend.dependsOn names «${name}», a frontend of its own: it can only be composed, through slots`);
     }
@@ -131,7 +138,8 @@ function checkProjects() {
 
 // ---------------------------------------------------------------- changed files
 function git(...parameters) {
-  return execFileSync('git', parameters, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+  // quotePath: a name with an umlaut is printed as it is, not as "\303\274…" in quotes, which no rule below knows
+  return execFileSync('git', ['-c', 'core.quotePath=false', ...parameters], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
 }
 
 function changedFiles() {
@@ -199,13 +207,18 @@ function plan(files) {
   let allFrontend = false;
   let allE2e = false;
   let contract = false;
+  let architecture = false; // a changed architecture test, or a changed group of test classes (E-257)
   const ignored = [];
 
   for (const file of files) {
     const java = JAVA.exec(file);
     if (java) {
       const pkg = java[2];
-      if (pkg === 'architecture') continue; // the architecture tests always run with the backend
+      if (pkg === 'architecture') {
+        // They run with every backend run; a change of one of them alone is a backend run as well
+        architecture = true;
+        continue;
+      }
       const module = names.find((name) => manifest[name].backend?.package === pkg);
       if (!module) {
         allBackend = allE2e = true;
@@ -240,7 +253,10 @@ function plan(files) {
       }
     } else if (SPEC.test(file)) {
       // A deleted or renamed spec is still in the diff: it has nothing left to run
-      if (specsOnDisk.includes(SPEC.exec(file)[1])) specs.add(SPEC.exec(file)[1]);
+      if (specsOnDisk.includes(SPEC.exec(file)[1])) {
+        specs.add(SPEC.exec(file)[1]);
+        specs.add(SELECTOR_CHECK); // it reads every spec file (docs/testability.md)
+      }
     } else if (file.startsWith('e2e/plans/')) {
       ignored.push(file);
     } else if (file.startsWith('e2e/')) {
@@ -263,7 +279,7 @@ function plan(files) {
   const affectedBackend = allBackend ? new Set(names.filter((name) => manifest[name].backend)) : withDependents(backend, 'backend');
   const affectedFrontend = allFrontend ? new Set(names.filter((name) => manifest[name].frontend)) : withDependents(frontend, 'frontend');
   // The contract concerns every module: its test runs with the backend, the types are built with the frontend
-  const runBackend = allBackend || backend.size > 0 || contract;
+  const runBackend = allBackend || backend.size > 0 || contract || architecture;
   const everyFrontend = allFrontend || contract;
   const runFrontend = everyFrontend || frontend.size > 0 || alone.size > 0;
   // Which Angular projects are linted and tested. The build is always the one of the app: it contains all of them.
@@ -273,7 +289,9 @@ function plan(files) {
     const module = names.find((name) => manifest[name].frontend?.project === project);
     return alone.has(module) || affectedFrontend.has(module);
   });
-  const affectedModules = new Set([...affectedBackend, ...affectedFrontend, ...alone]);
+  // The specs of a module show its pages, and those sit on the backend of the modules its frontend depends on:
+  // a change in the backend of `attendance` also runs the specs of `app`, whose pages show events
+  const affectedModules = new Set([...withDependents(affectedBackend, 'frontend'), ...affectedFrontend, ...alone]);
 
   const e2e = new Set(specs);
   if (allE2e) {
@@ -365,7 +383,7 @@ if (flag('--json')) {
   console.log(`Changed modules: backend ${list(result.changed.backend)} · frontend ${list(result.changed.frontend)}${result.changed.contract ? ' · API contract' : ''}`);
   result.everything.slice(0, 5).forEach((reason) => console.log(`  everything, because ${reason}`));
   if (result.everything.length > 5) console.log(`  … and ${result.everything.length - 5} more`);
-  console.log(`Backend:  ${result.backend.run ? (result.backend.all ? 'all tests' : `tests of ${list(result.backend.modules)}`) : 'nothing'}`);
+  console.log(`Backend:  ${result.backend.run ? (result.backend.all ? 'all tests' : (result.backend.modules.length ? `tests of ${list(result.backend.modules)}` : 'the architecture tests and the API contract')) : 'nothing'}`);
   console.log(`Frontend: ${result.frontend.run ? `lint and unit tests of ${result.frontend.all ? 'everything' : list(result.frontend.projects)}, build of the app` : 'nothing'}`);
   console.log(`E2E:      ${result.e2e.run ? (result.e2e.all ? `all ${result.e2e.of} specs` : `${result.e2e.count} of ${result.e2e.of} specs`) : 'nothing'}`);
 }

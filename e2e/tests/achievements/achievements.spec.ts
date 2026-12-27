@@ -71,8 +71,11 @@ test('ERR-68: coaches and admins see every design and gadget on one page', { tag
   await page.getByTestId('gadgets-all').click();
   await expect(page).toHaveURL('/errungenschaften/gadgets');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Designs und Gadgets');
-  // The mascots of the levels and every gadget, each with how it is got, nothing secret
-  await expect(page.getByTestId('gallery-count')).toHaveText(/^\d{3,} Bilder$/);
+  // The mascots of the 19 levels and every gadget there is, each with how it is got, nothing secret. The number
+  // comes from the backend, so a new gadget needs no change here and a section the page forgets is missed.
+  const wardrobe = await (await page.request.get('/api/achievements/mascot')).json();
+  expect(wardrobe.items.length).toBeGreaterThan(300);
+  await expect(page.getByTestId('gallery-count')).toHaveText(`${19 + wardrobe.items.length} Bilder`);
   await expect(page.getByTestId('gallery-level-18')).toContainText('Herrscherin über Raum, Zeit und Kalender');
   await expect(page.getByTestId('gadget-CROWN')).toContainText('Serie: Level 18');
   await expect(page.getByTestId('gadget-MVP_STAR')).toContainText('Solange man «MVP» ist');
