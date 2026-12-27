@@ -14,12 +14,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { SuClubTeam, SuConnection, SuLink, SyncResult } from '../api/types';
-import { eventDate, clockTime } from '../core/time';
-import { errorText, fieldErrorsOf } from '../core/error-text';
-import { TEXTS } from '../core/texts';
-import { showModal } from '../core/dialog';
-import { ConfirmDialog } from '../core/confirm-dialog';
+import type { SuClubTeam, SuConnection, SuLink, SyncResult } from '@stv/api/types';
+import { eventDate, clockTime } from '@stv/core/time';
+import { errorText, fieldErrorsOf } from '@stv/core/error-text';
+import { TEXTS } from '@stv/core/texts';
+import { showModal } from '@stv/core/dialog';
+import { ConfirmDialog } from '@stv/core/confirm-dialog';
 
 /**
  * Links of a team to swiss unihockey (SUH-02, SUH-11): the linked teams with the state of their last sync

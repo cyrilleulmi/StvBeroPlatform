@@ -1,5 +1,5 @@
-import type { AnalysisBalance, AnalysisCommonOpponent, AnalysisMatch, AnalysisSide } from '../api/types';
-import { TEXTS } from '../core/texts';
+import type { AnalysisBalance, AnalysisCommonOpponent, AnalysisMatch, AnalysisSide } from '@stv/api/types';
+import { TEXTS } from '@stv/core/texts';
 
 /**
  * One line of an analysis: a figure of the analysed team and, with the comparison on, the same figure of the own

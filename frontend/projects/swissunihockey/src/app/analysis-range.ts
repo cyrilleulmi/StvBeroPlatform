@@ -1,4 +1,4 @@
-import type { AnalysisRangeKind } from '../api/types';
+import type { AnalysisRangeKind } from '@stv/api/types';
 
 /** The time span of a team analysis as chosen on the page (SUH-17, E-194). */
 export interface RangeChoice {

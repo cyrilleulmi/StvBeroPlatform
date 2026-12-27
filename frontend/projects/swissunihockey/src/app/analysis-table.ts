@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { TEXTS } from '../core/texts';
+import { TEXTS } from '@stv/core/texts';
 import type { AnalysisRow } from './analysis-rows';
 
 /**

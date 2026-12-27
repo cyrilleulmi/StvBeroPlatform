@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
-import { analysisStartGuard } from './swissunihockey/analysis-start.guard';
 import { TEXTS } from './core/texts';
 import { frameRoutes } from './frame';
 import { ACHIEVEMENTS } from './frontends/achievements';
+import { SWISS_UNIHOCKEY } from './frontends/swissunihockey';
 
 const page = TEXTS.pageTitles;
 const title = page.of;
@@ -46,12 +46,6 @@ export const routes: Routes = frameRoutes([
     loadComponent: () => import('./drivers/driver-plan-entry').then((m) => m.DriverPlanEntry),
   },
   {
-    path: 'swissunihockey',
-    title: title(page.swissUnihockey),
-    loadComponent: () =>
-      import('./swissunihockey/swiss-unihockey').then((m) => m.SwissUnihockeyPage),
-  },
-  {
     path: 'teams',
     title: title(page.teams),
     loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams),
@@ -70,28 +64,6 @@ export const routes: Routes = frameRoutes([
     path: 'teams/:teamId/fahrerliste',
     title: title(page.driverPlan),
     loadComponent: () => import('./drivers/driver-plan').then((m) => m.DriverPlanPage),
-  },
-  {
-    path: 'teams/:teamId/liga',
-    title: title(page.league),
-    loadComponent: () => import('./swissunihockey/league').then((m) => m.League),
-  },
-  {
-    // The tile «Teamanalyse»: on to the analysis of the current team (SUH-17, E-198)
-    path: 'teamanalyse',
-    canActivate: [analysisStartGuard],
-    children: [],
-  },
-  {
-    // Without a team: the page asks for one (SUH-17)
-    path: 'teams/:teamId/analyse',
-    title: title(page.analysis),
-    loadComponent: () => import('./swissunihockey/team-analysis').then((m) => m.TeamAnalysisPage),
-  },
-  {
-    path: 'teams/:teamId/analyse/:suTeamId',
-    title: title(page.analysis),
-    loadComponent: () => import('./swissunihockey/team-analysis').then((m) => m.TeamAnalysisPage),
   },
   {
     path: 'benachrichtigungen',
@@ -138,6 +110,7 @@ export const routes: Routes = frameRoutes([
       import('./statistics/person-statistics').then((m) => m.PersonStatisticsPage),
   },
   ...ACHIEVEMENTS.routes,
+  ...SWISS_UNIHOCKEY.routes,
   {
     path: 'verwaltung',
     loadChildren: () =>

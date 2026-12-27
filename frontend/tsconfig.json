@@ -20,7 +20,8 @@
       "@stv/core/*": ["./src/app/core/*"],
       "@stv/shared/*": ["./src/app/shared/*"],
       "@stv/frontends/*": ["./src/app/frontends/*"],
-      "@stv/achievements": ["./projects/achievements/src/public-api.ts"]
+      "@stv/achievements": ["./projects/achievements/src/public-api.ts"],
+      "@stv/swissunihockey": ["./projects/swissunihockey/src/public-api.ts"]
     }
   },
   "angularCompilerOptions": {

@@ -15,7 +15,8 @@ import { MatchDaySettingsForm } from '../../attendance/match-day-settings-form';
 import { MembershipTable } from './membership-table';
 import { PersonQuickAdd } from './person-quick-add';
 import { Lines } from '../teams/lines';
-import { SuConnectionSection } from '../../swissunihockey/su-connection';
+import { SlotOutlet } from '../../shared/slot';
+import { SU_CONNECTION } from '../../shared/slots';
 
 type Overview = components['schemas']['SeriesOverview'];
 
@@ -32,7 +33,7 @@ type Step = (typeof STEPS)[number];
 @Component({
   selector: 'app-team-wizard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, Lines, MembershipTable, PersonQuickAdd, SeriesCard, SeriesNew, MatchDaySettingsForm, SuConnectionSection, EventVariantsSection],
+  imports: [RouterLink, Icon, Lines, MembershipTable, PersonQuickAdd, SeriesCard, SeriesNew, MatchDaySettingsForm, SlotOutlet, EventVariantsSection],
   template: `
     <div class="header">
       <a class="back" routerLink="/verwaltung/teams">{{ texts.teamAdmin.title }}</a>
@@ -147,7 +148,7 @@ type Step = (typeof STEPS)[number];
             <h2 id="wizard-step-title" class="section-title">{{ w.suTitle }}</h2>
             <p class="secondary-text">{{ w.suText }}</p>
             @if (detail(); as t) {
-              <app-su-connection [teamId]="t.id" [teamName]="t.name" (changed)="reloadTeam()" />
+              <ng-container [appSlot]="su.slot" [appSlotInputs]="{ teamId: t.id, teamName: t.name }" [appSlotHandlers]="su.handlers" />
             }
           }
           @case ('trainings') {
@@ -373,6 +374,8 @@ export class TeamWizard {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly texts = TEXTS;
+  /** The links of the team to swiss unihockey, a frontend of their own. */
+  protected readonly su = { slot: SU_CONNECTION, handlers: { changed: () => this.reloadTeam() } };
   protected readonly w = TEXTS.teamWizard;
   protected readonly steps = STEPS;
 

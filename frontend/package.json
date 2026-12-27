@@ -14,7 +14,11 @@
     "start:achievements": "ng serve achievements",
     "build:achievements": "ng build achievements",
     "lint:achievements": "ng lint achievements",
-    "test:achievements": "ng test achievements --no-watch"
+    "test:achievements": "ng test achievements --no-watch",
+    "start:swissunihockey": "ng serve swissunihockey",
+    "build:swissunihockey": "ng build swissunihockey",
+    "lint:swissunihockey": "ng lint swissunihockey",
+    "test:swissunihockey": "ng test swissunihockey --no-watch"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

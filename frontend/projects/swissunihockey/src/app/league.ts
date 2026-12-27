@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { League as LeagueData } from '../api/types';
-import { TEXTS } from '../core/texts';
+import type { League as LeagueData } from '@stv/api/types';
+import { TEXTS } from '@stv/core/texts';
 import { LeagueOverview } from './league-overview';
 
 /**

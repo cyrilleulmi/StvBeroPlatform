@@ -78,10 +78,14 @@
         "dependsOn": ["core", "notification", "attendance"]
       },
       "frontend": {
-        "paths": ["swissunihockey"],
+        "project": "swissunihockey",
+        "paths": ["frontends/swissunihockey.ts"],
         "dependsOn": ["core"]
       },
-      "e2e": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "club-data", "driver-plan-swaps", "su-overview", "team-analysis"]
+      "e2e": {
+        "own": ["f07-swiss-unihockey", "f17-league", "nb44-delete-match", "su-overview", "team-analysis"],
+        "integration": ["administration-hub", "club-data", "driver-plan-swaps", "nb14-double-click", "team-assistant-rework"]
+      }
     },
     "driver": {
       "purpose": "Tile «Fahrerliste»: driver list of a match day, driver plan of the season, routes and timeline.",
@@ -136,8 +140,8 @@
       "purpose": "Composition in the frontend: the pages that combine several modules (start, profile, teams, administration, assistants) and the routes.",
       "frontend": {
         "paths": ["pages", "frontends", "frame.ts", "app.ts", "app.config.ts", "app.routes.ts"],
-        "dependsOn": ["core", "notification", "attendance", "swissunihockey", "driver", "statistics"],
-        "composes": ["achievement"]
+        "dependsOn": ["core", "notification", "attendance", "driver", "statistics"],
+        "composes": ["achievement", "swissunihockey"]
       },
       "e2e": [
         "f01-people-teams-seasons",

@@ -1,4 +1,4 @@
-import type { AnalysisMatch, AnalysisSide } from '../api/types';
+import type { AnalysisMatch, AnalysisSide } from '@stv/api/types';
 import {
   balanceRows,
   commonRows,

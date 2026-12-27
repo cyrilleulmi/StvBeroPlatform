@@ -12,3 +12,6 @@ export const MATCH_DAY_VOTE = slot<{ eventId: string; teams: readonly { id: stri
 
 /** Tells in the frame of the app that something was earned (ERR-51). Filled by the achievements. */
 export const NEWS_HOST = slot<object>('news-host');
+
+/** The links of a team to swiss unihockey (SUH-02). Filled by «swiss unihockey». */
+export const SU_CONNECTION = slot<{ teamId: string; teamName: string }, { changed: void }>('su-connection');

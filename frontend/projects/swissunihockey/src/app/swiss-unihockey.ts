@@ -13,11 +13,11 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { SuConnection, SuLink, Team } from '../api/types';
-import { AuthService } from '../core/auth.service';
-import { errorText } from '../core/error-text';
-import { Icon } from '../core/icon';
-import { TEXTS } from '../core/texts';
+import type { SuConnection, SuLink, Team } from '@stv/api/types';
+import { AuthService } from '@stv/core/auth.service';
+import { errorText } from '@stv/core/error-text';
+import { Icon } from '@stv/core/icon';
+import { TEXTS } from '@stv/core/texts';
 import { LeagueOverview } from './league-overview';
 import { SuConnectionSection } from './su-connection';
 import { chosenSuTeamId, type SuTeamRef } from './su-team-choice';

@@ -11,11 +11,11 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { AnalysisMatch, AnalysisRangeKind, League, TeamAnalysis } from '../api/types';
-import { errorText } from '../core/error-text';
-import { Icon } from '../core/icon';
-import { TEXTS } from '../core/texts';
-import { clockTime, parts, weekday } from '../core/time';
+import type { AnalysisMatch, AnalysisRangeKind, League, TeamAnalysis } from '@stv/api/types';
+import { errorText } from '@stv/core/error-text';
+import { Icon } from '@stv/core/icon';
+import { TEXTS } from '@stv/core/texts';
+import { clockTime, parts, weekday } from '@stv/core/time';
 import {
   RANGE_COUNTS,
   RANGE_KINDS,
