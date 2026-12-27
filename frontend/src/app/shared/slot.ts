@@ -55,7 +55,7 @@ interface SlotEntry {
 const SLOT_ENTRIES = new InjectionToken<SlotEntry[]>('slots');
 
 /** What happens when the component of a slot cannot be loaded: after a new version the page is loaded afresh. */
-export const MISSING_PART = new InjectionToken<(error: unknown) => boolean>('missing part', {
+export const MISSING_PART = new InjectionToken<(error: unknown) => unknown>('missing part', {
   providedIn: 'root',
   factory: () => reloadForMissingPart,
 });
@@ -79,7 +79,7 @@ export class Slots {
   /**
    * `null` while it loads, when nobody fills the slot, and when loading failed: then the next place tries again.
    * A component that is gone because a new version was deployed loads the page afresh (E-171), so a page never
-   * stays without its parts for good.
+   * stays without its parts for good; one that could not be fetched for another reason leaves the page as it is.
    */
   component(name: string): Signal<Type<unknown> | null> {
     let found = this.components.get(name);
@@ -92,7 +92,7 @@ export class Slots {
         (type) => target.set(type),
         (error: unknown) => {
           this.settled.delete(name);
-          this.missingPart(error);
+          void this.missingPart(error);
         },
       );
     }

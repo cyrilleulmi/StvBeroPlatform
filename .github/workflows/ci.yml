@@ -47,6 +47,8 @@ jobs:
 
       - name: What does this change need?
         id: plan
+        # bash with pipefail: a plan that fails must fail the step, not be hidden by «tee» and skip every test job
+        shell: bash
         run: |
           node scripts/affected.mjs --check
           if [ "${{ github.event_name }}" = "pull_request" ]; then

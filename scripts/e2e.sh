@@ -110,7 +110,11 @@ lock() { # folder: 0 if this run holds it now
   fi
   # Taking over is guarded by a folder of its own, and the owner is read again inside the guard: of two runs that
   # find the same stale lock in the same moment only one gets it
-  mkdir "$1.takeover" 2>/dev/null || return 1
+  if ! mkdir "$1.takeover" 2>/dev/null; then
+    # A guard is held for a moment; one that is older than a minute was left by a run that was killed
+    find "$1.takeover" -maxdepth 0 -mmin +1 -exec rmdir {} \; 2>/dev/null || true
+    mkdir "$1.takeover" 2>/dev/null || return 1
+  fi
   local owner taken=1
   owner="$(cat "$1/pid" 2>/dev/null || true)"
   if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$1" && mkdir "$1" 2>/dev/null; then
@@ -191,7 +195,7 @@ fi
 # The scratch databases are shared by every checkout on the machine. One that was last used with other migrations
 # (another branch in another worktree) is made anew: Flyway would refuse to start on it. The note on the database
 # says which migrations it was made for.
-MIGRATIONS="$(cd "$ROOT/backend/src/main/resources/db/migration" && for f in $(ls | LC_ALL=C sort); do echo "$f"; cat "$f"; done | git hash-object --stdin)"
+MIGRATIONS="$(cd "$ROOT/backend/src/main/resources/db/migration" && for f in $(ls | LC_ALL=C sort); do echo "$f"; tr -d '\r' <"$f"; done | git hash-object --stdin)"
 for i in $(seq 0 $((WORKERS - 1))); do
   database="$(database_of $((BASE_PORT + i)))"
   made_for="$(sql "select coalesce(shobj_description(oid, 'pg_database'), '-') from pg_database where datname = '$database'")"
@@ -275,7 +279,9 @@ fi
 # ---------------------------------------------------------------- one backend per worker
 wait_for() { # url name seconds [pid log-file]
   local i=0
-  until curl -fsS -o /dev/null "$1" 2>/dev/null; do
+  # With a log file: its own log must say that it listens. An answer alone could come from another process that
+  # had the port first (a run of a checkout whose script claims no ports), while this backend died of it.
+  until { [ -z "${5:-}" ] || grep -q 'Listening on: ' "$5" 2>/dev/null; } && curl -fsS -o /dev/null "$1" 2>/dev/null; do
     i=$((i + 1))
     if [ "$i" -ge "$3" ]; then
       echo "$2 is not reachable after $3 seconds. Logs: $LOGS" >&2
