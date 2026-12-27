@@ -105,6 +105,12 @@
       <artifactId>jackson-dataformat-yaml</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Groups of test classes, one per test JVM (E-257). Test scope only. -->
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-suite</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- Module boundaries and conventions as tests (docs/architecture.md, E-106). Test scope only. -->
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
@@ -151,6 +157,14 @@
         <configuration>
           <forkCount>${test.forks}</forkCount>
           <reuseForks>true</reuseForks>
+          <!-- Quarkus starts anew for everything Surefire hands to a JVM, so it hands out groups of classes and not
+               single ones (TestGroupsTest). -Dtest=… goes past the groups, see the profile selected-tests -->
+          <includes>
+            <include>**/*TestGroup.java</include>
+          </includes>
+          <!-- A test JVM lives a minute or two: the quick compiler alone starts sooner and leaves the CPU to the
+               tests. @{argLine}: what Quarkus and JaCoCo add -->
+          <argLine>@{argLine} -XX:TieredStopAtLevel=1</argLine>
           <systemPropertyVariables>
             <!-- Surefire fills in 1 to test.forks (only inside a text: alone it stays empty) -->
             <stv.test.fork>fork${surefire.forkNumber}</stv.test.fork>
@@ -163,6 +177,18 @@
   </build>
 
   <profiles>
+    <!-- mvn test -Dtest=AbsencesTest,TeamsTest: the chosen classes in one JVM, so that Quarkus starts only once -->
+    <profile>
+      <id>selected-tests</id>
+      <activation>
+        <property>
+          <name>test</name>
+        </property>
+      </activation>
+      <properties>
+        <test.forks>1</test.forks>
+      </properties>
+    </profile>
     <!-- mvn package -Pe2e -Dquarkus.profile=dev: the app as scripts/e2e.sh starts it for the E2E tests, with the
          Angular build inside (as in the container, where the Dockerfile copies it). It has a build directory of
          its own, so target/ of a running quarkus:dev or of a test run stays untouched. -->
@@ -183,7 +209,8 @@
     </profile>
     <!-- mvn verify -Pcoverage: measures the coverage of all tests (plain unit tests through the JaCoCo agent,
          @QuarkusTest through quarkus-jacoco, both into one file per test JVM, merged at the end), writes
-         target/site/jacoco and fails below the minimum. Used by scripts/test.sh and the CI; the quick loop (mvn test, quarkus:test) runs without it. -->
+         target/site/jacoco and fails below the minimum. Used by scripts/test.sh and the CI; the quick loop
+         (mvn test, quarkus:test) runs without it. -->
     <profile>
       <id>coverage</id>
       <dependencies>
