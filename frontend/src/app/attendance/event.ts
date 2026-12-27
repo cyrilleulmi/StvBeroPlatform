@@ -25,8 +25,6 @@ import { TEXTS } from '../core/texts';
 import { Grants } from './grants';
 import { MyResponse } from './my-response';
 import { MatchDay } from './match-day';
-import { DriverListSection } from '../drivers/driver-list';
-import { TimelineSection } from '../drivers/timeline';
 import { EventLineupsSection } from './event-lineups';
 import { OverviewSection } from './overview';
 import { PinAction, PinnedChip } from './pin';
@@ -35,7 +33,7 @@ import { yearOf, eventDate, clockTime, periodText } from '../core/time';
 import { choosesRole, pinnedNow, teamsLine } from './event-markers';
 import { EventPlace } from './event-place';
 import { SlotOutlet } from '../shared/slot';
-import { MATCH_DAY_VOTE } from '../shared/slots';
+import { DRIVER_LIST, MATCH_DAY_VOTE, TIMELINE } from '../shared/slots';
 
 /** Sections of a match day if the variant names none; «Anmeldungen» first (VAR-07). */
 const DEFAULT_SECTIONS: EventSection[] = [
@@ -65,8 +63,6 @@ const DEFAULT_SECTIONS: EventSection[] = [
     Grants,
     MyResponse,
     MatchDay,
-    TimelineSection,
-    DriverListSection,
     EventLineupsSection,
     OverviewSection,
     PinAction,
@@ -199,23 +195,25 @@ const DEFAULT_SECTIONS: EventSection[] = [
             }
             @case ('TIMELINE') {
               @if (t.type === 'MATCH_DAY') {
-                <app-timeline
-                  [eventId]="t.id"
-                  [team]="t.teams[0]?.name ?? ''"
-                  [version]="version()"
-                  (changed)="reload()"
+                <ng-container
+                  [appSlot]="slots.timeline"
+                  [appSlotInputs]="{ eventId: t.id, team: t.teams[0]?.name ?? '', version: version() }"
+                  [appSlotHandlers]="slotChanged"
                 />
               }
             }
             @case ('DRIVER_LIST') {
               @if (t.type === 'MATCH_DAY') {
-                <app-driver-list
-                  [eventId]="t.id"
-                  [teamId]="t.teams[0]?.id ?? null"
-                  [meId]="auth.me()?.id ?? null"
-                  [canEditEvent]="!!t.canEdit"
-                  [version]="version()"
-                  (changed)="reload()"
+                <ng-container
+                  [appSlot]="slots.driverList"
+                  [appSlotInputs]="{
+                    eventId: t.id,
+                    teamId: t.teams[0]?.id ?? null,
+                    meId: auth.me()?.id ?? null,
+                    canEditEvent: !!t.canEdit,
+                    version: version(),
+                  }"
+                  [appSlotHandlers]="slotChanged"
                 />
               }
             }
@@ -398,7 +396,8 @@ export class EventPage {
   private readonly feedback = inject(FeedbackService);
   protected readonly texts = TEXTS;
   /** What other frontends add to the page (shared/slots.ts). */
-  protected readonly slots = { vote: MATCH_DAY_VOTE };
+  protected readonly slots = { timeline: TIMELINE, driverList: DRIVER_LIST, vote: MATCH_DAY_VOTE };
+  protected readonly slotChanged = { changed: () => void this.reload() };
   protected readonly clockTime = clockTime;
 
   /** Route `/termine/:eventId` */

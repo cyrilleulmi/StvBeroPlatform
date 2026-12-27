@@ -11,12 +11,12 @@ import {
   untracked,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { Timeline, TimelineItem } from '../api/types';
-import { clockTime, clockTimeOnDay } from '../core/time';
-import { errorText } from '../core/error-text';
-import { Icon } from '../core/icon';
-import { formatDecimal } from '../core/number';
-import { TEXTS } from '../core/texts';
+import type { Timeline, TimelineItem } from '@stv/api/types';
+import { clockTime, clockTimeOnDay } from '@stv/core/time';
+import { errorText } from '@stv/core/error-text';
+import { Icon } from '@stv/core/icon';
+import { formatDecimal } from '@stv/core/number';
+import { TEXTS } from '@stv/core/texts';
 
 interface Line {
   key: string;

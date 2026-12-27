@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { name } from '../../core/format';
-import { Icon } from '../../core/icon';
-import { formatDecimal } from '../../core/number';
-import { TEXTS } from '../../core/texts';
+import { name } from '@stv/core/format';
+import { Icon } from '@stv/core/icon';
+import { formatDecimal } from '@stv/core/number';
+import { TEXTS } from '@stv/core/texts';
 import { PlanStore, QueueEntry } from './plan-store';
 import { Stepper } from './stepper';
 

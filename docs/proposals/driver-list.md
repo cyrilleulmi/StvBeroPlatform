@@ -15,7 +15,7 @@ Both must be easy to change afterwards. Three proposals show different ways to g
 | «Fair verteilen»: every upcoming match day gets drivers until there is a place for everyone expected; fewest trips first, then fewer kilometres; nobody who responded «nicht dabei»; home match days need nobody; one notification per driver instead of one per match day (DRV-30) | `POST …/driver-plan/distribute`, rules in `DriverDistributionRules` |
 | The next in line takes a trip: one more car, or instead of a driver who cannot (DRV-31) | `POST …/driver-plan/match-days/{eventId}/next` |
 | Everyone who still needs a seat, coaches included | field `needSeat` of the driver list |
-| Frontend parts all proposals use: plan store, the cars of a match day with tap-to-seat and «Alle verteilen», the list «Wer fährt wie oft» with who can drive | `frontend/src/app/drivers/simple/` |
+| Frontend parts all proposals use: plan store, the cars of a match day with tap-to-seat and «Alle verteilen», the list «Wer fährt wie oft» with who can drive | `frontend/projects/drivers/src/app/simple/` |
 
 Requirements: DRV-29 to DRV-31 in [14-driver-list.md](../requirements/14-driver-list.md), status «Assumption». The API contract is updated. Nothing of the old backend was removed: swaps, other trips and the history still work through the API and the page `/fahrten`.
 

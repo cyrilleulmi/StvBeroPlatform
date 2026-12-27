@@ -10,12 +10,12 @@ import type {
   DriverProposal,
   DriverSetting,
   PersonSummary,
-} from '../../api/types';
-import { clockTime, eventDate, yearOf } from '../../core/time';
-import { AuthService } from '../../core/auth.service';
-import { errorStatus, errorText } from '../../core/error-text';
-import { name } from '../../core/format';
-import { TEXTS } from '../../core/texts';
+} from '@stv/api/types';
+import { clockTime, eventDate, yearOf } from '@stv/core/time';
+import { AuthService } from '@stv/core/auth.service';
+import { errorStatus, errorText } from '@stv/core/error-text';
+import { name } from '@stv/core/format';
+import { TEXTS } from '@stv/core/texts';
 
 /** A member who can drive, with her trips in the season: the order of «Wer ist dran» (DRV-30, DRV-31). */
 export interface QueueEntry {

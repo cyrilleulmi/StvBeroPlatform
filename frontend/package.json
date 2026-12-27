@@ -18,7 +18,11 @@
     "start:swissunihockey": "ng serve swissunihockey",
     "build:swissunihockey": "ng build swissunihockey",
     "lint:swissunihockey": "ng lint swissunihockey",
-    "test:swissunihockey": "ng test swissunihockey --no-watch"
+    "test:swissunihockey": "ng test swissunihockey --no-watch",
+    "start:drivers": "ng serve drivers",
+    "build:drivers": "ng build drivers",
+    "lint:drivers": "ng lint drivers",
+    "test:drivers": "ng test drivers --no-watch"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { AuthService } from '../../core/auth.service';
+import { AuthService } from '@stv/core/auth.service';
 import { Fairness } from './fairness';
 import { PlanStore } from './plan-store';
 import { plan, setting, share } from './plan.testing';

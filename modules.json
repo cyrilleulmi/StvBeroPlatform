@@ -44,7 +44,7 @@
       },
       "frontend": {
         "paths": ["attendance"],
-        "dependsOn": ["core", "driver"]
+        "dependsOn": ["core"]
       },
       "e2e": [
         "f03-events",
@@ -94,10 +94,14 @@
         "dependsOn": ["core", "notification", "attendance"]
       },
       "frontend": {
-        "paths": ["drivers"],
+        "project": "drivers",
+        "paths": ["frontends/drivers.ts"],
         "dependsOn": ["core"]
       },
-      "e2e": ["f20-driver-list", "driver-list-simple", "driver-plan-swaps", "club-data"]
+      "e2e": {
+        "own": ["f20-driver-list", "driver-list-simple", "driver-plan-swaps"],
+        "integration": ["club-data", "event-variants", "f05-match-days"]
+      }
     },
     "statistics": {
       "purpose": "Attendance statistics per person and team.",
@@ -140,8 +144,8 @@
       "purpose": "Composition in the frontend: the pages that combine several modules (start, profile, teams, administration, assistants) and the routes.",
       "frontend": {
         "paths": ["pages", "frontends", "frame.ts", "app.ts", "app.config.ts", "app.routes.ts"],
-        "dependsOn": ["core", "notification", "attendance", "driver", "statistics"],
-        "composes": ["achievement", "swissunihockey"]
+        "dependsOn": ["core", "notification", "attendance", "statistics"],
+        "composes": ["achievement", "driver", "swissunihockey"]
       },
       "e2e": [
         "f01-people-teams-seasons",

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import type { Car, DriverList, PersonSummary } from '../../api/types';
-import { name } from '../../core/format';
-import { Icon } from '../../core/icon';
-import { TEXTS } from '../../core/texts';
-import { ConfirmDialog } from '../../core/confirm-dialog';
+import type { Car, DriverList, PersonSummary } from '@stv/api/types';
+import { name } from '@stv/core/format';
+import { Icon } from '@stv/core/icon';
+import { TEXTS } from '@stv/core/texts';
+import { ConfirmDialog } from '@stv/core/confirm-dialog';
 import { PlanStore } from './plan-store';
 import { Stepper } from './stepper';
 

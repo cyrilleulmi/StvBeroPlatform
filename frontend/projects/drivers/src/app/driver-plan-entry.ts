@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../core/auth.service';
-import { TEXTS } from '../core/texts';
+import { AuthService } from '@stv/core/auth.service';
+import { TEXTS } from '@stv/core/texts';
 
 /**
  * `/fahrerliste` (DRV-24): opens the driver plan of the own team. With several teams the page offers the choice

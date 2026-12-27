@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { TEXTS } from './core/texts';
 import { frameRoutes } from './frame';
 import { ACHIEVEMENTS } from './frontends/achievements';
+import { DRIVERS } from './frontends/drivers';
 import { SWISS_UNIHOCKEY } from './frontends/swissunihockey';
 
 const page = TEXTS.pageTitles;
@@ -36,16 +37,6 @@ export const routes: Routes = frameRoutes([
       import('./statistics/statistics.routes').then((m) => m.STATISTICS_ROUTES),
   },
   {
-    path: 'fahrten',
-    title: title(page.trips),
-    loadComponent: () => import('./drivers/trips').then((m) => m.TripsPage),
-  },
-  {
-    path: 'fahrerliste',
-    title: title(page.driverPlan),
-    loadComponent: () => import('./drivers/driver-plan-entry').then((m) => m.DriverPlanEntry),
-  },
-  {
     path: 'teams',
     title: title(page.teams),
     loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams),
@@ -59,11 +50,6 @@ export const routes: Routes = frameRoutes([
     path: 'teams/:teamId/linien',
     title: title(page.lines),
     loadComponent: () => import('./pages/teams/lines').then((m) => m.Lines),
-  },
-  {
-    path: 'teams/:teamId/fahrerliste',
-    title: title(page.driverPlan),
-    loadComponent: () => import('./drivers/driver-plan').then((m) => m.DriverPlanPage),
   },
   {
     path: 'benachrichtigungen',
@@ -109,7 +95,9 @@ export const routes: Routes = frameRoutes([
     loadComponent: () =>
       import('./statistics/person-statistics').then((m) => m.PersonStatisticsPage),
   },
+  // The frontends of their own (docs/architecture.md, «Micro frontends»)
   ...ACHIEVEMENTS.routes,
+  ...DRIVERS.routes,
   ...SWISS_UNIHOCKEY.routes,
   {
     path: 'verwaltung',

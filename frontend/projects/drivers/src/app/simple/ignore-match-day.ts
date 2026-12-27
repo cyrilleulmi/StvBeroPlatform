@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import type { DriverPlanMatchDay } from '../../api/types';
-import { Icon } from '../../core/icon';
-import { TEXTS } from '../../core/texts';
+import type { DriverPlanMatchDay } from '@stv/api/types';
+import { Icon } from '@stv/core/icon';
+import { TEXTS } from '@stv/core/texts';
 import { PlanStore } from './plan-store';
 
 /**

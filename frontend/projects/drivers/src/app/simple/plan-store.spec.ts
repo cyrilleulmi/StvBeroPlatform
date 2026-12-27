@@ -7,9 +7,9 @@ import type {
   DriverPlan,
   DriverPlanProposedTrip,
   DriverProposal,
-} from '../../api/types';
-import { AuthService } from '../../core/auth.service';
-import { TEXTS } from '../../core/texts';
+} from '@stv/api/types';
+import { AuthService } from '@stv/core/auth.service';
+import { TEXTS } from '@stv/core/texts';
 import { PlanStore } from './plan-store';
 import { matchDay, person, plan, setting, share } from './plan.testing';
 

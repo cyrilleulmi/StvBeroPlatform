@@ -1,4 +1,4 @@
-import type { Car, DriverList, PersonSummary } from '../api/types';
+import type { Car, DriverList, PersonSummary } from '@stv/api/types';
 import { declinedDrivers, seatNote, seatSummary } from './driver-list-model';
 
 const person = (firstName: string): PersonSummary =>

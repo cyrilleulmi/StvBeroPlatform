@@ -9,10 +9,10 @@ import {
   untracked,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { Driving } from '../api/types';
-import { errorText } from '../core/error-text';
-import { SavedFlash, SavedLabel } from '../core/saved-label';
-import { TEXTS } from '../core/texts';
+import type { Driving } from '@stv/api/types';
+import { errorText } from '@stv/core/error-text';
+import { SavedFlash, SavedLabel } from '@stv/core/saved-label';
+import { TEXTS } from '@stv/core/texts';
 
 /**
  * Section «Fahren» of the page `/profil/fahren` (DRV-18): whether the person can drive to match days and how many

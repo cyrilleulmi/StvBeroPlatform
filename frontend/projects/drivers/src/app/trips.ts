@@ -10,10 +10,10 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { DriverSummary } from '../api/types';
-import { errorText } from '../core/error-text';
-import { name } from '../core/format';
-import { TEXTS } from '../core/texts';
+import type { DriverSummary } from '@stv/api/types';
+import { errorText } from '@stv/core/error-text';
+import { name } from '@stv/core/format';
+import { TEXTS } from '@stv/core/texts';
 import { km } from './driver-list';
 
 /**

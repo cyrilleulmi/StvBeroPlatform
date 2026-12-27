@@ -15,16 +15,16 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
-import type { DriverList, PersonSummary } from '../api/types';
-import { Icon } from '../core/icon';
-import { errorText, fieldErrorsOf } from '../core/error-text';
-import { name } from '../core/format';
-import { formatDecimal } from '../core/number';
-import { TEXTS } from '../core/texts';
+import type { DriverList, PersonSummary } from '@stv/api/types';
+import { Icon } from '@stv/core/icon';
+import { errorText, fieldErrorsOf } from '@stv/core/error-text';
+import { name } from '@stv/core/format';
+import { formatDecimal } from '@stv/core/number';
+import { TEXTS } from '@stv/core/texts';
 import { PlanStore } from './simple/plan-store';
 import { SeatBoard } from './simple/seat-board';
 import { declinedDrivers, routeInfoLines, seatNote, seatSummary } from './driver-list-model';
-import { showModal } from '../core/dialog';
+import { showModal } from '@stv/core/dialog';
 
 /** «23.4» */
 export function km(value: number | null | undefined): string {

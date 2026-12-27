@@ -112,8 +112,8 @@ const maxLines = (max) => ['error', { max, skipBlankLines: true, skipComments: t
 const FROZEN_MAX_LINES = {
   'src/app/attendance/event-form.ts': 650,
   'src/app/attendance/event-variants.ts': 630,
-  'src/app/drivers/driver-list.ts': 570,
-  'src/app/drivers/driver-plan.ts': 930,
+  'projects/drivers/src/app/driver-list.ts': 570,
+  'projects/drivers/src/app/driver-plan.ts': 930,
   'src/app/pages/administration/membership-table.ts': 890,
   'src/app/pages/administration/team-wizard.ts': 530,
 };

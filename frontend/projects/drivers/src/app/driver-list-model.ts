@@ -1,6 +1,6 @@
-import type { DriverList, Route } from '../api/types';
-import { dateTime, name } from '../core/format';
-import { TEXTS } from '../core/texts';
+import type { DriverList, Route } from '@stv/api/types';
+import { dateTime, name } from '@stv/core/format';
+import { TEXTS } from '@stv/core/texts';
 
 /** How many places the cars of a match day have for how many people, and whether some are missing (DRV-32). */
 export interface SeatSummary {

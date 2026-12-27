@@ -5,7 +5,7 @@ import type {
   DriverSetting,
   DriverShare,
   PersonSummary,
-} from '../../api/types';
+} from '@stv/api/types';
 
 export const person = (id: string, firstName = id, lastName = ''): PersonSummary => ({
   id,

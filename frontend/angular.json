@@ -246,6 +246,75 @@
           }
         }
       }
+    },
+    "drivers": {
+      "projectType": "application",
+      "root": "projects/drivers",
+      "sourceRoot": "projects/drivers/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/drivers/src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "projects/drivers/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "drivers:build:production"
+            },
+            "development": {
+              "buildTarget": "drivers:build:development"
+            }
+          },
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4203,
+            "proxyConfig": "proxy.conf.json"
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/drivers/src/**/*.ts",
+              "projects/drivers/src/**/*.html"
+            ]
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/drivers/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "drivers:build:development"
+          }
+        }
+      }
     }
   }
 }

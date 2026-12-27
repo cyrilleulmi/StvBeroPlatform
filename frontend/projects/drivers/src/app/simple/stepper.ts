@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { TEXTS } from '../../core/texts';
+import { TEXTS } from '@stv/core/texts';
 
 /** A number with «−» and «+»: quick to change with the thumb, no keyboard. */
 @Component({
