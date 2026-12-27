@@ -83,6 +83,8 @@ This way the test agent jumps straight to the right place instead of clicking it
 - Empty states have a text («Keine kommenden Termine»), never an empty area.
 - Errors from the backend are shown visibly, not only written to the console.
 
+- What another frontend puts into a page (a slot, [architecture.md](architecture.md#micro-frontends)) may show a moment after the rest. Tests wait for the element, as for data; the page never waits for it.
+
 ### 7. Usable without hover and without drag and drop
 
 - No action is reachable only by hover.
@@ -133,6 +135,6 @@ Conventions for E2E tests:
 - Every test starts with `POST /api/test/reset` and logs in via `POST /api/test/login`.
 - Two projects: `mobile` (375×812, touch) and `desktop` (1280×800). Every test runs on `mobile`. A test tagged `{ tag: '@desktop' }` also runs on `desktop`: tag it when it checks something the desktop layout does differently, when it asks for the viewport or is skipped on mobile, and one test per page that opens it with the accessibility check. The full run (`scripts/test.sh --full`, `E2E_FULL=true`) runs every test on both; the CI does it after every merge (E-107, [architecture.md](architecture.md#tests)).
 - An E2E test is for what only the browser shows: a journey, the wiring of a page, semantics and accessibility, layout. Rules, permissions and validations are tested in the backend, logic of the frontend in its unit tests ([architecture.md](architecture.md#tests)).
-- Every spec file is listed under `e2e` of its module in [modules.json](../modules.json).
+- Every spec file is listed under `e2e` of its module in [modules.json](../modules.json), for a frontend of its own under `own`; a spec of another module that shows one of its slots is also under its `integration` (E-260).
 - The test name states the requirement ID: `test('ANM-04: «vielleicht» requires a comment', …)`. Titles are English; UI text quoted in them stays German in «…».
 - `e2e/tests/seed.spec.ts` is the entry test (reset, login, dashboard visible). It also serves as the template when tests are generated with the Playwright test agents (planner/generator/healer).

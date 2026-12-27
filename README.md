@@ -25,7 +25,7 @@ After F-10 a local database created before F-10 must be reset once with `scripts
 | Folder | Content |
 |---|---|
 | `backend/` | Quarkus, Java 21. One package per module under `ch.stvbero.platform.<module>`, shared core under `ch.stvbero.platform.core` ([docs/architecture.md](docs/architecture.md)). Migrations: `src/main/resources/db/migration` (Flyway) |
-| `frontend/` | Angular (standalone, signals). One folder per module, the pages compose them; unit tests with Vitest |
+| `frontend/` | Angular (standalone, signals). One folder per module, the pages compose them; achievements, driver list and swiss unihockey are frontends of their own in `projects/`; unit tests with Vitest |
 | `e2e/` | Playwright Test (`tests/`, `plans/`): every test on `mobile`, the tests tagged `@desktop` also on `desktop` |
 | `modules.json` | The modules and what each may depend on; read by the architecture test, ESLint and `test-affected.sh` |
 | `scripts/` | `db-start.sh`, `start.sh`, `test.sh`, `test-affected.sh`, `e2e.sh`, `pipeline.sh`, `check-links.py`, `deploy.sh` |

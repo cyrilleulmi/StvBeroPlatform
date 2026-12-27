@@ -42,7 +42,7 @@ Hosting (test environment and previews on Fly.io): [docs/deployment.md](docs/dep
 - List the assumptions made briefly with the result.
 - Every result runs and can be opened directly (URL or start command), is checked on desktop and mobile, and has seed data to try it out.
 - Tests for backend logic. Every behaviour is tested at the lowest level that can show it ([docs/architecture.md](docs/architecture.md)).
-- While developing: `scripts/test-affected.sh` runs only what the change can break. Before handing over: `scripts/test.sh`.
+- While developing: `scripts/test-affected.sh` runs only what the change can break; one frontend alone: `npm run start:achievements`, `lint:…`, `test:…` in `frontend/` ([docs/architecture.md](docs/architecture.md), «Commands»). Before handing over: `scripts/test.sh`.
 
 ## Language
 

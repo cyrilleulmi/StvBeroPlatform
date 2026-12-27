@@ -8,7 +8,7 @@ Technology decisions and guardrails for the architecture. The foundation (F-00) 
 |---|---|
 | Versions | Quarkus 3.40 (Maven), Angular 22, Playwright 1.65 |
 | Backend packages | One package per module directly below `ch.stvbero.platform`: `core` (clock, person, season, team, line, sign-in, tile, errors), `notification`, `attendance`, `swissunihockey`, `driver`, `statistics`, `achievement`, `testsupport`. [modules.json](../modules.json) says what may depend on what, `ModulesTest` enforces it ([architecture.md](architecture.md), E-106) |
-| Registering a tile | Backend: CDI bean that implements `TileDefinition` (metadata, `visibleFor`). Frontend: route `loadChildren` in `app.routes.ts`, icon in `core/icon.ts` |
+| Registering a tile | Backend: CDI bean that implements `TileDefinition` (metadata, `visibleFor`). Frontend: route `loadChildren` in `app.routes.ts`, or in `frontends/<project>.ts` for a frontend of its own, icon in `core/icon.ts` |
 | «Now» | Inject `java.time.Clock`. In the dev/test profile controllable via `PUT /api/test/clock` |
 | Test helpers | Build property `stv.test-support` (`true` only in `%dev`/`%test`). Resources with `@IfBuildProperty`, not present in the prod profile |
 | Outside world | swiss unihockey and routing sit behind an interface with a real client and a simulator. A switch (`SuSource`, `RoutingSwitch`) picks at runtime: the simulator while `Simulation` is on (test data set), the real client otherwise. Production has no simulators. `POST /api/test/reset?dataset=` switches (E-85) |
@@ -17,10 +17,10 @@ Technology decisions and guardrails for the architecture. The foundation (F-00) 
 | Domain rules | One class `…Rules` per area without database access (e.g. `TeamRules`, `SeasonRules`), with unit tests. Services load, rules decide, resources stay thin (F-01). `ConventionsTest` enforces it (E-106) |
 | Season parameter | Endpoints related to a season take `?season=<id>`; without it the current season applies. Seasons before the current one are read-only (409, SAI-02) |
 | Contract | `OpenApiContractTest` compares `/q/openapi` with `docs/api/openapi.yaml` (paths, methods, operationId, status codes, schemas) |
-| Frontend types | `npm run api-types` generates `src/app/api/schema.d.ts` from the contract (runs before `start` and `build`) |
+| Frontend types | `npm run api-types` generates `src/app/api/schema.d.ts` from the contract (runs before `start` and `build`; the file is committed, because the container is built with `npx ng build`) |
 | Texts | `frontend/src/app/core/texts.ts` |
-| Frontend folders | One folder per module under `frontend/src/app` (`attendance`, `drivers`, `statistics`, `notifications`, `swissunihockey`, `achievements`), shared code in `core`, `api`, `shell`; `pages` composes the modules. ESLint enforces the imports from [modules.json](../modules.json) ([architecture.md](architecture.md)) |
-| Frontend unit tests | Vitest through `ng test` (`npm test`, `npm run test:watch`), spec files next to the code (`*.spec.ts`) |
+| Frontend folders | One Angular workspace. The app: one folder per module under `frontend/src/app` (`attendance`, `statistics`, `notifications`), shared code in `core`, `api`, `shared`, `shell`; `pages` composes the modules. Frontends of their own, composed at build time (E-259): `frontend/projects/achievements`, `drivers`, `swissunihockey`. ESLint enforces the imports from [modules.json](../modules.json) ([architecture.md](architecture.md)) |
+| Frontend unit tests | Vitest through `ng test` (`npm test` for all, `npm run test:<project>` for one, `npm run test:watch` for the app), spec files next to the code (`*.spec.ts`) |
 | Font | Plus Jakarta Sans served locally via `@fontsource` (no requests to Google Fonts) |
 | PWA | `public/manifest.webmanifest`, own lean service worker `public/sw.js` (offline page, no data caches) |
 
