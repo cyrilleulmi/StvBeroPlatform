@@ -113,6 +113,7 @@ class SwissUnihockeyTest {
         sync(alex, TEAM_2).statusCode(409).body("rule", equalTo("SUH-02"));
     }
 
+    // F-07 K1 RR-07
     @Test
     void suh02CoachesAndAdminsOnly() {
         // Players may not link or sync (RR-07)
@@ -144,6 +145,7 @@ class SwissUnihockeyTest {
         assertInstanceOf(SuSimulator.class, io.quarkus.arc.ClientProxy.unwrap(current));
     }
 
+    // F-07 K2
     @Test
     void afterResetEverythingIsInSync() {
         sync(login("alex"), TEAM_1).statusCode(200)

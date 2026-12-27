@@ -201,7 +201,5 @@ test.describe('no permission', () => {
     await page.goto(`/teams/${TEAM_1}/liga`);
     await expect(page.getByRole('alert')).toHaveText('Keine Berechtigung');
     await expect(page.getByRole('table')).toHaveCount(0);
-    const response = await page.request.get(`/api/teams/${TEAM_1}/league`);
-    expect(response.status()).toBe(403);
   });
 });

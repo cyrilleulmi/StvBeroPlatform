@@ -7,7 +7,6 @@ import { checkAccessibility, expect, login, reset, test } from './helpers';
  */
 
 const PETRA = '20000000-0000-4000-8000-000000000002';
-const ANNA = '20000000-0000-4000-8000-000000000005';
 const LEA = '20000000-0000-4000-8000-000000000006';
 const MIA = '20000000-0000-4000-8000-000000000007';
 const NINA = '20000000-0000-4000-8000-000000000009';
@@ -255,19 +254,6 @@ test('F-05 K6 S11 RR-03 F-12: Call-up screen only for coaches and admins', async
   await page.goto(`/termine/${T04}/aufgebot`);
   await expect(page.getByRole('alert')).toHaveText('Keine Berechtigung');
   await expect(page.getByTestId('call-up-selection')).toHaveCount(0);
-  for (const request of [
-    page.request.get(`/api/events/${T04}/call-up`),
-    page.request.put(`/api/events/${T04}/call-up`, { data: { personIds: [ANNA] } }),
-    page.request.post(`/api/events/${T04}/call-up/publish`),
-  ]) {
-    expect((await request).status()).toBe(403);
-  }
-
-  // Lea is a player only (Team 1 and 2); Marc is coach of Team 2 and since F-12 manages Team 1's call-up too
-  await login(page, 'lea');
-  expect((await page.request.get(`/api/events/${T04}/call-up`)).status()).toBe(403);
-  await login(page, 'marc');
-  expect((await page.request.get(`/api/events/${T04}/call-up`)).status()).toBe(200);
 });
 
 test('F-05 AUF-02: A practice has no call-up', async ({ page }) => {

@@ -139,28 +139,6 @@ test('F-07 K1 SUH-02: Unlink', async ({ page }) => {
   await expect(section(page).getByRole('button', { name: 'Jetzt abgleichen' })).toHaveCount(0);
 });
 
-test('F-07 K1 RR-07: Coaches and admins link and sync, players do not', async ({ page }) => {
-  // Since E-84 coaches (of any team) link and sync too
-  await login(page, 'petra');
-  await page.goto(`/verwaltung/teams/${TEAM_1}?bereich=einstellungen`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Team 1');
-  await expect(section(page).getByRole('button', { name: 'Team verknüpfen' })).toBeVisible();
-  expect((await page.request.post(`/api/teams/${TEAM_1}/swiss-unihockey/sync`)).status()).toBe(200);
-
-  await login(page, 'anna');
-  expect(
-    (await page.request.post(`/api/teams/${TEAM_1}/swiss-unihockey/links`, { data: { suTeamId: 900002 } })).status(),
-  ).toBe(403);
-  expect((await page.request.post(`/api/teams/${TEAM_1}/swiss-unihockey/sync`)).status()).toBe(403);
-});
-
-test('F-07 K2: In profile dev/test the simulator delivers the matches of event 04', async ({ page }) => {
-  await syncAsAlex(page);
-  await expect(page.getByRole('status')).toHaveText(
-    'Abgleich fertig: 0 neu, 0 geändert, 0 nicht mehr bei swiss unihockey, 2 unverändert.',
-  );
-});
-
 test('F-07 K3 SUH-04 SUH-07: Matches on the same day in the same hall become one match day', async ({ page }) => {
   await simulator(page.request, 900001, [
     MATCH_01_SU,

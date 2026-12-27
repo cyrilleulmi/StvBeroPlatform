@@ -188,6 +188,7 @@ class ResponsesTest {
                 .body("status", equalTo("ATTENDING")).body("$", not(hasKey("comment")));
     }
 
+    // F-04 K4, ANM-04: «vielleicht» needs a comment
     @Test
     void s3MaybeWithoutCommentIsRejected() {
         String nina = login("nina");
