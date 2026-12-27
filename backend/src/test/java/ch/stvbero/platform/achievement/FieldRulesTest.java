@@ -79,6 +79,53 @@ class FieldRulesTest {
     }
 
     @Test
+    void err28ADrawCountsForWhoWasThereAndIsNoWin() {
+        // Lea (3) joined the team on 10.11.; Mia (4) was at no match day
+        TeamFx fx = new TeamFx().players(1, 2).member(3, TeamRole.PLAYER, "2026-11-10", false).players(4).coaches(5);
+        Ev october = fx.event(EventType.MATCH_DAY, "2026-10-04T10:00");
+        Ev november = fx.event(EventType.MATCH_DAY, "2026-11-22T10:00");
+        Ev coming = fx.event(EventType.MATCH_DAY, "2026-12-13T10:00");
+        fx.attending(october, 1, 2, 3, 5).attending(november, 1, 3).attending(coming, 1);
+        Facts.Match first = fx.match(october, "Wild Goose", 4, 4);
+        fx.match(october, "Red Devils", 5, 3);
+        fx.match(november, "Wild Goose", 0, 0);
+        fx.match(november, "Red Devils", 2, 6);
+        fx.match(november, "UHC Musterdorf", null, null);
+        // A match day that is not over counts nothing yet
+        fx.match(coming, "Wild Goose", 1, 1);
+        List<Counted> counted = FieldRules.draws(fx.team(), NOW);
+        assertThat(counted, containsInAnyOrder(new Counted(id(1), Achievement.DRAWS, 2),
+                new Counted(id(2), Achievement.DRAWS, 1),
+                // The draw of October was before Lea joined (ERR-06)
+                new Counted(id(3), Achievement.DRAWS, 1), new Counted(id(4), Achievement.DRAWS, 0),
+                new Counted(id(5), Achievement.DRAWS, 1)));
+        // Nobody won and nobody lost: a draw is no win, so it beats nobody (ERR-35) and is no win of a coach (ERR-30)
+        assertThat(first.drawn(), equalTo(true));
+        assertThat(first.won(), equalTo(false));
+        assertThat(FieldRules.result(first), empty());
+        assertThat(CoachRules.counted(fx.team(), NOW), hasItem(new Counted(id(5), Achievement.COACH_WINS, 1)));
+        // One draw among the matches of a day: no perfect Sunday
+        assertThat(people(FieldRules.earned(fx.team(), NOW), Achievement.DOUBLE), empty());
+        // Without a result nothing is drawn
+        assertThat(new Facts.Match(id(1), id(2), "A", NOW, null, null, List.of(), 0).drawn(), equalTo(false));
+    }
+
+    @Test
+    void err28TheStarsOfTheDrawsAreAtOneTwoFourSevenAndTen() {
+        assertThat(Achievement.DRAWS.stars(), contains(1, 2, 4, 7, 10));
+        assertThat(Achievement.DRAWS.starsFor(0), equalTo(0));
+        assertThat(Achievement.DRAWS.starsFor(1), equalTo(1));
+        assertThat(Achievement.DRAWS.starsFor(2), equalTo(2));
+        assertThat(Achievement.DRAWS.starsFor(3), equalTo(2));
+        assertThat(Achievement.DRAWS.starsFor(4), equalTo(3));
+        assertThat(Achievement.DRAWS.starsFor(6), equalTo(3));
+        assertThat(Achievement.DRAWS.starsFor(7), equalTo(4));
+        assertThat(Achievement.DRAWS.starsFor(9), equalTo(4));
+        assertThat(Achievement.DRAWS.starsFor(10), equalTo(5));
+        assertThat(Achievement.DRAWS.starsFor(25), equalTo(5));
+    }
+
+    @Test
     void err35AWinOfTheSeasonGivesTheBannerOfTheOpponentAlsoToWhoJoinedLater() {
         // Lea (3) joined the team on 10.11.; Mia (4) was in the team all along
         TeamFx fx = new TeamFx().players(1, 2).member(3, TeamRole.PLAYER, "2026-11-10", false).players(4);

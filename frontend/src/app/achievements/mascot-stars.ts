@@ -1,10 +1,11 @@
-import { Art, c, el, held, rc, shapes, star, worn } from './mascot-art';
+import { Art, c, el, held, rc, shapes, sparkle, star, worn } from './mascot-art';
 
 /**
  * The gadgets of the achievements that count (ERR-61): every star gives one of its own, the same thing a size
  * bigger than the one before, so that it grows with the stars. What is worn round the neck does not grow: the towel
  * gets a stripe and the sash a pin per star. The fifth cone, tactics board and hobby horse have come alive: they are
- * friends that swim round the octopus (ERR-70). Which star gives which, the backend says.
+ * friends that swim round the octopus (ERR-70); the fifth dosimeter stays in the hand. Which star gives which, the
+ * backend says.
  */
 const INK = '#3b1a12';
 const STARS = ['★', '★★', '★★★', '★★★★', '★★★★★'];
@@ -67,6 +68,30 @@ function coffee(n: number): Art {
   return held(named('Kafi', n), `translate(0 ${round(-14 * k)}) scale(${k})`, 'l1.8 #ced4da M-3-10q-3-4 0-7 | fx=rise',
     'l1.8 #ced4da M4-10q-3-4 0-7 | fx=rise | wait=-1.4', 'o #ffffff M-9-3h18l-2 16a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z',
     'f #a0522d M-8 4h16l-1 7h-14z', `o #495057 ${rc(-10.5, -6, 21, 4, 2)}`);
+}
+
+// --- «Not great, not terrible»: a dosimeter. Its needle stands in the middle of the dial, between the green and the
+// red: nobody won, nobody lost. The fifth one has a golden handle and glints ------------------------------------------------
+const DOSE = [0.6, 0.8, 1, 1.2, 1.4];
+function dosimeter(n: number): Art {
+  const k = DOSE[n - 1];
+  const lines = [
+    `l2.2 ${n === 5 ? '#f08c00' : '#495057'} M-5.5-15q5.5-7 11 0`,
+    `o #ffd43b ${rc(-11, -15, 22, 30, 3.5)}`,
+    // The dial: green on the left, red on the right, and the needle straight up
+    `o #ffffff ${rc(-8.5, -12, 17, 12, 2)}`,
+    'l1.8 #2f9e44 M-6-2.5A6 6 0 0 1-3-7.7',
+    'l1.8 #ced4da M-3-7.7A6 6 0 0 1 3-7.7',
+    'l1.8 #e03131 M3-7.7A6 6 0 0 1 6-2.5',
+    `l1.5 ${INK} M0-2.5V-9.2 | fx=nod | at=0px -2.5px`,
+    `f ${INK} ${c(0, -2.5, 1.3)}`,
+    // A knob and the grille of its loudspeaker
+    `o #495057 ${c(-4.8, 8, 2.9)}`,
+    'l1 #ffffff M-4.8 8V5.6',
+    'l1.2 #a17a00 M1.5 5.5h6.5M1.5 8h6.5M1.5 10.5h6.5',
+  ];
+  if (n === 5) lines.push(`f #ffffff ${sparkle(10.5, -14.5, 4.2)} | fx=glow`);
+  return held(named('Dosimeter', n), `translate(0 ${round(-14 * k)}) scale(${k})`, ...lines);
 }
 
 // --- «Plan uufgange»: a board with the plan that won the match ---------------------------------------------------------------
@@ -174,6 +199,11 @@ export const STAR_HANDS = {
   HOBBY_HORSE_2: hobbyHorse(2),
   HOBBY_HORSE_3: hobbyHorse(3),
   HOBBY_HORSE_4: hobbyHorse(4),
+  DOSIMETER_1: dosimeter(1),
+  DOSIMETER_2: dosimeter(2),
+  DOSIMETER_3: dosimeter(3),
+  DOSIMETER_4: dosimeter(4),
+  DOSIMETER_5: dosimeter(5),
 } satisfies Record<string, Art>;
 
 export const STAR_FRIENDS = {

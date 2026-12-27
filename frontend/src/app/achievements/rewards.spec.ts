@@ -299,7 +299,7 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
   });
 
   it('ERR-61: a gadget of a star is named after its stars and is bigger than the one before', () => {
-    for (const series of ['CONE_HAT', 'TOWEL', 'COFFEE', 'TACTICS_BOARD', 'HOBBY_HORSE', 'CAR_FISH'] as const) {
+    for (const series of ['CONE_HAT', 'TOWEL', 'COFFEE', 'TACTICS_BOARD', 'HOBBY_HORSE', 'DOSIMETER', 'CAR_FISH'] as const) {
       for (let n = 1; n <= 5; n++) {
         const item = ITEMS[`${series}_${n}` as MascotItemId];
         expect(item.name, `${series} ${n}`).toMatch(new RegExp(` ★{${n}}$`));
@@ -316,7 +316,42 @@ describe('A gadget per star and per beaten opponent (ERR-61, ERR-35)', () => {
       expect(ITEMS[`${series}_5`].slot, series).toBe('FRIEND');
     }
     expect(ITEMS.COFFEE_5.slot).toBe('HAND');
+    // The dosimeter of the draws stays in the hand too, and grows like the coffee
+    expect(ITEMS.DOSIMETER_5.slot).toBe('HAND');
+    expect(ITEMS.DOSIMETER_1.t).toBe('translate(0 -8.4) scale(0.6)');
+    expect(ITEMS.DOSIMETER_5.t).toBe('translate(0 -19.6) scale(1.4)');
     expect(ITEMS.TOWEL_4.shapes![2].d.split('M')).toHaveLength(5);
+  });
+});
+
+describe('«Not great, not terrible» (ERR-28)', () => {
+  it('ERR-28: the draws stand with what the team earns together, under their name, and count in «Unentschieden»', () => {
+    const draws = INFOS.find((i) => i.id === 'DRAWS')!;
+    expect(draws.name).toBe('Not great, not terrible');
+    expect(draws.category).toBe('team');
+    expect(draws.unit).toBe('Unentschieden');
+    expect(GLYPHS[draws.icon]).toBeTruthy();
+    expect(evaluation('DRAWS')).toContain('Resultat des Spiels');
+    // After «Schützenfest», before what driving gives
+    const ids = INFOS.map((i) => i.id);
+    expect(ids.indexOf('DRAWS')).toBe(ids.indexOf('TEN_GOALS') + 1);
+  });
+
+  it('ERR-28, ERR-61: every star of the draws says what it takes and which dosimeter it gives', () => {
+    const items = [1, 2, 3, 4, 5].map((star) => ({ item: `DOSIMETER_${star}` as MascotItemId, star }));
+    const draws = achievements(INFOS, [
+      entry('DRAWS', { kind: 'STARS', stars: [1, 2, 4, 7, 10], starRarities: ['COMMON', 'RARE', 'RARE', 'EPIC', 'LEGENDARY'], starPoints: [10, 25, 25, 50, 100], items }),
+    ])[0];
+    expect(gadgetsFor(draws, 0)).toEqual(['DOSIMETER_1']);
+    expect(gadgetsFor(draws, 2)).toEqual(['DOSIMETER_2']);
+    expect(nextStarGadget(draws, 2)).toBe('DOSIMETER_3');
+    expect(nextStarGadget(draws, 5)).toBeNull();
+    expect(gadgetSummary(draws)).toBe('Dosimeter ★ bis ★★★★★ (pro Stern eines, jedes grösser)');
+    const wardrobe = { points: 0, spent: 0, balance: 0, shelf: {}, items: items.map((i) => gadget(i.item, { achievement: 'DRAWS', star: i.star })) };
+    const hand = { id: 'hand', slot: 'HAND', name: 'Hand' } as Parameters<typeof groups>[1];
+    const locked = groups(wardrobe, hand, { look: {}, shelf: {} }, [draws], 'FEMALE').find((g) => g.id === 'locked')!.tiles;
+    expect(locked.find((t) => t.item.id === 'DOSIMETER_4')!.how).toBe('Gibt es für den 4. Stern von «Not great, not terrible»: ab 7 Unentschieden.');
+    expect(locked.find((t) => t.item.id === 'DOSIMETER_5')!.how).toBe('Gibt es für den 5. Stern von «Not great, not terrible»: ab 10 Unentschieden.');
   });
 });
 

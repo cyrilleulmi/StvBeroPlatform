@@ -134,6 +134,13 @@ const EVERYDAY = [
     name: 'Schützenfest', more: ['Stängeli', 'Zweistellig'],
     how: 'Zehn oder mehr Tore in einem Spiel geschossen.',
   },
+  {
+    id: 'DRAWS', category: 'team', icon: 'gauge', emoji: '🤷',
+    name: 'Not great, not terrible', more: ['Punkteteilung', 'Remis-Profi'],
+    how: 'Unentschieden gespielt, über alle Saisons.',
+    note: 'Zählt jedes Spiel, das unentschieden endet, für alle, die am Spieltag dabei waren. Ein Unentschieden ist kein Sieg: es gibt kein Banner des Gegners.',
+    unit: 'Unentschieden',
+  },
 
   // --- Fahren --------------------------------------------------------------------------------------------------
   {

@@ -56,6 +56,7 @@ export const EVALUATED: Record<AchievementId, Source> = {
   TURNAROUND: 'report',
   DOUBLE: 'result',
   TEN_GOALS: 'result',
+  DRAWS: 'result',
   DRIVER: 'drivers',
   KILOMETRES: 'drivers',
   RESCUE: 'byHand',

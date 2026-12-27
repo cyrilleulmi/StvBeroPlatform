@@ -192,6 +192,10 @@ public enum MascotItem {
     HOBBY_HORSE_1(HAND, Achievement.HOT_STICK, 1), HOBBY_HORSE_2(HAND, Achievement.HOT_STICK, 2),
     HOBBY_HORSE_3(HAND, Achievement.HOT_STICK, 3), HOBBY_HORSE_4(HAND, Achievement.HOT_STICK, 4),
     HOBBY_HORSE_5(FRIEND, Achievement.HOT_STICK, 5),
+    /** A dosimeter whose needle stays in the middle: not great, not terrible. It grows with every star of the draws. */
+    DOSIMETER_1(HAND, Achievement.DRAWS, 1), DOSIMETER_2(HAND, Achievement.DRAWS, 2),
+    DOSIMETER_3(HAND, Achievement.DRAWS, 3), DOSIMETER_4(HAND, Achievement.DRAWS, 4),
+    DOSIMETER_5(HAND, Achievement.DRAWS, 5),
     TROPHY(HAND, Achievement.MVP),
     WRENCH(HAND, Achievement.TOKEN_ENGINE),
     GOALIE_GLOVE(HAND, Achievement.TOKEN_ARMS),
