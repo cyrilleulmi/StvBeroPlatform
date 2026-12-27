@@ -38,6 +38,9 @@ class SeedSnapshotTest {
     SeedPins pins;
 
     @Inject
+    SeedSignIns signIns;
+
+    @Inject
     SeedAchievements achievements;
 
     @Inject
@@ -128,6 +131,7 @@ class SeedSnapshotTest {
     private void seedAnew() {
         seed.reset();
         pins.test();
+        signIns.test();
         achievements.test();
         snapshot.take();
     }
