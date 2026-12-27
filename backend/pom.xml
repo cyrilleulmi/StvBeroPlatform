@@ -19,6 +19,10 @@
     <surefire-plugin.version>3.5.3</surefire-plugin.version>
     <archunit.version>1.4.1</archunit.version>
     <jacoco.version>0.8.15</jacoco.version>
+    <!-- Test JVMs that run side by side, each on a database of its own (ForkDatabase, E-257): one per
+         group of test classes. Fewer with -Dtest.forks=2; -Dtest.forks=1 see the profile one-test-jvm -->
+    <test.forks>4</test.forks>
+    <test.classes>**/*TestGroup.java</test.classes>
     <!-- Coverage gate of the profile «coverage» (docs/architecture.md, E-106): share of covered lines and branches
          of the whole backend without the test support. A ratchet: raise it when the coverage rises, never lower it
          to get a change through. -->
@@ -102,6 +106,12 @@
       <artifactId>jackson-dataformat-yaml</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Groups of test classes, one per test JVM (E-257). Test scope only. -->
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-suite</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- Module boundaries and conventions as tests (docs/architecture.md, E-106). Test scope only. -->
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
@@ -146,7 +156,19 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <version>${surefire-plugin.version}</version>
         <configuration>
+          <forkCount>${test.forks}</forkCount>
+          <reuseForks>true</reuseForks>
+          <!-- Quarkus starts anew for everything Surefire hands to a JVM, so it hands out groups of classes and not
+               single ones (TestGroupsTest). -Dtest=… goes past the groups, see the profile selected-tests -->
+          <includes>
+            <include>${test.classes}</include>
+          </includes>
+          <!-- A test JVM lives a minute or two: the quick compiler alone starts sooner and leaves the CPU to the
+               tests. @{argLine}: what Quarkus and JaCoCo add -->
+          <argLine>@{argLine} -XX:TieredStopAtLevel=1</argLine>
           <systemPropertyVariables>
+            <!-- Surefire fills in 1 to test.forks (only inside a text: alone it stays empty) -->
+            <stv.test.fork>fork${surefire.forkNumber}</stv.test.fork>
             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
             <maven.home>${maven.home}</maven.home>
           </systemPropertyVariables>
@@ -156,6 +178,33 @@
   </build>
 
   <profiles>
+    <!-- mvn test -Dtest=AbsencesTest,TeamsTest: the chosen classes in one JVM, so that Quarkus starts only once -->
+    <profile>
+      <id>selected-tests</id>
+      <activation>
+        <property>
+          <name>test</name>
+        </property>
+      </activation>
+      <properties>
+        <test.forks>1</test.forks>
+      </properties>
+    </profile>
+    <!-- mvn test -Dtest.forks=1: a single JVM gets everything at once. Then the classes run without their groups:
+         Quarkus cannot start again for the second group of the same launch. (A share of the CPUs such as 0.5C must not
+         be the default for this reason: it is 1 on a small machine.) -->
+    <profile>
+      <id>one-test-jvm</id>
+      <activation>
+        <property>
+          <name>test.forks</name>
+          <value>1</value>
+        </property>
+      </activation>
+      <properties>
+        <test.classes>**/*Test.java</test.classes>
+      </properties>
+    </profile>
     <!-- mvn package -Pe2e -Dquarkus.profile=dev: the app as scripts/e2e.sh starts it for the E2E tests, with the
          Angular build inside (as in the container, where the Dockerfile copies it). It has a build directory of
          its own, so target/ of a running quarkus:dev or of a test run stays untouched. -->
@@ -175,8 +224,9 @@
       </build>
     </profile>
     <!-- mvn verify -Pcoverage: measures the coverage of all tests (plain unit tests through the JaCoCo agent,
-         @QuarkusTest through quarkus-jacoco, both into one file), writes target/site/jacoco and fails below the
-         minimum. Used by scripts/test.sh and the CI; the quick loop (mvn test, quarkus:test) runs without it. -->
+         @QuarkusTest through quarkus-jacoco, both into one file per test JVM, merged at the end), writes
+         target/site/jacoco and fails below the minimum. Used by scripts/test.sh and the CI; the quick loop
+         (mvn test, quarkus:test) runs without it. -->
     <profile>
       <id>coverage</id>
       <dependencies>
@@ -194,15 +244,38 @@
               <systemPropertyVariables>
                 <!-- The report comes from the plugin below, after the unit tests were added to the data -->
                 <quarkus.jacoco.report>false</quarkus.jacoco.report>
+                <quarkus.jacoco.data-file>${project.build.directory}/jacoco-forks/${surefire.forkNumber}.exec</quarkus.jacoco.data-file>
               </systemPropertyVariables>
             </configuration>
+          </plugin>
+          <plugin>
+            <!-- The data of an earlier run (perhaps with more JVMs) must not count -->
+            <artifactId>maven-clean-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>coverage-from-scratch</id>
+                <phase>process-test-classes</phase>
+                <goals>
+                  <goal>clean</goal>
+                </goals>
+                <configuration>
+                  <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                  <filesets>
+                    <fileset>
+                      <directory>${project.build.directory}/jacoco-forks</directory>
+                    </fileset>
+                  </filesets>
+                </configuration>
+              </execution>
+            </executions>
           </plugin>
           <plugin>
             <groupId>org.jacoco</groupId>
             <artifactId>jacoco-maven-plugin</artifactId>
             <version>${jacoco.version}</version>
             <configuration>
-              <dataFile>${project.build.directory}/jacoco-quarkus.exec</dataFile>
+              <!-- All test JVMs together, written by coverage-merge -->
+              <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
               <excludes>
                 <exclude>ch/stvbero/platform/testsupport/**</exclude>
               </excludes>
@@ -215,8 +288,26 @@
                 </goals>
                 <configuration>
                   <exclClassLoaders>*QuarkusClassLoader</exclClassLoaders>
-                  <destFile>${project.build.directory}/jacoco-quarkus.exec</destFile>
+                  <destFile>${project.build.directory}/jacoco-forks/${surefire.forkNumber}.exec</destFile>
                   <append>true</append>
+                </configuration>
+              </execution>
+              <execution>
+                <id>coverage-merge</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>merge</goal>
+                </goals>
+                <configuration>
+                  <destFile>${project.build.directory}/jacoco-merged.exec</destFile>
+                  <fileSets>
+                    <fileSet>
+                      <directory>${project.build.directory}/jacoco-forks</directory>
+                      <includes>
+                        <include>*.exec</include>
+                      </includes>
+                    </fileSet>
+                  </fileSets>
                 </configuration>
               </execution>
               <execution>

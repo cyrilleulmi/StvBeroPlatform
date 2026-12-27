@@ -103,7 +103,7 @@ Extension points that exist:
 | `attendance.event.MatchDayTravel` | `driver.DriverTravel` | «Ich reise individuell an» with a response (ANM-13), automatic departure (TML-09) |
 | `attendance.event.ResponseListener` | `achievement.AnswerMoments` | The secrets of the moment a person answers herself (ERR-31) |
 
-Not separate, on purpose: there is one Maven module, one Angular workspace and one repository, and everything ships as one container. Contract, backend, frontend and tests of a feature change in one pull request; separate repositories or deployments would add versioning between them and no speed. The frontends are separate where it saves time, in lint, tests and development, and are built together, so the build shows that they fit. Loading them at run time from deployments of their own (module federation) stays possible: it needs the same cut, entries and slots (E-259). When a module must be deployed on its own, or the backend build passes five minutes, this is decided again.
+Not separate, on purpose: there is one Maven module, one Angular workspace and one repository, and everything ships as one container. Contract, backend, frontend and tests of a feature change in one pull request; separate repositories or deployments would add versioning between them and no speed. The frontends are separate where it saves time, in lint, tests and development, and are built together, so the build shows that they fit. Loading them at run time from deployments of their own (module federation) stays possible: it needs the same cut, entries and slots (E-259). When a module must be deployed on its own, or the backend build passes five minutes, this is decided again. It passed them in December 2026 with 1081 tests; the answer was to run the tests side by side and to make the reset cheaper (E-257, [below](#how-the-backend-tests-run)), not to split the build.
 
 ### Extending the achievements
 
@@ -122,8 +122,8 @@ Every behaviour is tested at the lowest level that can show it. Lower levels ans
 | Level | What belongs here | Where | Speed |
 |---|---|---|---|
 | Unit, backend | Every domain rule, with its edge cases (`…RulesTest`) | `backend/src/test`, plain JUnit | milliseconds |
-| REST, backend | Every endpoint: permissions with the forbidden case (403), validation, status codes, what is stored, the API contract | `backend/src/test`, `@QuarkusTest` | 0.3 s per test |
-| Architecture, backend | Module boundaries, conventions, class size | `backend/src/test/…/architecture` | seconds |
+| REST, backend | Every endpoint: permissions with the forbidden case (403), validation, status codes, what is stored, the API contract | `backend/src/test`, `@QuarkusTest` | 0.6 s per test in one JVM, about 1 s each with four at once; 25–70 ms of it are the reset |
+| Architecture, backend | Module boundaries, conventions, class size, groups of tests | `backend/src/test/…/architecture` | seconds |
 | Unit, frontend | Logic in the browser: formatting, dates, stores, pure functions of components | next to the code in `frontend/src` and `frontend/projects/*/src`, `*.spec.ts`, Vitest | milliseconds |
 | E2E | What only the browser shows: a journey over several screens or roles, the wiring of a page to the API, semantics and accessibility (axe), layout, behaviour of the browser (double click, themes, PWA) | `e2e/tests`, Playwright | 2–3 s per test |
 
@@ -135,6 +135,15 @@ Rules for E2E tests, in addition to [testability.md](testability.md):
 - **Viewports.** Every test runs on `mobile`. A test also runs on `desktop` when it is tagged: `test('…', { tag: '@desktop' }, async …)`. Tag a test when it checks something the desktop layout does differently (navigation, tables and grids, drag and drop, elements that exist only at a breakpoint), when it asks for the viewport or is skipped on mobile, and one test per page that opens it with the accessibility check. The **full run** (every test on both viewports) happens in the CI after every merge to `develop` and `main`.
 - Every spec belongs to a module: its name is in `e2e` of that module in `modules.json` (in several, if it crosses modules). For a frontend of its own the list has two parts: `own` are its specs, `integration` the specs of others that meet it inside the app through a slot. The own specs of a frontend lie in a folder of its name, `e2e/tests/<project>/`, all others in `e2e/tests/` (E-261). `scripts/affected.mjs --check` fails when a spec belongs to nobody or lies in the wrong folder.
 
+### How the backend tests run
+
+Every REST test starts from the same data, so it resets the database first. Two things keep that quick (E-257):
+
+- **Several test JVMs side by side.** The test classes are cut into four groups (`…TestGroup` in the package `architecture` of the tests), and Surefire hands each group to a JVM of its own, four at the same time (`-Dtest.forks=2` or `1` for a small or busy machine). Quarkus starts once per group. `TestGroupsTest` fails when a test class belongs to no group or to two. Each JVM has a database of its own, `<database>_fork1`, `_fork2`, … next to the one of `STV_DB_URL`; `ForkDatabase` creates it before Quarkus starts and builds it again when the migrations changed. A test may therefore change anything in «its» database and in the app, but nothing outside: no fixed port, no file outside a `@TempDir`. With `-Dtest=…` the chosen classes run in one JVM.
+- **A reset restores a copy.** The seed runs once per start of the app. After that `POST /api/test/reset` refills only the tables that were written since the last reset, from a copy in the schema `seed_snapshot` (`SeedSnapshot`). The E2E tests use the same endpoint. `SeedSnapshotTest` compares every table with a database seeded anew. A new table needs nothing; tables that refer to each other in a circle would (the reset says so).
+
+The longest group decides how long the run takes. When one takes much longer than the others, move a package to another group.
+
 ## Commands
 
 ```bash
@@ -144,6 +153,7 @@ scripts/test.sh                    # before handing over: everything, E2E fast r
 scripts/test.sh --full             # everything, E2E on both viewports
 scripts/e2e.sh tests/f04-responses.spec.ts   # E2E tests in parallel, on stacks of their own
 scripts/e2e.sh --frontend achievements       # the E2E tests of one frontend: its own and its integration specs
+cd backend && mvn test -Dtest=AbsencesTest,TeamsTest   # some backend test classes
 cd backend && mvn quarkus:test     # reruns the backend tests a saved class touches
 cd frontend && npm run test:watch  # reruns the unit tests of the app on save
 
@@ -179,6 +189,7 @@ Checks that fail the build when the architecture erodes. All of them run in `scr
 | Conventions, backend | a `…Rules` class touches database, CDI or HTTP; a REST endpoint is not a `…Resource`; a resource uses the `EntityManager`; a service uses JAX-RS; HTTP clients outside `…Api`/`…Transport`; «now» not from the `BackendClock` | `ConventionsTest` (ArchUnit) |
 | Class size, backend | a class has more than 400 lines, or a frozen class grew | `CodeSizeTest` |
 | File size and complexity, frontend | a file has more than 500 lines of code or a function a complexity above 20, or a frozen file grew | `frontend/eslint.config.js` (`max-lines`, `complexity`) |
+| Test groups, backend | a test class belongs to no group of `mvn test`, or its name does not end with `Test` | `TestGroupsTest` |
 | Coverage, backend | less than 94 % of the lines or 83 % of the branches are covered (without test support) | `mvn verify -Pcoverage` (JaCoCo), `coverage.*.minimum` in `backend/pom.xml` |
 | API contract | the backend differs from `docs/api/openapi.yaml` | `OpenApiContractTest`, `redocly lint` |
 | Bundle size, frontend | the first load exceeds 1 MB | budgets in `frontend/angular.json` |
