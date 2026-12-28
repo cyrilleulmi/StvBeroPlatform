@@ -40,6 +40,9 @@ public class SuApi {
     /** How many earlier matches between two teams are asked for (SUH-17). */
     static final int ENCOUNTERS = 20;
 
+    /** What {@code /games/:id/summary} says for a match without a report (seen live on 28.12.2026, a forfeit). */
+    private static final String NO_REPORT = "Only for finished games";
+
     private final URI base;
     private final Duration timeout;
     private final Path cacheDir;
@@ -166,6 +169,10 @@ public class SuApi {
         if (response.statusCode() == 404) {
             // «Team not found» and the like: an answer, not an outage (SUH-17)
             throw new SuNotFound("swiss unihockey answered with HTTP 404");
+        }
+        if (response.body().contains(NO_REPORT)) {
+            // A forfeit has a result but never a report: an answer, not an outage (SUH-18)
+            throw new SuNotFound("swiss unihockey has no report: " + NO_REPORT);
         }
         if (response.statusCode() != 200) {
             throw new SuUnavailable("swiss unihockey answered with HTTP " + response.statusCode());

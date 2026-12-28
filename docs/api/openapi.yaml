@@ -3133,6 +3133,30 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+  /api/teams/{teamId}/league/scorers:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    get:
+      tags: [SwissUnihockey]
+      operationId: getLeagueScorers
+      summary: Goals and assists of everyone in the group of a team, from the match reports (SUH-18)
+      description: |
+        Everyone who may see the league of the team; others 403. Always the current season, championship only. The
+        free interface has no list of scorers, so they are counted from the reports of all played matches between
+        two teams of the league table last loaded (F-17). Match lists (kept for three hours) and reports (kept for
+        the season) are asked from swiss unihockey when the list is opened, so the first request takes a moment. A
+        team with more played matches than the table counts has a cup match in its list: only then the
+        competition of its matches is asked for. If swiss unihockey is not reachable, what was kept is used, the
+        rest is missing and `complete` is `false` (SUH-09). A forfeit has goals but no report. `linked: false` if
+        the team is not linked with swiss unihockey.
+      responses:
+        '200':
+          description: Scorers of the group
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeagueScorers' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/teams/{teamId}/analysis/{suTeamId}:
     parameters:
       - $ref: '#/components/parameters/teamId'
@@ -6247,6 +6271,41 @@ components:
           description: >-
             The opponent at swiss unihockey, if it is in the table (SUH-17); `null` e.g. for a cup match against a
             team of another group
+    LeagueScorers:
+      type: object
+      description: The scorers of the group of a team, counted from the match reports (SUH-18)
+      required: [teamId, teamName, linked, complete, matches, withReport, goals, goalsNamed, scorers]
+      properties:
+        teamId: { type: string, format: uuid }
+        teamName: { type: string, examples: [Team 1] }
+        linked: { type: boolean, description: Linked with swiss unihockey; otherwise everything else is empty }
+        league: { type: [string, 'null'], examples: [Herren Kleinfeld 3. Liga] }
+        group: { type: [string, 'null'], examples: [Gruppe 12] }
+        loadedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the oldest of the match lists used was loaded
+        complete: { type: boolean, description: '`false` if swiss unihockey was not reachable for a part (SUH-09)' }
+        matches: { type: integer, format: int32, description: Played matches of the group }
+        withReport: { type: integer, format: int32, description: How many of them have goals in their report }
+        goals: { type: integer, format: int32, description: 'Goals of the played matches, from the results' }
+        goalsNamed: { type: integer, format: int32, description: How many of them have a scorer with a name }
+        scorers:
+          type: array
+          description: Everyone with a point; most points first, then most goals, then the name
+          items: { $ref: '#/components/schemas/LeagueScorer' }
+    LeagueScorer:
+      type: object
+      required: [rank, name, team, own, goals, assists, points]
+      properties:
+        rank: { type: integer, format: int32, description: The same rank for the same points and goals }
+        name: { type: string, description: As in the reports, examples: [R. Zeller] }
+        team: { type: string, examples: [UHC Musterdorf] }
+        suTeamId: { type: [integer, 'null'], format: int32, description: Her team at swiss unihockey }
+        own: { type: boolean, description: Plays in the own team }
+        goals: { type: integer, format: int32 }
+        assists: { type: integer, format: int32 }
+        points: { type: integer, format: int32, description: Goals and assists }
     TeamAnalysis:
       type: object
       description: >-

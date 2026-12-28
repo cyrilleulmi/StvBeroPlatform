@@ -198,7 +198,7 @@ The statistics have no state of their own: they are computed on every request fr
 
 ## League data (F-17)
 
-The league data of a linked team is a cache (`league_snapshot`), filled by the daily sync (04:30, after the matches) and by an admin with «Neu laden». The league page only reads the cache and never calls swiss unihockey.
+The league data of a linked team is a cache (`league_snapshot`), filled by the daily sync (04:30, after the matches) and by an admin with «Neu laden». The league page only reads the cache and never calls swiss unihockey. The scorers of the group (SUH-18) are counted when their page is opened, from match lists and reports kept in `su_cache` like those of the team analysis.
 
 | Rule | Reference |
 |---|---|

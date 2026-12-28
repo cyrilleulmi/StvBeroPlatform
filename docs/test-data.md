@@ -458,6 +458,8 @@ So «UHC Musterdorf» has eleven played matches: six of the championship 2026/27
 | UHC Musterdorf | 19 Reto Zeller (16+2), 21 Dario Gisler (6+8), 8 Tim Amrein (9+4), 13 Fabio Imhof (3+6), 5 Pascal Stalder (4+4) |
 | Unihockey Beispielstadt | 10 Marco Arnold (11+2), 17 Simon Bieri (10+0), 22 Luca Wicki (4+5), 3 Jonas Odermatt (4+3), 6 Carlo Felber (0+5) |
 
+**Scorers of the group (SUH-18).** `/teams/<Team 1>/liga/skorer` as `anna`: 24 played matches of the championship, 23 with goals in their report, R. Zeller first with 16+2; the cup match `5000090` does not count.
+
 **Line-ups.** Every team has the same five players in every match, with first name, surname and jersey number; the reports name them «R. Zeller». Reto Zeller of «UHC Musterdorf» wore the 9 until the end of October 2026 and wears the 19 since, so the analysis marks him «vorher Nr. 9».
 
 **Earlier matches between two teams** («Direktbegegnungen»): the played matches of this season and of the season before, and one of 2024/25 that only the «Direktbegegnungen» know. Between Team 1 and its two next opponents:

@@ -111,6 +111,14 @@ class SuReportTest {
     }
 
     @Test
+    void suh18AForfeitHasNoReportAndThatIsAnAnswer() {
+        // Answer seen live on 28.12.2026 for a match that counts 5:0 without having been played
+        summary = "live-game-summary-forfeit.json";
+
+        assertThrows(SuNotFound.class, () -> api().report(1116969));
+    }
+
+    @Test
     void suh17RealLineUpHasJerseyNumbersAndFullNames() {
         // Index 0 is the home team, 1 the away team
         SuLineup lineup = api().lineup(1116957, true);

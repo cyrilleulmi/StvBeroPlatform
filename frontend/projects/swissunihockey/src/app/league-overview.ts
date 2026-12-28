@@ -178,6 +178,15 @@ function outcome(m: LeagueMatch): Outcome | null {
                   </table>
                 </div>
               }
+              @if (d.table.length > 0) {
+                <!-- Goals and assists of the whole group (SUH-18) -->
+                <a
+                  class="analysis-link scorers-link"
+                  [routerLink]="['/teams', d.teamId, 'liga', 'skorer']"
+                  data-testid="league-scorers"
+                  >{{ texts.scorers.open }}</a
+                >
+              }
               <!-- Any team of swiss unihockey, by its team ID or a link (SUH-17) -->
               <a
                 class="analysis-link"
@@ -349,6 +358,9 @@ function outcome(m: LeagueMatch): Outcome | null {
       color: var(--text);
       font-size: 13px;
       font-weight: 700;
+    }
+    .scorers-link {
+      margin-right: 20px;
     }
     .points {
       font-weight: 700;

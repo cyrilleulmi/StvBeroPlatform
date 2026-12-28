@@ -2522,6 +2522,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{teamId}/league/scorers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Goals and assists of everyone in the group of a team, from the match reports (SUH-18)
+         * @description Everyone who may see the league of the team; others 403. Always the current season, championship only. The
+         *     free interface has no list of scorers, so they are counted from the reports of all played matches between
+         *     two teams of the league table last loaded (F-17). Match lists (kept for three hours) and reports (kept for
+         *     the season) are asked from swiss unihockey when the list is opened, so the first request takes a moment. A
+         *     team with more played matches than the table counts has a cup match in its list: only then the
+         *     competition of its matches is asked for. If swiss unihockey is not reachable, what was kept is used, the
+         *     rest is missing and `complete` is `false` (SUH-09). A forfeit has goals but no report. `linked: false` if
+         *     the team is not linked with swiss unihockey.
+         */
+        get: operations["getLeagueScorers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{teamId}/analysis/{suTeamId}": {
         parameters: {
             query?: never;
@@ -5043,6 +5072,78 @@ export interface components {
              * @description The opponent at swiss unihockey, if it is in the table (SUH-17); `null` e.g. for a cup match against a team of another group
              */
             opponentSuTeamId?: number | null;
+        };
+        /** @description The scorers of the group of a team, counted from the match reports (SUH-18) */
+        LeagueScorers: {
+            /** Format: uuid */
+            teamId: string;
+            /** @example Team 1 */
+            teamName: string;
+            /** @description Linked with swiss unihockey; otherwise everything else is empty */
+            linked: boolean;
+            /** @example Herren Kleinfeld 3. Liga */
+            league?: string | null;
+            /** @example Gruppe 12 */
+            group?: string | null;
+            /**
+             * Format: date-time
+             * @description When the oldest of the match lists used was loaded
+             */
+            loadedAt?: string | null;
+            /** @description `false` if swiss unihockey was not reachable for a part (SUH-09) */
+            complete: boolean;
+            /**
+             * Format: int32
+             * @description Played matches of the group
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description How many of them have goals in their report
+             */
+            withReport: number;
+            /**
+             * Format: int32
+             * @description Goals of the played matches, from the results
+             */
+            goals: number;
+            /**
+             * Format: int32
+             * @description How many of them have a scorer with a name
+             */
+            goalsNamed: number;
+            /** @description Everyone with a point; most points first, then most goals, then the name */
+            scorers: components["schemas"]["LeagueScorer"][];
+        };
+        LeagueScorer: {
+            /**
+             * Format: int32
+             * @description The same rank for the same points and goals
+             */
+            rank: number;
+            /**
+             * @description As in the reports
+             * @example R. Zeller
+             */
+            name: string;
+            /** @example UHC Musterdorf */
+            team: string;
+            /**
+             * Format: int32
+             * @description Her team at swiss unihockey
+             */
+            suTeamId?: number | null;
+            /** @description Plays in the own team */
+            own: boolean;
+            /** Format: int32 */
+            goals: number;
+            /** Format: int32 */
+            assists: number;
+            /**
+             * Format: int32
+             * @description Goals and assists
+             */
+            points: number;
         };
         /** @description A team of swiss unihockey analysed for preparing a match, on request side by side with the own team (SUH-17). Everything comes from swiss unihockey. */
         TeamAnalysis: {
@@ -10365,6 +10466,30 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    getLeagueScorers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scorers of the group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeagueScorers"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getTeamAnalysis: {

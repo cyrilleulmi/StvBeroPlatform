@@ -1349,6 +1349,23 @@ export const TEXTS = {
     toMatchDay: 'Zum Spieltag',
     outcome: { WIN: 'Sieg', DRAW: 'Unentschieden', LOSS: 'Niederlage' },
   },
+  // Scorers of the whole group, from the match reports (SUH-18)
+  scorers: {
+    title: 'Skorerliste',
+    open: 'Skorerliste ansehen',
+    loading: 'Lädt … Beim ersten Mal dauert es einen Moment, weil jeder Spielbericht der Gruppe gelesen wird.',
+    incomplete: 'swiss unihockey war nicht erreichbar. Ein Teil der Spiele fehlt in dieser Liste.',
+    group: 'Ganze Gruppe',
+    own: 'Unser Team',
+    ownHint: 'Der Rang ist der in der ganzen Gruppe.',
+    column: { rank: 'Rang', name: 'Name', goals: 'Tore', assists: 'Assists', points: 'Punkte' },
+    showAll: (count: number) => `Alle ${count} anzeigen`,
+    none: 'Es gibt noch keine Spielberichte mit Toren.',
+    noneOwn: 'Von unserem Team steht noch niemand in einem Spielbericht.',
+    source: (withReport: number, matches: number, named: number, goals: number) =>
+      `Aus den Spielberichten von ${withReport} von ${matches} Spielen, ohne Cup. ${named} von ${goals} Toren haben dort einen Namen.`,
+    order: 'Bei gleich vielen Punkten zählen mehr Tore.',
+  },
   // Team analysis: a team of swiss unihockey over a time span, on request next to the own team (SUH-17)
   analysis: {
     title: 'Teamanalyse',
@@ -2072,6 +2089,7 @@ export const TEXTS = {
     event: 'Termin',
     events: 'Termine',
     league: 'Liga',
+    leagueScorers: 'Skorerliste',
     lines: 'Linien',
     login: 'Anmelden',
     analysis: 'Teamanalyse',
