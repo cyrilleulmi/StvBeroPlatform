@@ -41,6 +41,24 @@ Until the secret exists, the three workflows do nothing and only leave a notice.
 - Logs: `fly logs --app <app>`. Status: `fly status --app <app>`.
 - Locally without Docker the app runs as before with `scripts/start.sh`. With Docker: `docker build --build-arg PROFILE=preview -t stvbero . && docker run -p 8080:8080 -e STV_SESSION_COOKIE_SECURE=false stvbero`, then http://localhost:8080/dev-login (the cookie flag only for plain HTTP on localhost).
 
+## Test environment with a lasting database (Coolify)
+
+A second kind of test environment runs on the club's own Coolify server, with a PostgreSQL that keeps its data (E-268). It uses the same image and profile `preview`; only the configuration differs:
+
+| Variable | Value |
+|---|---|
+| `PROFILE` (also at build time) | `preview` |
+| `STV_DB_URL` | JDBC address of the database; with it `docker/start.sh` starts no PostgreSQL in the container |
+| `STV_DB_USER`, `STV_DB_PASSWORD` | user and password, only in Coolify |
+| `STV_RESET_AT_START` | `false`: the data stays |
+| `STV_APP_URL` | public address of the app, with `https://` |
+
+- The first start fills the empty database with the club data set. Every later start only runs the Flyway migrations, so a migration that was already deployed must never be changed.
+- `POST /api/test/reset` answers 409, because it needs no login and would empty the database.
+- `/dev-login` and the other `/api/test/*` endpoints stay open to everybody: **no real personal data here**.
+- Without `STV_RESET_AT_START=false` the profile `preview` empties the external database on every start.
+- In Coolify the domain is entered with `http://`; the proxy in front of it does HTTPS. Port 8080, health check `/q/health/ready`.
+
 ## Costs
 
 Fly.io bills machines per second while they run (shared CPU, 1 GB: about 6.70 USD per month if it ran around the clock); stopped machines cost almost nothing. App and database share the 1 GB (about 370 MB in use after the start).

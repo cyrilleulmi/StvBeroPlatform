@@ -3,6 +3,7 @@ package ch.stvbero.platform.testsupport;
 import ch.stvbero.platform.driver.LiveRouting;
 import ch.stvbero.platform.driver.RoutingSimulator;
 import ch.stvbero.platform.core.clock.BackendClock;
+import ch.stvbero.platform.core.error.DomainError;
 import ch.stvbero.platform.core.mode.Simulation;
 import ch.stvbero.platform.notification.Deliveries;
 import ch.stvbero.platform.notification.DeliverySimulator;
@@ -13,6 +14,8 @@ import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.jboss.logging.Logger;
 
@@ -28,6 +31,9 @@ import java.util.Set;
  *       running clock; {@code POST /api/test/reset?dataset=CLUB} loads it. Default when starting in dev.</li>
  * </ul>
  * On start the data set follows {@code stv.simulation}: simulated means the test data set.
+ * <p>
+ * With {@code stv.test-data.reset-at-start=false} (E-268) the database keeps its data: the club data set is loaded
+ * only into an empty database, and a reset is refused.
  */
 @ApplicationScoped
 @IfBuildProperty(name = "stv.test-support", stringValue = "true")
@@ -109,10 +115,42 @@ public class DataSets {
     @Inject
     LiveRouting liveRouting;
 
+    @Inject
+    EntityManager em;
+
+    @ConfigProperty(name = "stv.test-data.reset-at-start", defaultValue = "true")
+    boolean resetAtStart;
+
     private volatile DataSet current = DataSet.TEST;
 
     void onStart(@Observes StartupEvent event) {
-        load(simulation.on() ? DataSet.TEST : DataSet.CLUB);
+        start();
+    }
+
+    void start() {
+        if (resetAtStart) {
+            load(simulation.on() ? DataSet.TEST : DataSet.CLUB);
+        } else if (empty()) {
+            load(DataSet.CLUB);
+        } else {
+            simulation.set(false);
+            current = DataSet.CLUB;
+            LOG.info("The database keeps its data, no data set loaded");
+        }
+    }
+
+    private boolean empty() {
+        return QuarkusTransaction.requiringNew().call(() ->
+                !(Boolean) em.createNativeQuery("select exists (select 1 from person)").getSingleResult());
+    }
+
+    /** Loads a data set on request. Refused when the database keeps its data: the endpoint needs no login. */
+    public void reset(DataSet dataSet) {
+        if (!resetAtStart) {
+            throw DomainError.conflict("Daten bleiben erhalten",
+                    "Diese Umgebung behält ihre Daten und lässt sich nicht zurücksetzen.", null);
+        }
+        load(dataSet);
     }
 
     /** Empties the database and fills in the data set; resets the simulators. */

@@ -2699,6 +2699,7 @@ export interface paths {
          *     simulators for swiss unihockey and routing, as all automated tests expect. `CLUB`: the club data set with
          *     the real teams, the running clock, live data from swiss unihockey and real routes; the matches of the
          *     linked teams are loaded in the background (`GET /api/test/dataset`). Only profiles dev and test.
+         *     Refused with 409 where the environment keeps its data (`STV_RESET_AT_START=false`, E-268).
          */
         post: operations["testReset"];
         delete?: never;
@@ -10566,6 +10567,7 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+            409: components["responses"]["Conflict"];
         };
     };
     testGetDataSet: {
