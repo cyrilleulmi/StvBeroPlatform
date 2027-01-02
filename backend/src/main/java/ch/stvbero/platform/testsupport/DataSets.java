@@ -11,6 +11,7 @@ import ch.stvbero.platform.swissunihockey.SuSimulator;
 import io.quarkus.arc.properties.IfBuildProperty;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.runtime.StartupEvent;
+import io.quarkus.runtime.configuration.ConfigUtils;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
@@ -20,6 +21,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.jboss.logging.Logger;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -118,13 +120,25 @@ public class DataSets {
     @Inject
     EntityManager em;
 
-    @ConfigProperty(name = "stv.test-data.reset-at-start", defaultValue = "true")
+    @ConfigProperty(name = "stv.test-data.reset-at-start", defaultValue = "false")
     boolean resetAtStart;
 
     private volatile DataSet current = DataSet.TEST;
 
     void onStart(@Observes StartupEvent event) {
+        refuseInProduction(ConfigUtils.getProfiles());
         start();
+    }
+
+    /**
+     * Test support is fixed when the app is built. An image built for the test environments and started with profile
+     * prod would offer /dev-login and fill the database with invented people: it does not start (E-270).
+     */
+    static void refuseInProduction(List<String> profiles) {
+        if (profiles.contains("prod")) {
+            throw new IllegalStateException("This app was built with test support and must not run with profile prod. "
+                    + "Build it with PROFILE=prod (docs/deployment.md).");
+        }
     }
 
     void start() {
@@ -161,10 +175,7 @@ public class DataSets {
             if (dataSet == DataSet.TEST) {
                 loadTest();
             } else {
-                retryWhenBlocked(club::reset);
-                pins.club();
-                preTrainings.club();
-                achievements.club();
+                loadClub();
             }
             suSimulator.reset();
             deliverySimulator.reset();
@@ -177,6 +188,19 @@ public class DataSets {
         if (dataSet == DataSet.CLUB) {
             loader.start();
         }
+    }
+
+    /**
+     * One transaction: a database that keeps its data (E-268) counts as filled as soon as it holds a person, so a
+     * load that stops halfway must leave nothing behind.
+     */
+    private void loadClub() {
+        retryWhenBlocked(() -> QuarkusTransaction.requiringNew().run(() -> {
+            club.reset();
+            pins.club();
+            preTrainings.club();
+            achievements.club();
+        }));
     }
 
     /**

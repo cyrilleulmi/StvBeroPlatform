@@ -186,5 +186,5 @@ The season is the one of the match (`achievement_award.season`, the year the sea
 - Players seeing the banners, the points or the shelf of other players; they see the mascot and the mark of the MVP (ERR-55, ERR-67).
 - Giving points or gadgets to others, taking a purchase back.
 - Own titles for the levels of the series, e-mail or push for achievements (later).
-- Somebody who checks a photo before it shows, and an admin who removes one (ERR-81; open, O-108).
+- Somebody who checks a photo before it shows, and an admin who removes one (ERR-81; accepted without both, E-271).
 - Saving the «Teamfoto» as an image.
