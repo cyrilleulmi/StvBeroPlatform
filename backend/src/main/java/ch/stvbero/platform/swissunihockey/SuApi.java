@@ -74,18 +74,18 @@ public class SuApi {
     }
 
     /**
-     * League data of a team (F-17): the league table ({@code GET <base>/rankings?team_id=…&season=…}) and the
-     * match list as for the sync.
+     * League data of a team (F-17): the league table ({@code GET <base>/rankings?team_id=…&season=…}), with the
+     * match list asked for before ({@link #matches}).
      */
-    public SuLeague league(int suTeamId, int season, LocalDate today) {
+    public SuLeague league(int suTeamId, int season, List<SuMatch> matches) {
         SuLeague ranking = SuRanking.league(get("/rankings?team_id=" + suTeamId + "&season=" + season
                 + "&locale=de_CH"));
-        return new SuLeague(ranking.league(), ranking.group(), ranking.table(), matches(suTeamId, season, today));
+        return new SuLeague(ranking.league(), ranking.group(), ranking.table(), matches);
     }
 
     /** The report of a finished match (SUH-17): {@code GET <base>/games/:id/summary}. */
     public SuMatchReport report(int suMatchId) {
-        return SuReport.report(suMatchId, get("/games/" + suMatchId + "/summary?locale=de_CH"));
+        return SuReport.report(suMatchId, get("/games/" + suMatchId + "/summary?locale=de_CH", NO_REPORT));
     }
 
     /**
@@ -146,6 +146,11 @@ public class SuApi {
     }
 
     private JsonNode get(String pathAndQuery) {
+        return get(pathAndQuery, null);
+    }
+
+    /** @param none the text with which swiss unihockey says that it has none, or {@code null} */
+    private JsonNode get(String pathAndQuery, String none) {
         URI uri = URI.create(base.toString().replaceAll("/+$", "") + pathAndQuery);
         String cached = cached(uri);
         if (cached != null) {
@@ -170,9 +175,9 @@ public class SuApi {
             // «Team not found» and the like: an answer, not an outage (SUH-17)
             throw new SuNotFound("swiss unihockey answered with HTTP 404");
         }
-        if (response.body().contains(NO_REPORT)) {
+        if (none != null && response.statusCode() < 500 && response.body().contains(none)) {
             // A forfeit has a result but never a report: an answer, not an outage (SUH-18)
-            throw new SuNotFound("swiss unihockey has no report: " + NO_REPORT);
+            throw new SuNotFound("swiss unihockey has none: " + none);
         }
         if (response.statusCode() != 200) {
             throw new SuUnavailable("swiss unihockey answered with HTTP " + response.statusCode());

@@ -11,6 +11,7 @@ import ch.stvbero.platform.swissunihockey.SuStanding;
 import ch.stvbero.platform.swissunihockey.SuUnavailable;
 import ch.stvbero.platform.swissunihockey.SwissUnihockeySource;
 import ch.stvbero.platform.swissunihockey.SyncRules;
+import ch.stvbero.platform.swissunihockey.store.MatchLists;
 import ch.stvbero.platform.core.team.Team;
 import ch.stvbero.platform.core.team.TeamMembership;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -23,6 +24,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.jboss.logging.Logger;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -56,6 +58,9 @@ public class LeagueService {
 
     @Inject
     SwissUnihockeySource source;
+
+    @Inject
+    MatchLists lists;
 
     @Inject
     EntityManager em;
@@ -137,6 +142,12 @@ public class LeagueService {
      */
     @Transactional
     public boolean refresh(UUID teamId) {
+        return refresh(teamId, Duration.ZERO);
+    }
+
+    /** @param age a match list that is not older than this is not asked for again (SUH-19) */
+    @Transactional
+    public boolean refresh(UUID teamId, Duration age) {
         Team team = find(teamId);
         Season season = Season.currentOrFail();
         if (!team.belongsTo(season)) {
@@ -163,7 +174,8 @@ public class LeagueService {
         }
         Instant now = clock.now();
         try {
-            SuLeague league = source.league(suTeamId, season.startDate.getYear());
+            int year = season.startDate.getYear();
+            SuLeague league = source.league(suTeamId, year, lists.get(suTeamId, year, age));
             store(snapshot, season, league, now);
             LOG.infof("League of team %s loaded: %d rows, %d matches", team.id, league.table().size(),
                     league.matches().size());
@@ -173,6 +185,23 @@ public class LeagueService {
             snapshot.failedAt = now;
             return false;
         }
+    }
+
+    /**
+     * A newer match list with the table that is stored (SUH-19): a postponed match shows right away, although the
+     * table has not changed. «Stand» stays the one of the table.
+     */
+    @Transactional
+    public void matches(UUID teamId, List<SuMatch> matches) {
+        LeagueSnapshot snapshot = LeagueSnapshot.findById(teamId);
+        if (snapshot != null && snapshot.loadedAt != null) {
+            store(snapshot, matches, Season.findById(snapshot.seasonId));
+        }
+    }
+
+    private void store(LeagueSnapshot snapshot, List<SuMatch> matches, Season season) {
+        snapshot.matches = write(matches.stream()
+                .filter(m -> SyncRules.inSeason(m.startTime(), season.startDate, season.endDate)).toList());
     }
 
     /** Stores league data as loaded at {@code loadedAt}. Also used by the seed. */
@@ -193,8 +222,7 @@ public class LeagueService {
         snapshot.league = league.league() == null ? null : SyncRules.truncateText(league.league(), 200);
         snapshot.group = league.group() == null ? null : SyncRules.truncateText(league.group(), 200);
         snapshot.standings = write(league.table());
-        snapshot.matches = write(league.matches().stream()
-                .filter(m -> SyncRules.inSeason(m.startTime(), season.startDate, season.endDate)).toList());
+        store(snapshot, league.matches(), season);
         snapshot.loadedAt = loadedAt;
         snapshot.failedAt = null;
     }
@@ -232,6 +260,11 @@ public class LeagueService {
         return new LeagueDto.LeagueMatch(m.suMatchId(), time(m.startTime()), m.homeTeam(), m.awayTeam(),
                 side.opponent(), side.home(), m.hall(), m.location(), m.result(), events.get(m.suMatchId()),
                 teamIds.get(LeagueRules.norm(side.opponent())));
+    }
+
+    /** The table as it is stored. */
+    public List<SuStanding> table(LeagueSnapshot snapshot) {
+        return read(snapshot.standings, STANDINGS);
     }
 
     private static OffsetDateTime time(Instant instant) {

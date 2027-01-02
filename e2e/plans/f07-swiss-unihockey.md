@@ -39,7 +39,7 @@ match 02 the same with `5000002`, `11:45`, home «Unihockey Beispielstadt», awa
 | K4d | Result (SUH-08) | Simulator: match 01 with `"result":"5:3"` | Sync | Match 01 shows «Resultat 5:3», no notification |
 | K5 | Match missing | Simulator only match 01 | Sync; `petra` opens event 04 | «1 nicht mehr bei swiss unihockey». Match 02 stays with «swiss unihockey liefert dieses Spiel nicht mehr.» and can now be deleted. If it is delivered again, the marker disappears |
 | K6 | Unreachable (SUH-09) | Simulator `unavailable: true` | Sync | Message (`role=alert`) «swiss unihockey ist im Moment nicht erreichbar. Es wurde nichts geändert. Der nächste Abgleich versucht es wieder.», API 502 rule SUH-09. Event 04 unchanged, no notification, events and teams load normally |
-| K7 | Daily job (SUH-03) | Code | `SyncJob` (`@Scheduled`, `stv.swiss-unihockey.sync.cron`, default 04:30), backend test `suh03DailyJob…` | The job syncs all linked teams of the current season; one failing team does not hold up the others |
+| K7 | Daily job (SUH-03) | Code | `SyncJob` (`@Scheduled`, `stv.swiss-unihockey.sync.cron`, looks every two minutes what is due, SUH-19), backend tests `suh03TheBackground…`, `SuRefreshTest` | The job syncs all linked teams of the current season; one failing team does not hold up the others |
 | K8 | Open questions | Docs | `docs/open-points.md` O-20 to O-24, `docs/requirements/06-swiss-unihockey.md` | Research status updated |
 
 ## Edge cases

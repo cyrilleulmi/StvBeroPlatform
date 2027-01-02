@@ -386,8 +386,12 @@ class AnalysisTest {
                 .body("team.scorers[0].name", equalTo("R. Zeller"))
                 .body("headToHead.matches", hasSize(4));
 
-        // Table and matches are asked again after three hours: not reachable, so the kept ones are shown
-        clock("2026-11-16T10:00:00+01:00");
+        // No match since: days later still nothing is asked for (SUH-19)
+        clock("2026-11-20T10:00:00+01:00");
+        analysis("anna", TEAM_1, MUSTERDORF, SEASON_COMPARED).statusCode(200).body("complete", equalTo(true));
+
+        // After its next match the list is asked for again: not reachable, so the kept one is shown
+        clock("2026-11-22T10:30:00+01:00");
         analysis("anna", TEAM_1, MUSTERDORF, SEASON_COMPARED).statusCode(200)
                 .body("complete", equalTo(false))
                 .body("loadedAt", notNullValue())

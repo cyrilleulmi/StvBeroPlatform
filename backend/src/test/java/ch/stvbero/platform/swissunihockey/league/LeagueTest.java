@@ -1,6 +1,7 @@
 package ch.stvbero.platform.swissunihockey.league;
 
-import ch.stvbero.platform.swissunihockey.SyncJob;
+import ch.stvbero.platform.swissunihockey.analysis.SuRefresh;
+import ch.stvbero.platform.core.clock.BackendClock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
@@ -8,13 +9,14 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+
 import static ch.stvbero.platform.core.auth.AuthTest.login;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** F-17: league page of a team (SUH, SUH-09) against the simulator. IDs from docs/test-data.md. */
 @QuarkusTest
@@ -25,7 +27,10 @@ class LeagueTest {
     static final String T04 = "40000000-0000-4000-8000-000000000004";
 
     @Inject
-    SyncJob job;
+    SuRefresh refresh;
+
+    @Inject
+    BackendClock clock;
 
     @BeforeEach
     void reset() {
@@ -187,15 +192,21 @@ class LeagueTest {
     // ------------------------------------------------------------------ Criterion 6: daily sync
 
     @Test
-    void f17DailySyncLoadsTheLeague() {
-        presetSimulator(OTHER_LEAGUE);
-        assertEquals(1, job.refreshLeagues());
-        league("anna", TEAM_1).body("league", equalTo("Herren Kleinfeld 2. Liga"));
-
-        presetSimulator("{\"suTeamId\":900001,\"unavailable\":true,\"matches\":[]}");
-        assertEquals(0, job.refreshLeagues());
+    void f17TheBackgroundLoadsTheLeague() {
+        // The match day of 15.11. is not a day ago yet: the table has to be newer than its results (SUH-19)
+        presetSimulator(OTHER_LEAGUE.replaceFirst("\"matches\":\\[\\]", """
+                "matches":[{"suMatchId":5000001,"startTime":"2026-11-22T09:30:00+01:00","homeTeam":"Team 1",
+                            "awayTeam":"UHC Musterdorf","hall":"Sporthalle Seefeld","location":"Musterdorf"}]"""));
+        refresh.run();
         league("anna", TEAM_1).body("league", equalTo("Herren Kleinfeld 2. Liga"))
-                .body("failedAt", equalTo("2026-11-16T06:00:00+01:00"));
+                .body("loadedAt", equalTo("2026-11-16T06:00:00+01:00"));
+
+        // The daily look at the match list fails: the data stays
+        presetSimulator("{\"suTeamId\":900001,\"unavailable\":true,\"matches\":[]}");
+        clock.fixAt(Instant.parse("2026-11-17T04:00:00Z"));
+        refresh.run();
+        league("anna", TEAM_1).body("league", equalTo("Herren Kleinfeld 2. Liga"))
+                .body("loadedAt", equalTo("2026-11-16T06:00:00+01:00"));
     }
 
     // ------------------------------------------------------------------ Simulator without a league view

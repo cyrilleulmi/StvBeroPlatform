@@ -10,8 +10,10 @@ import java.util.UUID;
  * The scorers of the whole group of a team (SUH-18), counted from the match reports.
  *
  * @param linked      whether the team is linked with swiss unihockey; otherwise everything else is empty
- * @param loadedAt    when the oldest of the match lists used was loaded, {@code null} without one
- * @param complete    {@code false} if swiss unihockey was not reachable for a part (SUH-09)
+ * @param loadedAt    when swiss unihockey was last asked for a match list of the group, {@code null} if never
+ * @param complete    {@code false} if a part is missing: not reachable (SUH-09) or still loading
+ * @param loading     whether the rest is being loaded in the background (SUH-19)
+ * @param reloadAfterSeconds when an open page asks again, {@code null} if nothing new is expected today (SUH-19)
  * @param matches     played matches of the group
  * @param withReport  how many of them have goals in their report
  * @param goals       goals of the played matches, from the results
@@ -20,8 +22,9 @@ import java.util.UUID;
  */
 @Schema(name = "LeagueScorers")
 public record LeagueScorersDto(UUID teamId, String teamName, boolean linked, String league, String group,
-                               OffsetDateTime loadedAt, boolean complete, int matches, int withReport, int goals,
-                               int goalsNamed, List<Row> scorers) {
+                               OffsetDateTime loadedAt, boolean complete, boolean loading,
+                               Integer reloadAfterSeconds, int matches, int withReport, int goals, int goalsNamed,
+                               List<Row> scorers) {
 
     /**
      * @param rank     the same rank for the same points and goals

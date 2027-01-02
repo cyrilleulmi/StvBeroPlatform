@@ -16,6 +16,7 @@ import ch.stvbero.platform.attendance.event.EventNotifications;
 import ch.stvbero.platform.attendance.event.EventRules;
 import ch.stvbero.platform.attendance.event.EventStatus;
 import ch.stvbero.platform.core.clock.BackendClock;
+import ch.stvbero.platform.swissunihockey.store.MatchLists;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -62,7 +63,7 @@ public class SuSync {
     public static final String FAILED = "swiss unihockey war nicht erreichbar oder hat unerwartete Daten geliefert.";
 
     @Inject
-    SwissUnihockeySource source;
+    MatchLists lists;
 
     @Inject
     Notifications notifications;
@@ -86,12 +87,18 @@ public class SuSync {
     }
 
     /**
-     * Syncs one team in the current season with all its links (SUH-11). Also used by the daily run. If swiss
+     * Syncs one team in the current season with all its links (SUH-11). Also used by the background (SUH-19). If swiss
      * unihockey fails for one link, nothing changes for the team (502, SUH-09); the failure is noted on the links
      * (SUH-13).
      */
     @Transactional
     public SyncResultDto sync(UUID teamId) {
+        return sync(teamId, Duration.ZERO);
+    }
+
+    /** @param age a match list that is not older than this is not asked for again (SUH-19) */
+    @Transactional
+    public SyncResultDto sync(UUID teamId, Duration age) {
         Team team = find(teamId);
         Season season = Season.currentOrFail();
         List<SuLink> links = SuLink.of(team.id, season.id);
@@ -113,7 +120,7 @@ public class SuSync {
         Map<UUID, Integer> perLink = new HashMap<>();
         try {
             for (SuLink link : links) {
-                List<SuMatch> matches = source.matches(link.suTeamId, season.startDate.getYear());
+                List<SuMatch> matches = lists.get(link.suTeamId, season.startDate.getYear(), age);
                 if (matches.isEmpty() && SuMatchDays.deliveredBefore(link, links.size(), team, season)) {
                     // An empty answer where there were matches: not every match cancelled at once
                     throw new SuUnavailable("Unexpected response from swiss unihockey: no matches at all");
@@ -145,7 +152,7 @@ public class SuSync {
     }
 
     /**
-     * After the daily sync has been committed: the match days it created or changed get their route (E-205), so
+     * After a sync in the background was committed: the match days it created or changed get their route (E-205), so
      * that lists show their departure before anybody opens them, and the stored automatic departure follows their
      * matches (TML-09), e.g. for the calendar. Never fails.
      */
@@ -155,7 +162,7 @@ public class SuSync {
         }
     }
 
-    /** IDs of the linked teams of the current season, for the daily run. */
+    /** IDs of the linked teams of the current season, for the background. */
     @Transactional
     public List<UUID> linkedTeams() {
         return em.createQuery("""

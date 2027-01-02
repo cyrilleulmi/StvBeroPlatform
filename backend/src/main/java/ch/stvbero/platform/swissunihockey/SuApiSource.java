@@ -57,7 +57,12 @@ public class SuApiSource implements SwissUnihockeySource {
 
     @Override
     public SuLeague league(int suTeamId, int season) {
-        return api.league(suTeamId, season, EventRules.date(clock.now()));
+        return league(suTeamId, season, matches(suTeamId, season));
+    }
+
+    @Override
+    public SuLeague league(int suTeamId, int season, List<SuMatch> matches) {
+        return api.league(suTeamId, season, matches);
     }
 
     @Override

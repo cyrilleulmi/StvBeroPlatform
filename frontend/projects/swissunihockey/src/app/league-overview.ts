@@ -16,16 +16,9 @@ import { clockTime, parts, weekday } from '@stv/core/time';
 import { AuthService } from '@stv/core/auth.service';
 import { errorStatus, errorText } from '@stv/core/error-text';
 import { TEXTS } from '@stv/core/texts';
+import { dateTime, two } from './date-time';
 
 type Outcome = 'WIN' | 'DRAW' | 'LOSS';
-
-const two = (n: number) => String(n).padStart(2, '0');
-
-/** «Mo 16.11.2026, 04:30» */
-function dateTime(iso: string): string {
-  const t = parts(iso);
-  return `${weekday(t)} ${two(t.day)}.${two(t.month)}.${t.year}, ${clockTime(iso)}`;
-}
 
 /** «Sa 15.11.2026» */
 function day(iso: string): string {

@@ -37,6 +37,7 @@ class SuReportTest {
     private HttpServer server;
     private final List<URI> requests = new ArrayList<>();
     private volatile String summary = "live-game-summary.json";
+    private volatile String detail = "live-game-detail.json";
 
     @BeforeEach
     void start() throws IOException {
@@ -50,7 +51,7 @@ class SuReportTest {
             } else if (String.valueOf(exchange.getRequestURI().getQuery()).contains("mode=direct")) {
                 answer(exchange, 200, resource("live-games-direct.json"));
             } else if (path.matches("/games/[0-9]+")) {
-                answer(exchange, 200, resource("live-game-detail.json"));
+                answer(exchange, 200, resource(detail));
             } else {
                 answer(exchange, 404, "{}".getBytes(StandardCharsets.UTF_8));
             }
@@ -116,6 +117,9 @@ class SuReportTest {
         summary = "live-game-summary-forfeit.json";
 
         assertThrows(SuNotFound.class, () -> api().report(1116969));
+        // Only the report says so: the same text in another answer is not «there is none»
+        detail = "live-game-summary-forfeit.json";
+        assertEquals(SuUnavailable.class, assertThrows(SuUnavailable.class, () -> api().competition(1116969)).getClass());
     }
 
     @Test

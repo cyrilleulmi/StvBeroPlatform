@@ -92,7 +92,7 @@ class SuLiveResponsesTest {
 
     @Test
     void realLeagueTableIsReadWithACleanLeagueName() {
-        SuLeague league = new SuApi(base(), Duration.ofSeconds(5)).league(428361, 2026, TODAY);
+        SuLeague league = new SuApi(base(), Duration.ofSeconds(5)).league(428361, 2026, List.of());
 
         assertEquals("Damen KF 1. Liga", league.league());
         assertEquals("Gruppe 2", league.group());

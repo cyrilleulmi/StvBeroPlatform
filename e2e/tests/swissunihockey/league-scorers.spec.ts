@@ -47,3 +47,24 @@ test('SUH-18, RR-07: only who may see the team', async ({ page }) => {
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByTestId('scorers-group')).toHaveCount(0);
 });
+
+test('SUH-19: on a match day the open list brings itself up to date', async ({ page, request }) => {
+  await login(page, 'anna');
+  // 22.11.2026 at 10:05: the match of 09:30 against «UHC Musterdorf» can be over, its result is missing
+  await request.put('/api/test/clock', { data: { now: '2026-11-22T10:05:00+01:00' } });
+  await page.clock.install();
+  await page.goto(`/teams/${TEAM_1}/liga/skorer`);
+  const state = page.getByTestId('scorers-loaded-at');
+  await expect(state).toContainText('Stand: So 22.11.2026, 10:05');
+  await expect(state).toContainText('Heute wird gespielt.');
+
+  await request.put('/api/test/clock', { data: { now: '2026-11-22T10:16:00+01:00' } });
+  await page.clock.fastForward('02:01');
+  await expect(state).toContainText('Stand: So 22.11.2026, 10:16');
+  await expect(page.getByRole('table', { name: 'Ganze Gruppe' })).toBeVisible();
+
+  // All done for today: nothing more to wait for
+  await request.put('/api/test/clock', { data: { now: '2026-11-22T23:30:00+01:00' } });
+  await page.clock.fastForward('02:01');
+  await expect(state).not.toContainText('Heute wird gespielt.');
+});

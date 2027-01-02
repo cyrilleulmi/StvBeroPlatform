@@ -215,12 +215,12 @@ final class SuSimulatedLeague {
     /**
      * The report of a played match of the group: two periods of twenty minutes (three in the cup), goals in an
      * order and with scorers drawn from the match ID, so the same every time. A match without a result has no
-     * report ({@link SuUnavailable}, like «Only for finished games» of the real interface).
+     * report ({@link SuNotFound}, like «Only for finished games» of the real interface).
      */
     static SuMatchReport report(int suMatchId) {
         SuMatch match = match(suMatchId);
         if (match == null || match.result() == null) {
-            throw new SuUnavailable("swiss unihockey has no report for match " + suMatchId + " (simulated)");
+            throw new SuNotFound("swiss unihockey has no report for match " + suMatchId + " (simulated)");
         }
         if (WITHOUT_GOALS.contains(suMatchId)) {
             return new SuMatchReport(suMatchId, match.result(), List.of(), List.of(), List.of());

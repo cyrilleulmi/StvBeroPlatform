@@ -1323,7 +1323,7 @@ export const TEXTS = {
       `Der letzte Versuch am ${when} hat nicht geklappt: swiss unihockey war nicht erreichbar.`,
     stale: (failed: string, loaded: string) =>
       `swiss unihockey war am ${failed} nicht erreichbar. Angezeigt wird der Stand vom ${loaded}.`,
-    dailyHint: 'Die Daten werden jeden Morgen neu geladen.',
+    dailyHint: 'Neue Resultate kommen von selbst, an Spieltagen etwa alle 10 Minuten.',
     refresh: 'Neu laden',
     refreshed: 'Die Ligadaten sind neu geladen.',
     table: 'Tabelle',
@@ -1355,6 +1355,8 @@ export const TEXTS = {
     open: 'Skorerliste ansehen',
     loading: 'Lädt … Beim ersten Mal dauert es einen Moment, weil jeder Spielbericht der Gruppe gelesen wird.',
     incomplete: 'swiss unihockey war nicht erreichbar. Ein Teil der Spiele fehlt in dieser Liste.',
+    stillLoading: 'Es werden noch Spielberichte gelesen. Die Liste ergänzt sich von selbst.',
+    matchDay: 'Heute wird gespielt. Die Liste aktualisiert sich von selbst.',
     group: 'Ganze Gruppe',
     own: 'Unser Team',
     ownHint: 'Der Rang ist der in der ganzen Gruppe.',

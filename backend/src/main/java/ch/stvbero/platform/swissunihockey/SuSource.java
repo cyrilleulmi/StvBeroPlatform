@@ -39,6 +39,11 @@ public class SuSource implements SwissUnihockeySource {
     }
 
     @Override
+    public SuLeague league(int suTeamId, int season, List<SuMatch> matches) {
+        return current().league(suTeamId, season, matches);
+    }
+
+    @Override
     public List<SuClubTeam> clubTeams(int season) {
         return current().clubTeams(season);
     }

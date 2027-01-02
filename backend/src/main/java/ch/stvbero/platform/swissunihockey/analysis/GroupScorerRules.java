@@ -2,12 +2,12 @@ package ch.stvbero.platform.swissunihockey.analysis;
 
 import ch.stvbero.platform.swissunihockey.SuMatch;
 import ch.stvbero.platform.swissunihockey.SuMatchReport;
-import ch.stvbero.platform.swissunihockey.SuNotFound;
+import ch.stvbero.platform.swissunihockey.SyncRules;
 import ch.stvbero.platform.swissunihockey.league.LeagueDto;
 import ch.stvbero.platform.swissunihockey.league.LeagueRules;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,8 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
-import java.util.function.Supplier;
 
 /** Who scores in a group (SUH-18). Without a database, so that unit tests can check it. */
 final class GroupScorerRules {
@@ -24,30 +22,20 @@ final class GroupScorerRules {
     private GroupScorerRules() {
     }
 
-    /** The played matches between two teams of the table, each one once, by match ID. */
-    static List<SuMatch> played(List<LeagueDto.Row> table, Collection<List<SuMatch>> matchLists) {
-        Set<String> teams = new HashSet<>();
-        table.forEach(row -> teams.add(LeagueRules.norm(row.team())));
-        Map<Integer, SuMatch> matches = new TreeMap<>();
-        for (List<SuMatch> list : matchLists) {
-            for (SuMatch match : list) {
-                String home = LeagueRules.norm(match.homeTeam());
-                if (teams.contains(home) && teams.contains(LeagueRules.norm(match.awayTeam()))
-                        && goals(match, home) >= 0) {
-                    matches.putIfAbsent(match.suMatchId(), match);
-                }
-            }
-        }
-        return new ArrayList<>(matches.values());
-    }
-
     /**
      * The matches that may be cup matches: the match list does not name the competition, but a team with more played
-     * matches than the table counts has one that is not of the championship. Only these are asked for it.
+     * matches than the table counts has one that is not of the championship. Only these are asked for it. Matches the
+     * table cannot count yet, because it was loaded before their end, say nothing (SUH-19).
+     *
+     * @param played   the played matches without the ones that are known to be cup matches
+     * @param loadedAt when the table was loaded, or {@code null}
      */
-    static List<SuMatch> maybeCup(List<LeagueDto.Row> table, List<SuMatch> played) {
+    static List<SuMatch> maybeCup(List<LeagueDto.Row> table, List<SuMatch> played, Instant loadedAt) {
         Map<String, Integer> counts = new HashMap<>();
         for (SuMatch match : played) {
+            if (loadedAt == null || match.startTime().plus(SyncRules.MATCH_DURATION).isAfter(loadedAt)) {
+                continue;
+            }
             counts.merge(LeagueRules.norm(match.homeTeam()), 1, Integer::sum);
             counts.merge(LeagueRules.norm(match.awayTeam()), 1, Integer::sum);
         }
@@ -63,18 +51,6 @@ final class GroupScorerRules {
                 .filter(m -> tooMany.contains(LeagueRules.norm(m.homeTeam()))
                         && tooMany.contains(LeagueRules.norm(m.awayTeam())))
                 .toList();
-    }
-
-    /**
-     * The report of a match, an empty one if swiss unihockey has none (a forfeit). {@link SuStore} keeps an empty
-     * report for a while but not a «not found»: otherwise every opening of the list would ask for it again.
-     */
-    static SuMatchReport reportOrEmpty(int suMatchId, Supplier<SuMatchReport> report) {
-        try {
-            return report.get();
-        } catch (SuNotFound e) {
-            return new SuMatchReport(suMatchId, null, List.of(), List.of(), List.of());
-        }
     }
 
     /** Goals of a match from its result, or -1 without one. */

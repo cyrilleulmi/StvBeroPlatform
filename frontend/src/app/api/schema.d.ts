@@ -2461,7 +2461,7 @@ export interface paths {
          *     unihockey no longer delivers, or lists as «Abgesagt», are marked, not deleted. Manually entered match
          *     days stay untouched (SUH-10). 409 if the team is not linked or does not belong to the current season.
          *     502 if swiss unihockey is unavailable or delivers something unexpected: then nothing changes (SUH-09).
-         *     The same sync runs daily for all linked teams.
+         *     The same sync runs in the background for all linked teams, daily and on match days (SUH-19).
          */
         post: operations["syncSu"];
         delete?: never;
@@ -2535,12 +2535,13 @@ export interface paths {
          * Goals and assists of everyone in the group of a team, from the match reports (SUH-18)
          * @description Everyone who may see the league of the team; others 403. Always the current season, championship only. The
          *     free interface has no list of scorers, so they are counted from the reports of all played matches between
-         *     two teams of the league table last loaded (F-17). Match lists (kept for three hours) and reports (kept for
-         *     the season) are asked from swiss unihockey when the list is opened, so the first request takes a moment. A
-         *     team with more played matches than the table counts has a cup match in its list: only then the
-         *     competition of its matches is asked for. If swiss unihockey is not reachable, what was kept is used, the
-         *     rest is missing and `complete` is `false` (SUH-09). A forfeit has goals but no report. `linked: false` if
-         *     the team is not linked with swiss unihockey.
+         *     two teams of the league table last loaded (F-17). Match lists and reports are kept until a match can have
+         *     changed them and are brought up to date in the background on match days (SUH-19); what was never loaded is
+         *     asked for when the list is opened, so the first request takes a moment. A team with more played matches than
+         *     the table counts has a cup match in its list: only then the competition of its matches is asked for. The
+         *     answer comes after 20 seconds at the latest: what is still on the way is missing then (`loading`). If swiss
+         *     unihockey is not reachable, what was kept is used, the rest is missing and `complete` is `false` (SUH-09). A
+         *     forfeit has goals but no report. `linked: false` if the team is not linked with swiss unihockey.
          */
         get: operations["getLeagueScorers"];
         put?: never;
@@ -2574,8 +2575,7 @@ export interface paths {
          *     team, the match lists of earlier seasons, the reports of the played matches of the time span (goals with
          *     scorer and assist, periods, penalties), the line-ups of the matches with goals (full name and jersey
          *     number of the scorers), the earlier matches between the two and the earlier seasons are asked from swiss
-         *     unihockey when the analysis is opened and kept: table and matches of the current season for three hours,
-         *     a report with goals and a line-up for the season, the rest for twelve hours to thirty days. The first
+         *     unihockey when the analysis is opened and kept until a match can have changed it (SUH-19). The first
          *     request for a team therefore takes a moment. The current season of the own team comes from the league
          *     data last loaded (F-17). If swiss unihockey is not reachable, what was kept is used however old, the
          *     rest is missing and `complete` is `false` (SUH-09); the request itself never fails because of it. 404 if
@@ -5087,11 +5087,18 @@ export interface components {
             group?: string | null;
             /**
              * Format: date-time
-             * @description When the oldest of the match lists used was loaded
+             * @description When swiss unihockey was last asked for a match list of the group («Stand»)
              */
             loadedAt?: string | null;
-            /** @description `false` if swiss unihockey was not reachable for a part (SUH-09) */
+            /** @description `false` if a part is missing: not reachable (SUH-09) or still loading */
             complete: boolean;
+            /** @description The rest is being loaded in the background (SUH-19) */
+            loading: boolean;
+            /**
+             * Format: int32
+             * @description When an open page asks again: soon while `loading`, every two minutes while a result or a report of today is missing, otherwise when the next match of today can be over; `null` if nothing new is expected today
+             */
+            reloadAfterSeconds?: number | null;
             /**
              * Format: int32
              * @description Played matches of the group

@@ -12,6 +12,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -68,7 +69,8 @@ class SuLeagueApiTest {
 
     @Test
     void f17LeagueTableIsRead() {
-        SuLeague league = api().league(900001, 2026, TODAY);
+        List<SuMatch> matches = api().matches(900001, 2026, TODAY);
+        SuLeague league = api().league(900001, 2026, matches);
 
         assertEquals("/api/rankings", request.get().getPath());
         String query = request.get().getQuery();
@@ -80,13 +82,14 @@ class SuLeagueApiTest {
         SuStanding own = league.table().get(1);
         assertEquals(new SuStanding(2, 900001, "STV Beromünster I", 6, 4, 1, 1, 31, 22, 9), own);
         assertEquals(900012, league.table().get(2).suTeamId(), "Team ID from the row link");
-        assertEquals(3, league.matches().size(), "Matches from the match list, as for the sync");
+        assertEquals(3, league.matches().size());
+        assertEquals(matches, league.matches(), "the match list asked for before, not a second time (SUH-19)");
     }
 
     @Test
     void f17OvertimeColumnsAndGroupInTitle() {
         rankings.set("rankings-overtime.json");
-        SuLeague league = api().league(900001, 2026, TODAY);
+        SuLeague league = api().league(900001, 2026, api().matches(900001, 2026, TODAY));
 
         assertEquals("Herren Grossfeld 2. Liga", league.league());
         assertEquals("Gruppe 3", league.group());
@@ -103,17 +106,17 @@ class SuLeagueApiTest {
     @Test
     void suh09UnexpectedTable() {
         rankings.set("rankings-unerwartet.json");
-        SuUnavailable error = assertThrows(SuUnavailable.class, () -> api().league(900001, 2026, TODAY));
+        SuUnavailable error = assertThrows(SuUnavailable.class, () -> api().league(900001, 2026, api().matches(900001, 2026, TODAY)));
         assertTrue(error.getMessage().contains("Unexpected league table"), error.getMessage());
 
         rankings.set("games-unerwartet.json");
-        assertThrows(SuUnavailable.class, () -> api().league(900001, 2026, TODAY));
+        assertThrows(SuUnavailable.class, () -> api().league(900001, 2026, api().matches(900001, 2026, TODAY)));
     }
 
     @Test
     void suh09HttpError() {
         status.set(503);
-        SuUnavailable error = assertThrows(SuUnavailable.class, () -> api().league(900001, 2026, TODAY));
+        SuUnavailable error = assertThrows(SuUnavailable.class, () -> api().league(900001, 2026, api().matches(900001, 2026, TODAY)));
         assertTrue(error.getMessage().contains("HTTP 503"), error.getMessage());
     }
 }
