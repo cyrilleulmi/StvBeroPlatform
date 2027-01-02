@@ -10,6 +10,7 @@ import ch.stvbero.platform.attendance.event.EventType;
 import ch.stvbero.platform.attendance.event.Match;
 import ch.stvbero.platform.attendance.event.MatchSource;
 import ch.stvbero.platform.core.mode.Simulation;
+import ch.stvbero.platform.swissunihockey.SuSource;
 import ch.stvbero.platform.swissunihockey.SuSync;
 import ch.stvbero.platform.swissunihockey.SyncJob;
 import io.quarkus.arc.properties.IfBuildProperty;
@@ -31,8 +32,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Loads the matches of the linked teams of the club data set from swiss unihockey, in the background, so that
- * the app is usable right after the start (docs/test-data.md, club data set). Only in the profiles dev and test.
+ * Loads the matches of the linked teams of the club data set in the background, so that the app is usable right after
+ * the start (docs/test-data.md, club data set): from the mock, or from swiss unihockey with {@code STV_SU_LIVE=true}
+ * (E-275). Only in the environments with test support.
  * <p>
  * After loading it prepares what cannot be waited for with real data:
  * <ul>
@@ -68,6 +70,9 @@ public class ClubLoader {
     SuSync sync;
 
     @Inject
+    SuSource source;
+
+    @Inject
     Simulation simulation;
 
     @Inject
@@ -85,6 +90,9 @@ public class ClubLoader {
     @Inject
     SeedAchievements achievements;
 
+    @Inject
+    SuSourceChange sourceChange;
+
     private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "club-loader");
         thread.setDaemon(true);
@@ -94,7 +102,7 @@ public class ClubLoader {
     private final AtomicBoolean loading = new AtomicBoolean();
     private volatile boolean stopped;
 
-    /** Is the club data still being loaded from swiss unihockey? */
+    /** Are the matches of the club data still being loaded? */
     public boolean loading() {
         return loading.get();
     }
@@ -103,6 +111,7 @@ public class ClubLoader {
     public void start() {
         int generation = simulation.generation();
         loading.set(true);
+        QuarkusTransaction.requiringNew().run(sourceChange::mark);
         executor.submit(() -> {
             try {
                 load(generation);
@@ -127,16 +136,17 @@ public class ClubLoader {
 
     private void load(int generation) {
         List<UUID> synced = new ArrayList<>();
-        for (ClubSeed.ClubTeam team : ClubSeed.TEAMS) {
+        List<UUID> linked = sync.linkedTeams();
+        for (UUID team : linked) {
             if (outdated(generation)) {
                 return;
             }
-            if (team.linked() && job.load(Seed.teamId(team.nr()))) {
-                synced.add(Seed.teamId(team.nr()));
+            if (job.load(team)) {
+                synced.add(team);
             }
         }
-        LOG.infof("Club data: %d of %d linked teams loaded from swiss unihockey", synced.size(),
-                ClubSeed.TEAMS.stream().filter(ClubSeed.ClubTeam::linked).count());
+        LOG.infof("Club data: %d of %d linked teams loaded (swiss unihockey: %s)", synced.size(), linked.size(),
+                source.kind());
         if (outdated(generation)) {
             return;
         }

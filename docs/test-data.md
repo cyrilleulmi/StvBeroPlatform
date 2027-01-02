@@ -1,6 +1,6 @@
 # Test data (seed)
 
-There are two data sets (E-85). The **test data set** is the fixed starting state for automated tests and the test agent: `POST /api/test/reset` restores exactly this state. The **club data set** is what a developer sees after starting the app: the real teams of the club with live matches. This file describes the test data set first; the club data set is described under [Data sets](#data-sets).
+There are two data sets (E-85). The **test data set** is the fixed starting state for automated tests and the test agent: `POST /api/test/reset` restores exactly this state. The **club data set** is what a developer sees after starting the app: the real teams of the club with matches that follow the clock. This file describes the test data set first; the club data set is described under [Data sets](#data-sets).
 
 The data is chosen so that the core cases become visible: shared practice of two teams, dual roles, lines, goalies, «Ohne Linie», all four response states, match day with call-up.
 
@@ -16,12 +16,12 @@ The data is chosen so that the core cases become visible: shared practice of two
 |---|---|---|
 | Loaded by | `POST /api/test/reset` (also `?dataset=TEST`), start in the `test` profile, start in `dev` with `STV_SIMULATION=true` | Start in the `dev` profile, `POST /api/test/reset?dataset=CLUB`, button «Vereinsdaten laden» on `/dev-login` |
 | Clock | Fixed: Monday, 16.11.2026, 06:00 | Runs: the real time |
-| swiss unihockey | [Simulator](#simulated-swiss-unihockey-data) | The real interface `wc.swissunihockey.ch`, cached for one hour in `.local/su-cache` |
+| swiss unihockey | [Simulator](#simulated-swiss-unihockey-data) | [Mock](#mocked-swiss-unihockey), no requests. With `STV_SU_LIVE=true` the real interface `wc.swissunihockey.ch`, in `dev` cached for one hour in `.local/su-cache` |
 | Routing | [Simulator](#simulated-routing) | Real: Google Maps with a key, otherwise OpenStreetMap (DRV-15) |
 | Content | Three invented teams, 17 people, everything below | Ten real teams, 106 invented people, see [Club data set](#club-data-set) |
 | Used by | All automated tests, the test agent | Trying things out by hand |
 
-`GET /api/test/dataset` says which one is loaded (`dataset`), whether the outside world is simulated (`simulated`), whether the club data is still loading (`loading`) and which service calculates routes (`routing`). The E2E tests reset to the test data set, so after a test run the running app holds the test data set until someone loads the club data again.
+`GET /api/test/dataset` says which one is loaded (`dataset`), whether the outside world is simulated (`simulated`), where the matches come from (`swissUnihockey`: `SIMULATOR`, `MOCK` or `LIVE`, also on `/dev-login`), whether the club data is still loading (`loading`) and which service calculates routes (`routing`). The E2E tests reset to the test data set, so after a test run the running app holds the test data set until someone loads the club data again.
 
 ## Clock
 
@@ -458,6 +458,8 @@ So «UHC Musterdorf» has eleven played matches: six of the championship 2026/27
 | UHC Musterdorf | 19 Reto Zeller (16+2), 21 Dario Gisler (6+8), 8 Tim Amrein (9+4), 13 Fabio Imhof (3+6), 5 Pascal Stalder (4+4) |
 | Unihockey Beispielstadt | 10 Marco Arnold (11+2), 17 Simon Bieri (10+0), 22 Luca Wicki (4+5), 3 Jonas Odermatt (4+3), 6 Carlo Felber (0+5) |
 
+**Scorers of the group (SUH-18).** `/teams/<Team 1>/liga/skorer` as `anna`: 24 played matches of the championship, 23 with goals in their report, R. Zeller first with 16+2; the cup match `5000090` does not count.
+
 **Line-ups.** Every team has the same five players in every match, with first name, surname and jersey number; the reports name them «R. Zeller». Reto Zeller of «UHC Musterdorf» wore the 9 until the end of October 2026 and wears the 19 since, so the analysis marks him «vorher Nr. 9».
 
 **Earlier matches between two teams** («Direktbegegnungen»): the played matches of this season and of the season before, and one of 2024/25 that only the «Direktbegegnungen» know. Between Team 1 and its two next opponents:
@@ -581,7 +583,7 @@ Every scenario starts with `POST /api/test/reset`.
 
 ## Club data set
 
-The unihockey section of STV Beromünster as swiss unihockey lists it for «Eintracht Beromünster» (club ID `417058`), season 2026/27 (01.06.2026–31.05.2027; archive 2025/26). **All people are invented**: players and coaches are never taken from swiss unihockey (SUH-15). The clock runs, so dates are relative to today.
+The unihockey section of STV Beromünster as swiss unihockey lists it for «Eintracht Beromünster» (club ID `417058`), the season of today (June to May; on 2.1.2027: 2026/27, archive 2025/26; the dates below are for that season). **All people are invented**: players and coaches are never taken from swiss unihockey (SUH-15). The clock runs, so dates are relative to today.
 
 ### Teams
 
@@ -592,7 +594,7 @@ The unihockey section of STV Beromünster as swiss unihockey lists it for «Eint
 | 03 | Damen KF 1. Liga | `428361` | **linked**; warnings already visible, cars on the next match day |
 | 04 | Damen KF 3. Liga II | `432100` | **linked** (E-128); its matches are loaded from swiss unihockey like those of the other linked teams |
 | 05 | Junioren A | `428055` | **linked** |
-| 06 | Junioren B | `428960` | open (at swiss unihockey two of its matches are «Abgesagt») |
+| 06 | Junioren B | `428960` | open |
 | 07 | Junioren C | `428603` | open |
 | 08 | Junioren D | `422353` | open |
 | 09 | Junioren E | `432685` | open |
@@ -635,6 +637,17 @@ Players: the four adult teams have 12 each (Linie 1 and Linie 2 with four, two g
 - **Vereinsessen:** an event of the type «Anderes» for the adult teams, on a Friday about three weeks from now.
 - **Teamessen:** an event of the type «Anderes» of «Damen KF 1. Liga» on the Friday of next week, 19:00–22:00, without a place, **pinned** by Petra Keller (TER-26), so that its players and Petra see it on their start page. ID `UUID.nameUUIDFromBytes("teamessen-damen")`.
 
+### Mocked swiss unihockey
+
+Without a setting nothing in the club data set asks swiss unihockey (E-275): team list, match lists, table, reports, line-ups, competitions, «Direktbegegnungen» and earlier seasons come from a mock (`swissunihockey/mock`). `STV_SU_LIVE=true` switches to the real interface; on Fly.io it is a GitHub variable ([deployment.md](deployment.md)). Production ignores the setting.
+
+- **Groups:** each of the ten teams, with its real team ID, plays in a group of ten (adults) or eight (juniors). Clubs and halls are real; pairings, results and **all names of players are invented**. Opponents have the team IDs 990101 to 991007, those of «Damen KF 1. Liga» their real ones.
+- **Season:** everybody plays everybody twice, on nine or seven Sundays from September to April, two matches per team on a day, the whole group in one hall. Once the group plays in the home hall. «Herren KF 3. Liga» and «Damen KF 1. Liga» also have a cup match at the end of August. Seasons from 2022/23 on exist.
+- **Clock:** matches, dates and results are fixed by season and group; the clock only decides what is visible. A match has result, report and line-up 50 minutes after its start, and the table follows. To try out a match day set the clock, e.g. `PUT /api/test/clock` with `{"now":"2027-01-17T13:00:00+01:00"}`. In summer the finished season has its final table; from June on the next one is listed, unplayed.
+- **Special cases:** the group of «Damen KF 1. Liga» has one forfeit (5:0, no report) on its second match day; «Junioren A» have one match on the fifth that is cancelled 14 days before and then missing in the list. The best scorer of every team wears another number in every second season.
+- **Match IDs** are `7SSGGNNN` (season, group, number), far above the real ones, and never change, so a database that keeps its data stays consistent from day to day.
+- **Changing the source of a kept database:** at the next start the imported matches of the other source are removed with their match days (and the responses, call-ups and cars on them), the kept answers of swiss unihockey are emptied and the matches of the new source are loaded. Match days entered by hand stay, and so does one with a match somebody added.
+
 ### What is prepared for the warnings
 
 After loading, «Damen KF 1. Liga» is changed and synced once more, so that the warnings of SUH-12 are visible without waiting for swiss unihockey to change something:
@@ -648,4 +661,4 @@ Switched on since the start of the season 2026/27, so that what the data set hol
 
 ### Without swiss unihockey
 
-If swiss unihockey cannot be reached while loading, the linked teams have no match days, their links say «Letzter Abgleich am … fehlgeschlagen» and coaches and admins see the hint on the start page (SUH-13). Everything else works, including driver list, timeline and season plan of «Herren KF 4. Liga II» (routes need the routing service; without it the kilometres can be entered by hand, DRV-07).
+Only with `STV_SU_LIVE=true`: if swiss unihockey cannot be reached while loading, the linked teams have no match days, their links say «Letzter Abgleich am … fehlgeschlagen» and coaches and admins see the hint on the start page (SUH-13). Everything else works, including driver list, timeline and season plan of «Herren KF 4. Liga II» (routes need the routing service; without it the kilometres can be entered by hand, DRV-07).

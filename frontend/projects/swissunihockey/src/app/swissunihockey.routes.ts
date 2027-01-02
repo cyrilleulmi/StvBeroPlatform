@@ -14,10 +14,16 @@ export const SWISS_UNIHOCKEY_ROUTES: Routes = [
   },
 ];
 
-/** `/teams/:teamId/liga` (F-17). */
+/** `/teams/:teamId/liga` (F-17) and `/teams/:teamId/liga/skorer` (SUH-18). */
 export const LEAGUE_ROUTES: Routes = [
   {
+    path: 'skorer',
+    title: title(page.leagueScorers),
+    loadComponent: () => import('./league-scorers').then((m) => m.LeagueScorersPage),
+  },
+  {
     path: '',
+    pathMatch: 'full',
     title: title(page.league),
     loadComponent: () => import('./league').then((m) => m.League),
   },

@@ -27,6 +27,13 @@ import ch.stvbero.platform.swissunihockey.analysis.TeamAnalysisDto.Side;
 import ch.stvbero.platform.swissunihockey.league.LeagueRules;
 import ch.stvbero.platform.swissunihockey.league.LeagueService;
 import ch.stvbero.platform.swissunihockey.league.LeagueSnapshot;
+import ch.stvbero.platform.swissunihockey.store.FreshnessRules;
+import ch.stvbero.platform.swissunihockey.store.MatchLists;
+import ch.stvbero.platform.swissunihockey.store.Reports;
+import ch.stvbero.platform.swissunihockey.store.SuStore;
+import ch.stvbero.platform.swissunihockey.store.SuStore.Ask;
+import ch.stvbero.platform.swissunihockey.store.SuStore.Loaded;
+import ch.stvbero.platform.swissunihockey.store.SuStore.Visit;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,7 +41,6 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,34 +50,22 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
-import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * The team analysis (SUH-17): any team of swiss unihockey over a time span, on request side by side with the own
  * team.
  * <p>
- * Table and matches of the analysed team, the match lists of earlier seasons, the reports of the played matches of
- * the time span, the line-ups of the matches with goals (for the jersey numbers of the scorers), the earlier matches
- * between two teams and the earlier seasons are asked from swiss unihockey when the analysis is opened and kept in
- * {@link SuStore}: the first view of a team takes a moment, the next ones do not. The current season of the own
- * team comes from the league data last loaded (F-17). If swiss unihockey is not reachable, the analysis shows what
+ * The matches of the analysed team, the match lists of earlier seasons, the reports of the played matches of the time
+ * span, the line-ups of the matches with goals (for the jersey numbers of the scorers), the earlier matches between two
+ * teams and the earlier seasons are asked from swiss unihockey when the analysis is opened and kept in {@link SuStore}
+ * until a match can have changed them ({@link FreshnessRules}). The own team and the table of its group come from the
+ * league data last loaded (F-17); the table of another group is asked for. If swiss unihockey is not
+ * reachable, the analysis shows what
  * is known and says that a part is missing (SUH-09).
  */
 @ApplicationScoped
 public class AnalysisService {
-
-    /** Table and results arrive during a match day: asked again after three hours. */
-    static final Duration MATCHES_FRESH = Duration.ofHours(3);
-
-    /** A report with its goals does not change any more: kept for the season. */
-    static final Duration REPORT_FRESH = Duration.ofDays(400);
-
-    /** A report without goals may still be filled in. */
-    static final Duration EMPTY_REPORT_FRESH = Duration.ofHours(12);
-
-    static final Duration ENCOUNTERS_FRESH = Duration.ofHours(12);
-
-    static final Duration HISTORY_FRESH = Duration.ofDays(7);
 
     private static final String UNKNOWN_TEAM = "swiss unihockey kennt kein Team mit der ID %d.";
 
@@ -80,8 +74,6 @@ public class AnalysisService {
     private static final TypeReference<List<SuMatch>> MATCHES = new TypeReference<>() {
     };
     private static final TypeReference<SuLeague> LEAGUE = new TypeReference<>() {
-    };
-    private static final TypeReference<SuMatchReport> REPORT = new TypeReference<>() {
     };
     private static final TypeReference<SuLineup> LINEUP = new TypeReference<>() {
     };
@@ -95,6 +87,12 @@ public class AnalysisService {
 
     @Inject
     SuStore store;
+
+    @Inject
+    MatchLists lists;
+
+    @Inject
+    Reports reportStore;
 
     @Inject
     LeagueService league;
@@ -115,7 +113,7 @@ public class AnalysisService {
      * @param row  its row of the table, or {@code null}
      */
     private record Own(int suTeamId, String name, String league, String group, SuStanding row,
-                       List<SuStanding> table, List<SuMatch> matches, Map<Integer, UUID> events) {
+                       List<SuStanding> table, List<SuMatch> matches, Map<Integer, UUID> events, Instant loadedAt) {
     }
 
     /** @param season start year of the current season */
@@ -137,79 +135,64 @@ public class AnalysisService {
         Span span = TimeSpan.span(kind, count);
         Context c = QuarkusTransaction.requiringNew().call(() -> context(user, teamId));
         Instant now = clock.now();
+        Visit visit = Visit.page();
         Own own = c.own();
         boolean comparable = own != null && own.suTeamId() != suTeamId;
 
-        // The analysed team: its table and its matches of the current season
-        String leagueKey = "league:" + suTeamId + ":" + c.season();
-        SuStore.Loaded<SuLeague> loadedLeague = store.load(Map.of(leagueKey, () -> source.league(suTeamId, c.season())),
-                LEAGUE, value -> MATCHES_FRESH);
-        boolean complete = loadedLeague.complete();
-        SuLeague current = loadedLeague.value();
-        List<SuMatch> currentMatches = current == null ? List.of() : current.matches();
-        Instant loadedAt = loadedLeague.loadedAt().get(leagueKey);
-        boolean unknown = false;
-        if (current == null) {
-            // No table for this team, or swiss unihockey is not reachable: its matches alone
-            String matchesKey = "matches:" + suTeamId + ":" + c.season();
-            SuStore.Loaded<List<SuMatch>> only = store.load(
-                    Map.of(matchesKey, () -> source.matches(suTeamId, c.season())), MATCHES, value -> MATCHES_FRESH);
-            complete &= only.complete();
-            currentMatches = only.value() == null ? List.of() : only.value();
-            loadedAt = only.loadedAt().get(matchesKey);
-            unknown = loadedLeague.notFound().contains(leagueKey) && only.notFound().contains(matchesKey);
-        }
-        SuStanding row = current == null ? null : row(current.table(), suTeamId);
-        String leagueName = current == null ? null : current.league();
-        String group = current == null ? null : current.group();
-        if (row == null && own != null && row(own.table(), suTeamId) != null) {
-            // A team of the own table is known from the league data last loaded (SUH-09)
-            row = row(own.table(), suTeamId);
-            leagueName = own.league();
-            group = own.group();
+        // The analysed team: its matches of the current season and its row of the table. The own team and the teams
+        // of its table are known from the league data, which the background keeps current (SUH-19)
+        boolean itself = own != null && own.suTeamId() == suTeamId;
+        Loaded<List<SuMatch>> list = itself ? Loaded.nothing() : lists.load(visit, List.of(suTeamId), c.season(),
+                known -> FreshnessRules.listCurrent(known.value(), known.loadedAt(), now));
+        boolean complete = list.complete();
+        List<SuMatch> currentMatches = itself ? own.matches() : list.value() == null ? List.of() : list.value();
+        Instant loadedAt = itself ? own.loadedAt() : list.loadedAt().get(MatchLists.key(suTeamId, c.season()));
+        SuStanding row = own == null ? null : row(own.table(), suTeamId);
+        String leagueName = row == null ? null : own.league();
+        String group = row == null ? null : own.group();
+        if (row == null) {
+            // Nobody tells when the others of a foreign group play: its table once a day at most
+            String key = "table:" + suTeamId + ":" + c.season();
+            Loaded<SuLeague> table = store.load(visit, LEAGUE, Map.of(key, new Ask<>(
+                    () -> source.league(suTeamId, c.season(), currentMatches),
+                    known -> FreshnessRules.dailyCurrent(currentMatches, known.loadedAt(), now))));
+            complete &= table.complete();
+            if (table.value() != null) {
+                row = row(table.value().table(), suTeamId);
+                leagueName = table.value().league();
+                group = table.value().group();
+            } else if (!itself && !list.notFound().isEmpty() && !table.notFound().isEmpty()) {
+                throw DomainError.notFound(UNKNOWN_TEAM.formatted(suTeamId));
+            }
         }
         String knownName = row == null ? null : row.team();
-        if (unknown && row == null) {
-            throw DomainError.notFound(UNKNOWN_TEAM.formatted(suTeamId));
-        }
-        Matches matches = matchLists.load(suTeamId, knownName, currentMatches, span, c.season(), cup);
+        Matches matches = matchLists.load(visit, suTeamId, knownName, currentMatches, span, c.season(), cup);
         complete &= matches.complete();
         List<TeamMatch> played = TimeSpan.inSpan(matches.all(), span, c.season());
 
         // The own team over the same time span
-        Matches ownMatches = null;
-        List<TeamMatch> ownPlayed = List.of();
-        if (compare && comparable) {
-            ownMatches = matchLists.load(own.suTeamId(), own.name(), own.matches(), span, c.season(), cup);
-            complete &= ownMatches.complete();
-            ownPlayed = TimeSpan.inSpan(ownMatches.all(), span, c.season());
-        }
+        Matches ownMatches = compare && comparable
+                ? matchLists.load(visit, own.suTeamId(), own.name(), own.matches(), span, c.season(), cup) : null;
+        complete &= ownMatches == null || ownMatches.complete();
+        List<TeamMatch> ownPlayed = ownMatches == null ? List.of()
+                : TimeSpan.inSpan(ownMatches.all(), span, c.season());
 
-        Map<String, Supplier<SuMatchReport>> reportRequests = new LinkedHashMap<>();
-        for (List<TeamMatch> list : List.of(played, ownPlayed)) {
-            for (TeamMatch m : list) {
-                int id = m.match().suMatchId();
-                reportRequests.putIfAbsent("report:" + id, () -> source.report(id));
-            }
-        }
-        SuStore.Loaded<SuMatchReport> loadedReports = store.load(reportRequests, REPORT,
-                report -> report.goals().isEmpty() ? EMPTY_REPORT_FRESH : REPORT_FRESH);
-        Map<Integer, SuMatchReport> reports = new HashMap<>();
-        loadedReports.values().values().forEach(report -> reports.put(report.suMatchId(), report));
+        List<SuMatch> bothPlayed = Stream.of(played, ownPlayed).flatMap(List::stream).map(TeamMatch::match).toList();
+        Reports.Found loadedReports = reportStore.load(visit, bothPlayed);
+        Map<Integer, SuMatchReport> reports = loadedReports.reports();
 
         // Jersey numbers and full names of the scorers: the line-up of each team in its matches with goals
-        Map<String, Supplier<SuLineup>> lineupRequests = new LinkedHashMap<>();
-        Map<Integer, String> lineupKeys = lineupKeys(played, reports, lineupRequests);
-        Map<Integer, String> ownLineupKeys = lineupKeys(ownPlayed, reports, lineupRequests);
-        SuStore.Loaded<SuLineup> loadedLineups = store.load(lineupRequests, LINEUP,
-                lineup -> lineup.players().isEmpty() ? EMPTY_REPORT_FRESH : REPORT_FRESH);
+        Map<String, Ask<SuLineup>> lineupRequests = new LinkedHashMap<>();
+        Map<Integer, String> lineupKeys = lineupKeys(played, reports, lineupRequests, now);
+        Map<Integer, String> ownLineupKeys = lineupKeys(ownPlayed, reports, lineupRequests, now);
+        SuStore.Loaded<SuLineup> loadedLineups = store.load(visit, LINEUP, lineupRequests);
 
-        Map<String, Supplier<List<SuSeasonRecord>>> historyRequests = new LinkedHashMap<>();
-        historyRequests.put("history:" + suTeamId, () -> source.history(suTeamId));
+        Map<String, Ask<List<SuSeasonRecord>>> historyRequests = new LinkedHashMap<>();
+        historyRequests.put("history:" + suTeamId, historyOf(suTeamId, matches, now));
         if (ownMatches != null) {
-            historyRequests.put("history:" + own.suTeamId(), () -> source.history(own.suTeamId()));
+            historyRequests.put("history:" + own.suTeamId(), historyOf(own.suTeamId(), ownMatches, now));
         }
-        SuStore.Loaded<List<SuSeasonRecord>> history = store.load(historyRequests, HISTORY, value -> HISTORY_FRESH);
+        SuStore.Loaded<List<SuSeasonRecord>> history = store.load(visit, HISTORY, historyRequests);
         List<SuSeasonRecord> teamHistory = history.values().getOrDefault("history:" + suTeamId, List.of());
         complete &= loadedReports.complete() && loadedLineups.complete() && history.complete();
 
@@ -231,9 +214,11 @@ public class AnalysisService {
             // swiss unihockey lists the matches between two teams only for a match of the two
             Integer meeting = meeting(ownMatches.all(), names, matches.all(), ownNames);
             SuStore.Loaded<List<SuEncounter>> loadedEncounters = meeting == null
-                    ? new SuStore.Loaded<>(Map.of(), Map.of(), Set.of(), true)
-                    : store.load(Map.of("encounters:" + meeting, () -> source.encounters(meeting)), ENCOUNTERS,
-                    value -> ENCOUNTERS_FRESH);
+                    ? Loaded.nothing()
+                    : store.load(visit, ENCOUNTERS, Map.of("encounters:" + meeting, new Ask<>(
+                    () -> source.encounters(meeting), known -> FreshnessRules.nothingPlayedSince(known.loadedAt(),
+                    starts(ownMatches.all().stream().filter(m -> names.contains(LeagueRules.norm(m.opponent())))),
+                    now))));
             complete &= loadedEncounters.complete();
             List<SuEncounter> encounters = loadedEncounters.value() == null ? List.of() : loadedEncounters.value();
 
@@ -280,7 +265,17 @@ public class AnalysisService {
         SuStanding ownRow = ownIndex < 0 ? null : table.get(ownIndex);
         return new Context(team.id, name, year, new Own(suTeamId, ownRow != null ? ownRow.team()
                 : ownName(matches, name), snapshot.league, snapshot.group, ownRow, table, matches,
-                league.matchDays(team, matches)));
+                league.matchDays(team, matches), snapshot.loadedAt));
+    }
+
+    /** The seasons of a team: the rank of the current one only changes with its matches. */
+    private Ask<List<SuSeasonRecord>> historyOf(int suTeamId, Matches matches, Instant now) {
+        return new Ask<>(() -> source.history(suTeamId), known -> FreshnessRules.nothingPlayedSince(known.loadedAt(),
+                starts(matches.all().stream()), now));
+    }
+
+    private static List<Instant> starts(Stream<TeamMatch> matches) {
+        return matches.map(match -> match.match().startTime()).toList();
     }
 
     private static SuStanding row(List<SuStanding> table, int suTeamId) {
@@ -308,7 +303,7 @@ public class AnalysisService {
      * key each one is kept: by match ID.
      */
     private Map<Integer, String> lineupKeys(List<TeamMatch> matches, Map<Integer, SuMatchReport> reports,
-                                            Map<String, Supplier<SuLineup>> requests) {
+                                            Map<String, Ask<SuLineup>> requests, Instant now) {
         Map<Integer, String> keys = new HashMap<>();
         for (TeamMatch match : matches) {
             int id = match.match().suMatchId();
@@ -318,7 +313,9 @@ public class AnalysisService {
             }
             boolean home = match.home();
             String key = "lineup:" + id + ":" + (home ? "home" : "away");
-            requests.putIfAbsent(key, () -> source.lineup(id, home));
+            requests.putIfAbsent(key, new Ask<>(() -> source.lineup(id, home),
+                    known -> known.value() != null && !known.value().players().isEmpty()
+                            || FreshnessRules.emptyCurrent(known.loadedAt(), match.match().startTime(), now)));
             keys.put(id, key);
         }
         return keys;

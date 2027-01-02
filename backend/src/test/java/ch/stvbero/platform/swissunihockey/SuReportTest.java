@@ -37,6 +37,7 @@ class SuReportTest {
     private HttpServer server;
     private final List<URI> requests = new ArrayList<>();
     private volatile String summary = "live-game-summary.json";
+    private volatile String detail = "live-game-detail.json";
 
     @BeforeEach
     void start() throws IOException {
@@ -50,7 +51,7 @@ class SuReportTest {
             } else if (String.valueOf(exchange.getRequestURI().getQuery()).contains("mode=direct")) {
                 answer(exchange, 200, resource("live-games-direct.json"));
             } else if (path.matches("/games/[0-9]+")) {
-                answer(exchange, 200, resource("live-game-detail.json"));
+                answer(exchange, 200, resource(detail));
             } else {
                 answer(exchange, 404, "{}".getBytes(StandardCharsets.UTF_8));
             }
@@ -108,6 +109,17 @@ class SuReportTest {
         assertEquals(new SuMatchReport.Goal(23, "G. Keller", null, 4, 1, false), report.goals().get(4));
         assertEquals(new SuMatchReport.Goal(39, "C. Muster", "E. Jung", 5, 1, true), report.goals().get(5));
         assertEquals(List.of(new SuMatchReport.Penalty("Eintracht Beromünster", 1, 2)), report.penalties());
+    }
+
+    @Test
+    void suh18AForfeitHasNoReportAndThatIsAnAnswer() {
+        // Answer seen live on 28.12.2026 for a match that counts 5:0 without having been played
+        summary = "live-game-summary-forfeit.json";
+
+        assertThrows(SuNotFound.class, () -> api().report(1116969));
+        // Only the report says so: the same text in another answer is not «there is none»
+        detail = "live-game-summary-forfeit.json";
+        assertEquals(SuUnavailable.class, assertThrows(SuUnavailable.class, () -> api().competition(1116969)).getClass());
     }
 
     @Test

@@ -198,12 +198,22 @@ The statistics have no state of their own: they are computed on every request fr
 
 ## League data (F-17)
 
-The league data of a linked team is a cache (`league_snapshot`), filled by the daily sync (04:30, after the matches) and by an admin with «Neu laden». The league page only reads the cache and never calls swiss unihockey.
+The league data of a linked team is a cache (`league_snapshot`), filled in the background when a match of the group changed it (SUH-19) and by an admin with «Neu laden». The league page only reads the cache and never calls swiss unihockey. A newer match list replaces the matches without a new «Stand»: that is the one of the table. The scorers of the group (SUH-18) are counted when their page is opened, from match lists and reports kept in `su_cache` like those of the team analysis.
+
+**Is a stored answer still good?** (`FreshnessRules`, SUH-19; S = start of a match)
+
+| State of the match | Match list and table | Report |
+|---|---|---|
+| before S + 30 min | kept (linked team: list once a day from 04:30; no match ahead: once a week) | – |
+| no result, until S + 6 h | list every 10 minutes, table kept | – |
+| no result, later | list once a day until S + 14 days, then kept | – |
+| result | list once more at S + 3 h and at 04:30 the next morning; table right after the result and after each of the two | with goals: the same two looks, then kept. Without goals or none: every 10 minutes until S + 3 h, then every 12 hours until S + 14 days, then kept |
+| moved or cancelled | counts as the newest list of the two teams says | – |
 
 | Rule | Reference |
 |---|---|
 | A successful load replaces league, group, table and matches of the current season and sets «Stand» (`loadedAt`). Data of an earlier season does not count: after a season change the page shows «noch keine Daten» until the next load. | F-17 |
-| A failed load (not reachable, unexpected answer) changes no data and only stores the time of the attempt (`failedAt`); the page shows the last data with a notice. The next successful load clears `failedAt`. The manual reload answers 502 (rule SUH-09) with «… Es werden weiterhin die zuletzt geladenen Daten angezeigt.», or «… Bitte später nochmals versuchen.» if nothing was loaded yet; the daily run tries again the next day; a failing team does not hold up the others. | SUH-09 |
+| A failed load (not reachable, unexpected answer) changes no data and only stores the time of the attempt (`failedAt`); the page shows the last data with a notice. The next successful load clears `failedAt`. The manual reload answers 502 (rule SUH-09) with «… Es werden weiterhin die zuletzt geladenen Daten angezeigt.», or «… Bitte später nochmals versuchen.» if nothing was loaded yet; the background tries again after ten minutes on a match day, otherwise after three hours; a failing team does not hold up the others. | SUH-09 |
 | Own team in the table: the row with the linked team ID; without team IDs the name the team has in the matches, otherwise the name in the app. | F-17 |
 | «Kommende Spiele»: matches without a result that have not ended (start + 75 minutes after «now»), the next five. «Letzte Resultate»: the last five with a result. A match links to the match day of the team in the app that contains it (same SU match ID). | F-17 |
 | Reading: members of the team in the current season, coaches and admins (403 otherwise). Reloading: admins (403); a team without link or outside the current season: 409. | F-17, RR-07 |

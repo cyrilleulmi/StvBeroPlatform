@@ -2461,7 +2461,7 @@ export interface paths {
          *     unihockey no longer delivers, or lists as «Abgesagt», are marked, not deleted. Manually entered match
          *     days stay untouched (SUH-10). 409 if the team is not linked or does not belong to the current season.
          *     502 if swiss unihockey is unavailable or delivers something unexpected: then nothing changes (SUH-09).
-         *     The same sync runs daily for all linked teams.
+         *     The same sync runs in the background for all linked teams, daily and on match days (SUH-19).
          */
         post: operations["syncSu"];
         delete?: never;
@@ -2522,6 +2522,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{teamId}/league/scorers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Goals and assists of everyone in the group of a team, from the match reports (SUH-18)
+         * @description Everyone who may see the league of the team; others 403. Always the current season, championship only. The
+         *     free interface has no list of scorers, so they are counted from the reports of all played matches between
+         *     two teams of the league table last loaded (F-17). Match lists and reports are kept until a match can have
+         *     changed them and are brought up to date in the background on match days (SUH-19); what was never loaded is
+         *     asked for when the list is opened, so the first request takes a moment. A team with more played matches than
+         *     the table counts has a cup match in its list: only then the competition of its matches is asked for. The
+         *     answer comes after 20 seconds at the latest: what is still on the way is missing then (`loading`). If swiss
+         *     unihockey is not reachable, what was kept is used, the rest is missing and `complete` is `false` (SUH-09). A
+         *     forfeit has goals but no report. `linked: false` if the team is not linked with swiss unihockey.
+         */
+        get: operations["getLeagueScorers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{teamId}/analysis/{suTeamId}": {
         parameters: {
             query?: never;
@@ -2545,8 +2575,7 @@ export interface paths {
          *     team, the match lists of earlier seasons, the reports of the played matches of the time span (goals with
          *     scorer and assist, periods, penalties), the line-ups of the matches with goals (full name and jersey
          *     number of the scorers), the earlier matches between the two and the earlier seasons are asked from swiss
-         *     unihockey when the analysis is opened and kept: table and matches of the current season for three hours,
-         *     a report with goals and a line-up for the season, the rest for twelve hours to thirty days. The first
+         *     unihockey when the analysis is opened and kept until a match can have changed it (SUH-19). The first
          *     request for a team therefore takes a moment. The current season of the own team comes from the league
          *     data last loaded (F-17). If swiss unihockey is not reachable, what was kept is used however old, the
          *     rest is missing and `complete` is `false` (SUH-09); the request itself never fails because of it. 404 if
@@ -2697,8 +2726,8 @@ export interface paths {
          * Reset the database to a data set and the simulators
          * @description Without `dataset` (or `TEST`): the test data set of docs/test-data.md with the fixed clock and the
          *     simulators for swiss unihockey and routing, as all automated tests expect. `CLUB`: the club data set with
-         *     the real teams, the running clock, live data from swiss unihockey and real routes; the matches of the
-         *     linked teams are loaded in the background (`GET /api/test/dataset`). Only profiles dev and test.
+         *     the real teams, the running clock, mocked matches (real ones with `STV_SU_LIVE=true`) and real routes; the
+         *     matches of the linked teams are loaded in the background (`GET /api/test/dataset`). Only profiles dev and test.
          */
         post: operations["testReset"];
         delete?: never;
@@ -2714,7 +2743,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Which data set is loaded, whether the outside world is simulated and whether the club data is still loading */
+        /** Which data set is loaded, where the data of swiss unihockey comes from and whether the club data is still loading */
         get: operations["testGetDataSet"];
         put?: never;
         post?: never;
@@ -3745,7 +3774,7 @@ export interface components {
             teamRole: components["schemas"]["TeamRole"];
         };
         /**
-         * @description TEST the fixed seed with simulators and a fixed clock; CLUB the club with its real teams, live data from swiss unihockey and the running clock (docs/test-data.md)
+         * @description TEST the fixed seed with simulators and a fixed clock; CLUB the club with its real teams, mocked matches (or live ones) and the running clock (docs/test-data.md)
          * @enum {string}
          */
         DataSet: "TEST" | "CLUB";
@@ -3753,11 +3782,17 @@ export interface components {
             dataset: components["schemas"]["DataSet"];
             /** @description swiss unihockey and routing are simulated */
             simulated: boolean;
-            /** @description The club data is still being loaded from swiss unihockey */
+            /** @description The matches of the club data are still being loaded */
             loading: boolean;
+            swissUnihockey: components["schemas"]["SuSourceKind"];
             /** @description Which service calculates routes: SIMULATOR, GOOGLE, OPEN_ROUTE_SERVICE or OPEN_STREET_MAP */
             routing: string;
         };
+        /**
+         * @description Where the data of swiss unihockey comes from (E-275): SIMULATOR (test data set), MOCK (club data set, no requests to swiss unihockey) or LIVE (the real interface, STV_SU_LIVE=true)
+         * @enum {string}
+         */
+        SuSourceKind: "SIMULATOR" | "MOCK" | "LIVE";
         SuClubPreset: {
             /** @description Teams of the club the simulator lists; omitted: they stay as they are */
             teams?: components["schemas"]["SuClubTeamInput"][] | null;
@@ -5043,6 +5078,85 @@ export interface components {
              * @description The opponent at swiss unihockey, if it is in the table (SUH-17); `null` e.g. for a cup match against a team of another group
              */
             opponentSuTeamId?: number | null;
+        };
+        /** @description The scorers of the group of a team, counted from the match reports (SUH-18) */
+        LeagueScorers: {
+            /** Format: uuid */
+            teamId: string;
+            /** @example Team 1 */
+            teamName: string;
+            /** @description Linked with swiss unihockey; otherwise everything else is empty */
+            linked: boolean;
+            /** @example Herren Kleinfeld 3. Liga */
+            league?: string | null;
+            /** @example Gruppe 12 */
+            group?: string | null;
+            /**
+             * Format: date-time
+             * @description When swiss unihockey was last asked for a match list of the group («Stand»)
+             */
+            loadedAt?: string | null;
+            /** @description `false` if a part is missing: not reachable (SUH-09) or still loading */
+            complete: boolean;
+            /** @description The rest is being loaded in the background (SUH-19) */
+            loading: boolean;
+            /**
+             * Format: int32
+             * @description When an open page asks again: soon while `loading`, every two minutes while a result or a report of today is missing, otherwise when the next match of today can be over; `null` if nothing new is expected today
+             */
+            reloadAfterSeconds?: number | null;
+            /**
+             * Format: int32
+             * @description Played matches of the group
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description How many of them have goals in their report
+             */
+            withReport: number;
+            /**
+             * Format: int32
+             * @description Goals of the played matches, from the results
+             */
+            goals: number;
+            /**
+             * Format: int32
+             * @description How many of them have a scorer with a name
+             */
+            goalsNamed: number;
+            /** @description Everyone with a point; most points first, then most goals, then the name */
+            scorers: components["schemas"]["LeagueScorer"][];
+        };
+        LeagueScorer: {
+            /**
+             * Format: int32
+             * @description The same rank for the same points and goals
+             */
+            rank: number;
+            /**
+             * @description As in the reports
+             * @example R. Zeller
+             */
+            name: string;
+            /** @example UHC Musterdorf */
+            team: string;
+            /**
+             * Format: int32
+             * @description Her team at swiss unihockey
+             */
+            suTeamId?: number | null;
+            /** @description Plays in the own team */
+            own: boolean;
+            /** Format: int32 */
+            goals: number;
+            /** Format: int32 */
+            assists: number;
+            /**
+             * Format: int32
+             * @description Goals and assists
+             */
+            points: number;
         };
         /** @description A team of swiss unihockey analysed for preparing a match, on request side by side with the own team (SUH-17). Everything comes from swiss unihockey. */
         TeamAnalysis: {
@@ -10365,6 +10479,30 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    getLeagueScorers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scorers of the group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeagueScorers"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getTeamAnalysis: {

@@ -16,9 +16,9 @@ import java.util.Optional;
 
 /**
  * The real swiss unihockey API. Address: {@code stv.swiss-unihockey.url} (default the free interface
- * {@code https://wc.swissunihockey.ch}, E-83), club: {@code stv.swiss-unihockey.club-id}. Used in production and
- * in {@code dev} with the club data set; while the app simulates, {@link SuSource} uses the {@link SuSimulator}
- * instead.
+ * {@code https://wc.swissunihockey.ch}, E-83), club: {@code stv.swiss-unihockey.club-id}. Used in
+ * production; with test support only if {@code STV_SU_LIVE=true} asks for it, otherwise {@link SuSource} picks the
+ * {@link SuSimulator} or the mock (E-275).
  */
 @ApplicationScoped
 @Typed(SuApiSource.class)
@@ -57,7 +57,12 @@ public class SuApiSource implements SwissUnihockeySource {
 
     @Override
     public SuLeague league(int suTeamId, int season) {
-        return api.league(suTeamId, season, EventRules.date(clock.now()));
+        return league(suTeamId, season, matches(suTeamId, season));
+    }
+
+    @Override
+    public SuLeague league(int suTeamId, int season, List<SuMatch> matches) {
+        return api.league(suTeamId, season, matches);
     }
 
     @Override

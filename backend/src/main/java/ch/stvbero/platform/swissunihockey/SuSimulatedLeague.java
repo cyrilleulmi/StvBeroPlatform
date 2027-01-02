@@ -5,10 +5,8 @@ import ch.stvbero.platform.core.clock.BackendClock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 
 /**
@@ -131,6 +129,9 @@ final class SuSimulatedLeague {
     /** One played match has no goals in its report, as it happens in the lower leagues. */
     private static final Set<Integer> WITHOUT_GOALS = Set.of(5000103);
 
+    /** The first player of a team scores most often. */
+    private static final int[] WEIGHTS = {6, 4, 3, 2, 1};
+
     private SuSimulatedLeague() {
     }
 
@@ -215,74 +216,20 @@ final class SuSimulatedLeague {
     /**
      * The report of a played match of the group: two periods of twenty minutes (three in the cup), goals in an
      * order and with scorers drawn from the match ID, so the same every time. A match without a result has no
-     * report ({@link SuUnavailable}, like «Only for finished games» of the real interface).
+     * report ({@link SuNotFound}, like «Only for finished games» of the real interface).
      */
     static SuMatchReport report(int suMatchId) {
         SuMatch match = match(suMatchId);
         if (match == null || match.result() == null) {
-            throw new SuUnavailable("swiss unihockey has no report for match " + suMatchId + " (simulated)");
+            throw new SuNotFound("swiss unihockey has no report for match " + suMatchId + " (simulated)");
         }
         if (WITHOUT_GOALS.contains(suMatchId)) {
             return new SuMatchReport(suMatchId, match.result(), List.of(), List.of(), List.of());
         }
-        String[] goals = match.result().split(":");
-        int home = Integer.parseInt(goals[0]);
-        int away = Integer.parseInt(goals[1]);
-        Random random = new Random(suMatchId);
-        List<Boolean> order = new ArrayList<>();
-        for (int i = 0; i < home + away; i++) {
-            order.add(i < home);
-        }
-        Collections.shuffle(order, random);
-        List<Integer> minutes = new ArrayList<>();
-        for (int i = 0; i < order.size(); i++) {
-            minutes.add(1 + random.nextInt(40));
-        }
-        Collections.sort(minutes);
-        Club homeClub = club(match.homeTeam());
-        Club awayClub = club(match.awayTeam());
-        List<SuMatchReport.Goal> list = new ArrayList<>();
-        int h = 0;
-        int a = 0;
-        // A cup match has three periods: the same goals, stretched over sixty minutes
-        boolean cup = CUP.contains(match);
-        if (cup) {
-            minutes.replaceAll(minute -> Math.min(60, minute * 3 / 2 + 1));
-        }
-        int[][] periods = new int[cup ? 3 : 2][2];
-        for (int i = 0; i < order.size(); i++) {
-            boolean homeScored = order.get(i);
-            List<String> players = (homeScored ? homeClub : awayClub).players();
-            String scorer = players.get(weighted(random));
-            String assist = null;
-            if (random.nextInt(10) < 6) {
-                String other = players.get(random.nextInt(players.size()));
-                assist = other.equals(scorer) ? null : other;
-            }
-            if (homeScored) {
-                h++;
-            } else {
-                a++;
-            }
-            periods[Math.min((minutes.get(i) - 1) / 20, periods.length - 1)][homeScored ? 0 : 1]++;
-            list.add(new SuMatchReport.Goal(minutes.get(i), scorer, assist, h, a, homeScored));
-        }
-        List<SuMatchReport.Penalty> penalties = new ArrayList<>();
-        for (Club club : List.of(homeClub, awayClub)) {
-            int count = random.nextInt(3);
-            if (count > 0) {
-                penalties.add(new SuMatchReport.Penalty(club.name(), count, 2));
-            }
-        }
-        List<String> scores = new ArrayList<>();
-        for (int[] period : periods) {
-            scores.add(period[0] + ":" + period[1]);
-        }
-        if (!cup) {
-            // swiss unihockey fills a match of two periods up to three
-            scores.add("0:0");
-        }
-        return new SuMatchReport(suMatchId, match.result(), scores, list, penalties);
+        Club home = club(match.homeTeam());
+        Club away = club(match.awayTeam());
+        return MadeUpReport.draw(suMatchId, match.result(), new MadeUpReport.Side(home.name(), home.players()),
+                new MadeUpReport.Side(away.name(), away.players()), WEIGHTS, CUP.contains(match));
     }
 
     /**
@@ -317,12 +264,6 @@ final class SuSimulatedLeague {
                     player.firstName() + " " + player.lastName(), null));
         }
         return new SuLineup(suMatchId, club.name(), players);
-    }
-
-    /** Index of the scorer: the first player of a team scores most often (weights 6, 4, 3, 2, 1). */
-    private static int weighted(Random random) {
-        int x = random.nextInt(16);
-        return x < 6 ? 0 : x < 10 ? 1 : x < 13 ? 2 : x < 15 ? 3 : 4;
     }
 
     /**

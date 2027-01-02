@@ -16,16 +16,9 @@ import { clockTime, parts, weekday } from '@stv/core/time';
 import { AuthService } from '@stv/core/auth.service';
 import { errorStatus, errorText } from '@stv/core/error-text';
 import { TEXTS } from '@stv/core/texts';
+import { dateTime, two } from './date-time';
 
 type Outcome = 'WIN' | 'DRAW' | 'LOSS';
-
-const two = (n: number) => String(n).padStart(2, '0');
-
-/** «Mo 16.11.2026, 04:30» */
-function dateTime(iso: string): string {
-  const t = parts(iso);
-  return `${weekday(t)} ${two(t.day)}.${two(t.month)}.${t.year}, ${clockTime(iso)}`;
-}
 
 /** «Sa 15.11.2026» */
 function day(iso: string): string {
@@ -177,6 +170,15 @@ function outcome(m: LeagueMatch): Outcome | null {
                     </tbody>
                   </table>
                 </div>
+              }
+              @if (d.table.length > 0) {
+                <!-- Goals and assists of the whole group (SUH-18) -->
+                <a
+                  class="analysis-link scorers-link"
+                  [routerLink]="['/teams', d.teamId, 'liga', 'skorer']"
+                  data-testid="league-scorers"
+                  >{{ texts.scorers.open }}</a
+                >
               }
               <!-- Any team of swiss unihockey, by its team ID or a link (SUH-17) -->
               <a
@@ -349,6 +351,9 @@ function outcome(m: LeagueMatch): Outcome | null {
       color: var(--text);
       font-size: 13px;
       font-weight: 700;
+    }
+    .scorers-link {
+      margin-right: 20px;
     }
     .points {
       font-weight: 700;

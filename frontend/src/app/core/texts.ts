@@ -1323,7 +1323,7 @@ export const TEXTS = {
       `Der letzte Versuch am ${when} hat nicht geklappt: swiss unihockey war nicht erreichbar.`,
     stale: (failed: string, loaded: string) =>
       `swiss unihockey war am ${failed} nicht erreichbar. Angezeigt wird der Stand vom ${loaded}.`,
-    dailyHint: 'Die Daten werden jeden Morgen neu geladen.',
+    dailyHint: 'Neue Resultate kommen von selbst, an Spieltagen etwa alle 10 Minuten.',
     refresh: 'Neu laden',
     refreshed: 'Die Ligadaten sind neu geladen.',
     table: 'Tabelle',
@@ -1348,6 +1348,25 @@ export const TEXTS = {
     venue: (hall: string, location: string | null) => (location ? `${hall}, ${location}` : hall),
     toMatchDay: 'Zum Spieltag',
     outcome: { WIN: 'Sieg', DRAW: 'Unentschieden', LOSS: 'Niederlage' },
+  },
+  // Scorers of the whole group, from the match reports (SUH-18)
+  scorers: {
+    title: 'Skorerliste',
+    open: 'Skorerliste ansehen',
+    loading: 'Lädt … Beim ersten Mal dauert es einen Moment, weil jeder Spielbericht der Gruppe gelesen wird.',
+    incomplete: 'swiss unihockey war nicht erreichbar. Ein Teil der Spiele fehlt in dieser Liste.',
+    stillLoading: 'Es werden noch Spielberichte gelesen. Die Liste ergänzt sich von selbst.',
+    matchDay: 'Heute wird gespielt. Die Liste aktualisiert sich von selbst.',
+    group: 'Ganze Gruppe',
+    own: 'Unser Team',
+    ownHint: 'Der Rang ist der in der ganzen Gruppe.',
+    column: { rank: 'Rang', name: 'Name', goals: 'Tore', assists: 'Assists', points: 'Punkte' },
+    showAll: (count: number) => `Alle ${count} anzeigen`,
+    none: 'Es gibt noch keine Spielberichte mit Toren.',
+    noneOwn: 'Von unserem Team steht noch niemand in einem Spielbericht.',
+    source: (withReport: number, matches: number, named: number, goals: number) =>
+      `Aus den Spielberichten von ${withReport} von ${matches} Spielen, ohne Cup. ${named} von ${goals} Toren haben dort einen Namen.`,
+    order: 'Bei gleich vielen Punkten zählen mehr Tore.',
   },
   // Team analysis: a team of swiss unihockey over a time span, on request next to the own team (SUH-17)
   analysis: {
@@ -2072,6 +2091,7 @@ export const TEXTS = {
     event: 'Termin',
     events: 'Termine',
     league: 'Liga',
+    leagueScorers: 'Skorerliste',
     lines: 'Linien',
     login: 'Anmelden',
     analysis: 'Teamanalyse',
@@ -2111,10 +2131,15 @@ export const TEXTS = {
     dataset: 'Datensatz',
     datasetName: { CLUB: 'Vereinsdaten', TEST: 'Testdaten' },
     datasetText: {
-      CLUB: 'STV Beromünster mit den echten Teams und Spielen von swiss unihockey. Die Personen sind erfunden.',
+      CLUB: 'STV Beromünster mit den echten Teams und der laufenden Uhr. Die Personen sind erfunden.',
       TEST: 'Fester Stand mit simuliertem swiss unihockey, wie ihn die automatischen Tests brauchen.',
     },
-    loading: 'Die Spiele werden gerade von swiss unihockey geladen …',
+    suSource: {
+      SIMULATOR: 'swiss unihockey: simuliert',
+      MOCK: 'swiss unihockey: Mock (erfundene Spiele)',
+      LIVE: 'swiss unihockey: live (echte Spiele)',
+    },
+    loading: 'Die Spiele werden gerade geladen …',
     load: { CLUB: 'Vereinsdaten laden', TEST: 'Testdaten laden' },
     loaded: { CLUB: 'Die Vereinsdaten sind geladen.', TEST: 'Die Testdaten sind geladen.' },
   },

@@ -1,5 +1,6 @@
 package ch.stvbero.platform.swissunihockey;
 
+import ch.stvbero.platform.swissunihockey.analysis.SuRefresh;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
@@ -47,7 +48,7 @@ class SwissUnihockeyTest {
     SwissUnihockeySource source;
 
     @Inject
-    SyncJob job;
+    SuRefresh refresh;
 
     @BeforeEach
     void reset() {
@@ -474,14 +475,14 @@ class SwissUnihockeyTest {
     // ------------------------------------------------------------------ Criterion 7: daily job (SUH-03)
 
     @Test
-    void suh03DailyJobSyncsAllLinkedTeams() {
+    void suh03TheBackgroundSyncsAllLinkedTeams() {
         String alex = login("alex");
         link(alex, TEAM_2, "900002").statusCode(201);
         presetSimulator("{\"suTeamId\":900002,\"unavailable\":true,\"matches\":[]}");
         presetSimulator("{\"suTeamId\":900001,\"matches\":[" + MATCH_01_SU + "," + match02("12:15") + "]}");
 
         // Team 2 fails, Team 1 still runs
-        assertEquals(1, job.syncAll());
+        refresh.run();
         assertThat(event(T04).getList("matches.startTime"), hasItem("2026-11-22T12:15:00+01:00"));
     }
 

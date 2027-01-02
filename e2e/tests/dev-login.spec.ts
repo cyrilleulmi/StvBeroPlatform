@@ -12,6 +12,7 @@ test.beforeEach(async ({ request }) => {
 test('E-112: the test data set pins an admin, a coach, a player, a coach who plays and a person without a team', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/dev-login');
   await expect(page.getByTestId('data-set-name')).toHaveText('Testdaten');
+  await expect(page.getByTestId('data-set-su')).toHaveText('swiss unihockey: simuliert');
 
   const quick = page.getByRole('region', { name: 'Oft gebraucht' });
   await expect(quick.getByRole('listitem')).toHaveCount(5);
@@ -65,6 +66,8 @@ test('E-112: the club data set pins the same roles, chosen from its people', asy
   // Loading the whole club takes most of ten seconds on a quiet machine, more beside the other workers
   await expect(page.getByTestId('data-set-name')).toHaveText('Vereinsdaten', { timeout: 40_000 });
   await expect(page.getByRole('list', { name: 'Alle Personen' }).getByRole('listitem')).toHaveCount(106);
+  // The matches come from the mock, nobody asks swiss unihockey (E-275)
+  await expect(page.getByTestId('data-set-su')).toHaveText('swiss unihockey: Mock (erfundene Spiele)');
 
   await expect(page.getByTestId('dev-login-quick-admin')).toContainText('Alex Admin');
   await expect(page.getByTestId('dev-login-quick-coach')).toContainText('Reto Amrein');

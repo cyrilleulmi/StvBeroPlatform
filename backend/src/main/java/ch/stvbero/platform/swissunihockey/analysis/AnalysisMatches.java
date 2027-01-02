@@ -1,19 +1,28 @@
 package ch.stvbero.platform.swissunihockey.analysis;
 
+import ch.stvbero.platform.core.clock.BackendClock;
 import ch.stvbero.platform.swissunihockey.SuMatch;
 import ch.stvbero.platform.swissunihockey.SwissUnihockeySource;
 import ch.stvbero.platform.swissunihockey.analysis.AnalysisRules.TeamMatch;
 import ch.stvbero.platform.swissunihockey.analysis.TimeSpan.Span;
+import ch.stvbero.platform.swissunihockey.store.FreshnessRules;
+import ch.stvbero.platform.swissunihockey.store.MatchLists;
+import ch.stvbero.platform.swissunihockey.store.SuStore;
+import ch.stvbero.platform.swissunihockey.store.SuStore.Ask;
+import ch.stvbero.platform.swissunihockey.store.SuStore.Visit;
 import com.fasterxml.jackson.core.type.TypeReference;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The matches a team analysis works on (SUH-17): the ones of the current season and, as far as the time span needs
@@ -23,17 +32,6 @@ import java.util.function.Supplier;
 @ApplicationScoped
 class AnalysisMatches {
 
-    /** The match list of a season that is over does not change any more. */
-    static final Duration EARLIER_SEASON_FRESH = Duration.ofDays(30);
-
-    /** The competition of a match never changes: kept for the season. */
-    static final Duration COMPETITION_FRESH = Duration.ofDays(400);
-
-    /** swiss unihockey named none: asked again later. */
-    static final Duration NO_COMPETITION_FRESH = Duration.ofHours(12);
-
-    private static final TypeReference<List<SuMatch>> MATCHES = new TypeReference<>() {
-    };
     private static final TypeReference<String> COMPETITION = new TypeReference<>() {
     };
 
@@ -42,6 +40,12 @@ class AnalysisMatches {
 
     @Inject
     SuStore store;
+
+    @Inject
+    MatchLists lists;
+
+    @Inject
+    BackendClock clock;
 
     /**
      * The matches of a team over the loaded seasons.
@@ -59,21 +63,25 @@ class AnalysisMatches {
      * @param current   the matches of the current season
      * @param withCup   {@code false}: the played cup matches are left out, also when counting how far back to go
      */
-    Matches load(int suTeamId, String knownName, List<SuMatch> current, Span span, int season, boolean withCup) {
+    Matches load(Visit visit, int suTeamId, String knownName, List<SuMatch> current, Span span, int season,
+                 boolean withCup) {
         boolean[] complete = {true};
+        Instant now = clock.now();
         List<TeamMatch> all = new ArrayList<>(
-                kept(AnalysisRules.teamMatches(current, knownName), withCup, complete));
+                kept(visit, AnalysisRules.teamMatches(current, knownName), withCup, complete));
         int loaded = 1;
         while (TimeSpan.earlierNeeded(span, TimeSpan.playedCount(all), loaded)) {
             int earlier = season - loaded;
-            SuStore.Loaded<List<SuMatch>> list = store.load(
-                    Map.of("matches:" + suTeamId + ":" + earlier, () -> source.matches(suTeamId, earlier)), MATCHES,
-                    value -> EARLIER_SEASON_FRESH);
+            // A season that is over does not change any more
+            SuStore.Loaded<List<SuMatch>> list = lists.load(visit, List.of(suTeamId), earlier, known ->
+                    known.value() != null && !known.value().isEmpty()
+                            ? FreshnessRules.matchesCurrent(known.value(), known.loadedAt(), now)
+                            : FreshnessRules.listCurrent(List.of(), known.loadedAt(), now));
             complete[0] &= list.complete();
             if (list.value() == null || list.value().isEmpty()) {
                 break;
             }
-            all.addAll(kept(AnalysisRules.teamMatches(list.value(), knownName), withCup, complete));
+            all.addAll(kept(visit, AnalysisRules.teamMatches(list.value(), knownName), withCup, complete));
             loaded++;
         }
         return new Matches(all, complete[0]);
@@ -83,25 +91,47 @@ class AnalysisMatches {
      * The matches without the played cup matches, if those are not wanted. A match whose competition swiss unihockey
      * does not deliver stays, and the analysis says that a part is missing.
      */
-    private List<TeamMatch> kept(List<TeamMatch> matches, boolean withCup, boolean[] complete) {
+    private List<TeamMatch> kept(Visit visit, List<TeamMatch> matches, boolean withCup, boolean[] complete) {
         if (withCup) {
             return matches;
         }
-        Map<String, Supplier<String>> requests = new LinkedHashMap<>();
-        for (TeamMatch match : matches) {
-            if (AnalysisRules.played(match) != null) {
-                int id = match.match().suMatchId();
-                requests.putIfAbsent("competition:" + id, () -> source.competition(id));
-            }
+        Competitions competitions = competitions(visit, matches.stream()
+                .filter(match -> AnalysisRules.played(match) != null).map(TeamMatch::match).toList());
+        complete[0] &= competitions.complete();
+        return matches.stream().filter(match -> !competitions.cup().contains(match.match().suMatchId())).toList();
+    }
+
+    /** @param cup the cup matches among the ones asked for, by match ID */
+    record Competitions(Set<Integer> cup, boolean complete, boolean loading) {
+    }
+
+    /** Which of the played matches are cup matches. The competition never changes: asked for once per match. */
+    Competitions competitions(Visit visit, Collection<SuMatch> played) {
+        Instant now = clock.now();
+        Map<String, Ask<String>> asks = new LinkedHashMap<>();
+        for (SuMatch match : played) {
+            asks.put(key(match), new Ask<>(() -> source.competition(match.suMatchId()),
+                    known -> known.value() != null && !known.value().isBlank()
+                            || FreshnessRules.emptyCurrent(known.loadedAt(), match.startTime(), now)));
         }
-        if (requests.isEmpty()) {
-            return matches;
-        }
-        SuStore.Loaded<String> loaded = store.load(requests, COMPETITION,
-                name -> name.isBlank() ? NO_COMPETITION_FRESH : COMPETITION_FRESH);
-        complete[0] &= loaded.complete();
-        return matches.stream()
-                .filter(m -> !AnalysisRules.cup(loaded.values().get("competition:" + m.match().suMatchId())))
-                .toList();
+        SuStore.Loaded<String> loaded = store.load(visit, COMPETITION, asks);
+        return new Competitions(cup(played, loaded.values()), loaded.complete(), loaded.loading());
+    }
+
+    /** The cup matches that are known to be some. Asks nothing. */
+    Set<Integer> knownCup(Collection<SuMatch> played) {
+        Map<String, String> names = new HashMap<>();
+        store.known(played.stream().map(AnalysisMatches::key).toList(), COMPETITION)
+                .forEach((key, known) -> names.put(key, known.value()));
+        return cup(played, names);
+    }
+
+    private static Set<Integer> cup(Collection<SuMatch> played, Map<String, String> names) {
+        return played.stream().filter(match -> AnalysisRules.cup(names.get(key(match)))).map(SuMatch::suMatchId)
+                .collect(Collectors.toSet());
+    }
+
+    private static String key(SuMatch match) {
+        return "competition:" + match.suMatchId();
     }
 }

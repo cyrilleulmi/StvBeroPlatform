@@ -3,8 +3,9 @@ package ch.stvbero.platform.swissunihockey;
 import java.util.List;
 
 /**
- * Where the sync gets the matches from (SUH-01): the swiss unihockey API ({@link SuApiSource}) or, while the app
- * simulates ({@code Simulation}), the {@link SuSimulator}. Inject this interface; {@link SuSource} picks.
+ * Where the sync gets the matches from (SUH-01): the swiss unihockey API ({@link SuApiSource}), in the test
+ * environments the mock ({@code mock.SuMock}, club data set) or the {@link SuSimulator} (test data set). Inject this
+ * interface; {@link SuSource} picks.
  */
 public interface SwissUnihockeySource {
 
@@ -23,6 +24,17 @@ public interface SwissUnihockeySource {
      * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)
      */
     SuLeague league(int suTeamId, int season);
+
+    /**
+     * The same for whoever has the match list already, so that it is not asked for twice (SUH-19): only league, group
+     * and table come from swiss unihockey. A source that has all of it at hand may deliver its own matches.
+     *
+     * @param matches the match list of the team, {@link #matches}
+     * @throws SuUnavailable if swiss unihockey does not answer or delivers something unexpected (SUH-09)
+     */
+    default SuLeague league(int suTeamId, int season, List<SuMatch> matches) {
+        return league(suTeamId, season);
+    }
 
     /**
      * The teams of the club in a season, in the order swiss unihockey lists them (SUH-02): the choice in the

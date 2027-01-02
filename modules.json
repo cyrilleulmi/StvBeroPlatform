@@ -87,7 +87,7 @@
         "dependsOn": ["core"]
       },
       "e2e": {
-        "own": ["swissunihockey/f07-swiss-unihockey", "swissunihockey/f17-league", "swissunihockey/nb44-delete-match", "swissunihockey/su-overview", "swissunihockey/team-analysis"],
+        "own": ["swissunihockey/f07-swiss-unihockey", "swissunihockey/f17-league", "swissunihockey/league-scorers", "swissunihockey/nb44-delete-match", "swissunihockey/su-overview", "swissunihockey/team-analysis"],
         "integration": ["administration-hub", "club-data", "drivers/driver-plan-swaps", "event-variants", "f12-coach-rights", "nb14-double-click", "team-assistant-rework"]
       }
     },

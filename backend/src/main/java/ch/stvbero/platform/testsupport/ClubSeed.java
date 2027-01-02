@@ -29,7 +29,7 @@ import java.util.UUID;
  * The club data set (docs/test-data.md, club data set): the unihockey section of STV Beromünster with its ten
  * real teams as swiss unihockey lists them for «Eintracht Beromünster» (club 417058), and invented people. Three
  * teams are linked with swiss unihockey, the others are left open to try out linking; {@link ClubLoader} then
- * loads their matches from the real interface. Only in the profiles dev and test.
+ * loads their matches from the mock or the real interface (E-275). Only in the profiles dev and test.
  * <p>
  * Unlike the test data set ({@link Seed}), the clock runs: the data is laid out around the real «now» (practices
  * every week, hand-entered match days of «Herren KF 4. Liga II» before and after today).
@@ -46,12 +46,6 @@ public class ClubSeed {
     static final String HOME_TOWN = "Beromünster";
     static final double HOME_LATITUDE = 47.20666833;
     static final double HOME_LONGITUDE = 8.188356;
-
-    static final LocalDate ARCHIVE_START = LocalDate.of(2025, 6, 1);
-    static final LocalDate SEASON_START = LocalDate.of(2026, 6, 1);
-    static final LocalDate SEASON_END = LocalDate.of(2027, 5, 31);
-    static final LocalDate PRACTICE_FROM = LocalDate.of(2026, 8, 17);
-    static final LocalDate PRACTICE_UNTIL = LocalDate.of(2027, 4, 30);
 
     /**
      * A team of the club.
@@ -108,7 +102,7 @@ public class ClubSeed {
             "Laura", "Julia", "Selina", "Michelle", "Jasmin", "Livia", "Alina", "Chiara", "Elena", "Fiona", "Giulia",
             "Hanna", "Ines", "Joana", "Katja", "Lena", "Melanie", "Noemi", "Olivia");
 
-    private static final List<String> LAST_NAMES = List.of(
+    public static final List<String> LAST_NAMES = List.of(
             "Muster", "Graf", "Frei", "Brun", "Roth", "Wyss", "Baumann", "Steiner", "Suter", "Kaufmann", "Fischer",
             "Bucher", "Studer", "Arnold", "Bachmann", "Bieri", "Bühler", "Christen", "Estermann", "Fellmann", "Gisler",
             "Häfliger", "Imfeld", "Jost", "Kurmann", "Lustenberger", "Marti", "Niederberger", "Odermatt", "Portmann",
@@ -186,6 +180,8 @@ public class ClubSeed {
     @Inject
     BackendClock clock;
 
+    private ClubSeason season;
+
     /** Empties all tables (except the Flyway history), fills in the club and lets the clock run. */
     @Transactional
     public void reset() {
@@ -200,11 +196,12 @@ public class ClubSeed {
         clock.release();
         Instant now = clock.now();
         LocalDate today = EventRules.date(now);
+        season = ClubSeason.of(today);
 
         sql("insert into season (id, name, start_date, end_date, is_current) values (?, ?, ?, ?, false)",
-                Seed.seasonId(1), "2025/26", ARCHIVE_START, SEASON_START.minusDays(1));
+                Seed.seasonId(1), season.archive().name(), season.archive().start(), season.archive().end());
         sql("insert into season (id, name, start_date, end_date, is_current) values (?, ?, ?, ?, true)",
-                Seed.seasonId(2), "2026/27", SEASON_START, SEASON_END);
+                Seed.seasonId(2), season.name(), season.start(), season.end());
 
         List<Player> players = players();
         Set<String> keys = new HashSet<>();
@@ -233,7 +230,7 @@ public class ClubSeed {
         // responses alone (VAR-11).
         em.createNativeQuery(ch.stvbero.platform.attendance.variant.VariantRules.ENSURE_STANDARD_SQL).executeUpdate();
         sql("update event_variant set call_up = true where event_type = 'MATCH_DAY' and team_id = ?", Seed.teamId(1));
-        // Archive 2025/26: the two first teams existed already; the women played one league lower and were linked
+        // Archive (season before): the two first teams existed already; the women played one league lower and were linked
         // with another team at swiss unihockey (the link changes from season to season, SUH-11).
         sql("insert into team_season (team_id, season_id, name) values (?, ?, ?)", Seed.teamId(1), Seed.seasonId(1),
                 "Herren KF 3. Liga");
@@ -243,7 +240,7 @@ public class ClubSeed {
         group(39, 3, 1, "GOALIES", "Goalies", null);
         sql("insert into su_link (id, team_id, season_id, su_team_id, su_team_name, created_at) values (?, ?, ?, ?, ?, ?)",
                 Seed.suLinkId(103), Seed.teamId(3), Seed.seasonId(1), 419730, "Damen KF 2. Liga",
-                zurich(ARCHIVE_START.atStartOfDay()));
+                zurich(season.archive().start().atStartOfDay()));
 
         // Coaches
         for (Staff s : STAFF) {
@@ -396,7 +393,7 @@ public class ClubSeed {
         sql("""
                 insert into team_membership (id, person_id, team_id, season_id, team_role, joined_on)
                 values (?, ?, ?, ?, ?, ?)""", id, Seed.personId(person), Seed.teamId(team), Seed.seasonId(season),
-                teamRole, season == 1 ? ARCHIVE_START : SEASON_START);
+                teamRole, season == 1 ? this.season.archive().start() : this.season.start());
         if (group != null) {
             sql("insert into group_assignment (team_membership_id, group_id) values (?, ?)", id, Seed.groupId(group));
         }
@@ -405,19 +402,19 @@ public class ClubSeed {
     // ------------------------------------------------------------------ Practices
 
     /**
-     * Weekly practices from 17.08.2026 to 30.04.2027 without the Christmas break, with responses for the practices
+     * Weekly practices from the middle of August to the end of April without the Christmas break, with responses for the practices
      * of the last four and the next two weeks, and recorded attendance for the past practices of two series.
      */
     private void practices(Instant now, LocalDate today, Map<Integer, List<Integer>> teamPlayers) {
-        LocalDate breakStart = LocalDate.of(2026, 12, 21);
-        LocalDate breakEnd = LocalDate.of(2027, 1, 3);
+        LocalDate breakStart = season.breakStart();
+        LocalDate breakEnd = season.breakEnd();
         for (ClubSeries s : SERIES) {
             UUID series = Seed.seriesId(s.nr());
             sql("""
                     insert into series (id, season_id, type, title, weekday, start_time, end_time, valid_from,
                                        valid_until, location_name, response_deadline_hours)
                     values (?, ?, 'PRACTICE', 'Training', ?, ?, ?, ?, ?, ?, ?)""", series, Seed.seasonId(2),
-                    s.day().name(), s.start(), s.end(), PRACTICE_FROM, PRACTICE_UNTIL, HOME,
+                    s.day().name(), s.start(), s.end(), season.practiceFrom(), season.practiceUntil(), HOME,
                     EventRules.DEFAULT_RESPONSE_DEADLINE);
             for (int team : s.teams()) {
                 sql("insert into series_team (series_id, team_id) values (?, ?)", series, Seed.teamId(team));
@@ -431,7 +428,7 @@ public class ClubSeed {
                     "Weihnachtsferien");
             List<Integer> coaches = STAFF.stream().filter(staff -> staff.coachOf().stream().anyMatch(s.teams()::contains))
                     .map(Staff::nr).toList();
-            for (LocalDate day : EventRules.dates(s.day(), PRACTICE_FROM, PRACTICE_UNTIL,
+            for (LocalDate day : EventRules.dates(s.day(), season.practiceFrom(), season.practiceUntil(),
                     List.of(new EventRules.Period(breakStart, breakEnd)))) {
                 UUID event = UUID.nameUUIDFromBytes(("termin-" + s.nr() + "-" + day).getBytes());
                 Instant start = EventRules.instant(day, s.start());
