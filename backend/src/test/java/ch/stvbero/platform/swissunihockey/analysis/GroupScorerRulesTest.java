@@ -3,6 +3,8 @@ package ch.stvbero.platform.swissunihockey.analysis;
 import ch.stvbero.platform.swissunihockey.SuMatch;
 import ch.stvbero.platform.swissunihockey.SuMatchReport;
 import ch.stvbero.platform.swissunihockey.SuMatchReport.Goal;
+import ch.stvbero.platform.swissunihockey.SuNotFound;
+import ch.stvbero.platform.swissunihockey.SuUnavailable;
 import ch.stvbero.platform.swissunihockey.league.LeagueDto;
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** SUH-18: who scores in the group. Our team is «Rot». */
 class GroupScorerRulesTest {
@@ -45,6 +48,17 @@ class GroupScorerRulesTest {
         assertEquals(List.of(), GroupScorerRules.maybeCup(TABLE, List.of(RED_BLUE, BLUE_GREEN)));
         // One too many for «Rot» and «Blau»: both matches between the two are asked for, the one of «Grün» is not
         assertEquals(List.of(RED_BLUE, CUP), GroupScorerRules.maybeCup(TABLE, List.of(RED_BLUE, BLUE_GREEN, CUP)));
+    }
+
+    @Test
+    void suh18AForfeitIsKeptAsAnEmptyReportAndAnOutageStaysOne() {
+        SuMatchReport empty = GroupScorerRules.reportOrEmpty(7, () -> {
+            throw new SuNotFound("Only for finished games");
+        });
+        assertEquals(new SuMatchReport(7, null, List.of(), List.of(), List.of()), empty);
+        assertThrows(SuUnavailable.class, () -> GroupScorerRules.reportOrEmpty(7, () -> {
+            throw new SuUnavailable("not reachable");
+        }));
     }
 
     @Test

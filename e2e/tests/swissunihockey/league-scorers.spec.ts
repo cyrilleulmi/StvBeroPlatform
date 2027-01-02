@@ -28,7 +28,8 @@ test('SUH-18: from the table to the scorers of the own team and of the group', {
   const first = group.getByRole('row').nth(1);
   await expect(first).toContainText('R. Zeller');
   await expect(first).toContainText('UHC Musterdorf');
-  await expect(first.locator('[data-column="points"]')).toHaveText('18');
+  // Rank, goals, assists, points; the name is the header of the row
+  await expect(first.getByRole('cell')).toHaveText(['1', '16', '2', '18']);
   await expect(page.getByTestId('scorers-source')).toContainText('23 von 24 Spielen');
   await expect(page.getByTestId('scorers-incomplete')).toHaveCount(0);
   await checkAccessibility(page);

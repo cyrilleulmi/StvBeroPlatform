@@ -78,7 +78,7 @@ public class GroupScorerService {
         Map<String, Supplier<SuMatchReport>> requests = new LinkedHashMap<>();
         for (SuMatch match : matches) {
             int id = match.suMatchId();
-            requests.put("report:" + id, () -> source.report(id));
+            requests.put("report:" + id, () -> GroupScorerRules.reportOrEmpty(id, () -> source.report(id)));
         }
         SuStore.Loaded<SuMatchReport> loadedReports = store.load(requests, REPORT, report ->
                 report.goals().isEmpty() ? AnalysisService.EMPTY_REPORT_FRESH : AnalysisService.REPORT_FRESH);
