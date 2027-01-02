@@ -21,8 +21,8 @@ import { quickPersonas, rolesLine, searchPeople } from './quick-personas';
 /**
  * Test mode login (dev/test only, E-112): on top the people most often needed for trying things out, chosen by role
  * so that it works in both data sets; below them everybody once in one list by name, with a search (`?suche=`). One
- * tap logs in. Right under the intro one compact line: which data set is loaded and the button for the other one
- * (docs/test-data.md).
+ * tap logs in. Right under the intro one compact line: which data set is loaded and the button for the other one,
+ * below it whether the matches are mocked or live (E-275, docs/test-data.md).
  */
 @Component({
   selector: 'app-dev-login',
@@ -101,7 +101,7 @@ export class DevLogin implements OnInit, OnDestroy {
     }
   }
 
-  /** While the club data is still loading from swiss unihockey, ask again every two seconds. */
+  /** While the matches of the club data are still loading, ask again every two seconds. */
   private async loadDataSet(): Promise<void> {
     if (this.poll) clearTimeout(this.poll);
     try {

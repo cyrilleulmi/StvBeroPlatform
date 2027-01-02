@@ -104,7 +104,7 @@ public class SeedAchievements {
     @Transactional
     public void club() {
         LocalDate today = clock.now().atZone(BackendClock.ZONE).toLocalDate();
-        sql("insert into achievement_club (only_row, enabled, started_on) values (true, true, ?)", ClubSeed.SEASON_START);
+        sql("insert into achievement_club (only_row, enabled, started_on) values (true, true, ?)", ClubSeason.of(today).start());
         for (ClubSeed.ClubTeam team : ClubSeed.TEAMS) {
             if (!team.adults()) {
                 sql("update team set junior = true where id = ?", Seed.teamId(team.nr()));

@@ -22,6 +22,7 @@ jobs:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       FLY_APP: ${{ vars.FLY_APP }}
       FLY_ORG: ${{ vars.FLY_ORG }}
+      STV_SU_LIVE: ${{ vars.STV_SU_LIVE }}
     steps:
       - uses: actions/checkout@v4
 

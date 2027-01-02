@@ -16,7 +16,7 @@ python3 scripts/check-links.py   # check relative links in all Markdown files
 
 Then: http://localhost:4200 – in test mode, log in as a seed person via http://localhost:4200/dev-login ([test-data.md](docs/test-data.md)). Swagger UI: http://localhost:8080/q/swagger-ui.
 
-The app starts with the **club data set**: the ten real teams of the club with their matches loaded live from swiss unihockey (needs internet; without it the app still runs and says that swiss unihockey could not be reached), and invented people. The automated tests switch to the fixed **test data set** with simulators; `/dev-login` shows which one is loaded and switches between them. `STV_SIMULATION=true scripts/start.sh` starts with the test data set.
+The app starts with the **club data set**: the ten real teams of the club with matches from a mock of swiss unihockey (no requests; `STV_SU_LIVE=true scripts/start.sh` loads the real ones), and invented people. The automated tests switch to the fixed **test data set** with simulators; `/dev-login` shows which one is loaded and switches between them. `STV_SIMULATION=true scripts/start.sh` starts with the test data set.
 
 Prerequisites: Java 21, Maven, Node 22, PostgreSQL binaries (or a database `stv` on `localhost:5432`, user/password `stv`), Google Chrome for the E2E tests.
 

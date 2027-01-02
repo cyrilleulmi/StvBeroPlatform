@@ -20,7 +20,8 @@ class ProdWithoutTestSupportTest {
     public static class LikeProd implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
-            return Map.of("stv.test-support", "false");
+            // STV_SU_LIVE=false asks for the mock of the test environments: without effect here (E-275)
+            return Map.of("stv.test-support", "false", "stv.swiss-unihockey.live", "false");
         }
     }
 
@@ -55,6 +56,11 @@ class ProdWithoutTestSupportTest {
         org.junit.jupiter.api.Assertions.assertTrue(io.quarkus.arc.Arc.container()
                 .select(ch.stvbero.platform.swissunihockey.SuSimulator.class).isUnsatisfied(),
                 "No simulator without test support");
+        org.junit.jupiter.api.Assertions.assertTrue(io.quarkus.arc.Arc.container()
+                .select(ch.stvbero.platform.swissunihockey.mock.SuMock.class).isUnsatisfied(),
+                "No mock without test support");
+        org.junit.jupiter.api.Assertions.assertEquals(ch.stvbero.platform.swissunihockey.SuSource.Kind.LIVE,
+                ((ch.stvbero.platform.swissunihockey.SuSource) source).kind());
     }
 
     /**

@@ -3351,8 +3351,8 @@ paths:
       description: |
         Without `dataset` (or `TEST`): the test data set of docs/test-data.md with the fixed clock and the
         simulators for swiss unihockey and routing, as all automated tests expect. `CLUB`: the club data set with
-        the real teams, the running clock, live data from swiss unihockey and real routes; the matches of the
-        linked teams are loaded in the background (`GET /api/test/dataset`). Only profiles dev and test.
+        the real teams, the running clock, mocked matches (real ones with `STV_SU_LIVE=true`) and real routes; the
+        matches of the linked teams are loaded in the background (`GET /api/test/dataset`). Only profiles dev and test.
       security: []
       parameters:
         - name: dataset
@@ -3365,7 +3365,7 @@ paths:
     get:
       tags: [Test]
       operationId: testGetDataSet
-      summary: Which data set is loaded, whether the outside world is simulated and whether the club data is still loading
+      summary: Which data set is loaded, where the data of swiss unihockey comes from and whether the club data is still loading
       security: []
       responses:
         '200':
@@ -4702,19 +4702,26 @@ components:
     DataSet:
       type: string
       description: >-
-        TEST the fixed seed with simulators and a fixed clock; CLUB the club with its real teams, live data from
-        swiss unihockey and the running clock (docs/test-data.md)
+        TEST the fixed seed with simulators and a fixed clock; CLUB the club with its real teams, mocked
+        matches (or live ones) and the running clock (docs/test-data.md)
       enum: [TEST, CLUB]
     DataSetState:
       type: object
-      required: [dataset, simulated, loading, routing]
+      required: [dataset, simulated, loading, swissUnihockey, routing]
       properties:
         dataset: { $ref: '#/components/schemas/DataSet' }
         simulated: { type: boolean, description: swiss unihockey and routing are simulated }
-        loading: { type: boolean, description: The club data is still being loaded from swiss unihockey }
+        loading: { type: boolean, description: The matches of the club data are still being loaded }
+        swissUnihockey: { $ref: '#/components/schemas/SuSourceKind' }
         routing:
           type: string
           description: 'Which service calculates routes: SIMULATOR, GOOGLE, OPEN_ROUTE_SERVICE or OPEN_STREET_MAP'
+    SuSourceKind:
+      type: string
+      description: >-
+        Where the data of swiss unihockey comes from (E-275): SIMULATOR (test data set), MOCK (club data set, no
+        requests to swiss unihockey) or LIVE (the real interface, STV_SU_LIVE=true)
+      enum: [SIMULATOR, MOCK, LIVE]
     SuClubPreset:
       type: object
       properties:

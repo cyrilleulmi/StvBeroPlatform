@@ -2129,10 +2129,15 @@ export const TEXTS = {
     dataset: 'Datensatz',
     datasetName: { CLUB: 'Vereinsdaten', TEST: 'Testdaten' },
     datasetText: {
-      CLUB: 'STV Beromünster mit den echten Teams und Spielen von swiss unihockey. Die Personen sind erfunden.',
+      CLUB: 'STV Beromünster mit den echten Teams und der laufenden Uhr. Die Personen sind erfunden.',
       TEST: 'Fester Stand mit simuliertem swiss unihockey, wie ihn die automatischen Tests brauchen.',
     },
-    loading: 'Die Spiele werden gerade von swiss unihockey geladen …',
+    suSource: {
+      SIMULATOR: 'swiss unihockey: simuliert',
+      MOCK: 'swiss unihockey: Mock (erfundene Spiele)',
+      LIVE: 'swiss unihockey: live (echte Spiele)',
+    },
+    loading: 'Die Spiele werden gerade geladen …',
     load: { CLUB: 'Vereinsdaten laden', TEST: 'Testdaten laden' },
     loaded: { CLUB: 'Die Vereinsdaten sind geladen.', TEST: 'Die Testdaten sind geladen.' },
   },

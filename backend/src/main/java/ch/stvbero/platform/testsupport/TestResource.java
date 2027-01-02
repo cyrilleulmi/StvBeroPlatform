@@ -144,7 +144,7 @@ public class TestResource {
     @Operation(operationId = "testReset",
             summary = "Reset the database to a data set and the simulators. Without `dataset`: the test data set "
                     + "(fixed seed, fixed clock, simulators), as all automated tests expect. `CLUB`: the club with "
-                    + "its real teams, live data from swiss unihockey and the running clock.")
+                    + "its real teams, mocked matches (real ones with STV_SU_LIVE=true) and the running clock.")
     @APIResponse(responseCode = "204", description = "Reset")
     @APIResponse(responseCode = "400", description = "Invalid request",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
@@ -156,7 +156,7 @@ public class TestResource {
     @Path("/dataset")
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(operationId = "testGetDataSet",
-            summary = "Which data set is loaded, whether the outside world is simulated and whether the club data is still loading")
+            summary = "Which data set is loaded, where the data of swiss unihockey comes from and whether the club data is still loading")
     @APIResponse(responseCode = "200", description = "OK",
             content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = DataSets.State.class)))
     public DataSets.State dataSet() {

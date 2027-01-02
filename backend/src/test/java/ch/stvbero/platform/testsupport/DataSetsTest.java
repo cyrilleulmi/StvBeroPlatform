@@ -26,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The two data sets of the profiles dev and test (docs/test-data.md): the test data set that all automated tests
- * use, and the club data set. The club data set is filled in here without its loader, which would ask the real
- * swiss unihockey: the tests never leave the machine.
+ * use, and the club data set. The club data set is filled in here without its loader, which would ask for real routes:
+ * the tests never leave the machine. With the loader: {@link SuMockTest}.
  */
 @QuarkusTest
 class DataSetsTest {
@@ -61,7 +61,7 @@ class DataSetsTest {
 
         given().get("/api/test/dataset").then().statusCode(200)
                 .body("dataset", equalTo("TEST")).body("simulated", equalTo(true)).body("loading", equalTo(false))
-                .body("routing", equalTo("SIMULATOR"));
+                .body("routing", equalTo("SIMULATOR")).body("swissUnihockey", equalTo("SIMULATOR"));
         assertTrue(simulation.on());
         given().queryParam("dataset", "NOPE").post("/api/test/reset").then().statusCode(404);
     }
@@ -224,6 +224,20 @@ class DataSetsTest {
         JsonPath mascots = given().cookie("stv_session", login("alex")).get("/api/achievements/mascots").then()
                 .statusCode(200).extract().jsonPath();
         assertTrue(mascots.getList("findAll { it.outfit != null }").size() > 20);
+    }
+
+    /** The club data set follows the clock, so it does not end with the season 2026/27 (E-275). */
+    @Test
+    void theSeasonOfTheClubIsTheOneOfToday() {
+        ClubSeason season = ClubSeason.of(java.time.LocalDate.of(2027, 1, 2));
+        assertEquals("2026/27", season.name());
+        assertEquals(java.time.LocalDate.of(2026, 8, 17), season.practiceFrom());
+        assertEquals(java.time.LocalDate.of(2026, 12, 21), season.breakStart());
+        assertEquals(java.time.LocalDate.of(2027, 1, 3), season.breakEnd());
+        assertEquals("2025/26", season.archive().name());
+        assertEquals(season, ClubSeason.of(season.end()));
+        assertEquals("2027/28", ClubSeason.of(java.time.LocalDate.of(2027, 6, 1)).name());
+        assertEquals(season.end().plusDays(1), ClubSeason.of(java.time.LocalDate.of(2027, 6, 1)).start());
     }
 
     @Test

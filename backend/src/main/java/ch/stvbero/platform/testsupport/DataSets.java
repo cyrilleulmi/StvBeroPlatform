@@ -7,6 +7,7 @@ import ch.stvbero.platform.core.mode.Simulation;
 import ch.stvbero.platform.notification.Deliveries;
 import ch.stvbero.platform.notification.DeliverySimulator;
 import ch.stvbero.platform.swissunihockey.SuSimulator;
+import ch.stvbero.platform.swissunihockey.SuSource;
 import io.quarkus.arc.properties.IfBuildProperty;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.runtime.StartupEvent;
@@ -24,8 +25,8 @@ import java.util.Set;
  * <ul>
  *   <li>{@link DataSet#TEST}: the fixed seed with simulators and a fixed clock. All automated tests use it;
  *       {@code POST /api/test/reset} loads it.</li>
- *   <li>{@link DataSet#CLUB}: the club with its real teams, live data from swiss unihockey, real routes and the
- *       running clock; {@code POST /api/test/reset?dataset=CLUB} loads it. Default when starting in dev.</li>
+ *   <li>{@link DataSet#CLUB}: the club with its real teams, mocked matches (or real ones, {@link SuSource}), real
+ *       routes and the running clock; {@code POST /api/test/reset?dataset=CLUB} loads it. Default when starting in dev.</li>
  * </ul>
  * On start the data set follows {@code stv.simulation}: simulated means the test data set.
  */
@@ -50,7 +51,9 @@ public class DataSets {
     @Schema(name = "DataSetState")
     public record State(DataSet dataset,
                         @Schema(description = "swiss unihockey and routing are simulated") boolean simulated,
-                        @Schema(description = "The club data is still being loaded from swiss unihockey") boolean loading,
+                        @Schema(description = "The matches of the club data are still being loaded") boolean loading,
+                        @Schema(description = "Where the data of swiss unihockey comes from: SIMULATOR (test data set), MOCK (no requests) or LIVE (the real interface)")
+                        SuSource.Kind swissUnihockey,
                         @Schema(description = "Which service calculates routes: SIMULATOR, GOOGLE, OPEN_ROUTE_SERVICE or OPEN_STREET_MAP")
                         String routing) {
     }
@@ -90,6 +93,9 @@ public class DataSets {
 
     @Inject
     SuSimulator suSimulator;
+
+    @Inject
+    SuSource suSource;
 
     @Inject
     DeliverySimulator deliverySimulator;
@@ -188,7 +194,7 @@ public class DataSets {
     }
 
     public State state() {
-        return new State(current, simulation.on(), current == DataSet.CLUB && loader.loading(),
+        return new State(current, simulation.on(), current == DataSet.CLUB && loader.loading(), suSource.kind(),
                 simulation.on() ? "SIMULATOR" : liveRouting.service().name());
     }
 }
