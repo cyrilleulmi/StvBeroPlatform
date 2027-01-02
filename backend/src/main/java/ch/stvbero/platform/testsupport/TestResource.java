@@ -148,8 +148,10 @@ public class TestResource {
     @APIResponse(responseCode = "204", description = "Reset")
     @APIResponse(responseCode = "400", description = "Invalid request",
             content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
+    @APIResponse(responseCode = "409", description = "The environment keeps its data (E-268)",
+            content = @Content(mediaType = Problem.MEDIA_TYPE, schema = @Schema(implementation = Problem.class)))
     public void reset(@QueryParam("dataset") DataSets.DataSet dataset) {
-        dataSets.load(dataset == null ? DataSets.DataSet.TEST : dataset);
+        dataSets.reset(dataset == null ? DataSets.DataSet.TEST : dataset);
     }
 
     @GET

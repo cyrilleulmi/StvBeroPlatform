@@ -3329,6 +3329,7 @@ paths:
         simulators for swiss unihockey and routing, as all automated tests expect. `CLUB`: the club data set with
         the real teams, the running clock, live data from swiss unihockey and real routes; the matches of the
         linked teams are loaded in the background (`GET /api/test/dataset`). Only profiles dev and test.
+        Refused with 409 where the environment keeps its data (`STV_RESET_AT_START=false`, E-268).
       security: []
       parameters:
         - name: dataset
@@ -3337,6 +3338,7 @@ paths:
       responses:
         '204': { description: Reset }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/test/dataset:
     get:
       tags: [Test]

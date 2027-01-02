@@ -1,11 +1,12 @@
 # One container for the whole platform (E-91): Quarkus serves the API and the Angular app on port 8080.
-# Without STV_DB_URL a throwaway PostgreSQL starts inside the container (docker/start.sh).
+# Profile preview without STV_DB_URL: a throwaway PostgreSQL starts inside the container. Profile prod without
+# STV_DB_URL: the container refuses to start (docker/start.sh, E-270).
 #
 #   docker build --build-arg PROFILE=preview -t stvbero .   # test environments: seed, /dev-login, simulators
-#   docker build --build-arg PROFILE=prod -t stvbero .      # production (later, after the login, O-01)
+#   docker build --build-arg PROFILE=prod -t stvbero .      # production (docs/deployment.md)
 #
 # PROFILE is a build property in Quarkus (stv.test-support) and a build configuration in Angular (environment),
-# so it is fixed when the image is built.
+# so it is fixed when the image is built. Other values are refused; the image remembers it (built-profile).
 
 FROM node:22-bookworm-slim AS frontend
 ARG PROFILE=prod
@@ -37,7 +38,9 @@ ENV QUARKUS_PROFILE=$PROFILE \
 WORKDIR /app
 COPY --from=backend /src/backend/target/quarkus-app/ ./
 COPY docker/start.sh /app/start.sh
-RUN chmod 755 /app/start.sh
+RUN case "$PROFILE" in preview|prod) ;; *) echo "PROFILE must be preview or prod, not «$PROFILE»" >&2; exit 1 ;; esac \
+ && echo "$PROFILE" > /app/built-profile \
+ && chmod 755 /app/start.sh
 USER 1000
 EXPOSE 8080
 CMD ["/app/start.sh"]
