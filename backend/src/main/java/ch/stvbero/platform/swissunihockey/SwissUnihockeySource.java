@@ -3,8 +3,9 @@ package ch.stvbero.platform.swissunihockey;
 import java.util.List;
 
 /**
- * Where the sync gets the matches from (SUH-01): the swiss unihockey API ({@link SuApiSource}) or, while the app
- * simulates ({@code Simulation}), the {@link SuSimulator}. Inject this interface; {@link SuSource} picks.
+ * Where the sync gets the matches from (SUH-01): the swiss unihockey API ({@link SuApiSource}), in the test
+ * environments the mock ({@code mock.SuMock}, club data set) or the {@link SuSimulator} (test data set). Inject this
+ * interface; {@link SuSource} picks.
  */
 public interface SwissUnihockeySource {
 

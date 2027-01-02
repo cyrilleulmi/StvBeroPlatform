@@ -2726,8 +2726,8 @@ export interface paths {
          * Reset the database to a data set and the simulators
          * @description Without `dataset` (or `TEST`): the test data set of docs/test-data.md with the fixed clock and the
          *     simulators for swiss unihockey and routing, as all automated tests expect. `CLUB`: the club data set with
-         *     the real teams, the running clock, live data from swiss unihockey and real routes; the matches of the
-         *     linked teams are loaded in the background (`GET /api/test/dataset`). Only profiles dev and test.
+         *     the real teams, the running clock, mocked matches (real ones with `STV_SU_LIVE=true`) and real routes; the
+         *     matches of the linked teams are loaded in the background (`GET /api/test/dataset`). Only profiles dev and test.
          */
         post: operations["testReset"];
         delete?: never;
@@ -2743,7 +2743,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Which data set is loaded, whether the outside world is simulated and whether the club data is still loading */
+        /** Which data set is loaded, where the data of swiss unihockey comes from and whether the club data is still loading */
         get: operations["testGetDataSet"];
         put?: never;
         post?: never;
@@ -3774,7 +3774,7 @@ export interface components {
             teamRole: components["schemas"]["TeamRole"];
         };
         /**
-         * @description TEST the fixed seed with simulators and a fixed clock; CLUB the club with its real teams, live data from swiss unihockey and the running clock (docs/test-data.md)
+         * @description TEST the fixed seed with simulators and a fixed clock; CLUB the club with its real teams, mocked matches (or live ones) and the running clock (docs/test-data.md)
          * @enum {string}
          */
         DataSet: "TEST" | "CLUB";
@@ -3782,11 +3782,17 @@ export interface components {
             dataset: components["schemas"]["DataSet"];
             /** @description swiss unihockey and routing are simulated */
             simulated: boolean;
-            /** @description The club data is still being loaded from swiss unihockey */
+            /** @description The matches of the club data are still being loaded */
             loading: boolean;
+            swissUnihockey: components["schemas"]["SuSourceKind"];
             /** @description Which service calculates routes: SIMULATOR, GOOGLE, OPEN_ROUTE_SERVICE or OPEN_STREET_MAP */
             routing: string;
         };
+        /**
+         * @description Where the data of swiss unihockey comes from (E-275): SIMULATOR (test data set), MOCK (club data set, no requests to swiss unihockey) or LIVE (the real interface, STV_SU_LIVE=true)
+         * @enum {string}
+         */
+        SuSourceKind: "SIMULATOR" | "MOCK" | "LIVE";
         SuClubPreset: {
             /** @description Teams of the club the simulator lists; omitted: they stay as they are */
             teams?: components["schemas"]["SuClubTeamInput"][] | null;

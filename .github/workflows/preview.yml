@@ -20,6 +20,7 @@ env:
   FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
   FLY_APP: ${{ vars.FLY_APP }}
   FLY_ORG: ${{ vars.FLY_ORG }}
+  STV_SU_LIVE: ${{ vars.STV_SU_LIVE }}
   PR: ${{ github.event.pull_request.number }}
 
 jobs:
@@ -62,7 +63,9 @@ jobs:
               `**Preview:** ${process.env.URL}`,
               '',
               `Built from ${process.env.SHA.substring(0, 7)}. Sign in at ${process.env.URL}/dev-login.`,
-              'Club data set with live data from swiss unihockey (loads in the background after the start).',
+              process.env.STV_SU_LIVE === 'true'
+                ? 'Club data set with live data from swiss unihockey (loads in the background after the start).'
+                : 'Club data set with mocked matches: no requests to swiss unihockey.',
               'After a pause the app stops; the next visit starts it in a few seconds and loads the data again.',
             ].join('\n');
             const { owner, repo } = context.repo;

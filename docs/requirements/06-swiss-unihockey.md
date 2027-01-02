@@ -1,5 +1,7 @@
 # 06 · swiss unihockey connection
 
+How it works, with diagrams (what is asked when, what is stored, what sets off a sync): [swiss-unihockey.md](../swiss-unihockey.md).
+
 Where possible, match days should be filled with the match data from swiss unihockey instead of being entered by hand.
 
 Status legend: see [README](../../README.md#requirement-status).
@@ -59,7 +61,7 @@ Documentation:
 ## State after the batch «club data»
 
 - In production the app talks to the address from `STV_SU_URL` (default `https://wc.swissunihockey.ch`), with the club from `STV_SU_CLUB_ID` (default `417058`).
-- In the `dev` profile it does the same with the club data set, and talks to a simulator with the test data set; the `test` profile always uses the simulator ([test-data.md](../test-data.md#data-sets)).
+- In the test environments (`dev`, `preview`) the club data set asks a mock, and the real interface only with `STV_SU_LIVE=true` (E-275); the test data set asks a simulator; the `test` profile always uses the simulator ([test-data.md](../test-data.md#data-sets)).
 - The sync is described in [states.md](../states.md#match-from-swiss-unihockey).
 
 ## Still to check

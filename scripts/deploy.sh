@@ -8,18 +8,20 @@
 #   scripts/deploy.sh cleanup               # destroys previews whose pull request is closed (needs gh)
 #   scripts/deploy.sh diagnose              # what the token may see (after a failed run; prints no secrets)
 #
-# Both run the image built with profile preview: club data set with live data from swiss unihockey, /dev-login,
+# Both run the image built with profile preview: club data set with mocked matches (E-275), /dev-login,
 # and a throwaway PostgreSQL inside the container (docker/start.sh). No data is kept between starts.
 #
 # Environment (GitHub secret and variables, see docs/deployment.md):
 #   FLY_API_TOKEN   org token of Fly.io (creates and destroys the preview apps)
 #   FLY_APP         name of the test environment app (default stvbero), previews are <FLY_APP>-pr-<nr>
 #   FLY_ORG         Fly.io organization (default personal)
+#   STV_SU_LIVE     true: the environments ask the real swiss unihockey instead of the mock (default false)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLY_APP="${FLY_APP:-stvbero}"
 FLY_ORG="${FLY_ORG:-personal}"
+STV_SU_LIVE="${STV_SU_LIVE:-false}"
 
 log() { echo "deploy: $*" >&2; }
 
@@ -32,7 +34,7 @@ deploy_app() { # app
     flyctl apps create "$app" --org "$FLY_ORG"
   fi
   (cd "$ROOT" && flyctl deploy --app "$app" --config fly.toml --local-only --ha=false \
-    --env "STV_APP_URL=$url" --wait-timeout 5m)
+    --env "STV_APP_URL=$url" --env "STV_SU_LIVE=$STV_SU_LIVE" --wait-timeout 5m)
   smoke_test "$url"
   log "deployed: $url"
   if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "url=$url" >>"$GITHUB_OUTPUT"; fi

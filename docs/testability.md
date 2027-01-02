@@ -104,7 +104,7 @@ These helpers exist only in the Quarkus profiles `dev` and `test`. In the `prod`
 
 | Helper | Purpose | Interface |
 |---|---|---|
-| **Reset seed** | Bring the database into the defined initial state: the test data set with simulators and the fixed clock. `?dataset=CLUB` loads the club data set with live data instead ([test-data.md](test-data.md#data-sets)) | `POST /api/test/reset`, `GET /api/test/dataset` |
+| **Reset seed** | Bring the database into the defined initial state: the test data set with simulators and the fixed clock. `?dataset=CLUB` loads the club data set with mocked matches instead (real ones with `STV_SU_LIVE=true`) ([test-data.md](test-data.md#data-sets)) | `POST /api/test/reset`, `GET /api/test/dataset` |
 | **Fixed clock** | Set «now» to check response deadlines, late cancellations and reminders | `PUT /api/test/clock`, `DELETE /api/test/clock` |
 | **No current season** | Create the state «no season set as current» (notice `/keine-saison`). Reset restores the seed | `DELETE /api/test/current-season` |
 | **Log in as** | Log in as any seed person without a password | `POST /api/test/login`, page `/dev-login` |

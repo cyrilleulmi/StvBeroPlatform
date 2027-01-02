@@ -36,6 +36,9 @@
           {{ t.load[other] }}
         </button>
       }
+      <p class="data-set-text" data-testid="data-set-su" [attr.data-source]="d.swissUnihockey">
+        {{ t.suSource[d.swissUnihockey] }}
+      </p>
       @if (d.loading) {
         <p class="data-set-text" role="status" aria-busy="true" data-testid="data-set-loading">{{ t.loading }}</p>
       }
